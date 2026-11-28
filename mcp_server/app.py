@@ -96,6 +96,11 @@ def _aplicar_identidade(servidor) -> None:
 
 _aplicar_identidade(mcp)
 
+# Autenticação por tool (`_meta.securitySchemes`, Apps SDK): só com OAUTH_ATIVO=1; sem ele o inventário fica como antes.
+from mcp_server import esquemas_auth  # noqa: E402
+
+esquemas_auth.aplicar(mcp)
+
 app = mcp.streamable_http_app()
 
 # Log de uso: cada tool (nome, duração, tamanho) e cada chamada HTTP
