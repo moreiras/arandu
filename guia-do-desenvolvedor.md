@@ -103,6 +103,10 @@ contratos, cenários plantados e regras de negócio).
   cache curto. A cota diária por conta no MCP só responde 429 com `Retry-After`, sem suspensão (`MCP_COTA_DIARIA`).
 - A chave, o segredo, o hash, o *pepper* e o cabeçalho `Authorization` **nunca** aparecem em log, resposta pública, contrato nem
   fixture (`tests/unit/test_chave_mcp_nao_vaza.py`).
+- OAuth 2.1 é a outra forma de obter o mesmo bearer (`api/auth/oauth*.py`): a API é o servidor de autorização (login federado existente,
+  consentimento em `/autorizar`, registro dinâmico só para `redirect_uri` de `config/oauth.yaml`, PKCE S256, `resource` e `iss`) e o MCP
+  só valida o token pela API, como a chave. Token, código e refresh seguem a regra da chave (só HMAC com *pepper* próprio, `OAUTH_PEPPER`;
+  nunca em log); o token resolve para o mesmo `conta_id` e nível *user*, com as mesmas cotas. Desligado por padrão (`OAUTH_ATIVO`).
 - O log de uso anônimo (`api/usage_log.py`) nunca grava IP, cookie, e-mail nem querystring. O registro **por conta**
   (`api/uso_conta.py`) é separado, sem IP, com detalhe por 90 dias e agregados por 12 meses.
 - Exclusão de conta: o pedido desativa na hora e a exclusão efetiva ocorre 30 dias depois (`python -m api.auth.manutencao`), para
@@ -470,6 +474,7 @@ O [`.env.example`](.env.example) lista as variáveis, comentadas. As principais:
 | `JWT_SECRET`, `INTERNAL_API_TOKEN` | Assinatura das sessões e token das chamadas internas (aquecimento) |
 | `GOOGLE_*`, `LINKEDIN_*`, `PEERINGDB_CLIENT_*` | Login OAuth |
 | `MCP_KEY_ATIVA`, `MCP_KEY_PEPPER` | Chave de MCP por conta |
+| `OAUTH_ATIVO`, `OAUTH_PEPPER`, `OAUTH_ISSUER`, `OAUTH_RECURSOS`, `OAUTH_REFRESH_DIAS` | OAuth 2.1 do MCP (pepper só na API) |
 | `ALLOWED_IPS`, `ACCESS_POLICY_MODE` | Redes isentas de login e modo da política de acesso |
 | `SITE_*` | Identidade da instância: nome, endereço, contato e código-fonte (`core/site.py`) |
 | `PEERINGDB_API_KEY` | Chave da API do PeeringDB para as coletas (opcional) |

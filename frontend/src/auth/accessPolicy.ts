@@ -11,6 +11,9 @@ export type RouteAccess = 'open' | 'metered' | 'login'
 const OPEN_EXACT = new Set([
   '/', '/login', '/sobre', '/privacidade', '/uso-aceitavel', '/acessibilidade', '/mapa-do-site', '/dados', '/fontes', '/estados',
   '/ixps', '/ases', '/operadoras', '/scms', '/smps', '/stfcs', '/seacs', '/grupos',
+  // consentimento do OAuth do MCP: aberta para mostrar os erros do pedido; a decisão exige login (401 abre o modal). As rotas
+  // /oauth/* e /.well-known/oauth-* da API são `open` no servidor (fora de /api/v1).
+  '/autorizar',
 ])
 
 const LOGIN_EXACT = new Set(['/snapshots', '/perfil'])
