@@ -32,6 +32,7 @@ export interface DecixRouteServer {
     asn_direct_count: number; br_asn_direct_count: number; asn_origin_count: number; br_asn_origin_count: number
   }
   asn_direct: number[]
+  br_asns_direct?: number[]
   /** Um route server por (número, família): rs1 e rs2, cada um em IPv6 e IPv4. */
   rs?: Array<{ numero: string; afi: 'v4' | 'v6'; sessoes: number | null; sessoes_up: number | null }>
   /** Por ASN com sessão configurada: sessões por família e rotas recebidas (medido no LG). `br` só nos snapshots novos. */
