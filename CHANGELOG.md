@@ -5,7 +5,7 @@
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
 parênteses remetem à análise.
 
-- **Mantenedor do site configurável (`SITE_MANTENEDOR`).** O nome de quem mantém e opera o site, no Sobre e na Privacidade, vem do `.env` (padrão "Internet Bit a Bit"), como o nome e os contatos do site.
+- **Frase do mantenedor configurável (`SITE_MANTENEDOR`).** A frase do Sobre sobre quem mantém o site e em que condições vem inteira do `.env`; sem a variável, o Sobre não mostra a frase (outra instância pode não ser gratuita).
 - **Comparar sem aviso falso de "sem dado".** O aviso só aparece para quem já respondeu sem dado; antes piscava enquanto as consultas carregavam.
 - **OAuth 2.1 no MCP, ao lado da chave.** O ChatGPT, o claude.ai e outros clientes MCP conectam a conta do site sem copiar chave: a API passa
   a ser servidor de autorização (`/.well-known/oauth-authorization-server`, RFC 8414; `/oauth/register`, registro dinâmico RFC 7591 só para

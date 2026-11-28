@@ -33,10 +33,7 @@ export function Sobre() {
           pesquisa, planeja ou quer entender como a Internet brasileira se conecta. Todo número tem
           fonte e data, e o que é inferido ou estimado vem rotulado como tal.
         </p>
-        <p className="text-sm text-gray-600 leading-relaxed">
-          O site é mantido pela <strong className="text-gray-800">{SITE.mantenedor}</strong>, sem fins lucrativos, e é
-          gratuito.
-        </p>
+        {SITE.mantenedor && <p className="text-sm text-gray-600 leading-relaxed" data-testid="sobre-mantenedor">{SITE.mantenedor}</p>}
       </section>
 
       <section className="space-y-4">

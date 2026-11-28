@@ -16,7 +16,7 @@ export function Privacidade() {
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-gray-800">1. Quem trata seus dados</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
-          O {SITE.nome} é operado pela <strong>{SITE.mantenedor}</strong> (
+          O {SITE.nome} é operado pela <strong>Internet Bit a Bit</strong> (
           <a href={`mailto:${SITE.contatoPrivacidade}`} className="text-primario-600 hover:underline">
             {SITE.contatoPrivacidade}
           </a>

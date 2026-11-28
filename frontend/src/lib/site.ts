@@ -24,8 +24,8 @@ export const SITE = {
   contato: valor('VITE_SITE_CONTATO', 'arandurape@internetbitabit.com.br'),
   /** E-mail do controlador para privacidade e direitos do titular (Privacidade, Uso aceitável). */
   contatoPrivacidade: valor('VITE_SITE_CONTATO_PRIVACIDADE', 'lgpd@internetbitabit.com.br'),
-  /** Quem mantém e opera o site (Sobre, Privacidade). */
-  mantenedor: valor('VITE_SITE_MANTENEDOR', 'Internet Bit a Bit'),
+  /** Frase do Sobre sobre quem mantém o site e em que condições (ex.: gratuito). Vazia: o Sobre não mostra a frase. */
+  mantenedor: valor('VITE_SITE_MANTENEDOR', ''),
 }
 
 /** "Arandurapé: Mapa da Internet brasileira". */
