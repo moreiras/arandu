@@ -2172,6 +2172,19 @@ def test_em_operacao_scm_regra_unica_na_lista_no_filtro_e_na_contagem(api):
     assert api.get("/api/v1/scms/stats", headers=ANON).json()["em_operacao"] == r
 
 
+def test_resumo_do_snapshot_conta_provedores_pela_regra_de_em_operacao(api):
+    """`provedores_fixos_ativos` é o `total` da regra única do SCM (a mesma de `/outorgas/stats`); `provedores_moveis_ativos` conta só quem declarou acessos móveis
+    ao SICI (o APNIC não separa serviço por ASN, então não entra no móvel)."""
+    from api import snapshot_detail
+    from tests.synth.world import T1
+
+    store = api.app.state.store
+    resumo = snapshot_detail.compute_detail(store, T1)["summary"]
+    em_op = api.get("/api/v1/outorgas/stats", params={"servico": "SCM"}, headers=ANON).json()["em_operacao"]
+    assert resumo["provedores_fixos_ativos"] == em_op["total"]
+    assert resumo["provedores_moveis_ativos"] == sum(1 for r in store.operadora_movel_index(T1) if r.get("ativo") and (r.get("acessos") or 0) > 0)
+
+
 def test_eventos_com_de_so_devolvem_o_historico_pedido_e_o_anonimo_precisa_dele(api):
     """EXP-E4: `de` é aplicado pelo motor (antes era aceito na porta e ignorado) e o anônimo não alcança datas anteriores aos snapshots atuais."""
     from tests.synth.world import T0, T1

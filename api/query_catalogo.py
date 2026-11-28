@@ -1060,7 +1060,7 @@ SCHEMA["prontidao_agregado"] = {
         "Prontidão em segurança de roteamento dos ASNs do Brasil, AGREGADA por recorte (país, UF ou faixa de porte): ASNs por classe (pronto, em progresso, atrasado, sem dados), média ponderada pelos usuários "
         "estimados do APNIC, mediana e quantos ASNs têm dado em cada pilar (filtragem, anti-spoofing, coordenação, validação global). O índice é a soma ponderada de medições de terceiros (APNIC, CAIDA, RPKI, IRR, "
         "PeeringDB) com regras públicas e versionadas (ver /prontidao/resumo); NÃO é veredito sobre empresas e não há linha por ASN nem por operadora. O índice de um ASN está em get_asn/asn_detalhe com include=prontidao. "
-        "O anti-spoofing só existe para os ASNs com testes do CAIDA Spoofer (~2% dos ASNs brasileiros). Cite a data do snapshot e a versão das regras."
+        "O anti-spoofing só existe para os ASNs com testes do CAIDA Spoofer (~2% dos ASNs brasileiros). Cite a data do snapshot."
     ),
     "fields": [
         _f("tipo", "string", "Tipo de recorte", enum=["brasil", "uf", "porte"]),
@@ -1114,7 +1114,7 @@ SCHEMA["prontidao_asn"] = {
         "Índice de prontidão em segurança de roteamento POR ASN do Brasil (uma linha por ASN, em ordem de ASN). Lista nominal pública, ligada por padrão (`PRONTIDAO_LISTA_NOMINAL=0` a desliga e a coleção responde com erro). É soma ponderada de medições de terceiros "
         "(APNIC, CAIDA Spoofer, RPKI, IRR, PeeringDB) com regras públicas e versionadas (ver /prontidao/resumo); NÃO é veredito sobre a empresa nem ranking de culpa. Cobertura desigual: o anti-spoofing só existe para ~2% dos ASNs, "
         "o ROV vem de amostra do APNIC e objeto no IRR não prova autoria. Pilar sem dado é \"não medido\" (nota nula): fica fora do índice e da classe, e `pilares_medidos` diz em quantos dos quatro o índice se apoia. "
-        "`indice` nulo = sem dados suficientes. Ordene por `asn` ou `usuarios` e leia o índice com `pilares_medidos` ao lado. Cite a data do snapshot e a versão das regras."
+        "`indice` nulo = sem dados suficientes. Ordene por `asn` ou `usuarios` e leia o índice com `pilares_medidos` ao lado. Cite a data do snapshot."
     ),
     "fields": [
         _f("asn", "int", "Número do ASN"),

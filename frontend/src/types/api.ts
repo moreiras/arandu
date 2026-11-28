@@ -132,13 +132,13 @@ export interface SnapshotSummary {
   br_asns_geolocalized?: number | null
   global_table?: GlobalTableStats
   ixp_aggregate?: IXPAggregateStats
-  /** Computed by backend: SCM (CNPJs) com ASN ou que informaram acessos ao SICI */
+  /** Computed by backend: CNPJs com outorga SCM em operação (regra única: SICI fixo ou usuários APNIC num ASN da mesma raiz de CNPJ) */
   provedores_fixos_ativos?: number
   /** Computed by backend: soma de acessos PJ (SICI fixo) */
   assinantes_b2b_fixos?: number
   /** Computed by backend: soma de acessos PF (SICI fixo) */
   assinantes_b2c_fixos?: number
-  /** Computed by backend: SMP (CNPJs) com ASN ou que informaram acessos ao SICI móvel */
+  /** Computed by backend: CNPJs que declararam acessos móveis ao SICI */
   provedores_moveis_ativos?: number
   /** Computed by backend: soma de acessos PJ (SICI móvel) */
   assinantes_b2b_moveis?: number

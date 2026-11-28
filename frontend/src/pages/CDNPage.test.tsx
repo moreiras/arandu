@@ -103,3 +103,28 @@ describe('/cdns: três estados por célula (PT-24 / CDNS-E5.1)', () => {
     expect(document.body.textContent).not.toMatch(/sem peering|não troca tráfego|oportunidade/i)
   })
 })
+
+describe('/cdns: tabela por PTT ordenável', () => {
+  it('ordenar desagrupa em lista única com UF em todas as linhas e o botão restaura o agrupamento', async () => {
+    montar()
+    const tabela = await screen.findByRole('table', { name: /PTTs do IX\.br por região e UF/ })
+    const th = () => within(tabela).getByRole('columnheader', { name: /Participantes/ })
+    expect(th()).toHaveAttribute('aria-sort', 'none')
+    const agrupados = within(tabela).getAllByTestId('cdns-por-ptt-grupo').length
+    expect(agrupados).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Voltar ao agrupamento por região' })).toBeNull()
+    fireEvent.click(within(th()).getByRole('button'))
+    expect(th()).toHaveAttribute('aria-sort', 'descending')
+    expect(within(tabela).getAllByTestId('cdns-por-ptt-grupo').length).toBe(1)
+    expect(within(tabela).queryAllByRole('rowgroup', { name: /./ })).toEqual([])
+    const linhas = within(tabela).getAllByRole('row').filter((r) => within(r).queryByRole('rowheader'))
+    expect(linhas.length).toBeGreaterThan(0)
+    expect(linhas.every((r) => (within(r).getAllByRole('cell')[0].textContent ?? '') !== '')).toBe(true)
+    fireEvent.click(within(th()).getByRole('button'))
+    expect(th()).toHaveAttribute('aria-sort', 'ascending')
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao agrupamento por região' }))
+    expect(th()).toHaveAttribute('aria-sort', 'none')
+    expect(within(tabela).getAllByTestId('cdns-por-ptt-grupo').length).toBe(agrupados)
+    expect(screen.queryByRole('button', { name: 'Voltar ao agrupamento por região' })).toBeNull()
+  })
+})

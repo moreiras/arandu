@@ -216,9 +216,14 @@ mesma página são defeito.
 
 ### Outros universos do mesmo tema
 - Declarantes de acesso móvel (SICI móvel 2026-08): 17 de 256 CNPJs com SMP (`api/routes/acessos_movel.py:76-80`).
-- "Provedores fixos ativos" (`summary.provedores_fixos_ativos`, `api/snapshot_detail.py:88-90`): CNPJ com ASN **ou** com
-  declaração; 12.453. "Provedores móveis ativos": 99. Nenhum dos dois é contagem de declarantes. Também não seguem a regra de "em
-  operação" do SCM (acima): o ASN conta sem exigir usuários medidos pelo APNIC, e o resumo do snapshot é gravado por data.
+- "Provedores fixos em operação" (`summary.provedores_fixos_ativos`, `api/snapshot_detail.py`, selo Inferido): o `total` da regra única
+  de "em operação" do SCM (`core/em_operacao.py`), o mesmo número do cartão de `/operadoras` e de `/outorgas/stats?servico=SCM`: CNPJ
+  com outorga SCM que declarou acessos fixos ao SICI ou cujo ASN de mesma raiz de CNPJ tem usuários medidos pelo APNIC. Antes contava
+  CNPJ com ASN **ou** com declaração (inclusive declarante sem outorga SCM); a série dos snapshots foi recalculada.
+- "Provedores móveis em operação" (`summary.provedores_moveis_ativos`, selo Fato): CNPJs que declararam acessos móveis ao SICI no mês
+  de referência. Não usa o APNIC: ele mede usuários por ASN sem separar o serviço, e atribuiria à outorga SMP o acesso fixo de um
+  CNPJ que só tem ASN. Antes contava SMP com ASN no mesmo CNPJ, o que inflava o número (99 contra 17 declarantes no SICI móvel
+  de 2026-08); a série foi recalculada. Nenhum dos dois é contagem de declarantes do fixo.
 
 ## CNPJs e registros de outorga
 
@@ -252,8 +257,8 @@ mesma página são defeito.
 - **Onde aparece:** `/operadora/:cnpj` (cabeçalho, síntese e rede), `/grupo/:id`, `/grupos`, `/ases` (agrupar por raiz), destaque e
   cartão "Grandes operadoras sem ASN brasileiro vinculado" da home, `/acessos/operadoras` e `/outorgas` (filtro `com_asn`); MCP
   `query(collection=operadoras)`, `operadora_ranking`, `operadora_detalhe`, `operadora_grupo`, `operadora_resolver`.
-- **Não muda:** `provedores_fixos_ativos` e `provedores_moveis_ativos` do resumo do snapshot e a cobertura de declaração de
-  `/acessos/stats` seguem pelo ASN no mesmo CNPJ.
+- **Não muda:** a cobertura de declaração de `/acessos/stats` segue pelo ASN no mesmo CNPJ. (`provedores_fixos_ativos` e
+  `provedores_moveis_ativos` passaram à regra de "em operação": ver "Outros universos do mesmo tema".)
 
 ## Municípios
 

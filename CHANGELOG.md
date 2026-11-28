@@ -5,6 +5,15 @@
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
 parênteses remetem à análise.
 
+- **Tabela "Por PTT" de /cdns desagrupa ao ordenar.** Ao ordenar por uma coluna, a tabela vira uma lista única de todos os PTTs, com a UF em
+  todas as linhas, e o botão "Voltar ao agrupamento por região" restaura a ordem inicial (região, UF e código do PTT).
+- **Provedores ativos do resumo do snapshot pela regra de "em operação".** `provedores_fixos_ativos` passa a ser o total da regra única do SCM
+  (`core/em_operacao.py`: SICI fixo ou usuários APNIC num ASN da mesma raiz de CNPJ), igual ao cartão de `/operadoras`; antes contava
+  CNPJ com ASN ou com declaração. `provedores_moveis_ativos` conta só os CNPJs com acessos móveis declarados ao SICI: o APNIC não
+  separa o serviço por ASN e atribuiria à outorga SMP o acesso fixo do mesmo CNPJ. Os rótulos de `StatsOverview` mudam para "em operação"
+  e `esquema` de `/brasil/snapshots/{data}` sobe para 3. **A série foi recalculada:** os números antigos de cada data mudam; regravar
+  `snapshot_detail.json` com `python -m publish.snapshot_builder --date AAAA-MM-DD --detail-only` (aditivo).
+
 - **UF da sede sem "sem região" à toa.** No snapshot de 2026-11-22, 77 ASNs brasileiros ficavam sem UF: 53 por um
   `brasilapi_not_found` que o cache de CNPJ guardava para sempre (a BrasilAPI também falha de forma transitória) e 24 (Internet
   Systems Consortium) porque o campo cnpj traz um identificador de 8 dígitos, que não é CNPJ. A etapa `cnpj_geo` agora: reconsulta o
