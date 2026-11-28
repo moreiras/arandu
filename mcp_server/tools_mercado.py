@@ -514,7 +514,7 @@ def list_outorgas(
         municipio: Município da sede (substring).
         q: Razão social, nome fantasia ou CNPJ.
         com_asn: True = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo` de cada linha); False = os demais.
-        ativo: True = só quem declara acessos ao SICI; com `servico` só SCM conta o fixo, só SMP o móvel, senão fixo ou móvel.
+        ativo: True = só quem declara acessos ao SICI; com `servico` só SMP conta o móvel, senão fixo ou móvel. Com `servico` só SCM vale "em operação" (inferido): acesso fixo no SICI OU ASN de mesma raiz de CNPJ com usuários medidos pelo APNIC (`em_operacao_scm`, `operacao_scm`).
         porte: Porte declarado ao SICI (ex.: "Pequeno Porte", "Grande Porte").
         min_acessos: Mínimo de acessos declarados.
         sort_by: razao_social | cnpj | uf | municipio | acessos | acessos_fixo | acessos_movel | pj_fixo | pj_movel | municipios_fixo |

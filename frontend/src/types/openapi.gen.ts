@@ -3662,8 +3662,9 @@ export interface paths {
         /**
          * Outorgas da Anatel (SCM, SMP, STFC, SeAC): uma linha por CNPJ
          * @description Uma linha por CNPJ que tem outorga de qualquer serviço, com `servicos` (os que ele tem), `outorgas`, sede, `asns`, `porte`
-         *     (declarado ao SICI) e os acessos declarados (`acessos_fixo`, `acessos_movel`, `acessos`; `ativo` = declarou algum). O filtro
-         *     `ativo` com um só serviço (SCM ou SMP) olha o acesso daquele serviço.
+         *     (declarado ao SICI) e os acessos declarados (`acessos_fixo`, `acessos_movel`, `acessos`; `ativo` = declarou algum). Quem tem SCM traz também
+         *     `em_operacao_scm` e `operacao_scm` (`sici`, `apnic`, `ambos` ou `nenhum`): em operação (inferido) é declarar acesso fixo ao SICI ou ter ASN brasileiro de mesma
+         *     raiz de CNPJ com usuários medidos pelo APNIC. O filtro `ativo` com SCM sozinho usa essa regra; com SMP sozinho olha o acesso móvel.
          *
          *     `data_outorga` é a mais antiga entre os serviços (`data_outorga_por_servico` traz cada uma); `pj_*`, `municipios_*` e
          *     `tecnologia_fixo` vêm do SICI.
@@ -11563,7 +11564,7 @@ export interface operations {
                 q?: string | null;
                 /** @description true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`); false = os demais. */
                 com_asn?: boolean | null;
-                /** @description true = só quem declara acessos ao SICI; false = só quem não declara. Com `servico=SCM` sozinho conta só o acesso fixo; com `servico=SMP` sozinho, só o móvel; nos demais casos, fixo ou móvel. */
+                /** @description true = só quem declara acessos ao SICI; false = só quem não declara. Com `servico=SCM` sozinho vale "em operação" (inferido): acesso fixo declarado ao SICI ou ASN de mesma raiz de CNPJ com usuários medidos pelo APNIC (`em_operacao_scm` e `operacao_scm`); com `servico=SMP` sozinho, só o acesso móvel; nos demais casos, fixo ou móvel. */
                 ativo?: boolean | null;
                 /** @description Porte declarado ao SICI (ex.: Pequeno Porte, Grande Porte). */
                 porte?: string | null;

@@ -14665,7 +14665,7 @@
   },
   "/api/v1/outorgas": {
    "get": {
-    "description": "Uma linha por CNPJ que tem outorga de qualquer serviço, com `servicos` (os que ele tem), `outorgas`, sede, `asns`, `porte`\n(declarado ao SICI) e os acessos declarados (`acessos_fixo`, `acessos_movel`, `acessos`; `ativo` = declarou algum). O filtro\n`ativo` com um só serviço (SCM ou SMP) olha o acesso daquele serviço.\n\n`data_outorga` é a mais antiga entre os serviços (`data_outorga_por_servico` traz cada uma); `pj_*`, `municipios_*` e\n`tecnologia_fixo` vêm do SICI.\n\n`servico` aceita vários valores (`SCM,SMP`): o CNPJ entra se tem **qualquer** um deles; com `todos=true`, só se tem **todos**.\nOs demais filtros se combinam (E). Sem contatos: os valores ficam em `/asns/{asn}/contacts` e `/acessos/operadora/{cnpj}/contacts`\n(com login).",
+    "description": "Uma linha por CNPJ que tem outorga de qualquer serviço, com `servicos` (os que ele tem), `outorgas`, sede, `asns`, `porte`\n(declarado ao SICI) e os acessos declarados (`acessos_fixo`, `acessos_movel`, `acessos`; `ativo` = declarou algum). Quem tem SCM traz também\n`em_operacao_scm` e `operacao_scm` (`sici`, `apnic`, `ambos` ou `nenhum`): em operação (inferido) é declarar acesso fixo ao SICI ou ter ASN brasileiro de mesma\nraiz de CNPJ com usuários medidos pelo APNIC. O filtro `ativo` com SCM sozinho usa essa regra; com SMP sozinho olha o acesso móvel.\n\n`data_outorga` é a mais antiga entre os serviços (`data_outorga_por_servico` traz cada uma); `pj_*`, `municipios_*` e\n`tecnologia_fixo` vêm do SICI.\n\n`servico` aceita vários valores (`SCM,SMP`): o CNPJ entra se tem **qualquer** um deles; com `todos=true`, só se tem **todos**.\nOs demais filtros se combinam (E). Sem contatos: os valores ficam em `/asns/{asn}/contacts` e `/acessos/operadora/{cnpj}/contacts`\n(com login).",
     "operationId": "listar_outorgas_api_v1_outorgas_get",
     "parameters": [
      {
@@ -14812,7 +14812,7 @@
       }
      },
      {
-      "description": "true = só quem declara acessos ao SICI; false = só quem não declara. Com `servico=SCM` sozinho conta só o acesso fixo; com `servico=SMP` sozinho, só o móvel; nos demais casos, fixo ou móvel.",
+      "description": "true = só quem declara acessos ao SICI; false = só quem não declara. Com `servico=SCM` sozinho vale \"em operação\" (inferido): acesso fixo declarado ao SICI ou ASN de mesma raiz de CNPJ com usuários medidos pelo APNIC (`em_operacao_scm` e `operacao_scm`); com `servico=SMP` sozinho, só o acesso móvel; nos demais casos, fixo ou móvel.",
       "in": "query",
       "name": "ativo",
       "required": false,
@@ -14825,7 +14825,7 @@
          "type": "null"
         }
        ],
-       "description": "true = só quem declara acessos ao SICI; false = só quem não declara. Com `servico=SCM` sozinho conta só o acesso fixo; com `servico=SMP` sozinho, só o móvel; nos demais casos, fixo ou móvel.",
+       "description": "true = só quem declara acessos ao SICI; false = só quem não declara. Com `servico=SCM` sozinho vale \"em operação\" (inferido): acesso fixo declarado ao SICI ou ASN de mesma raiz de CNPJ com usuários medidos pelo APNIC (`em_operacao_scm` e `operacao_scm`); com `servico=SMP` sozinho, só o acesso móvel; nos demais casos, fixo ou móvel.",
        "title": "Ativo"
       }
      },

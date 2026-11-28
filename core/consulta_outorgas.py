@@ -138,6 +138,10 @@ def estatisticas(cap: Capacidade, op: Operacao, store, data_snapshot: str, dados
         "geolocated": sum(1 for s in registros if s.get("lat") is not None), "matched_asns": dados.get("matched_asns", 0),
         "cnpjs_with_asn": sum(1 for c in licenciados if c in cnpj_asns),
     }
+    if sigla == "scm":
+        from core.em_operacao import TEXTO_CRITERIOS
+        saida["em_operacao"] = {**store.em_operacao_scm_resumo(data_snapshot), "natureza": "inferido", "criterios": TEXTO_CRITERIOS,
+                                "fontes": ["Anatel (SICI)", "Registro.br", "APNIC Labs"]}
     if "cobertura_asn" in op.blocos:
         # cobertura regulatória dos ASes BR (licença × autonomia no BGP)
         asns_br = {a["asn"] for a in store.asn_index(data_snapshot) if a.get("is_br")}
