@@ -48,7 +48,7 @@ PADROES = {
     # deles: sem a chave de MCP ligada (`MCP_KEY_ATIVA=1`), um teto apertado por rede barraria todos de uma vez.
     "mcp": {"anon": "60/minute;1000/hour;5000/day", "conta": "60/minute;400/hour"},
 }
-_ISENTOS_API = ("/health", "/auth/", "/api/v1/internal/")
+_ISENTOS_API = ("/health", "/auth/", "/api/v1/internal/", "/oauth/", "/.well-known/oauth-")     # OAuth: como /auth/ (o registro tem limite próprio por rede)
 _NOME_JANELA = {1: "segundo", 60: "minuto", 3600: "hora", 86400: "dia"}
 
 

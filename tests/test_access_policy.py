@@ -309,3 +309,12 @@ def test_municipios_do_grupo_previa_medida_e_ampliar_exige_login():
     assert c(path, {"limit": str(PREVIEW_LIMIT)}) == METERED
     assert c(path, {"page": "2"}) == LOGIN
     assert c(path, {"limit": str(PREVIEW_LIMIT + 1)}) == LOGIN
+
+
+@pytest.mark.parametrize("path", ["/oauth/authorize", "/oauth/token", "/oauth/register", "/oauth/revoke", "/oauth/pedido",
+                                  "/oauth/consentimento", "/.well-known/oauth-authorization-server",
+                                  "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"])
+def test_oauth_do_mcp_e_aberto_com_classe_propria(path):
+    """O protocolo exige metadados, registro, token e revogação sem cookie; o /authorize pede o login por conta própria."""
+    c = classify("GET", path, {}, ["2026-11-15"])
+    assert (c.cls, c.reason) == (OPEN, "oauth")

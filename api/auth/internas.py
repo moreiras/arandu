@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Rotas internas, só para o contêiner do MCP: verificar a chave, enviar eventos de uso por conta e revelar contatos com a cota do site.
+"""Rotas internas, só para o contêiner do MCP: verificar a chave ou o token OAuth, enviar eventos de uso por conta e revelar contatos com a cota do site.
 
 Fora de `/api/v1` (isentas do guard) e que o nginx não encaminha. Exigem `X-Internal-Token` = `INTERNAL_API_TOKEN` (sem fallback de loopback).
 A chave chega no corpo (nunca na URL) e não é registrada; o cliente é o hash diário do IP+navegador que o MCP já calcula.
@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from api import uso_conta
-from api.auth import chaves_mcp, contas
+from api.auth import chaves_mcp, contas, oauth, oauth_config
 from api.auth.config import get_auth_config
 from api.auth.tentativas import LimiteTentativas
 
@@ -57,6 +57,35 @@ def verificar(request: Request, corpo: _Verificar) -> JSONResponse:
         # global (variando o User-Agent) negaria serviço a todas as chaves válidas fora do cache por 10 min. O global vira alerta.
         if limite.saturado():
             _log.warning("mcp_chave_limite_global_saturado")
+            return JSONResponse({"valida": False, "limitada": True}, status_code=429, headers={"Retry-After": "60"})
+        return JSONResponse({"valida": False})
+    limite.sucesso(corpo.cliente)
+    return JSONResponse({"valida": True, "conta_id": conta_id})
+
+
+class _VerificarOAuth(BaseModel):
+    token: str = Field(max_length=200)
+    recurso: str = Field(max_length=300)
+    cliente: str = Field(default="?", max_length=64)
+
+
+@router.post("/oauth/verificar")
+def verificar_oauth(request: Request, corpo: _VerificarOAuth) -> JSONResponse:
+    """Irmã de `/mcp-chave/verificar` para o access token OAuth: mesma resposta, mesmo limite de tentativas inválidas por cliente.
+    Recusa token expirado, revogado, de conta desativada ou emitido para outro recurso (RFC 8707)."""
+    _token(request)
+    if not oauth_config.ativo():
+        return JSONResponse({"valida": False, "desligada": True})
+    espera = limite.espera(corpo.cliente)
+    if espera:
+        return JSONResponse({"valida": False, "limitada": True}, status_code=429, headers={"Retry-After": str(espera)})
+    cfg = get_auth_config(request)
+    conta_id = oauth.verificar_acesso(cfg.data_dir, corpo.token, corpo.recurso)
+    c = contas.por_id(cfg.data_dir, conta_id) if conta_id else None
+    if c is None or c.desativada:
+        limite.falha(corpo.cliente)
+        if limite.saturado():
+            _log.warning("oauth_limite_global_saturado")
             return JSONResponse({"valida": False, "limitada": True}, status_code=429, headers={"Retry-After": "60"})
         return JSONResponse({"valida": False})
     limite.sucesso(corpo.cliente)
