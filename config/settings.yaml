@@ -40,6 +40,11 @@ enrichment:
     # ou NOMINATIM_USER_AGENT no .env.
     rate_limit_rps: 1
 
+  cnpj_geo:
+    # `brasilapi_not_found` no cache do CNPJ expira depois destes dias e é reconsultado (a BrasilAPI também falha de forma transitória).
+    # O sucesso do cache não expira por tempo.
+    nao_encontrado_ttl_days: 30
+
   viacep:
     base_url: "https://viacep.com.br/ws"
 

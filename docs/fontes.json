@@ -3144,7 +3144,7 @@
       "modulo": "sources.cnpj_geo.enrich",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Para cada CNPJ das organizações BR, obtém dados cadastrais (BrasilAPI) e geocodifica o endereço (Nominatim), com cache persistente em geo_cache/cnpj.json.gz (o primeiro run leva horas).",
+      "descricao": "Para cada CNPJ das organizações BR, obtém dados cadastrais (BrasilAPI) e geocodifica o endereço (Nominatim), com cache persistente em geo_cache/cnpj.json.gz (o primeiro run leva horas). `brasilapi_not_found` expira em 30 dias (enrichment.cnpj_geo.nao_encontrado_ttl_days) e é reconsultado. Sem UF pela BrasilAPI, a UF da sede vem do SICI (UF de mais acessos no detalhe por município) e, depois, dos prefixos do ASN no DB-IP (inferida); identificador que não é CNPJ válido marca sede fora do Brasil.",
       "origem": {
         "url": "https://brasilapi.com.br/api/cnpj/v1/{cnpj}",
         "formato": "JSON (dados cadastrais do CNPJ) + Nominatim",
@@ -3161,7 +3161,10 @@
       },
       "politica_falha": "opcional",
       "entradas": [
-        "rdap"
+        "rdap",
+        "anatel_sici",
+        "registro_br",
+        "prefix_geo"
       ],
       "saidas": {
         "bruto": [],
@@ -3245,6 +3248,16 @@
             "asn_docs → asns/{asn}.json#geo_org"
           ],
           "sensivel": true
+        },
+        {
+          "nome": "orgs[asn].uf_fonte / uf_evidencia / sede_exterior",
+          "tipo": "str|dict|bool",
+          "significado": "Origem da UF da sede: \"brasilapi\" (cadastro), \"sici\" (UF de mais acessos declarados à Anatel pelo CNPJ ou pela raiz, no detalhe por município) ou \"dbip_prefixos\" (inferida: UF da maioria dos prefixos alocados ao ASN, no DB-IP; `uf_evidencia` traz quantos prefixos e quantos caem na UF; no SICI, os acessos totais e os da UF). `sede_exterior: true` quando o campo cnpj não é um CNPJ válido (dígitos verificadores), sem UF.",
+          "tratamento": "Derivado a cada execução; não entra no cache do CNPJ. Coordenadas não mudam: SICI e DB-IP dão só a UF.",
+          "publicado_em": [
+            "asn_docs → asns/{asn}.json#geo_org"
+          ],
+          "sensivel": false
         },
         {
           "nome": "orgs[asn].lat / lon / geo_confidence / geo_source",

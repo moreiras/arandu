@@ -19,7 +19,9 @@ const por = {
     { regiao: 'SE', nome: 'Sudeste', ...z(3681, 100_500_000, 70_000_000, 62_100_000, 44_100_000) },
     { regiao: 'S', nome: 'Sul', ...z(1521, 16_600_000, 8_600_000, 11_800_000, 12_500_000) },
   ],
-  sem_regiao: z(77, 588_456, 0, 549_040, 423_846),
+  sede_exterior: z(24, 0, 0, 0, 0),
+  sem_regiao: z(53, 588_456, 0, 549_040, 423_846),
+  uf_inferida: { sici: 35, dbip_prefixos: 18 },
   total: z(9129, 161_288_456, 97_100_000, 103_449_040, 83_923_846),
   fonte: 'x', nota: 'y',
 }
@@ -27,7 +29,7 @@ const por = {
 describe('RetratoRegional', () => {
   it('linhas das cinco regiões, a sem região e o total, com os percentuais da própria linha', () => {
     const l = linhasRegionais(por)
-    expect(l.map((x) => x.id)).toEqual(['N', 'NE', 'CO', 'SE', 'S', 'sem_regiao', 'total'])
+    expect(l.map((x) => x.id)).toEqual(['N', 'NE', 'CO', 'SE', 'S', 'sede_exterior', 'sem_regiao', 'total'])
     expect(l[1].ipv6).toBeCloseTo((100 * 12_400_000) / 31_700_000)
     expect(linhasRegionais(null)).toEqual([])
   })
@@ -43,10 +45,14 @@ describe('RetratoRegional', () => {
     expect(within(t).getAllByRole('columnheader')).toHaveLength(6)
     expect(within(t).getByRole('rowheader', { name: 'Nordeste' })).toBeInTheDocument()
     expect(within(t).getByRole('rowheader', { name: 'ASNs sem região' })).toBeInTheDocument()
+    expect(within(t).getByRole('rowheader', { name: 'Sede fora do Brasil' })).toBeInTheDocument()
     expect(within(t).getByText('3.681')).toBeInTheDocument()
     const nota = screen.getByTestId('retrato-regional-nota').textContent ?? ''
     expect(nota).toContain('sede da empresa dona do AS, não a dos usuários')
-    expect(nota).toContain('77 ASNs sem região')
+    expect(nota).toContain('53 ASNs sem região')
+    expect(nota).toContain('24 ASNs têm como identificador da organização um número que não é um CNPJ válido')
+    expect(nota).toContain('UF declarada ao SICI da Anatel (35 ASNs)')
+    expect(nota).toContain('18 ASNs, inferência')
     expect(PALAVRAS_PROIBIDAS.test(nota)).toBe(false)
   })
 

@@ -321,6 +321,7 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `orgs[asn].data_inicio_atividade` | str | Data de início de atividade. | — | asn_docs → asns/{asn}.json#geo_org |
 | `orgs[asn].logradouro … cep / municipio / uf` | str | Endereço cadastral da organização (pessoa jurídica). | Endereço de PJ exposto nas rotas públicas listadas (decisão 2026-10-11). | asn_docs → asns/{asn}.json#geo_org |
 | `orgs[asn].email / ddd_telefone_1 / ddd_telefone_2` ⚠️ dado pessoal/contato | str | Contato cadastral do CNPJ. | Presente no arquivo publicado; removido das rotas públicas (T4). | asn_docs → asns/{asn}.json#geo_org |
+| `orgs[asn].uf_fonte / uf_evidencia / sede_exterior` | str\|dict\|bool | Origem da UF da sede: "brasilapi" (cadastro), "sici" (UF de mais acessos declarados à Anatel pelo CNPJ ou pela raiz, no detalhe por município) ou "dbip_prefixos" (inferida: UF da maioria dos prefixos alocados ao ASN, no DB-IP; `uf_evidencia` traz quantos prefixos e quantos caem na UF; no SICI, os acessos totais e os da UF). `sede_exterior: true` quando o campo cnpj não é um CNPJ válido (dígitos verificadores), sem UF. | Derivado a cada execução; não entra no cache do CNPJ. Coordenadas não mudam: SICI e DB-IP dão só a UF. | asn_docs → asns/{asn}.json#geo_org |
 | `orgs[asn].lat / lon / geo_confidence / geo_source` | float\|str | Coordenadas do endereço e como foram obtidas. | Mesmos rótulos de confiança das outorgas. | asn_docs → asns/{asn}.json#geo_org |
 
 ### [consumidor_gov](fontes/consumidor_gov.md) — Consumidor.gov.br — reclamações finalizadas
