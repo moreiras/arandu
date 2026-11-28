@@ -4,7 +4,7 @@
 
 `peeringdb_contacts` · tipo **bruta** · ativa
 
-Coleta /api/poc (pontos de contato) de visibilidade Public das redes BR já presentes em peeringdb_networks. Os de visibilidade Users (restritos pelo dono da rede a usuários do PeeringDB) não são pedidos nem servidos. Dado de pessoa: nunca sai em rota pública nem no MCP; é servido apenas ao usuário logado, com cota, e NÃO é copiado para published/ (AUP). O bruto não é gravado: só o manifesto das requisições.
+Coleta /api/poc (pontos de contato) de visibilidade Public das redes BR já presentes em peeringdb_networks. Os de visibilidade Users (restritos pelo dono da rede a usuários do PeeringDB) não são pedidos nem servidos. Dado de pessoa: nunca sai em rota pública nem em consulta aberta do MCP; é servido ao usuário logado, com cota, e, no MCP, só com chave de conta, pelas tools `asn_contatos` e `operadora_contatos` (uma entidade por chamada, na mesma cota de contatos), e NÃO é copiado para published/ (AUP). O bruto não é gravado: só o manifesto das requisições.
 
 ## Resumo
 
