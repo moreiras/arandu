@@ -55,3 +55,29 @@ def test_snapshot_sem_o_arquivo_da_204_com_opcional_e_404_sem_ele_e_nunca_calcul
     assert api.get("/api/v1/ixps/za/area-influencia", params={"opcional": 1}).status_code == 204
     assert api.get("/api/v1/ixps/za/area-influencia").status_code == 404
     assert api.get("/api/v1/ixps/area-influencia", headers=ALLOWED).status_code == 404
+
+
+def test_potencial_usa_o_raio_unico_mediana_do_p50_do_alcance_dos_diretos(api, pipeline):
+    import statistics
+
+    base, _ = pipeline
+    d = _doc(base)
+    p50s = [p["visoes"]["alcance_diretos"]["p50_km"] for p in d["ptts"].values() if (p["visoes"].get("alcance_diretos") or {}).get("p50_km")]
+    assert p50s, "o dataset sintético precisa ter alcance_diretos"
+    code = next(iter(d["ptts"]))
+    j = api.get(f"/api/v1/ixps/{code}/potential", headers=ALLOWED).json()
+    assert j["raio_origem"] == "mediana_p50_alcance_diretos" and j["raio_km"] == round(statistics.median(p50s), 1)
+    outro = next(c for c in d["ptts"] if c != code)
+    assert api.get(f"/api/v1/ixps/{outro}/potential", headers=ALLOWED).json()["raio_km"] == j["raio_km"]       # o mesmo para todos os PTTs
+
+
+def test_potencial_sem_area_de_influencia_mantem_80_km_e_diz_a_origem(api, pipeline, monkeypatch):
+    base, _ = pipeline
+    code = next(iter(_doc(base)["ptts"]))
+    store = api.app.state.store
+    servico = store._ixp_potencial
+    monkeypatch.setattr(store, "area_influencia_doc", lambda d: None)
+    monkeypatch.setattr(servico, "_raio_potencial_cache", {})
+    monkeypatch.setattr(servico, "_ixp_potential_cache", {})
+    j = api.get(f"/api/v1/ixps/{code}/potential", headers=ALLOWED).json()
+    assert j["raio_km"] == 80.0 and j["raio_origem"] == "padrao_80km"
