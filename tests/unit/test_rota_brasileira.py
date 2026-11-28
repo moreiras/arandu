@@ -83,3 +83,4 @@ def test_asn_brasileiro_pela_delegacao_lacnic(tmp_path):
     c = ra["pbr_composition"]["v6"]
     assert ra["summary"]["v6"]["pbr_routes"] == 4 and c["strict_br"]["routes"] == 2 and c["prefix_only_br"]["routes"] == 2
     assert c["asn_br_fora_de_bloco"]["routes"] == 0 and ra["br_asns_registered"] == 1
+    assert ra["br_asns_visible"] <= ra["br_asns_registered"]      # numerador e denominador no mesmo universo (delegação LACNIC)
