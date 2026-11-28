@@ -265,6 +265,7 @@ def list_asns(
          "has_seac": a.get("asn") in seac_asns,
          "cnpj": (geo.get(a.get("asn")) or {}).get("cnpj"),
          "uf": (geo.get(a.get("asn")) or {}).get("uf") or None,
+         "uf_fonte": (geo.get(a.get("asn")) or {}).get("uf_fonte") or None,
          "ixps_membro_count": _membro(a),
          **(est.get(a.get("asn"), {"epppd": None, "epppd_v4": None, "epppd_v6": None}) if extras and "bgp_stability" in extras else {}),
          **({"prontidao_indice": None, "prontidao_classe": None, **pront.get(a.get("asn"), {})} if pront else {})}
