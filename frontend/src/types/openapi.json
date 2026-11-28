@@ -3982,7 +3982,7 @@
   },
   "/api/v1/analytics/ixps/{code}/nearby": {
    "get": {
-    "description": "Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km`\nde algum PIX, classificados por presença no PTT (direct = membro do cadastro, não sessão com o route server / origin / absent) e com a\ncontagem de prefixos próximos **ainda não anunciados** no PTT.\n\nGeneraliza a seção \"Potencial\" com raio parametrizável e quebra por AS.",
+    "description": "Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km`\nde algum PIX, classificados por presença no PTT e com a\ncontagem de prefixos próximos **ainda não anunciados** no PTT. Cada AS traz `cadastro` (consta do cadastro de participantes do IX.br no PTT) e\n`sessao_rs` (tem sessão com o route server do PTT), campos independentes: há AS cadastrado sem sessão e AS com sessão fora do cadastro.\n`status`, por precedência: `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` (só origina via terceiros), `absent`.\n**Obsoletos**: `status_legado` (`direct` = cadastro, `origin`, `absent`) e `summary.direct` (= cadastro); use `cadastro`/`sessao_rs`.\n\nGeneraliza a seção \"Potencial\" com raio parametrizável e quebra por AS.",
     "operationId": "ixp_nearby_api_v1_analytics_ixps__code__nearby_get",
     "parameters": [
      {
@@ -12149,7 +12149,7 @@
   },
   "/api/v1/ixps/{code}/nearby": {
    "get": {
-    "description": "Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km` de algum PIX, classificados por presença\nno PTT (direct = membro do cadastro, não sessão com o route server / origin / absent) e com a contagem de prefixos próximos **ainda não anunciados** no PTT. É o detalhamento por AS\ndo que `/ixps/{code}/potential` resume (`radius_km`, padrão 80 km; o potencial usa o raio único nacional de `raio_km`); `/analytics/ixps/{code}/nearby` é o alias antigo.",
+    "description": "Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km` de algum PIX, classificados por presença no PTT e com a contagem de prefixos próximos **ainda não anunciados** no PTT. Cada AS traz `cadastro` (consta do cadastro de participantes do IX.br no PTT) e\n`sessao_rs` (tem sessão com o route server do PTT), campos independentes: há AS cadastrado sem sessão e AS com sessão fora do cadastro.\n`status`, por precedência: `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` (só origina via terceiros), `absent`.\n**Obsoletos**: `status_legado` (`direct` = cadastro, `origin`, `absent`) e `summary.direct` (= cadastro); use `cadastro`/`sessao_rs`. É o detalhamento por AS\ndo que `/ixps/{code}/potential` resume (`radius_km`, padrão 80 km; o potencial usa o raio único nacional de `raio_km`); `/analytics/ixps/{code}/nearby` é o alias antigo.",
     "operationId": "ixp_nearby_do_ptt_api_v1_ixps__code__nearby_get",
     "parameters": [
      {

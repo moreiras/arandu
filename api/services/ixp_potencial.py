@@ -77,19 +77,27 @@ class IxpPotencialService:
                     continue
 
         pres = self.asn_ix_presence(date_str).get("asns", {})
+        sessao = self.asns_sessao_rs_ptt(date_str, code)
         names = self.asn_map(date_str)
 
         items: list[dict] = []
-        summary = {"direct": 0, "origin": 0, "absent": 0, "with_gap": 0}
+        summary = {"sessao_rs": 0, "cadastro": 0, "origin": 0, "absent": 0, "with_gap": 0, "direct": 0}
         for asn, pfxs in nearby.items():
             p = pres.get(str(asn), {})
-            if code in p.get("m", []):
-                status = "direct"
+            cadastro = code in p.get("m", [])
+            sessao_rs = asn in sessao
+            if sessao_rs:
+                status = "sessao_rs"
+            elif cadastro:
+                status = "cadastro"
             elif code in p.get("o", []):
                 status = "origin"
             else:
                 status = "absent"
             summary[status] += 1
+            if cadastro:
+                summary["direct"] += 1   # obsoleto: o antigo "direct" era o cadastro
+            legado = "direct" if cadastro else ("origin" if code in p.get("o", []) else "absent")
             ann = announced.get(asn, set())
             gap = [x for x in pfxs if x not in ann]
             if gap:
@@ -98,6 +106,9 @@ class IxpPotencialService:
                 "asn": asn,
                 "name": (names.get(asn) or {}).get("name"),
                 "status": status,
+                "cadastro": cadastro,
+                "sessao_rs": sessao_rs,
+                "status_legado": legado,
                 "nearby_prefixes": len(pfxs),
                 "not_announced": len(gap),
                 "not_announced_sample": sorted(gap)[:10],
