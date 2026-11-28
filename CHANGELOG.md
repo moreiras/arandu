@@ -5,6 +5,12 @@
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
 parênteses remetem à análise.
 
+- **`ixp_proximos` e `/ixps/{code}/nearby`: cadastro e sessão com o route server separados.** O `status: "direct"` desta rota era o cadastro de
+  participantes do IX.br, enquanto no resto do site "direto" é a sessão com o route server (`ixps_sessao_rs`); há membro cadastrado sem
+  sessão. Cada AS passa a trazer `cadastro` (consta do cadastro do PTT) e `sessao_rs` (tem sessão com o route server, mesma regra de
+  `ixps_sessao_rs`), e `status` passa a valer `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` ou `absent`, nessa precedência. O
+  `summary` ganha `sessao_rs`, `cadastro`, `origin`, `absent` e `with_gap`. **Obsoletos, mantidos por compatibilidade**: `status_legado`
+  (o antigo `direct`/`origin`/`absent`, em que `direct` era o cadastro) e `summary.direct` (= cadastro).
 - **Prefixos nos PTTs, na página do AS.** Produto novo `prefixos_ptt` (etapa depois do `rs_policy`; artefato `prefixos_ptt/meta.json` e
   `prefixos_ptt/asns/{asn}.json.gz`, esquema T3 `prefixos_ptt_asn`): dos prefixos que o AS origina na tabela global, como cada um aparece no
   route server de cada PTT do IX.br, por família (direto, direto e via terceiros, só via terceiros com os vizinhos, coberto por agregado,

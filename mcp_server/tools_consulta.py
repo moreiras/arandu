@@ -198,7 +198,7 @@ def resolve_operator(name: str, date: Optional[str] = None) -> dict:
 def ixp_nearby(code: str, radius_km: float = 80.0, limit: int = 500, date: Optional[str] = None) -> dict:
     """ASes com prefixos geolocalizados a ≤ radius_km de um PTT, por status e gap.
 
-    Para cada AS próximo: classificação de presença no PTT (direct = membro do cadastro/origin/absent) e
+    Para cada AS próximo: `cadastro` (consta do cadastro de participantes do IX.br), `sessao_rs` (sessão com o route server do PTT), `status` (sessao_rs > cadastro > origin > absent; `status_legado` e `summary.direct` obsoletos) e
     quantos dos seus prefixos próximos ainda NÃO estão anunciados no PTT. Generaliza a
     seção "Potencial" com raio parametrizável.
 

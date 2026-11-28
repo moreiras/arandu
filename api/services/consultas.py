@@ -165,19 +165,24 @@ class ConsultasService:
                            "ixp": d.get("ixp"), "servico": d.get("servico"), "rpki": d.get("rpki"), "provedor": d.get("provedor")})
         return linhas
 
+    def asns_sessao_rs_ptt(self, date_str: str, code: str) -> set[int]:
+        """ASNs com sessão BGP com o route server do PTT `code` (`asn_direct` IPv6 ∪ IPv4 do documento do PTT): a regra única de "sessão
+        com o route server" (`ixps_sessao_rs`, `ixps_direct_count`, `ixp_proximos`)."""
+        doc = self.ixp_detail(date_str, code) or {}
+        diretos: set[int] = set()
+        for afi in ("v4", "v6"):
+            v = doc.get(afi)
+            if isinstance(v, dict):
+                diretos.update(v.get("asn_direct") or [])
+        return diretos
+
     def _ixps_sessao_rs(self, date_str: str) -> dict[int, list[str]]:
         """{asn: códigos dos PTTs do IX.br} onde o AS tem sessão BGP com o route server (`asn_direct` IPv6 ∪ IPv4 do documento do PTT).
         É o universo de `ixps_direct_count` do índice de ASNs, que difere do cadastro de participantes (`asn_ix_presence`, chave `m`)."""
         out: dict[int, list[str]] = {}
         for entry in self.ixp_index(date_str):
             code = entry.get("code")
-            doc = (self.ixp_detail(date_str, code) or {}) if code else {}
-            diretos: set[int] = set()
-            for afi in ("v4", "v6"):
-                v = doc.get(afi)
-                if isinstance(v, dict):
-                    diretos.update(v.get("asn_direct") or [])
-            for asn in diretos:
+            for asn in (self.asns_sessao_rs_ptt(date_str, code) if code else ()):
                 out.setdefault(asn, []).append(code)
         return {asn: sorted(codes) for asn, codes in out.items()}
 
