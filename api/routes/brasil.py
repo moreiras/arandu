@@ -11,7 +11,7 @@ técnico, numa chamada só e aberta (a home é página de entrada).
 - `dnssec` e `rov`: o agregado nacional do produto de segurança de roteamento (medições do APNIC por ASN, com amostra mínima);
 - `ixbr`: ASNs brasileiros no IX.br pela regra do índice de ASNs: diretos (sessão com o route server de algum PTT) e indiretos (originam prefixos vistos
   em algum PTT, mas não têm sessão em nenhum; o prefixo chega por outro participante). Cada ASN conta uma vez, qualquer que seja o número de PTTs;
-- `mercado`: o HHI nacional do mercado fixo por CNPJ (acessos declarados ao SICI), com o mês de referência;
+- `mercado`: o HHI nacional do mercado fixo por CNPJ (acessos declarados ao SICI) e por grupo econômico inferido (`hhi_grupo`, calculado na leitura; ausente sem quadro societário no snapshot), com o mês de referência;
 - `por_regiao`: o retrato por macro-região da sede do AS (ASNs, usuários, IPv6, ROA e sessão em route server do IX.br; as linhas fecham o total);
 - `prontidao`: o índice de prontidão em segurança de roteamento do país (classes, média ponderada por usuários, pilares e componentes);
 - `rpki` (Panorama técnico): `publicacao` (ASNs com ROA e ASPA, o mesmo corpo de `/rpki/summary`) e `rotas` (estado RPKI de origem das
@@ -143,7 +143,12 @@ def indicadores(store: Store, date_str: str) -> dict:
     if nac and nac.get("hhi") is not None:
         out["mercado"] = {"hhi_cnpj": nac.get("hhi"), "acessos": nac.get("acessos"), "n_cnpjs": nac.get("n_operadoras"), "mes_referencia": ind.get("mes_referencia"),
                           "fonte": "SICI, Anatel (acessos fixos declarados pelas operadoras)",
-                          "nota": "HHI do país inteiro por CNPJ, de 0 a 10.000, sobre os acessos fixos declarados; não agrupa CNPJs de um mesmo grupo econômico e difere do HHI local."}
+                          "nota": "HHI do país inteiro por CNPJ, de 0 a 10.000, sobre os acessos fixos declarados; `hhi_grupo` agrupa os CNPJs de um mesmo grupo econômico (inferido do quadro societário) e ambos diferem do HHI local."}
+        from api.services.sici_indicadores import hhi_nacional_grupo
+        socios = store._load_socios_grupos(date_str)
+        g = hhi_nacional_grupo(ind.get("operadoras"), socios.get("grupos", []) if socios else None)
+        if g:                                               # sem o quadro societário no snapshot, o campo não existe (ausência, não zero)
+            out["mercado"].update({k: g[k] for k in ("hhi_grupo", "faixa_cnpj", "faixa_grupo", "n_grupos")})
     pr = store.prontidao_doc(date_str)
     if pr:
         from api.services import prontidao as p
