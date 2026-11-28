@@ -33,6 +33,7 @@ const EXTRAS: Record<string, string> = {
   '/acessibilidade': 'Acessibilidade',
   '/municipios': 'Municípios',
   '/perfil': 'Perfil',
+  '/autorizar': 'Autorizar aplicativo',
   '/sobre': 'Sobre',
   '/login': 'Entrar',
   '/rankings': 'Rankings do SICI',

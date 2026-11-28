@@ -5,6 +5,21 @@
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
 parênteses remetem à análise.
 
+- **OAuth 2.1 no MCP, ao lado da chave.** O ChatGPT, o claude.ai e outros clientes MCP conectam a conta do site sem copiar chave: a API passa
+  a ser servidor de autorização (`/.well-known/oauth-authorization-server`, RFC 8414; `/oauth/register`, registro dinâmico RFC 7591 só para
+  clientes públicos e `redirect_uri` da lista branca em `config/oauth.yaml`, limitado por rede; `/oauth/authorize` com PKCE S256 obrigatório,
+  `resource` (RFC 8707) e `iss` em toda resposta (RFC 9207); `/oauth/token` com rotação do refresh; `/oauth/revoke`, RFC 7009). O login é
+  o federado que já existe; a tela de consentimento é `/autorizar`. O MCP publica `/.well-known/oauth-protected-resource[/mcp]` (RFC 9728),
+  aceita `Bearer <esquema>_oat_…` pela rota interna `/internal/oauth/verificar` e responde 401 com `resource_metadata`. O token resolve
+  para o mesmo `conta_id` e nível *user* da chave: mesma cota diária, orçamento e cota de contatos; sem token, a prévia anônima continua.
+  Com OAuth ligado, cada tool declara `_meta.securitySchemes` e `asn_contatos`/`operadora_contatos` sem conta devolvem `isError` com
+  `_meta["mcp/www_authenticate"]` (Apps SDK da OpenAI). Tokens e códigos guardados só como HMAC com pepper (`data/auth/oauth.db`);
+  acesso vale 1 h, refresh `OAUTH_REFRESH_DIAS` (padrão 30), código 60 s. O perfil lista os aplicativos conectados e desconecta; o pedido
+  de exclusão revoga tudo e a manutenção diária apaga as concessões da conta e limpa o que venceu. Desligado por padrão: `OAUTH_ATIVO=1` e
+  `OAUTH_PEPPER` (32+ caracteres) na API, `OAUTH_ATIVO=1` no MCP. CIMD fica para depois.
+  Com a chave de MCP desligada (`MCP_KEY_ATIVA=0`), um `Authorization: Bearer` que não seja `_oat_` continua ignorado (anônimo), como
+  antes; com a chave ligada, bearer inválido segue 401, agora com `resource_metadata` quando o OAuth está ligado.
+
 - **Tabela "Por PTT" de /cdns desagrupa ao ordenar.** Ao ordenar por uma coluna, a tabela vira uma lista única de todos os PTTs, com a UF em
   todas as linhas, e o botão "Voltar ao agrupamento por região" restaura a ordem inicial (região, UF e código do PTT).
 - **Provedores ativos do resumo do snapshot pela regra de "em operação".** `provedores_fixos_ativos` passa a ser o total da regra única do SCM

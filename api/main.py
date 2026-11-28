@@ -73,6 +73,7 @@ from api.store import Store
 from api.usage_log import UsageLogMiddleware
 from api.auth.perfil import router as perfil_router
 from api.auth.internas import router as internas_router
+from api.auth.oauth_router import router as oauth_router
 from api import deprecation
 from api.precompressao import PreBrotliMiddleware
 from api.routes import meta
@@ -532,6 +533,7 @@ app.add_middleware(UsageLogMiddleware, data_dir=data_dir, src="api")
 app.include_router(auth_router)
 app.include_router(perfil_router)       # perfil da conta, chave de MCP, exclusão em 30 dias
 app.include_router(internas_router)     # verificação da chave e uso por conta, só para o MCP
+app.include_router(oauth_router)        # OAuth 2.1 do MCP (servidor de autorização), ao lado da chave
 app.include_router(sici_indicadores.router, prefix="/api/v1", tags=["sici_indicadores"])
 app.include_router(territorio.router, prefix="/api/v1", tags=["territorio"])
 app.include_router(regiao.router, prefix="/api/v1", tags=["territorio"])

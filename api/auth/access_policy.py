@@ -129,6 +129,12 @@ _BORDA_PATTERNS: Sequence[str] = (
     r"/routing-analysis",
 )
 
+# ── OAuth 2.1 do MCP (api/auth/oauth_router.py): fora de `/api/v1`, sempre abertas ──
+# O protocolo exige que metadados, registro, token e revogação respondam sem cookie; o /authorize e a tela de consentimento pedem o login
+# por conta própria (redirecionam ao `/login`). Por isso não passam pelo gate nem pelo orçamento de páginas avançadas.
+_OAUTH_PATTERNS: Sequence[str] = (r"/oauth/(authorize|token|register|revoke|pedido|consentimento)", r"/\.well-known/oauth-authorization-server",
+                                  r"/\.well-known/oauth-protected-resource(/.*)?")
+
 # Rotas que não carregam snapshot (não se aplica a regra de histórico).
 _NO_HISTORY_PATTERNS: Sequence[str] = (r"/snapshots", r"/brasil/snapshots", r"/schema")
 
@@ -143,6 +149,7 @@ _PAGED_METERED = _compile(_PAGED_METERED_PATTERNS)
 _LOGIN = _compile(_LOGIN_PATTERNS)
 _NO_HISTORY = _compile(_NO_HISTORY_PATTERNS)
 _BORDA = _compile(_BORDA_PATTERNS)
+_OAUTH = _compile(_OAUTH_PATTERNS)
 _HISTORICO = _compile((r"/history/.+", r"/changes", r"/changes/summary", r"/snapshots/diff", r"/cdns/mudancas"))
 
 
@@ -195,6 +202,8 @@ def classify(
     para o cliente que ainda tem o `latest` antigo em cache). Datas fora disso são
     histórico → `login`. `None` = desconhecido: a regra de histórico não se aplica.
     """
+    if _matches(_OAUTH, path):
+        return Classification(OPEN, "oauth")
     if not path.startswith(_API + "/"):
         return Classification(OPEN, "fora-da-api")
     rel = path[len(_API):]

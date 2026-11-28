@@ -23,6 +23,7 @@ cleanup() { docker rm -f ng-gate >/dev/null 2>&1; [ -n "$API_PID" ] && kill "$AP
 trap cleanup EXIT
 
 DATA_DIR=$TMP/data STUB_DATA_DIR=$TMP/data ALLOWED_IPS=203.0.113.128/25 ACCESS_POLICY_MODE=enforce \
+  OAUTH_ATIVO=1 OAUTH_PEPPER=$(printf 'p%.0s' {1..40}) OAUTH_ISSUER=https://teste.local \
   $PY -m uvicorn stub_api:app --app-dir tests/nginx --host 0.0.0.0 --port "$API_PORT" >"$TMP/api.log" 2>&1 &
 API_PID=$!
 # Gate em processo próprio (porta 8001), como no container da API em produção.
@@ -136,6 +137,12 @@ expect "rota aninhada da SPA: 200"              "200" "$(st /panorama/tecnico)"
 expect "entidade com id inválido: 200 (a página trata)" "200" "$(st /asn/abc)"
 expect "rota inexistente: 404"                  "404" "$(st /pagina-que-nao-existe)"
 expect "rota inexistente: corpo é a SPA"        "1"   "$(corpo 'Mozilla/5.0 Firefox/130.0' /pagina-que-nao-existe | grep -c 'id="root"')"
+# OAuth do MCP: metadados (com e sem o caminho do recurso) e /oauth/* chegam à API sem gate; o resto de /.well-known/ continua 404 do nginx.
+expect "OAuth: metadados do servidor de autorização"  "1" "$(curl -s localhost:$NG_PORT/.well-known/oauth-authorization-server | grep -c '"issuer":"https://teste.local"')"
+expect "OAuth: metadados do recurso com o caminho"     "1" "$(curl -s localhost:$NG_PORT/.well-known/oauth-protected-resource/mcp | grep -c '"resource":"https://teste.local/mcp"')"
+expect "OAuth: /oauth/token responde a API (400)"     "400" "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Forwarded-For: 9.9.9.9' localhost:$NG_PORT/oauth/token)"
+expect "OAuth: /.well-known/ desconhecido segue 404"   "404" "$(st /.well-known/qualquer-coisa)"
+expect "OAuth: tela de consentimento é rota da SPA"    "200" "$(st /autorizar)"
 kill "$API_PID"; sleep 1
 expect "API fora: fail-open serve do cache"    "200 HIT"   "$(req 9.9.9.9)"
 [ $fail -eq 0 ] && echo "TODOS OK" || { echo "HÁ FALHAS"; exit 1; }

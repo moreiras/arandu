@@ -12,7 +12,8 @@ login; com a chave da conta (`Authorization: Bearer <esquema>_mcp_…`), o níve
 |---|---|
 | `app.py` | Aplicação: monta o servidor, registra as tools, resources e prompts e aplica as descrições curtas de `descricoes.py`. |
 | `contexto.py` | Contexto comum: o objeto `mcp` (toda tool anotada como só leitura, `SO_LEITURA`), o `Store` do processo, a resolução de data e os auxiliares das tools de visualização. |
-| `chave.py` | Autenticação por chave de MCP (nível *user*), verificada pela API. |
+| `chave.py` | Autenticação por chave de MCP ou token OAuth (nível *user*), verificada pela API; 401 com `resource_metadata` (RFC 9728). |
+| `esquemas_auth.py` | Com OAuth ligado: `_meta.securitySchemes` por tool e o desafio `mcp/www_authenticate` nas tools que exigem conta. |
 | `previa.py` | Prévia sem chave, equivalente à do site sem login. |
 | `entrada.py` | Entrada e saída das tools: aceita as formas que os modelos mandam de fato (texto "null", listas como texto, UF no nome) e nunca falha em silêncio. |
 | `nomes.py` | Nomes das tools por domínio (`asn_`, `ixp_`, `rota_`, `operadora_`…) e aliases ocultos dos nomes antigos. |
