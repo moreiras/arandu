@@ -5,7 +5,7 @@
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """Tools de contatos do MCP: `asn_contatos` e `operadora_contatos`.
 
-Só com chave de MCP (conta). A cobrança é da API (`POST /internal/contatos`, `api/contatos_cota.py`): mesmo custo (1 por AS revelado; a
+Só com conta: chave de MCP ou token OAuth. A cobrança é da API (`POST /internal/contatos`, `api/contatos_cota.py`): mesmo custo (1 por AS revelado; a
 operadora custa o número de ASNs do CNPJ), mesmos tetos por conta, por rede e global e o mesmo registro do site, de modo que a cota da conta
 é uma só nos dois caminhos. O MCP não grava em `data/auth/`. Sem chave, a tool responde sem contato e diz como obter a chave.
 """
@@ -20,6 +20,8 @@ from mcp_server.contexto import _resolve, mcp
 
 _SEM_CHAVE = ("Contatos exigem uma chave de MCP (gerada no perfil do site, com login) e seguem a mesma cota diária da conta no site. "
               "Sem chave, consulte a página do AS ou da operadora no site, com login.")
+_SEM_CONTA_OAUTH = ("Contatos exigem uma conta do site: vincule a conta neste aplicativo (OAuth) ou use uma chave de MCP gerada no perfil. "
+                    "Seguem a mesma cota diária da conta no site.")
 
 
 def _quem_chama() -> tuple[Optional[str], str]:
@@ -58,6 +60,11 @@ async def _contatos(tipo: str, ident: str, servico: str, date: Optional[str]) ->
     d = _resolve(date)
     conta, ip = _quem_chama()
     if not conta:
+        from api.auth import oauth_config
+        if oauth_config.ligado() and ip:               # pedido HTTP com OAuth ligado: o desafio leva o cliente a vincular a conta
+            from mcp_server.esquemas_auth import sem_conta
+            corpo = {"snapshot_date": d, "contatos_liberados": False, "motivo": _SEM_CONTA_OAUTH}
+            return sem_conta(corpo, _SEM_CONTA_OAUTH)
         return {"snapshot_date": d, "contatos_liberados": False, "motivo": _SEM_CHAVE}
     return await _pedir({"conta_id": conta, "ip": ip, "tipo": tipo, "id": ident, "servico": servico, "date": d})
 
