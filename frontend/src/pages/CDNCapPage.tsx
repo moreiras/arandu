@@ -11,12 +11,20 @@ import { CDNIXPPresenceGraph } from '../components/graphs/CDNIXPPresenceGraph'
 import type { CDNAsnPresenceData } from '../components/graphs/CDNIXPPresenceGraph'
 import { CDNRelationsGraph } from '../components/graphs/CDNRelationsGraph'
 import type { ASNDocument, ASNPathsResponse, RoaEntry, AspaProviderEntry, AspaCustomerEntry } from '../types/api'
-import { ThOrdenavel } from '../components/ui/ThOrdenavel'
-import { useOrdenacao } from '../lib/ordenacao'
-import { fmtN, RoaTable, AspaProvidersTable, AspaCustomersTable, Kpi, PrefixBox } from '../features/cdncap/componentes'
+import { RoaTable, AspaProvidersTable, AspaCustomersTable, PrefixBox } from '../features/cdncap/componentes'
+import { FichaCdn } from '../features/cdncap/FichaCdn'
+import type { NumerosCdn } from '../features/cdncap/numerosCdn'
+import { EntityHeader, Section } from '../components/entidade'
+import { ApresentacaoRecolhida } from '../components/ui/FontesEDatas'
+import { TabelaDados } from '../components/ui/TabelaDados'
+import { Migalhas } from '../components/layout/Migalhas'
+import { useFontes } from '../hooks/entidades'
+import { plural } from '../lib/sintese'
 
 /** Página de uma CDN/CAP (/cdncap/:slug): a página busca os ASNs do grupo e compõe os componentes de `features/cdncap/`. */
-// ─── página ─────────────────────────────────────────────────────────────────
+
+/** Linha da tabela do PeeringDB: um AS do grupo com cadastro. */
+interface LinhaPdb { asn: number; tipo: string | null; trafego: string | null; politica: string | null; irr: string | null }
 
 /**
  * Presença de um grupo de ASNs (uma CDN) no IX.br por três critérios: `membro` (cadastro de participantes, a coluna `ixbr` de
@@ -39,6 +47,7 @@ export function CDNCapPage() {
   const { slug } = useParams<{ slug: string }>()
   const date = useActiveDate()
   const navigate = useNavigate()
+  const { fontes } = useFontes()
 
   const { data: presence, isLoading: loadingPresence, error: erroPresence, refetch: refetchPresence } = useQuery({
     queryKey: ['cdns', date],
@@ -176,13 +185,9 @@ export function CDNCapPage() {
     return () => ro.disconnect()
   }, [])
 
-  const pdb = useOrdenacao(useMemo(() => docs.filter((d) => d.pdb), [docs]), {
-    asn: { valor: (d) => d.asn, primeiro: 'asc' },
-    tipo: (d) => d.pdb!.info_type,
-    trafego: (d) => d.pdb!.info_traffic,
-    politica: (d) => d.pdb!.policy_general,
-    irr: (d) => d.pdb!.irr_as_set,
-  })
+  const pdbLinhas = useMemo((): LinhaPdb[] => docs.filter((d) => d.pdb).map((d) => ({
+    asn: d.asn, tipo: d.pdb!.info_type ?? null, trafego: d.pdb!.info_traffic ?? null, politica: d.pdb!.policy_general ?? null, irr: d.pdb!.irr_as_set ?? null,
+  })), [docs])
 
   if (loadingPresence) {
     return (
@@ -212,96 +217,88 @@ export function CDNCapPage() {
     )
   }
 
+  const snapshot = presence?.snapshot_date ?? date
+  const comDocs = docs.length > 0
+  const numeros: NumerosCdn = {
+    asns: asns.length,
+    prefixosV6: comDocs ? agg.gV6.length : null,
+    prefixosV4: comDocs ? agg.gV4.length : null,
+    membro: presenca.membro,
+    sessao: comDocs ? presenca.sessao : null,
+    terceiros: comDocs ? presenca.terceiros : null,
+    externos: comDocs ? agg.external.length : null,
+  }
+  const semDocs = (oQue: string) => loteQ.isError
+    ? <EstadoDados erro={loteQ.error} oQue="os documentos dos ASNs" />
+    : <p className="text-sm text-gray-500">{loadingDocs ? 'Carregando…' : `Sem ${oQue}.`}</p>
+  const secao = { fontes, snapshot }
+
   return (
+    <ApresentacaoRecolhida>
     <div className="space-y-8">
-      {/* Cabeçalho */}
-      <div>
-        <div className="flex items-center gap-2 text-sm text-gray-400 mb-1">
-          <Link to="/cdns" className="hover:text-gray-600">CDNs</Link>
-          <span>/</span>
-          <span className="text-gray-600">{row.name}</span>
-        </div>
-        <h1 className="text-titulo-1 text-gray-900 flex items-center gap-2 flex-wrap">
-          {row.name}
-          {agg.isBr && <span className="text-sm font-normal bg-ok-100 text-ok-700 rounded px-2 py-0.5">Brasil</span>}
-          {agg.hasIPv6 && <span className="text-sm font-normal bg-alerta-100 text-alerta-700 rounded px-2 py-0.5">IPv6</span>}
-        </h1>
-        <p className="text-gray-500 text-sm mt-1">
-          {asns.length} ASN{asns.length !== 1 ? 's' : ''} · Snapshot:{' '}
-          <span className="font-mono">{presence?.snapshot_date}</span>
-        </p>
-        <div className="flex flex-wrap gap-1.5 mt-2">
-          {asns.map((asn) => {
+      <EntityHeader
+        trilha={<Migalhas grupo="interconexao" itens={[{ rotulo: 'CDNs e conteúdo', to: '/cdns' }, { rotulo: row.name }]} />}
+        nome={row.name}
+        selos={[
+          ...(agg.isBr ? [{ rotulo: 'Brasil', tom: 'verde' as const }] : []),
+          ...(agg.hasIPv6 ? [{ rotulo: 'IPv6', tom: 'laranja' as const }] : []),
+          ...(agg.gV4.length > 0 ? [{ rotulo: 'IPv4', tom: 'azul' as const }] : []),
+        ]}
+        descricao={`CDN ou provedor de conteúdo com ${plural(asns.length, 'AS', 'ASes')} na lista curada do projeto`}
+        snapshot={snapshot}
+      >
+        <p className="mt-1 text-sm text-gray-500">
+          <span className="text-gray-400">ASes do grupo:</span>{' '}
+          {asns.map((asn, i) => {
             const d = docs.find((x) => x.asn === asn)
             return (
-              <Link
-                key={asn}
-                to={`/asn/${asn}`}
-                className="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-gray-200 bg-white text-xs hover:border-primario-300 hover:bg-primario-50 transition-colors"
-              >
-                <span className="font-mono font-semibold text-primario-700">AS{asn}</span>
-                {d?.name && <span className="text-gray-500 truncate max-w-[180px]">{d.name}</span>}
-              </Link>
+              <span key={asn}>
+                {i > 0 && ', '}
+                <Link to={`/asn/${asn}`} className="font-mono text-primario-600 underline underline-offset-2">AS{asn}</Link>
+                {d?.name && <span className="text-gray-500"> ({d.name})</span>}
+              </span>
             )
           })}
-        </div>
-      </div>
+        </p>
+      </EntityHeader>
 
-      {/* Hero de métricas agregadas */}
-      <div className="rounded-xl border border-gray-200 bg-gradient-to-br from-gray-50 to-white px-4 py-3">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-3 gap-y-2 divide-x divide-gray-200">
-          <Kpi value={fmtN(asns.length)} label="ASNs no grupo" color="#2563eb" selo="inferido" fonte="lista de ASNs da CDN (curadoria do projeto)" dataRef={date} />
-          <Kpi value={fmtN(agg.gV6.length)} label="prefixos IPv6" sub="na tabela global" color="#8b5cf6" selo="fato" fonte="tabela global (RouteViews)" dataRef={date} />
-          <Kpi value={fmtN(agg.gV4.length)} label="prefixos IPv4" sub="na tabela global" color="#0891b2" selo="fato" fonte="tabela global (RouteViews)" dataRef={date} />
-          <Kpi value={fmtN(presenca.membro)} label="PTTs do IX.br: membro" sub="cadastro de participantes do IX.br" color="#d97706" selo="fato" fonte="cadastro de participantes do IX.br" dataRef={date} />
-          <Kpi value={fmtN(presenca.sessao)} label="PTTs do IX.br: sessão" sub="com sessão no route server (coleta)" color="#b45309" selo="fato" fonte="looking glass do IX.br" dataRef={date} />
-          <Kpi value={fmtN(presenca.terceiros)} label="PTTs do IX.br: só por terceiros" sub={`prefixos vistos sem sessão própria · + ${fmtN(agg.external.length)} IXPs externos (PeeringDB)`} color="#92400e" selo="inferido" fonte="looking glass do IX.br" dataRef={date} />
-        </div>
-      </div>
+      <FichaCdn nome={row.name} numeros={numeros} snapshot={snapshot} />
 
       {loadingDocs && (
-        <div className="text-xs text-gray-400 animate-pulse">carregando dados dos ASNs do grupo…</div>
+        <p className="text-xs text-gray-500" role="status">Carregando os dados dos ASes do grupo…</p>
       )}
 
-      {/* RPKI: ROAs autorizados — agregado de todos os ASNs do grupo, sempre visível */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <RoaTable
-          title="RPKI: ROAs autorizados IPv6"
-          accent="#dc2626"
-          roaList={agg.roaList.filter((r) => r.prefix.includes(':'))}
-        />
-        <RoaTable
-          title="RPKI: ROAs autorizados IPv4"
-          accent="#0891b2"
-          roaList={agg.roaList.filter((r) => !r.prefix.includes(':'))}
-        />
-      </div>
-
-      {/* ASPA: provedores declarados e customers — agregado do grupo */}
-      {agg.hasAspaData && (
+      <Section id="bloco-roa" titulo="RPKI: ROAs autorizados" semTitulo proveniencia={{ fontes: ['rpki_collector'], selo: 'fato' }} {...secao}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <AspaProvidersTable aspaProviders={agg.aspaProviders} />
-          <AspaCustomersTable aspaCustomers={agg.aspaCustomers} />
+          <RoaTable title="RPKI: ROAs autorizados IPv6" familia="v6" roaList={agg.roaList.filter((r) => r.prefix.includes(':'))} />
+          <RoaTable title="RPKI: ROAs autorizados IPv4" familia="v4" roaList={agg.roaList.filter((r) => !r.prefix.includes(':'))} />
         </div>
+      </Section>
+
+      {agg.hasAspaData && (
+        <Section id="bloco-aspa" titulo="ASPA" proveniencia={{ fontes: ['rpki_collector'], selo: 'fato' }} {...secao}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <AspaProvidersTable aspaProviders={agg.aspaProviders} />
+            <AspaCustomersTable aspaCustomers={agg.aspaCustomers} />
+          </div>
+        </Section>
       )}
 
-      {/* Prefixos agregados */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <PrefixBox title="IPv6 (tabela global)" accent="#8b5cf6" rirCount={agg.rirV6.length} prefixes={agg.gV6} rpkiValidation={agg.rpki} />
-        <PrefixBox title="IPv4 (tabela global)" accent="#0891b2" rirCount={agg.rirV4.length} prefixes={agg.gV4} rpkiValidation={agg.rpki} />
-      </div>
+      <Section id="bloco-tabela-global" titulo="Tabela de rotas global" semTitulo proveniencia={{ fontes: ['fulltable_routeviews', 'rpki_collector', 'registro_br'], selo: 'fato' }} {...secao}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <PrefixBox title="IPv6 (tabela global)" familia="v6" rirCount={agg.rirV6.length} prefixes={agg.gV6} rpkiValidation={agg.rpki} />
+          <PrefixBox title="IPv4 (tabela global)" familia="v4" rirCount={agg.rirV4.length} prefixes={agg.gV4} rpkiValidation={agg.rpki} />
+        </div>
+      </Section>
 
-      <VisaoBrasil asns={asns} ixbr={row?.ixbr ?? []} ixpNames={ixpNames} date={date} nome={row?.name} />
+      <Section id="bloco-brasil" titulo="No Brasil: PTTs do IX.br, prefixos anunciados e alcance" proveniencia={{ fontes: ['lg_ixbr', 'apnic_pop'], selo: 'fato', nota: 'o alcance por UF é estimativa a partir dos usuários do APNIC' }} {...secao}>
+        <VisaoBrasil asns={asns} ixbr={row.ixbr ?? []} ixpNames={ixpNames} date={date} nome={row.name} />
+      </Section>
 
-      {/* Grafo de presença em IXPs — IPv6 e IPv4 lado a lado */}
-      <div>
-        <h2 className="text-base font-semibold text-gray-800 mb-3 flex items-center gap-2">
-          Presença em IXPs do IX.br
-          {loadingPaths && <span className="text-xs font-normal text-gray-400 animate-pulse">carregando caminhos…</span>}
-        </h2>
+      <Section id="bloco-presenca" titulo="Presença em PTTs do IX.br" subtitulo={loadingPaths ? 'carregando caminhos…' : undefined} proveniencia={{ fontes: ['lg_ixbr', 'fulltable_routeviews'], selo: 'fato' }} {...secao}>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
           <div ref={presenceColRef} className="overflow-hidden">
-            <h3 className="text-sm font-medium text-alerta-700 mb-2">IPv6</h3>
+            <h3 className="text-sm font-semibold text-gray-800 mb-2">IPv6</h3>
             {asnDataList.length > 0 ? (
               <CDNIXPPresenceGraph
                 afi="v6"
@@ -311,12 +308,10 @@ export function CDNCapPage() {
                 width={presenceColW}
                 height={Math.round(presenceColW * 420 / 560)}
               />
-            ) : (
-              loteQ.isError ? <EstadoDados erro={loteQ.error} oQue="os documentos dos ASNs" /> : <div className="text-sm text-gray-400">{loadingDocs ? 'Carregando…' : 'Sem dados.'}</div>
-            )}
+            ) : semDocs('dados')}
           </div>
           <div className="overflow-hidden">
-            <h3 className="text-sm font-medium text-primario-700 mb-2">IPv4</h3>
+            <h3 className="text-sm font-semibold text-gray-800 mb-2">IPv4</h3>
             {asnDataList.length > 0 ? (
               <CDNIXPPresenceGraph
                 afi="v4"
@@ -326,106 +321,56 @@ export function CDNCapPage() {
                 width={presenceColW}
                 height={Math.round(presenceColW * 420 / 560)}
               />
-            ) : (
-              loteQ.isError ? <EstadoDados erro={loteQ.error} oQue="os documentos dos ASNs" /> : <div className="text-sm text-gray-400">{loadingDocs ? 'Carregando…' : 'Sem dados.'}</div>
-            )}
+            ) : semDocs('dados')}
           </div>
         </div>
-      </div>
+      </Section>
 
-      {/* IXPs externos — logo após presença nos IXPs */}
       {agg.external.length > 0 && (
-        <div>
-          <h2 className="text-base font-semibold text-gray-800 mb-2">
-            Presença em outros IXPs <span className="text-sm font-normal text-gray-400">({agg.external.length})</span>
-          </h2>
-          <div className="flex flex-wrap gap-2">
+        <Section id="bloco-ixps-externos" titulo="Presença em outros IXPs" subtitulo={plural(agg.external.length, 'IXP', 'IXPs')} proveniencia={{ fontes: ['peeringdb_ixps'], selo: 'fato', nota: 'autodeclarado no PeeringDB' }} {...secao}>
+          <ul className="flex flex-wrap gap-2">
             {agg.external.map((code) => (
-              <Link
-                key={code}
-                to={`/ixp-externo/${code}`}
-                className="px-3 py-1.5 rounded border border-primario-200 bg-primario-50 text-primario-700 text-sm hover:bg-primario-100 transition-colors"
-              >
-                {code}
-              </Link>
+              <li key={code}>
+                <Link to={`/ixp-externo/${code}`} className="inline-block px-3 py-1.5 rounded border border-gray-200 bg-white text-primario-700 text-sm hover:bg-gray-50">
+                  {code}
+                </Link>
+              </li>
             ))}
-          </div>
-          <p className="text-xs text-gray-400 mt-1.5">Fonte: PeeringDB, dados autodeclarados</p>
-        </div>
+          </ul>
+        </Section>
       )}
 
-      {/* Relações inferidas — IPv6 e IPv4 lado a lado */}
-      <div>
-        <h2 className="text-base font-semibold text-gray-800 mb-1">Relações inferidas</h2>
-        <p className="text-xs text-aviso-600 bg-aviso-50 border border-aviso-200 rounded px-3 py-1.5 mb-3 inline-block">
-          Inferido do AS_PATH nos LGs dos IXPs e do RouteViews; não representa acordos comerciais verificados
-        </p>
+      <Section id="bloco-relacoes" titulo="Relações inferidas" proveniencia={{ fontes: ['lg_ixbr', 'fulltable_routeviews'], selo: 'inferido' }} {...secao}
+        comoLer="Inferido do AS_PATH nos looking glasses dos PTTs e no RouteViews; não representa acordos comerciais verificados.">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div ref={relColRef} className="overflow-hidden">
-            <h3 className="text-sm font-medium text-alerta-700 mb-2">Relações IPv6</h3>
+            <h3 className="text-sm font-semibold text-gray-800 mb-2">Relações IPv6</h3>
             {docs.length > 0 ? (
-              <CDNRelationsGraph
-                cdnAsns={asns}
-                docs={docs}
-                afi="v6"
-                onAsnClick={(id) => navigate(`/asn/${id}`)}
-                width={relColW}
-                height={Math.round(relColW * 380 / 520)}
-              />
-            ) : (
-              loteQ.isError ? <EstadoDados erro={loteQ.error} oQue="os documentos dos ASNs" /> : <div className="text-sm text-gray-400">{loadingDocs ? 'Carregando…' : 'Sem dados.'}</div>
-            )}
+              <CDNRelationsGraph cdnAsns={asns} docs={docs} afi="v6" onAsnClick={(id) => navigate(`/asn/${id}`)} width={relColW} height={Math.round(relColW * 380 / 520)} />
+            ) : semDocs('dados')}
           </div>
           <div className="overflow-hidden">
-            <h3 className="text-sm font-medium text-primario-700 mb-2">Relações IPv4</h3>
+            <h3 className="text-sm font-semibold text-gray-800 mb-2">Relações IPv4</h3>
             {docs.length > 0 ? (
-              <CDNRelationsGraph
-                cdnAsns={asns}
-                docs={docs}
-                afi="v4"
-                onAsnClick={(id) => navigate(`/asn/${id}`)}
-                width={relColW}
-                height={Math.round(relColW * 380 / 520)}
-              />
-            ) : (
-              loteQ.isError ? <EstadoDados erro={loteQ.error} oQue="os documentos dos ASNs" /> : <div className="text-sm text-gray-400">{loadingDocs ? 'Carregando…' : 'Sem dados.'}</div>
-            )}
+              <CDNRelationsGraph cdnAsns={asns} docs={docs} afi="v4" onAsnClick={(id) => navigate(`/asn/${id}`)} width={relColW} height={Math.round(relColW * 380 / 520)} />
+            ) : semDocs('dados')}
           </div>
         </div>
-      </div>
+      </Section>
 
-      {/* PeeringDB por ASN */}
-      {docs.some((d) => d.pdb) && (
-        <div>
-          <h2 className="text-base font-semibold text-gray-800 mb-2">PeeringDB</h2>
-          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-xs text-gray-400 uppercase bg-gray-50">
-                <tr>
-                  <ThOrdenavel {...pdb.props('asn')} className="px-3 py-2 text-left font-medium">ASN</ThOrdenavel>
-                  <ThOrdenavel {...pdb.props('tipo')} className="px-3 py-2 text-left font-medium">Tipo</ThOrdenavel>
-                  <ThOrdenavel {...pdb.props('trafego')} className="px-3 py-2 text-left font-medium">Tráfego</ThOrdenavel>
-                  <ThOrdenavel {...pdb.props('politica')} className="px-3 py-2 text-left font-medium">Política</ThOrdenavel>
-                  <ThOrdenavel {...pdb.props('irr')} className="px-3 py-2 text-left font-medium">IRR AS-SET</ThOrdenavel>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {pdb.ordenados.map((d) => (
-                  <tr key={d.asn} className="hover:bg-gray-50">
-                    <td className="px-3 py-2">
-                      <Link to={`/asn/${d.asn}`} className="font-mono text-primario-700 hover:underline">AS{d.asn}</Link>
-                    </td>
-                    <td className="px-3 py-2 text-gray-700">{d.pdb!.info_type ?? '—'}</td>
-                    <td className="px-3 py-2 text-gray-700">{d.pdb!.info_traffic ?? '—'}</td>
-                    <td className="px-3 py-2 text-gray-700">{d.pdb!.policy_general ?? '—'}</td>
-                    <td className="px-3 py-2 text-gray-500 font-mono text-xs">{d.pdb!.irr_as_set ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      {pdbLinhas.length > 0 && (
+        <Section id="bloco-peeringdb" titulo="PeeringDB" proveniencia={{ fontes: ['peeringdb_networks'], selo: 'fato', nota: 'autodeclarado no PeeringDB' }} {...secao}>
+          <TabelaDados<LinhaPdb> rotulo="Cadastro dos ASes do grupo no PeeringDB" dados={pdbLinhas} tamanhos={[]} tamanhoPagina={100}
+            colunas={[
+              { accessorKey: 'asn', header: 'AS', cell: (c) => <Link to={`/asn/${c.getValue() as number}`} className="font-mono text-primario-700 hover:underline">AS{c.getValue() as number}</Link> },
+              { accessorKey: 'tipo', header: 'Tipo', cell: (c) => (c.getValue() as string | null) ?? '—' },
+              { accessorKey: 'trafego', header: 'Tráfego', cell: (c) => (c.getValue() as string | null) ?? '—' },
+              { accessorKey: 'politica', header: 'Política', cell: (c) => (c.getValue() as string | null) ?? '—' },
+              { accessorKey: 'irr', header: 'IRR AS-SET', cell: (c) => <span className="font-mono text-xs">{(c.getValue() as string | null) ?? '—'}</span> },
+            ]} />
+        </Section>
       )}
     </div>
+    </ApresentacaoRecolhida>
   )
 }
