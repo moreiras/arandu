@@ -137,38 +137,40 @@ function ScatterDot({
   )
 }
 
-function CnpjChips({ grupo, onSelect }: { grupo: GrupoSocietarioRow; onSelect: () => void }) {
+/** Uma empresa por linha, com o nome quebrando em vez de truncar. `empresa` e `cnpj` já
+ *  chegam tratados pela API (rótulo de EI/MEI e CNPJ mascarado); aqui nada é recomposto. */
+function CnpjLista({ grupo, onSelect }: { grupo: GrupoSocietarioRow; onSelect: () => void }) {
   const [expanded, setExpanded] = useState(false)
   const { requireLogin } = useAuth()
-  const LIMIT = 6
+  const LIMIT = 5
   const shown = expanded ? grupo.cnpjs : grupo.cnpjs.slice(0, LIMIT)
   const resto = grupo.cnpjs.length - shown.length
   return (
-    <div className="flex flex-wrap gap-1">
-      {shown.map(c => (
-        <span
-          key={c.cnpj}
-          className="inline-flex items-center gap-1 bg-gray-50 hover:bg-primario-50 border border-gray-200 rounded px-1.5 py-0.5"
-        >
-          <Link
-            to={`/operadora/${c.cnpj}`}
-            title={fmtCnpj(c.cnpj)}
-            onClick={e => { e.stopPropagation(); onSelect() }}
-            className="text-xs text-gray-600 hover:text-primario-700 whitespace-nowrap"
-          >
-            {c.empresa || fmtCnpj(c.cnpj)}
-          </Link>
-          <OutorgaBadges flags={c} />
-          <AsnBadge asns={c.asns} />
-        </span>
-      ))}
+    <div>
+      <ul className="m-0 list-none space-y-1 p-0" aria-label={`Empresas do grupo ${nomeGrupo(grupo)}`}>
+        {shown.map(c => (
+          <li key={c.cnpj} className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
+            <Link
+              to={`/operadora/${c.cnpj}`}
+              title={fmtCnpj(c.cnpj)}
+              onClick={e => { e.stopPropagation(); onSelect() }}
+              className="min-w-0 break-words text-gray-700 hover:text-primario-700 hover:underline"
+            >
+              {c.empresa || fmtCnpj(c.cnpj)}
+            </Link>
+            <OutorgaBadges flags={c} />
+            <AsnBadge asns={c.asns} />
+          </li>
+        ))}
+      </ul>
       {resto > 0 && (
         <button
           type="button"
           onClick={e => { e.stopPropagation(); if (requireLogin('lista-expandida')) setExpanded(true) }}
-          className="text-xs text-primario-600 hover:underline px-1"
+          className="mt-1 inline-flex min-h-6 items-center text-xs text-primario-700 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primario-500"
         >
-          +{resto} outras
+          e mais {resto} {resto === 1 ? 'empresa' : 'empresas'}
+          <span className="sr-only">: mostrar todas as do grupo {nomeGrupo(grupo)}</span>
         </button>
       )}
     </div>
@@ -547,7 +549,7 @@ export function GruposPage() {
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{fmt(g.assinantes)}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{fmt(g.usuarios_apnic)}</td>
                     <td className="px-4 py-2.5"><SimNao v={g.visibilidade_bgp} /></td>
-                    <td className="px-4 py-2.5"><CnpjChips grupo={g} onSelect={() => setSelectedId(g.grupo_id)} /></td>
+                    <td className="px-4 py-2.5 min-w-[18rem] sm:min-w-[22rem]"><CnpjLista grupo={g} onSelect={() => setSelectedId(g.grupo_id)} /></td>
                   </tr>
                 )
               })}

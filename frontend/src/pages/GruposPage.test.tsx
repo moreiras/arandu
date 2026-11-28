@@ -81,4 +81,21 @@ describe('/grupos: seleção por teclado e controles com estado (GRUPOS-E2, OPER
     const tabela = await screen.findByRole('table', { name: 'Grupos econômicos' })
     expect(await within(tabela).findByText(/AS64500, AS64501/)).toHaveClass('sr-only')
   })
+
+  it('CNPJs: uma empresa por linha, nome que quebra e "e mais N" expansível', async () => {
+    server.use(http.get('*/api/v1/grupos', () => HttpResponse.json({ snapshot_date: '2026-09-20', total: 1, grupos: [
+      grupo('g9', 'EMPRESA COM NOME MUITO LONGO DE TELECOMUNICACOES E SERVICOS LTDA', 8, 900),
+    ] })))
+    montar()
+    const tabela = await screen.findByRole('table', { name: 'Grupos econômicos' })
+    const lista = await within(tabela).findByRole('list', { name: /Empresas do grupo/ })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(5)
+    const link = within(lista).getAllByRole('link')[0]
+    expect(link).toHaveClass('break-words')
+    expect(link).not.toHaveClass('whitespace-nowrap')
+    expect(link).toHaveAttribute('href', '/operadora/90000001000129')
+    fireEvent.click(within(tabela).getByRole('button', { name: /e mais 3 empresas/ }))
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(8)
+    expect(within(tabela).queryByRole('button', { name: /e mais 3 empresas/ })).toBeNull()
+  })
 })
