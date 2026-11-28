@@ -3,7 +3,7 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import type { Regiao, ErbsMunicipio, FustMunicipio, QualidadeMunicipio, ReclamacoesMunicipio, ConsumidorMunicipio, IndicadoresMunicipio, TerritorioMunicipio, MovelMunicipioDetalhe, SiciMunicipioDetalhe, ContratosMunicipio, SerieMercadoMunicipio, MercadoGruposMunicipio, RedeTerritorioMunicipio } from '../../types/api'
+import type { Regiao, ErbsMunicipio, FustMunicipio, QualidadeMunicipio, ReclamacoesMunicipio, ConsumidorMunicipio, IndicadoresMunicipio, TerritorioMunicipio, MovelMunicipioDetalhe, SiciMunicipioDetalhe, ContratosMunicipio, SerieMercadoMunicipio, MercadoGruposMunicipio, FixoGruposMunicipio, RedeTerritorioMunicipio } from '../../types/api'
 import type { LonLat, PontoProximo } from '../../lib/geo'
 
 /** O que um bloco da página de município recebe: os dois detalhes do SICI, o centróide e os PTTs mais próximos (já com a distância). */
@@ -18,6 +18,8 @@ export interface MunicipioCtx {
   serieMercado?: SerieMercadoMunicipio | null
   /** HHI por CNPJ e por grupo (inferido) do município. */
   mercadoGrupos?: MercadoGruposMunicipio | null
+  /** Mercado fixo por grupo econômico inferido (`include=fixo_grupos`); no raio, somado dos municípios. */
+  fixoGrupos?: FixoGruposMunicipio | null
   /** IPv6 estimado e dependência de trânsito. */
   redeTerritorio?: RedeTerritorioMunicipio | null
   /** População, domicílios, penetração e mercado não visto (`include=territorio`). */

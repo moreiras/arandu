@@ -935,6 +935,37 @@ export interface SiciOperador {
   asns: number[]
 }
 
+/** Uma empresa de um grupo no mercado fixo do município. */
+export interface EmpresaFixoGrupo { cnpj: string; empresa: string | null; acessos: number; share: number; asns: number[] }
+
+/** Uma linha do mercado fixo por unidade: o grupo econômico inferido (várias empresas) ou a empresa sem grupo. */
+export interface LinhaFixoGrupo {
+  id: string
+  tipo: 'grupo' | 'empresa'
+  nome: string
+  /** CNPJ da empresa sem grupo; `null` na linha de grupo. */
+  cnpj: string | null
+  acessos: number
+  share: number
+  n_empresas: number
+  asns: number[]
+  /** As empresas do grupo neste município; vazio na linha de empresa. */
+  empresas: EmpresaFixoGrupo[]
+}
+
+/** Mercado fixo do município por grupo econômico inferido (`include=fixo_grupos`). */
+export interface FixoGruposMunicipio {
+  acessos: number
+  n_unidades: number
+  n_grupos: number
+  n_cnpjs: number
+  hhi_grupo: number | null
+  faixa_grupo: string | null
+  linhas: LinhaFixoGrupo[]
+  natureza: string
+  limites: string
+}
+
 export interface SiciMunicipioMapaEntry {
   nome: string
   uf: string
@@ -986,6 +1017,8 @@ export interface PerfilMunicipio {
   serie_mercado?: SerieMercadoMunicipio | null
   /** HHI por CNPJ e por grupo (inferido) do município (`include=mercado_grupos`). */
   mercado_grupos?: MercadoGruposMunicipio | null
+  /** Mercado fixo por grupo econômico inferido, com as empresas de cada grupo (`include=fixo_grupos`). */
+  fixo_grupos?: FixoGruposMunicipio | null
   /** IPv6 estimado e dependência de trânsito do município (`include=rede_territorio`). */
   rede_territorio?: RedeTerritorioMunicipio | null
   /** Estações do SMP licenciadas no município (`include=erbs`). */

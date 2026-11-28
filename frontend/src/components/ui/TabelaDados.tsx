@@ -51,7 +51,7 @@ const ALINHAR = { left: 'text-left', right: 'text-right', center: 'text-center' 
 /** Ordenação feita pelo servidor: a tabela recebe só uma página e o clique no cabeçalho pede a lista inteira na nova ordem. */
 export interface OrdemServidor { campo: string; dir: 'asc' | 'desc' }
 
-export function TabelaDados<T>({ colunas, dados, rotulo, tamanhoPagina = 25, tamanhos = [25, 50, 100, 250], linhaExpandida, snapshot, vazio, acoes, forcarCartao, semCartao, ordemServidor, onOrdemServidor }: {
+export function TabelaDados<T>({ colunas, dados, rotulo, tamanhoPagina = 25, tamanhos = [25, 50, 100, 250], linhaExpandida, podeExpandir, snapshot, vazio, acoes, forcarCartao, semCartao, ordemServidor, onOrdemServidor }: {
   colunas: ColumnDef<T, any>[]
   dados: T[]
   rotulo: string
@@ -59,6 +59,8 @@ export function TabelaDados<T>({ colunas, dados, rotulo, tamanhoPagina = 25, tam
   /** Opções do seletor de linhas por página ([] esconde o seletor). */
   tamanhos?: number[]
   linhaExpandida?: (linha: Row<T>) => ReactNode
+  /** Quais linhas têm detalhe (sem isto, todas). A célula de uma linha sem detalhe fica vazia, sem botão. */
+  podeExpandir?: (dado: T) => boolean
   snapshot?: string | null
   vazio?: string
   acoes?: ReactNode
@@ -83,7 +85,7 @@ export function TabelaDados<T>({ colunas, dados, rotulo, tamanhoPagina = 25, tam
   const tabela = useReactTable({
     data: dados, columns: colunas, state: { sorting }, onSortingChange: setSorting, manualSorting: servidor,
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getPaginationRowModel: getPaginationRowModel(),
-    getExpandedRowModel: getExpandedRowModel(), getRowCanExpand: () => !!linhaExpandida,
+    getExpandedRowModel: getExpandedRowModel(), getRowCanExpand: (r) => !!linhaExpandida && (!podeExpandir || podeExpandir(r.original)),
     initialState: { pagination: { pageSize: tamanhoPagina } },
   })
   if (dados.length === 0) return <EmptyState mensagem={vazio} snapshot={snapshot} />
@@ -115,7 +117,7 @@ export function TabelaDados<T>({ colunas, dados, rotulo, tamanhoPagina = 25, tam
                     </div>
                   ))}
                 </dl>
-                {linhaExpandida && <div className="mt-2 border-t border-gray-100 pt-2 text-sm">{linhaExpandida(r)}</div>}
+                {linhaExpandida && r.getCanExpand() && <div className="mt-2 border-t border-gray-100 pt-2 text-sm">{linhaExpandida(r)}</div>}
               </li>
             )
           })}
@@ -156,10 +158,10 @@ export function TabelaDados<T>({ colunas, dados, rotulo, tamanhoPagina = 25, tam
                   <tr className="border-t border-gray-100 hover:bg-gray-50">
                     {linhaExpandida && (
                       <td className="px-1">
-                        <button type="button" aria-expanded={r.getIsExpanded()} aria-label={r.getIsExpanded() ? 'Recolher linha' : 'Expandir linha'}
+                        {r.getCanExpand() && <button type="button" aria-expanded={r.getIsExpanded()} aria-label={r.getIsExpanded() ? 'Recolher linha' : 'Expandir linha'}
                           className="text-gray-500 hover:text-gray-800" onClick={r.getToggleExpandedHandler()}>
                           {r.getIsExpanded() ? '▾' : '▸'}
-                        </button>
+                        </button>}
                       </td>
                     )}
                     {r.getVisibleCells().map((c) => (
@@ -168,7 +170,7 @@ export function TabelaDados<T>({ colunas, dados, rotulo, tamanhoPagina = 25, tam
                       </td>
                     ))}
                   </tr>
-                  {linhaExpandida && r.getIsExpanded() && (
+                  {linhaExpandida && r.getCanExpand() && r.getIsExpanded() && (
                     <tr className="bg-gray-50"><td colSpan={r.getVisibleCells().length + 1} className="px-4 py-2">{linhaExpandida(r)}</td></tr>
                   )}
                 </Fragment>
