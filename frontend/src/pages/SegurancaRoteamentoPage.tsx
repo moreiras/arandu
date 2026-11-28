@@ -25,7 +25,7 @@ const inteiro = (v?: number | null) => (v == null ? '—' : Math.round(v).toLoca
 const PORTES: Record<string, string> = { sem_usuarios: 'Sem usuários estimados', ate_1000: 'Até 1.000 usuários', de_1000_a_10000: '1.000 a 10.000 usuários', de_10000_a_100000: '10.000 a 100.000 usuários', de_100000_a_1000000: '100.000 a 1 milhão', acima_de_1000000: 'Mais de 1 milhão de usuários' }
 const ORDEM_PORTE = Object.keys(PORTES)
 /** Texto sobre a lista por ASN quando ela é pública (`lista_nominal` verdadeiro em `/prontidao/resumo`, o padrão). */
-export const TEXTO_LISTA_NOMINAL_PUBLICA = 'A lista por ASN é pública: coluna Prontidão em /ases, GET /prontidao/asns e a coleção prontidao_asn do Explorar. A ordem padrão é por ASN, não pelo índice. Pilar sem dado aparece como “não medido” e fica fora do índice e da classe, e a classe informa quantos pilares foram medidos. O índice é soma ponderada de medições de terceiros, não um veredito sobre a empresa; cite o snapshot e a versão das regras.'
+export const TEXTO_LISTA_NOMINAL_PUBLICA = 'A lista por ASN é pública: coluna Prontidão em /ases, GET /prontidao/asns e a coleção prontidao_asn do Explorar. A ordem padrão é por ASN, não pelo índice. Pilar sem dado aparece como “não medido” e fica fora do índice e da classe, e a classe informa quantos pilares foram medidos. O índice é soma ponderada de medições de terceiros, não um veredito sobre a empresa; cite a data do snapshot.'
 /** Texto quando a instância desliga a lista (`PRONTIDAO_LISTA_NOMINAL=0`). */
 export const TEXTO_SEM_LISTA_NOMINAL = 'Esta instância não publica a lista nominal de ASNs nem de empresas: o índice de cada ASN está na página dele.'
 const ABAS_MAPA = [
@@ -187,7 +187,7 @@ export function SegurancaRoteamentoPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-titulo-1 text-gray-900">Estado da segurança de roteamento</h1>
-        <p className="text-sm text-gray-500">Índice de prontidão dos ASNs do Brasil em quatro pilares, com metodologia pública. Snapshot {r.snapshot_date}; regras v{r.regras.versao} ({r.regras.hash}).</p>
+        <p className="text-sm text-gray-500">Índice de prontidão dos ASNs do Brasil em quatro pilares, com metodologia pública. Snapshot {r.snapshot_date}.</p>
       </div>
       <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
         <div className="flex flex-wrap items-baseline gap-x-8 gap-y-1 text-sm">

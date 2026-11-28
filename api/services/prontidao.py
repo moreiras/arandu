@@ -33,7 +33,7 @@ def lista_nominal_habilitada() -> bool:
 AVISO_METODO = (
     "Índice de prontidão: soma ponderada de medições de terceiros (ROV e anti-spoofing do APNIC e do CAIDA Spoofer, objetos do IRR, PeeringDB, ROA e ASPA do RPKI) com regras públicas e versionadas, "
     "e não um veredito sobre a empresa. Pilar sem dado aparece como \"não medido\" e fica fora do índice e da classe; `pilares_medidos` diz em quantos dos quatro pilares o índice se apoia "
-    "(o anti-spoofing só existe para cerca de 2% dos ASNs e o ROV depende de amostra mínima do APNIC). A ordem padrão é por ASN, sem relação com o índice. Cite a data do snapshot e a versão das regras."
+    "(o anti-spoofing só existe para cerca de 2% dos ASNs e o ROV depende de amostra mínima do APNIC). A ordem padrão é por ASN, sem relação com o índice. Cite a data do snapshot."
 )
 PILARES = ("filtragem", "anti_spoofing", "coordenacao", "validacao_global")
 
