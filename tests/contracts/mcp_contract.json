@@ -196,6 +196,7 @@
    "parametros": [
     "blocos",
     "date",
+    "include",
     "uf"
    ]
   },
@@ -1037,6 +1038,8 @@
     "estimated_users_total",
     "ixp",
     "nearby_asn_count",
+    "raio_km",
+    "raio_origem",
     "snapshot_date",
     "v4_prefixes_24",
     "v6_prefixes_48"
@@ -2025,6 +2028,7 @@
    "parametros": [
     "blocos",
     "date",
+    "include",
     "uf"
    ]
   },
