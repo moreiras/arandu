@@ -28,7 +28,8 @@ describe('cartões do route server do DE-CIX', () => {
     expect(screen.getByText('4 / 5')).toBeTruthy()
     expect(screen.getByText('ASNs de origem (piso)')).toBeTruthy()
     expect(screen.getByText(/leitura parcial: é um mínimo/)).toBeTruthy()
-    expect(screen.getByText(/2 nesta coleta, 0 herdados de coletas anteriores e 1 ainda sem leitura, de 3 vizinhos/)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/rodízio|herdados|nesta coleta/)
+    expect(screen.getByText(/Coletado em 2026-11-10/)).toBeTruthy()
     expect(screen.getByText(/sessão up no route server\./)).toBeTruthy()
   })
 

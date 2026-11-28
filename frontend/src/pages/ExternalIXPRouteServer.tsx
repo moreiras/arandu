@@ -84,7 +84,6 @@ export function RedesBrPorFonte({ members, rs }: { members: ExternalIXPDocument[
 
 export function ExternalIXPRouteServer({ rs }: { rs: DecixRouteServer }) {
   const r = rs.resumo
-  const cob = rs.rotas.cobertura
   const comp = rs.comparacao_cidade
   const cartoes = [
     { label: 'Sessões up / total', value: `${n(r.sessoes_up)} / ${n(r.sessoes)}`, nota: `${n(r.rs_consultados)} de ${n(r.rs)} route servers consultados` },
@@ -111,15 +110,9 @@ export function ExternalIXPRouteServer({ rs }: { rs: DecixRouteServer }) {
           </div>
         ))}
       </div>
-      {cob && (
-        <p className="text-xs text-gray-500">
-          Rotas lidas por vizinho em rodízio: {n(cob.lidos_na_rodada)} nesta coleta, {n(cob.herdados)} herdados de coletas anteriores e {n(cob.sem_leitura)} ainda sem leitura, de {n(cob.elegiveis)} vizinhos
-          {cob.idade_max_dias != null ? ` (leitura mais antiga: ${n(cob.idade_max_dias)} dia${cob.idade_max_dias === 1 ? '' : 's'})` : ''}; {n(rs.rotas.vizinhos_completos)} lidos por inteiro.
-        </p>
-      )}
       <div className="text-xs text-gray-500 space-y-1">
         <p><strong>Direto:</strong> {rs.criterio.asn_direct}.</p>
-        <p><strong>Origem:</strong> {rs.criterio.asn_origin}.</p>
+        <p><strong>Origem:</strong> último ASN do AS_PATH das rotas lidas no route server. É um piso: a leitura das rotas é parcial, então há mais ASNs de origem do que os contados.</p>
       </div>
 
       {comp && (
@@ -169,7 +162,7 @@ export function ExternalIXPRouteServer({ rs }: { rs: DecixRouteServer }) {
         </p>
       )}
       <p className="text-xs text-gray-400">
-        {rs.aviso} Coletado em {rs.coletado_em ?? '—'}{rs.rotas_coletadas_em ? `; rotas em ${rs.rotas_coletadas_em}` : ''} (Alice {rs.versao_alice ?? '—'}).
+        Sessão BGP e rotas medidas no Alice-LG do DE-CIX na data da coleta; não é tráfego nem relação comercial. Coletado em {rs.coletado_em ?? '—'}{rs.rotas_coletadas_em ? `; rotas em ${rs.rotas_coletadas_em}` : ''} (Alice {rs.versao_alice ?? '—'}).
       </p>
     </section>
   )
