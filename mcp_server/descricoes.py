@@ -130,7 +130,7 @@ DESCRICOES: dict[str, str] = {
         ' Args: code.'
     ),
     'ixp_potencial': (
-        'Indicadores de potencial de um PTT: ASes a ≤ 80 km que não participam, prefixos e usuários do potencial. Raio livre:'
+        'Indicadores de potencial de um PTT: ASes a ≤ raio_km (único e nacional) que não participam, prefixos e usuários do potencial. Raio livre:'
         ' ixp_proximos. Args: code.'
     ),
     'ixp_proximos': (

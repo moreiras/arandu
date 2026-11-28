@@ -2817,7 +2817,7 @@ export interface paths {
          * ASes com prefixos próximos a um PTT, por status e gap de anúncio
          * @description Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km` de algum PIX, classificados por presença
          *     no PTT (direct = membro do cadastro, não sessão com o route server / origin / absent) e com a contagem de prefixos próximos **ainda não anunciados** no PTT. É o detalhamento por AS
-         *     do que `/ixps/{code}/potential` resume (raio fixo de 80 km); `/analytics/ixps/{code}/nearby` é o alias antigo.
+         *     do que `/ixps/{code}/potential` resume (`radius_km`, padrão 80 km; o potencial usa o raio único nacional de `raio_km`); `/analytics/ixps/{code}/nearby` é o alias antigo.
          */
         get: operations["ixp_nearby_do_ptt_api_v1_ixps__code__nearby_get"];
         put?: never;
@@ -2919,13 +2919,15 @@ export interface paths {
         };
         /**
          * Indicadores de potencial de crescimento de um PTT
-         * @description Indicadores de quanto um PTT do IX.br ainda pode crescer:
+         * @description Indicadores de quanto um PTT do IX.br ainda pode crescer. O raio vem em `raio_km`, com a origem em `raio_origem`: é único e
+         *     nacional, a mediana, entre os PTTs do IX.br, de `mediana_operadora_km` (distância mediana das operadoras diretamente conectadas, sem ponderar por acessos) da visão `alcance_diretos` de `/ixps/{code}/area-influencia` (`mediana_operadora_alcance_diretos`);
+         *     sem esse produto na data vale 80 km (`padrao_80km`).
          *
-         *     - `nearby_asn_count` — ASes com sede ou prefixos anunciados a até 80km de
+         *     - `nearby_asn_count` — ASes com sede ou prefixos anunciados a até `raio_km` de
          *       algum PIX do PTT que ainda não participam diretamente nem originam
          *       prefixos nele.
          *     - `v4_prefixes_24` / `v6_prefixes_48` — prefixos já anunciados neste PTT
-         *       (route server) ∪ todos os prefixos geolocalizados a até 80km de algum
+         *       (route server) ∪ todos os prefixos geolocalizados a até `raio_km` de algum
          *       PIX — colapsados e contados em equivalentes /24 ou /48.
          *     - `estimated_users_total` — para cada AS BR com prefixos IPv4 na union,
          *       `apnic_users × min(union_24 / space_v4_global, 1)`. Mesma metodologia
