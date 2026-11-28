@@ -32,6 +32,13 @@ services:
       - MCP_KEY_ATIVA=${MCP_KEY_ATIVA:-0}          # chave de MCP (desligada por padrão); precisa de MCP_KEY_PEPPER
       - MCP_COTA_DIARIA=${MCP_COTA_DIARIA:-1000}   # a API só a publica em /api/v1/limites; quem aplica é o MCP (mesmo valor nos dois)
       - MCP_KEY_PEPPER=${MCP_KEY_PEPPER:-}         # 32+ caracteres, só no .env; nunca no repositório
+      # OAuth 2.1 do MCP (desligado por padrão): servidor de autorização; o pepper fica só aqui, nunca no MCP
+      - OAUTH_ATIVO=${OAUTH_ATIVO:-0}
+      - OAUTH_PEPPER=${OAUTH_PEPPER:-}
+      - OAUTH_ISSUER=${OAUTH_ISSUER:-}
+      - OAUTH_RECURSOS=${OAUTH_RECURSOS:-}
+      - OAUTH_REFRESH_DIAS=${OAUTH_REFRESH_DIAS:-}
+      - OAUTH_REGISTRO_POR_HORA=${OAUTH_REGISTRO_POR_HORA:-}
       - ALLOWED_IPS=${ALLOWED_IPS:-}
       # Identidade do site: vazio = padrão de core/site.py (Arandurapé, http://localhost)
       - SITE_NOME=${SITE_NOME:-}
@@ -113,6 +120,10 @@ services:
       - MCP_KEY_ATIVA=${MCP_KEY_ATIVA:-0}
       - MCP_COTA_DIARIA=${MCP_COTA_DIARIA:-1000}
       - MCP_API_URL=http://api:8000
+      # OAuth 2.1: o MCP só valida o token na API (sem pepper) e aponta os metadados no 401; mesmos valores da API
+      - OAUTH_ATIVO=${OAUTH_ATIVO:-0}
+      - OAUTH_ISSUER=${OAUTH_ISSUER:-}
+      - OAUTH_RECURSOS=${OAUTH_RECURSOS:-}
       # Teto de memória e pré-carga do MCP (api/memoria.py, mcp_server/precarga.py; ver .env.example)
       - MCP_MEMORIA=${MCP_MEMORIA:-}
       - MCP_DATAS_EXTRAS=${MCP_DATAS_EXTRAS:-0}

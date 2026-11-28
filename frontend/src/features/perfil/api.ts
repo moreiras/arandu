@@ -14,7 +14,17 @@ export interface PerfilConta {
   criada_em: string
   ultimo_acesso: string
   chave_mcp: { disponivel: boolean; ativa: { id: string; criada_em: string; ultimo_uso_dia: string | null; rotulo: string | null } | null }
+  /** Aplicativos conectados por OAuth (ChatGPT, Claude e outros clientes MCP); ausente em API anterior ao OAuth. */
+  aplicativos?: { disponivel: boolean; lista: AplicativoConectado[] }
   uso: { dia: string; chamadas: number }[]
+}
+
+export interface AplicativoConectado {
+  id: string
+  cliente: string
+  host: string | null
+  criada_em: string
+  ultimo_uso: string | null
 }
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
@@ -40,6 +50,7 @@ export function useAcoesPerfil() {
     gerarChave: useMutation({ mutationFn: (rotulo: string) => chamar<{ chave: string; id: string }>('/chave-mcp', 'POST', { rotulo: rotulo || null }), onSuccess: atualizar }),
     revogarChave: useMutation({ mutationFn: () => chamar<{ revogada: boolean }>('/chave-mcp', 'DELETE'), onSuccess: atualizar }),
     sairDeTodos: useMutation({ mutationFn: () => chamar<{ ok: boolean }>('/sair-de-todos', 'POST') }),
+    revogarAplicativo: useMutation({ mutationFn: (id: string) => chamar<{ revogada: boolean }>(`/aplicativos/${encodeURIComponent(id)}`, 'DELETE'), onSuccess: atualizar }),
     excluir: useMutation({ mutationFn: () => chamar<{ exclusao_efetiva_em: string; prazo_dias: number }>('/excluir', 'POST') }),
   }
 }

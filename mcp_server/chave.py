@@ -3,7 +3,11 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Autenticação do MCP por chave: `Authorization: Bearer <esquema>_mcp_…` → nível *user*.
+"""Autenticação do MCP por chave (`Authorization: Bearer <esquema>_mcp_…`) ou por token OAuth (`Bearer <esquema>_oat_…`) → nível *user*.
+
+Os dois caminhos dão o mesmo resultado: `conta_id` e `access_tier=user` no escopo, mesma cota diária, mesmo orçamento e a mesma cota de contatos.
+O token OAuth é verificado em `/internal/oauth/verificar` com o recurso deste MCP (RFC 8707): token emitido para outro recurso é recusado.
+No 401, `WWW-Authenticate` aponta os metadados do recurso (RFC 9728 §5.1) quando o OAuth está ligado (`OAUTH_ATIVO=1`).
 
 O MCP roda num contêiner somente leitura e não guarda hash nem pepper: pergunta à API (`/internal/mcp-chave/verificar`, token interno) e guarda o
 resultado em memória por 30 s (válida) ou 5 s (inválida), por `sha256(chave)` — nunca a chave. Sem chave, o MCP atende como anônimo (como antes).
@@ -27,7 +31,8 @@ from typing import Optional
 import httpx
 import structlog
 
-from core.site import FORMATO_CHAVE_MCP
+from api.auth import oauth_config
+from core.site import FORMATO_CHAVE_MCP, FORMATO_TOKEN_OAUTH
 
 _log = structlog.get_logger(__name__)
 TTL_VALIDA_S = 30.0
@@ -36,8 +41,29 @@ MAX_CACHE = 1000
 _SAL = secrets.token_hex(16)        # só em memória: o cliente do limite de tentativas não é ligável entre execuções
 
 
-def ligada() -> bool:
+def chave_ligada() -> bool:
     return os.environ.get("MCP_KEY_ATIVA", "0").strip().lower() in ("1", "true", "sim")
+
+
+def ligada() -> bool:
+    return chave_ligada() or oauth_config.ligado()
+
+
+def recurso() -> str:
+    """O recurso (RFC 8707) que este MCP é: `MCP_OAUTH_RECURSO` ou o primeiro de `OAUTH_RECURSOS` (padrão `<SITE_URL>/mcp`)."""
+    return (os.environ.get("MCP_OAUTH_RECURSO", "").strip().rstrip("/") or oauth_config.recursos()[0])
+
+
+def www_authenticate(erro: Optional[str] = None, descricao: Optional[str] = None) -> str:
+    """Desafio do 401 (RFC 6750 §3): com OAuth ligado, aponta os metadados do recurso (RFC 9728 §5.1) para o cliente achar o servidor de autorização."""
+    partes = ['realm="mcp"']
+    if oauth_config.ligado():
+        partes.append(f'resource_metadata="{oauth_config.url_metadados_recurso(recurso())}"')
+    if erro:
+        partes.append(f'error="{erro}"')
+    if descricao:
+        partes.append('error_description="' + descricao.replace('"', "'") + '"')
+    return "Bearer " + ", ".join(partes)
 
 
 COTA_DIARIA_PADRAO = 1000
@@ -102,10 +128,14 @@ class ChaveMiddleware:
         while len(self._cache) > MAX_CACHE:
             self._cache.popitem(last=False)
 
-    async def _verificar_na_api(self, chave: str, cliente: str) -> tuple[str, Optional[str], int]:
+    async def _verificar_na_api(self, chave: str, cliente: str, oauth: bool = False) -> tuple[str, Optional[str], int]:
         """('ok'|'invalida'|'limitada'|'indisponivel', conta_id, retry_after)"""
+        if oauth:
+            rota, corpo = "/internal/oauth/verificar", {"token": chave, "recurso": recurso(), "cliente": cliente}
+        else:
+            rota, corpo = "/internal/mcp-chave/verificar", {"chave": chave, "cliente": cliente}
         try:
-            r = await self._cliente_http().post(f"{self.api_url}/internal/mcp-chave/verificar", json={"chave": chave, "cliente": cliente}, headers={"X-Internal-Token": self.token})
+            r = await self._cliente_http().post(f"{self.api_url}{rota}", json=corpo, headers={"X-Internal-Token": self.token})
         except httpx.HTTPError:
             return "indisponivel", None, 5
         if r.status_code == 429:
@@ -148,21 +178,25 @@ class ChaveMiddleware:
         if not auth:
             return await self.app(scope, receive, send)                 # anônimo
         chave = auth[7:].strip() if auth[:7].lower() == "bearer " else ""
-        if len(chave) > 200 or not FORMATO_CHAVE_MCP.fullmatch(chave):
-            return await _resposta(send, 401, "Chave de MCP inválida ou revogada.", {"WWW-Authenticate": 'Bearer realm="mcp"'})
+        m_oauth = FORMATO_TOKEN_OAUTH.fullmatch(chave) if len(chave) <= 200 else None
+        e_oauth = bool(m_oauth and m_oauth.group(2) == "oat" and oauth_config.ligado())
+        if not e_oauth and not chave_ligada():
+            return await self.app(scope, receive, send)             # como antes do OAuth: com a chave desligada, bearer que não é `_oat_` é ignorado (anônimo)
+        if len(chave) > 200 or not (e_oauth or (chave_ligada() and FORMATO_CHAVE_MCP.fullmatch(chave))):
+            return await _resposta(send, 401, "Chave de MCP ou token inválido, expirado ou revogado.", {"WWW-Authenticate": www_authenticate("invalid_token")})
         h = hashlib.sha256(chave.encode()).hexdigest()
         achou, conta = self._do_cache(h)
         if not achou:
             ip = (cab.get("x-real-ip") or (scope.get("client") or ("?",))[0]).split(",")[0].strip()
             # o cliente é o IP (IPv6 por /64), não IP+User-Agent: variar o User-Agent escapava do limite por cliente.
             cliente = hashlib.sha256(f"{_SAL}|{_rede_do_cliente(ip)}".encode()).hexdigest()[:16]
-            estado, conta, espera = await self._verificar_na_api(chave, cliente)
+            estado, conta, espera = await self._verificar_na_api(chave, cliente, oauth=e_oauth)
             if estado in ("indisponivel", "limitada"):
                 return await _resposta(send, 429 if estado == "limitada" else 401, "Verificação da chave indisponível no momento." if estado == "indisponivel" else "Muitas tentativas inválidas.",
-                                       {"Retry-After": espera, "WWW-Authenticate": 'Bearer realm="mcp"'})
+                                       {"Retry-After": espera, "WWW-Authenticate": www_authenticate()})
             self._guardar(h, conta)
         if not conta:
-            return await _resposta(send, 401, "Chave de MCP inválida ou revogada.", {"WWW-Authenticate": 'Bearer realm="mcp"'})
+            return await _resposta(send, 401, "Chave de MCP ou token inválido, expirado ou revogado.", {"WWW-Authenticate": www_authenticate("invalid_token")})
         if scope.get("method") == "POST" and not self._contar(conta):
             return await _resposta(send, 429, "Limite diário de chamadas ao MCP atingido para a sua conta. Tente novamente depois da meia-noite (UTC).", {"Retry-After": _segundos_ate_meia_noite_utc()})
         estado = scope.setdefault("state", {})

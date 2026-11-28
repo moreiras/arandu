@@ -65,3 +65,32 @@ describe('/perfil', () => {
     expect(screen.queryByRole('button', { name: 'Gerar chave' })).toBeNull()
   })
 })
+
+describe('/perfil, aplicativos conectados', () => {
+  it('lista o aplicativo e desconecta com X-Arandu-Acao', async () => {
+    let lista = [{ id: 'fam1', cliente: 'ChatGPT', host: 'chatgpt.com', criada_em: '2026-11-20', ultimo_uso: null }]
+    server.use(
+      http.get('*/auth/perfil', () => HttpResponse.json({ ...perfilBase, aplicativos: { disponivel: true, lista } })),
+      http.delete('*/auth/perfil/aplicativos/fam1', ({ request }) => {
+        expect(request.headers.get('X-Arandu-Acao')).toBe('1')
+        lista = []
+        return HttpResponse.json({ revogada: true })
+      }),
+    )
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    montar()
+    expect(await screen.findByText('chatgpt.com')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Desconectar ChatGPT' }))
+    expect(await screen.findByText(/Nenhum aplicativo conectado/)).toBeInTheDocument()
+  })
+})
+
+describe('/perfil, sair de todos', () => {
+  it('a confirmação avisa que os aplicativos conectados também saem', async () => {
+    server.use(http.get('*/auth/perfil', () => HttpResponse.json(perfilBase)), http.post('*/auth/perfil/sair-de-todos', () => HttpResponse.json({ ok: true })))
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: 'Sair de todos os dispositivos' }))
+    expect(confirmar).toHaveBeenCalledWith(expect.stringMatching(/aplicativos conectados/))
+  })
+})

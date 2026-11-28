@@ -60,6 +60,7 @@ const GrupoPage      = lazy(() => import('./pages/GrupoPage').then(m => ({ defau
 const PaginaNaoEncontrada = lazy(() => import('./pages/PaginaNaoEncontrada').then(m => ({ default: m.PaginaNaoEncontrada })))
 const MunicipiosPage = lazy(() => import('./pages/MunicipiosPage').then(m => ({ default: m.MunicipiosPage })))
 const Perfil         = lazy(() => import('./pages/Perfil').then(m => ({ default: m.Perfil })))
+const Autorizar      = lazy(() => import('./pages/Autorizar').then(m => ({ default: m.Autorizar })))
 const UsoAceitavel   = lazy(() => import('./pages/UsoAceitavel').then(m => ({ default: m.UsoAceitavel })))
 const MapaDoSite     = lazy(() => import('./pages/MapaDoSite').then(m => ({ default: m.MapaDoSite })))
 const Acessibilidade = lazy(() => import('./pages/Acessibilidade').then(m => ({ default: m.Acessibilidade })))
@@ -107,6 +108,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="acessibilidade" element={<Acessibilidade />} />
                 <Route path="mapa-do-site" element={<MapaDoSite />} />
                 <Route path="perfil" element={<Perfil />} />
+                <Route path="autorizar" element={<Autorizar />} />
                 <Route path="municipios" element={<P><MunicipiosPage /></P>} />
                 <Route path="grupo/:id" element={<P><GrupoPage /></P>} />
                 <Route path="relatorio/:tipo/:id" element={<P><RelatorioPage /></P>} />

@@ -70,6 +70,16 @@ SITE = carregar()
 FORMATO_CHAVE_MCP = re.compile(r"([a-z0-9][a-z0-9-]{0,30})_mcp_([A-Z2-7]{8})_([A-Z2-7]{40,})")
 
 
+#: Token OAuth do MCP (`api/auth/oauth.py`): `<esquema>_oat_<id>_<segredo>` (acesso) e `<esquema>_ort_<id>_<segredo>` (renovação), no mesmo
+#: desenho da chave: o esquema é rótulo, o id acha a linha e o HMAC do segredo autentica.
+FORMATO_TOKEN_OAUTH = re.compile(r"([a-z0-9][a-z0-9-]{0,30})_(oat|ort)_([A-Z2-7]{8})_([A-Z2-7]{40,})")
+
+
+def prefixo_token_oauth(tipo: str, site: Site | None = None) -> str:
+    """`exemplo_oat_` (acesso) ou `exemplo_ort_` (renovação) com `SITE_MCP_ESQUEMA=exemplo`."""
+    return prefixo_chave_mcp(site).removesuffix("mcp_") + f"{tipo}_"
+
+
 def prefixo_chave_mcp(site: Site | None = None) -> str:
     """Prefixo das chaves novas: `exemplo_mcp_` com `SITE_MCP_ESQUEMA=exemplo`."""
     esquema = re.sub(r"[^a-z0-9-]", "-", (site or SITE).mcp_esquema.lower()).strip("-")[:31] or "mcp"

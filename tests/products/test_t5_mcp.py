@@ -743,3 +743,17 @@ def test_describe_schema_traz_fonte_selo_e_licenca_e_indice_sem_truncar_o_aviso_
     assert "mês de referência do SICI" in todo["collections"]["operadoras"] and not todo["collections"]["operadoras"].endswith("…")
     assert not any(c.isdigit() for c in todo["collections"]["ixps"]), todo["collections"]["ixps"]
     assert todo["ferramenta_detalhe"]["faixas_espectro"] is None
+
+
+def test_contatos_sem_conta_com_oauth_devolve_o_desafio_pela_cadeia_inteira(srv, monkeypatch):
+    """Com OAuth ligado, a tool que exige conta chamada sem ela devolve `isError` e o desafio `mcp/www_authenticate` (Apps SDK) e passa
+    intacta pela prévia, pela guarda de memória, pela identidade do site e pelo log de uso. O texto continua legível para quem ignora `_meta`."""
+    from mcp.types import CallToolResult
+
+    from mcp_server import tools_contatos as tc
+    monkeypatch.setenv("OAUTH_ATIVO", "1")
+    monkeypatch.setattr(tc, "_quem_chama", lambda: (None, "203.0.113.5"))
+    out = run(srv.mcp.call_tool("asn_contatos", {"asn": 1}))
+    assert isinstance(out, CallToolResult) and out.isError
+    assert out.structuredContent["contatos_liberados"] is False and "conta" in out.content[0].text
+    assert out.meta["mcp/www_authenticate"][0].startswith("Bearer ") and "resource_metadata=" in out.meta["mcp/www_authenticate"][0]

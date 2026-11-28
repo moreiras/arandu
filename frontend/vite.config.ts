@@ -56,6 +56,8 @@ export default defineConfig({
       '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
       '/health': process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
       '/auth': process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
+      '/oauth': process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
+      '/.well-known/oauth-': process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
     },
   },
   build: {

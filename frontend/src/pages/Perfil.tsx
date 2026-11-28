@@ -83,6 +83,32 @@ function ChaveMcp({ perfil }: { perfil: NonNullable<ReturnType<typeof usePerfil>
   )
 }
 
+/** Aplicativos conectados por OAuth: nome declarado pelo aplicativo, para onde ele recebe a autorização, datas e o botão de desconectar. */
+function Aplicativos({ perfil }: { perfil: NonNullable<ReturnType<typeof usePerfil>['data']> }) {
+  const { revogarAplicativo } = useAcoesPerfil()
+  const lista = perfil.aplicativos?.lista ?? []
+  if (lista.length === 0) return <p className="text-sm text-gray-600">Nenhum aplicativo conectado. Ao conectar o {SITE.nome} no ChatGPT, no Claude ou em outro cliente MCP, ele aparece aqui.</p>
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-gray-600">Estes aplicativos acessam o {SITE.nome} com a sua conta. Desconectar vale na hora para novas autorizações e em até 30 segundos para as conversas em andamento.</p>
+      <table className="text-sm">
+        <thead><tr><th scope="col" className="text-left pr-6 font-medium text-gray-500">Aplicativo</th><th scope="col" className="text-left pr-6 font-medium text-gray-500">Conectado em</th><th scope="col" className="text-left pr-6 font-medium text-gray-500">Último uso</th><th scope="col"><span className="sr-only">Ação</span></th></tr></thead>
+        <tbody>{lista.map((a) => (
+          <tr key={a.id}>
+            <td className="pr-6 py-1">{a.cliente}{a.host && <span className="block text-xs text-gray-500">{a.host}</span>}</td>
+            <td className="pr-6 py-1">{dataBr(a.criada_em)}</td>
+            <td className="pr-6 py-1">{a.ultimo_uso ? dataBr(a.ultimo_uso) : 'ainda não usado'}</td>
+            <td className="py-1"><button type="button" disabled={revogarAplicativo.isPending} aria-label={`Desconectar ${a.cliente}`}
+              onClick={() => { if (window.confirm(`Desconectar ${a.cliente}? Ele deixa de acessar a sua conta.`)) revogarAplicativo.mutate(a.id) }}
+              className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50">Desconectar</button></td>
+          </tr>
+        ))}</tbody>
+      </table>
+      {revogarAplicativo.isError && <p className="text-sm text-perigo-600" role="status">Não foi possível desconectar agora.</p>}
+    </div>
+  )
+}
+
 /** `/perfil` — dados mínimos da conta, uso, chave de MCP, "sair de todos os dispositivos" e pedido de exclusão (30 dias). */
 export function Perfil() {
   const { user, loading } = useAuth()
@@ -125,6 +151,12 @@ export function Perfil() {
         <h2 id="chave-titulo" className="text-base font-semibold text-gray-800">Chave de MCP</h2>
         <ChaveMcp perfil={p} />
       </section>
+      {p.aplicativos?.disponivel && (
+        <section className="rounded-lg border border-gray-200 bg-white p-4 space-y-2" aria-labelledby="aplicativos-titulo">
+          <h2 id="aplicativos-titulo" className="text-base font-semibold text-gray-800">Aplicativos conectados</h2>
+          <Aplicativos perfil={p} />
+        </section>
+      )}
       <section className="rounded-lg border border-gray-200 bg-white p-4 space-y-2">
         <h2 className="text-base font-semibold text-gray-800">Seu uso nos últimos 30 dias</h2>
         <p className="text-sm text-gray-600">{total.toLocaleString('pt-BR')} chamadas ao site, à API e ao MCP com a sua conta. O registro serve ao controle de acesso e à prevenção de abuso (Política de Privacidade, seção 2.3).</p>
@@ -137,9 +169,9 @@ export function Perfil() {
       <section className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
         <h2 className="text-base font-semibold text-gray-800">Segurança da conta</h2>
         <div className="space-y-1">
-          <button type="button" disabled={sairDeTodos.isPending} onClick={() => sairDeTodos.mutate(undefined, { onSuccess: () => { window.location.href = '/login' } })}
+          <button type="button" disabled={sairDeTodos.isPending} onClick={() => { if (window.confirm('Sair de todos os dispositivos? Todas as sessões desta conta são encerradas e os aplicativos conectados (ChatGPT, Claude e outros) são desconectados.')) sairDeTodos.mutate(undefined, { onSuccess: () => { window.location.href = '/login' } }) }}
             className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Sair de todos os dispositivos</button>
-          <p className="text-xs text-gray-500">Encerra todas as sessões abertas desta conta, inclusive esta.</p>
+          <p className="text-xs text-gray-500">Encerra todas as sessões abertas desta conta, inclusive esta, e desconecta os aplicativos conectados.</p>
         </div>
         <div className="space-y-1">
           {excluir.data ? (
