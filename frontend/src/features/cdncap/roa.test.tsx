@@ -15,7 +15,7 @@ const roas = [
 
 describe('ROAs agregados', () => {
   it('mostra contagem por trust anchor e por maxLength, com a lista dentro de um bloco recolhido', () => {
-    render(<RoaTable title="RPKI: ROAs autorizados" accent="#000" roaList={roas as never} />)
+    render(<RoaTable title="RPKI: ROAs autorizados" familia="v6" roaList={roas as never} />)
     expect(screen.getByTestId('roa-agregado')).toHaveTextContent('ARIN: 3 · RIPENCC: 1 · maxLength igual ao prefixo: 2 · maxLength maior que o prefixo: 2')
     const detalhe = screen.getByText(/Ver a lista dos 4 ROAs/).closest('details')!
     expect(detalhe.open).toBe(false)
@@ -23,7 +23,7 @@ describe('ROAs agregados', () => {
   })
 
   it('sem ROA, só o estado vazio', () => {
-    render(<RoaTable title="t" accent="#000" roaList={[]} />)
+    render(<RoaTable title="t" familia="v6" roaList={[]} />)
     expect(screen.getByText('Nenhum ROA encontrado')).toBeInTheDocument()
     expect(screen.queryByTestId('roa-agregado')).toBeNull()
   })
