@@ -4,6 +4,8 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { CARTOES, type Cartao } from './cartoes'
+import { estadoInicial, paraUrl } from '../explorar/consulta'
+import type { Selo } from '../../components/entidade/proveniencia'
 
 /**
  * Destaque do snapshot: uma pergunta pronta reescrita como **um número com uma frase**. Reaproveita a consulta de um cartão
@@ -18,11 +20,22 @@ export interface Destaque {
   frase: string
   to: string
   rotulo: string
+  /** Natureza do número, quando não é fato medido (o padrão do selo compacto é `fato`). */
+  selo?: Selo
 }
+
+/** Lista filtrada dos ASes com mais de 50% dos usuários com IPv6: a mesma consulta do cartão, aberta no Explorar (regra em `api/routes/brasil.py`). */
+const LISTA_V6_MAIORIA = `/explorar?${paraUrl({
+  ...estadoInicial('asns'),
+  condicoes: [{ campo: 'is_br', op: 'eq', valor: 'true' }, { campo: 'apnic_users', op: 'gt', valor: '0' }, { campo: 'pct_v6', op: 'gt', valor: '50' }],
+  colunas: ['asn', 'name', 'apnic_users', 'apnic_v6_users', 'pct_v6'],
+  ordem: { campo: 'apnic_users', dir: 'desc' },
+  limite: 100,
+})}`
 
 export const DESTAQUES: Destaque[] = [
   { id: 'grandes-sem-asn', cartaoId: 'grandes-sem-asn', unidade: 'operadoras', frase: 'com mais de 5 mil assinantes não têm ASN brasileiro ligado pelo CNPJ, pela raiz do CNPJ ou pela marca (os dois últimos vínculos são inferidos)', to: '/operadoras?servico=scm', rotulo: 'Ver as operadoras' },
-  { id: 'sem-rpki', cartaoId: 'sem-rpki', unidade: 'ASes brasileiros', frase: 'estão em 3 ou mais PTTs, anunciam IPv6 e não assinaram seus prefixos no RPKI', to: '/seguranca-de-roteamento', rotulo: 'Ver segurança de roteamento' },
+  { id: 'ases-v6-maioria', cartaoId: 'ases-v6-maioria', unidade: 'ASes brasileiros', frase: 'com mais de 50% dos usuários com IPv6, pela estimativa do APNIC Labs (todo AS com usuários medidos, sem mínimo)', to: LISTA_V6_MAIORIA, rotulo: 'Ver a lista', selo: 'estimado' },
   { id: 'monopolio-local', cartaoId: 'monopolio-local', unidade: 'municípios', frase: 'com mil acessos ou mais têm uma única operadora com 80% ou mais da banda larga fixa declarada (a contagem inclui municípios com declaração atípica, mais de um acesso por domicílio)', to: '/municipios?ordem=hhi', rotulo: 'Ver os municípios por concentração' },
   // mesma consulta e mesma regra da lista de destino (`/acessos/divergencias/scm` com os parâmetros padrão do panorama): o número do
   // destaque é o total que o panorama mostra (HOME-E3; antes eram 351 de `classificacao=apnic_alto` contra 2.147 no destino)

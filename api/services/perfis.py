@@ -86,6 +86,10 @@ class PerfisService:
                 l["razao_social"] = f.get("empresa") or m.get("empresa") or ""
             l["servicos"].sort(key=self._SERVICOS_ORDEM.index)
             l.update(self.vinculo_resumo(date_str, cnpj))                # `asn_vinculo`, `asns_vinculados` e `com_asn` (D5)
+            # "em operação" do SCM (core/em_operacao.py): acesso fixo no SICI ou usuários APNIC num ASN da mesma raiz de CNPJ; None para quem não tem SCM
+            op = self.em_operacao_scm(date_str, cnpj, l["acessos_fixo"] > 0) if "SCM" in l["servicos"] else None
+            l["em_operacao_scm"] = op["em_operacao"] if op else None
+            l["operacao_scm"] = op["recorte"] if op else None
         out = sorted(linhas.values(), key=lambda r: r["cnpj"])
         if len(cache) >= 2:
             cache.pop(next(iter(cache)))
@@ -93,6 +97,13 @@ class PerfisService:
         return out
 
     _SERVICOS_ORDEM = ("SCM", "SMP", "STFC", "SeAC")
+
+    def em_operacao_scm_resumo(self, date_str: str) -> dict:
+        """Contagem dos CNPJs com outorga SCM pela regra única de `core.em_operacao`: `total` em operação e o recorte (`so_sici`, `so_apnic`, `ambos`),
+        `fora` e `base` (CNPJs com SCM). Mesmas linhas da lista e do filtro."""
+        from core.em_operacao import contar
+        scm = [r for r in self.outorgas_unificadas(date_str) if r["operacao_scm"] is not None]
+        return {**contar(r["operacao_scm"] for r in scm), "base": len(scm)}
 
     @staticmethod
     def _data_br(d: str) -> tuple:

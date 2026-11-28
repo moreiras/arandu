@@ -32,7 +32,7 @@ function UmDestaque({ d, fontes, q }: { d: Destaque; fontes?: FonteEntrada[] | n
       </p>
       {q.isError && <p className="mt-1 text-xs text-gray-500" role="status">Não foi possível carregar agora.</p>}
       <Link to={d.to} className="mt-2 text-sm text-primario-700 hover:underline">{d.rotulo} →</Link>
-      <ProvenienciaCompacta bloco={{ fontes: cartaoDe(d).fontes }} fontes={fontes} snapshot={date} />
+      <ProvenienciaCompacta bloco={{ fontes: cartaoDe(d).fontes, selo: d.selo }} fontes={fontes} snapshot={date} />
     </li>
   )
 }

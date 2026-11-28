@@ -626,6 +626,23 @@ class OperadorasService:
         self._vinculo_cache[date_str] = idx
         return idx
 
+    def usuarios_apnic_da_raiz(self, date_str: str, cnpj: str) -> int:
+        """Soma dos usuários medidos pelo APNIC nos ASNs do Registro.br cuja raiz de CNPJ é a do `cnpj` (0 sem ASN ou sem usuários medidos). Só o vínculo
+        pela raiz (inclui o do mesmo CNPJ); marca e AS estrangeiro não entram. Calculado uma vez por data, junto do índice do vínculo."""
+        from core.em_operacao import raiz_cnpj
+        idx = self.vinculo_asn_index(date_str)
+        por = idx.get("usuarios_por_raiz")
+        if por is None:
+            mapa = self.asn_map(date_str)
+            por = {raiz: sum((mapa.get(asn) or {}).get("apnic_users") or 0 for asn, _ in regs) for raiz, regs in idx["por_raiz"].items()}
+            idx["usuarios_por_raiz"] = por
+        return por.get(raiz_cnpj(cnpj), 0)
+
+    def em_operacao_scm(self, date_str: str, cnpj: str, declarou_sici: bool) -> dict:
+        """A regra única de `core.em_operacao` aplicada a um CNPJ com outorga SCM: `{em_operacao, recorte}` (`sici`, `apnic`, `ambos`, `nenhum`)."""
+        from core.em_operacao import classificar
+        return classificar(declarou_sici, self.usuarios_apnic_da_raiz(date_str, cnpj))
+
     def asns_vinculados(self, date_str: str, cnpj: str) -> list[dict]:
         """ASNs ligados a um CNPJ, um por ASN com o vínculo mais forte (`VINCULOS_ASN`): `{asn, vinculo, selo, cnpj_registro, marca?, base?, data?}`,
         em ordem de vínculo e ASN. `cnpj_registro` é o CNPJ do ASN no Registro.br (nulo no `estrangeiro`)."""

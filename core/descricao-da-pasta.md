@@ -25,6 +25,7 @@ regras de camada estão em `.importlinter` e a ligação por referência entre c
 | `plugins.py` | Ligação por referência entre camadas: a camada de serviço não importa `products`. |
 | `capacidades.py` | Capacidades declaradas em `serve/capabilities/<entidade>.yaml`: o que cada entidade oferece, escrito uma vez. |
 | `cobertura.py` | Matriz de cobertura API × MCP × interface: toda rota de dados existe, ou tem justificativa, no MCP e na interface (`docs/cobertura.md`). |
+| `em_operacao.py` | Regra única de "em operação" da outorga SCM (SICI fixo ou usuários APNIC na raiz do CNPJ): classificação e contagem. |
 | `consulta_outorgas.py` | Consulta às outorgas, comum à REST e ao MCP gerados das capacidades. |
 | `rodizio.py` | Peças comuns da coleta em rodízio: fontes que não cabem numa execução e cobrem o universo ao longo dos dias. |
 | `vigia_diretorios.py` | Vigia dos diretórios do Registro.br e do LACNIC: arquivo novo, padrão de nome novo e mudança de cabeçalho. |
