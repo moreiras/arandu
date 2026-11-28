@@ -30,4 +30,10 @@ describe('Sobre: sem contagem escrita à mão', () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><Sobre /></MemoryRouter></QueryClientProvider>)
     expect(document.body.textContent).not.toMatch(/~\s?\d[\d.]*\s*(CNPJs|PTTs|IXPs)/)
   })
+
+  it('sem SITE_MANTENEDOR no .env, não mostra frase de mantenedor', () => {
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><Sobre /></MemoryRouter></QueryClientProvider>)
+    expect(screen.queryByTestId('sobre-mantenedor')).toBeNull()
+    expect(document.body.textContent).not.toContain('gratuito')
+  })
 })
