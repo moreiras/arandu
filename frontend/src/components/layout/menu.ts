@@ -51,6 +51,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
     { rotulo: 'Fontes e metodologia', to: '/fontes', descricao: 'De onde vem cada dado, com data e frescor' },
     { rotulo: 'Snapshots', to: '/snapshots', descricao: 'Versões datadas dos dados' },
     { rotulo: 'Mapa do site', to: '/mapa-do-site', descricao: 'Todas as páginas, por tema' },
+    { rotulo: 'Glossário', to: '/glossario', descricao: 'Termos de Internet, mercado e regulação, e o sentido de cada expressão no site' },
   ] },
 ]
 

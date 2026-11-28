@@ -137,6 +137,11 @@
    "descricao": "Todas as páginas, por tema"
   },
   {
+   "rotulo": "Glossário",
+   "caminho": "/glossario",
+   "descricao": "Termos de Internet, mercado e regulação, e o sentido de cada expressão no site"
+  },
+  {
    "rotulo": "Comparar",
    "caminho": "/comparar",
    "descricao": "PTTs, ASes, operadoras, municípios ou datas lado a lado"
@@ -171,6 +176,7 @@
   "/dados",
   "/fontes",
   "/mapa-do-site",
+  "/glossario",
   "/comparar",
   "/privacidade",
   "/uso-aceitavel",
