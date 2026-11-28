@@ -158,7 +158,9 @@ def test_registro_so_cliente_publico_e_nome_saneado(ambiente):
 def test_registro_limitado_por_rede(ambiente, monkeypatch):
     cli, _, _ = ambiente
     monkeypatch.setenv("OAUTH_REGISTRO_POR_HORA", "2")
-    assert [_registrar(cli).status_code for _ in range(3)] == [201, 201, 429]
+    lb = ["http://127.0.0.1:%d/cb" % p for p in (1001, 1002, 1003)]
+    assert [_registrar(cli, (u,)).status_code for u in lb] == [201, 201, 429]
+    assert _registrar(cli, ("https://chatgpt.com/connector/oauth/zz",)).status_code == 429          # prefixo também é limitado
     # IPv6: outro endereço no mesmo /64 é a mesma rede
     from api.limites import hash_da_rede
     assert hash_da_rede("2001:db8:1:2::1") == hash_da_rede("2001:db8:1:2:ffff::9") != hash_da_rede("2001:db8:1:3::1")
@@ -290,7 +292,7 @@ def test_codigo_expira_em_60_s(ambiente):
 def test_codigo_com_outro_cliente_redirect_ou_recurso(ambiente):
     cli, _, conta = ambiente
     cid = _registrar(cli).json()["client_id"]
-    outro = _registrar(cli).json()["client_id"]
+    outro = _registrar(cli, client_name="Outro").json()["client_id"]
     assert _token(cli, outro, _codigo(cli, conta, cid)["code"]).json()["error"] == "invalid_grant"
     assert _token(cli, cid, _codigo(cli, conta, cid)["code"], redirect_uri=CB + "x").json()["error"] == "invalid_grant"
     assert _token(cli, cid, _codigo(cli, conta, cid)["code"], resource="https://outro.example/mcp").json()["error"] == "invalid_target"
@@ -369,7 +371,7 @@ def test_exclusao_de_conta_revoga_e_a_manutencao_apaga(ambiente):
 def test_limpeza_tira_vencidos_e_clientes_ociosos(ambiente):
     cli, dp, conta = ambiente
     cid, _ = _fluxo(cli, conta)
-    ocioso = _registrar(cli).json()["client_id"]
+    ocioso = _registrar(cli, client_name="Ocioso").json()["client_id"]
     out = oauth.limpeza(dp, time.time() + 91 * 86400)
     assert out["oauth_tokens"] == 2 and out["oauth_concessoes"] == 1
     assert oauth.cliente(dp, ocioso) is None
@@ -470,3 +472,24 @@ def test_client_id_nao_ascii_nao_gera_500(ambiente, client_id):
     r = cli.post("/oauth/token", data={"grant_type": "refresh_token", "refresh_token": t["refresh_token"], "client_id": client_id})
     assert r.status_code == 401 and r.json()["error"] == "invalid_client"
     assert oauth.ler_pedido(dp, "x", client_id) is None
+
+
+def test_registro_repetido_devolve_o_mesmo_client_id_sem_linha_nova(ambiente):
+    cli, dp, _ = ambiente
+    uris = ("https://claude.ai/api/mcp/auth_callback", CB)
+    a = _registrar(cli, uris).json()
+    b = _registrar(cli, tuple(reversed(uris)) + (CB,)).json()
+    assert a["client_id"] == b["client_id"] and a["client_id_issued_at"] == b["client_id_issued_at"]
+    assert _registrar(cli, uris, client_name="Outro").json()["client_id"] != a["client_id"]
+    with sqlite3.connect(dp / "auth" / "oauth.db") as con:
+        assert con.execute("SELECT COUNT(*) FROM clientes").fetchone()[0] == 2
+
+
+def test_callbacks_fixos_fora_dos_limites_e_os_outros_limitados(ambiente, monkeypatch):
+    cli, _, _ = ambiente
+    monkeypatch.setenv("OAUTH_REGISTRO_POR_HORA", "1")
+    monkeypatch.setenv("OAUTH_REGISTRO_GLOBAL_POR_HORA", "1")
+    assert all(_registrar(cli, (CB,), client_name=f"n{i}").status_code == 201 for i in range(5))    # exatos: sem limite
+    assert _registrar(cli, ("http://127.0.0.1:9/cb",)).status_code == 201
+    assert _registrar(cli, ("http://127.0.0.1:10/cb",)).status_code == 429
+    assert _registrar(cli, ("http://127.0.0.1:9/cb",)).status_code == 201                           # repetido: não gasta limite

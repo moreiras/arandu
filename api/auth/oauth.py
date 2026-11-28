@@ -136,12 +136,29 @@ def _transacao(con: sqlite3.Connection) -> Iterator[None]:
 
 # ── clientes ──────────────────────────────────────────────────────────────────
 
-def registrar_cliente(data_path: Path, nome: Optional[str], redirect_uris: list[str], agora: Optional[float] = None) -> dict:
-    client_id = "c" + _b32(15).lower()
+def _uris_canonicas(redirect_uris: list[str]) -> list[str]:
+    return sorted(set(redirect_uris))
+
+
+def cliente_igual(data_path: Path, nome: Optional[str], redirect_uris: list[str]) -> Optional[dict]:
+    """Cliente já registrado com o mesmo nome e o mesmo conjunto de `redirect_uris`: o registro repetido devolve o mesmo `client_id`."""
     with _db(data_path) as con:
-        con.execute("INSERT INTO clientes (client_id, nome, redirect_uris, criado_em) VALUES (?,?,?,?)",
-                    (client_id, nome, json.dumps(redirect_uris), agora or time.time()))
-    return {"client_id": client_id, "nome": nome, "redirect_uris": redirect_uris}
+        r = con.execute("SELECT * FROM clientes WHERE redirect_uris=? AND nome IS ? ORDER BY criado_em LIMIT 1",
+                        (json.dumps(_uris_canonicas(redirect_uris)), nome)).fetchone()
+    return {"client_id": r["client_id"], "nome": r["nome"], "redirect_uris": json.loads(r["redirect_uris"]), "criado_em": r["criado_em"]} if r else None
+
+
+def registrar_cliente(data_path: Path, nome: Optional[str], redirect_uris: list[str], agora: Optional[float] = None) -> dict:
+    """Registra (ou devolve o já registrado com o mesmo nome e as mesmas URIs, sem linha nova)."""
+    existente = cliente_igual(data_path, nome, redirect_uris)
+    if existente:
+        return {**existente, "novo": False}
+    uris = _uris_canonicas(redirect_uris)
+    client_id = "c" + _b32(15).lower()
+    criado = agora or time.time()
+    with _db(data_path) as con:
+        con.execute("INSERT INTO clientes (client_id, nome, redirect_uris, criado_em) VALUES (?,?,?,?)", (client_id, nome, json.dumps(uris), criado))
+    return {"client_id": client_id, "nome": nome, "redirect_uris": uris, "criado_em": criado, "novo": True}
 
 
 def cliente(data_path: Path, client_id: str) -> Optional[dict]:
@@ -149,7 +166,7 @@ def cliente(data_path: Path, client_id: str) -> Optional[dict]:
         return None
     with _db(data_path) as con:
         r = con.execute("SELECT * FROM clientes WHERE client_id=?", (client_id,)).fetchone()
-    return {"client_id": r["client_id"], "nome": r["nome"], "redirect_uris": json.loads(r["redirect_uris"])} if r else None
+    return {"client_id": r["client_id"], "nome": r["nome"], "redirect_uris": json.loads(r["redirect_uris"]), "criado_em": r["criado_em"]} if r else None
 
 
 # ── pedido de consentimento (entre o /authorize e o clique em Autorizar) ─────
