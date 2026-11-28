@@ -88,6 +88,11 @@ _SEGMENTO = re.compile(r"[A-Za-z0-9_-]{1,128}")
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 
+def redirect_exato(uri: str) -> bool:
+    """`uri` é um dos callbacks fixos (`exatos`) da lista branca: o código só pode ir para o próprio ChatGPT/claude.ai/claude.com."""
+    return isinstance(uri, str) and uri in (_lista_branca().get("exatos") or [])
+
+
 def redirect_permitido(uri: str) -> bool:
     """`uri` casa com a lista branca? Sem fragmento, sem credenciais, sem caractere de controle; prefixo só com um segmento simples depois."""
     if not isinstance(uri, str) or not uri or len(uri) > 512 or any(ord(c) <= 0x20 or ord(c) == 0x7f for c in uri) or "\\" in uri:

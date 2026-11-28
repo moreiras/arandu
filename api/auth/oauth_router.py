@@ -153,10 +153,6 @@ async def registrar(request: Request) -> JSONResponse:
     from api.auth.deps import client_ip
     from api.limites import hash_da_rede
 
-    if not janela_registro.permitir("rede:" + hash_da_rede(client_ip(request)), _limite("OAUTH_REGISTRO_POR_HORA", 10)) \
-            or not janela_registro.permitir("global", _limite("OAUTH_REGISTRO_GLOBAL_POR_HORA", 300)):
-        return JSONResponse({"error": "too_many_requests", "error_description": "Muitos registros desta rede. Tente mais tarde."},
-                            status_code=429, headers={**_SEM_CACHE, "Retry-After": "3600"})
     corpo = await request.body()
     if len(corpo) > 8192:
         return _erro_registro("invalid_client_metadata", "Metadados grandes demais.")
@@ -179,9 +175,20 @@ async def registrar(request: Request) -> JSONResponse:
         return _erro_registro("invalid_client_metadata", "grant_types aceitos: authorization_code e refresh_token.")
     if not isinstance(meta.get("response_types", ["code"]), list) or not set(meta.get("response_types", ["code"])) <= {"code"}:
         return _erro_registro("invalid_client_metadata", "response_types aceito: code.")
-    c = oauth.registrar_cliente(get_auth_config(request).data_dir, _nome_saneado(meta.get("client_name")), list(dict.fromkeys(uris)))
-    _log.info("oauth_cliente_registrado", hosts=sorted({urlsplit(u).hostname or "" for u in uris}))
-    resp = {"client_id": c["client_id"], "client_id_issued_at": int(time.time()), "redirect_uris": c["redirect_uris"],
+    dp, nome = get_auth_config(request).data_dir, _nome_saneado(meta.get("client_name"))
+    # Registro repetido (mesmo nome e mesmas URIs) devolve o mesmo client_id sem linha nova e sem gastar limite. Callbacks fixos da lista
+    # branca (ChatGPT, claude.ai, claude.com) ficam fora dos limites: esses clientes saem de poucos IPs e quem esgotasse o teto global
+    # com poucas redes os deixaria sem conectar; o código só pode ir para eles. Loopback e prefixo seguem limitados por rede e no global.
+    c = oauth.cliente_igual(dp, nome, uris)
+    if c is None and not all(cfg.redirect_exato(u) for u in uris):
+        if not janela_registro.permitir("rede:" + hash_da_rede(client_ip(request)), _limite("OAUTH_REGISTRO_POR_HORA", 10)) \
+                or not janela_registro.permitir("global", _limite("OAUTH_REGISTRO_GLOBAL_POR_HORA", 300)):
+            return JSONResponse({"error": "too_many_requests", "error_description": "Muitos registros desta rede. Tente mais tarde."},
+                                status_code=429, headers={**_SEM_CACHE, "Retry-After": "3600"})
+    if c is None:
+        c = oauth.registrar_cliente(dp, nome, uris)
+        _log.info("oauth_cliente_registrado", hosts=sorted({urlsplit(u).hostname or "" for u in uris}))
+    resp = {"client_id": c["client_id"], "client_id_issued_at": int(c["criado_em"]), "redirect_uris": c["redirect_uris"],
             "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"], "token_endpoint_auth_method": "none"}
     if c["nome"]:
         resp["client_name"] = c["nome"]
