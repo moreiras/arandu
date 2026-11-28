@@ -180,6 +180,8 @@ class ChaveMiddleware:
         chave = auth[7:].strip() if auth[:7].lower() == "bearer " else ""
         m_oauth = FORMATO_TOKEN_OAUTH.fullmatch(chave) if len(chave) <= 200 else None
         e_oauth = bool(m_oauth and m_oauth.group(2) == "oat" and oauth_config.ligado())
+        if not e_oauth and not chave_ligada():
+            return await self.app(scope, receive, send)             # como antes do OAuth: com a chave desligada, bearer que não é `_oat_` é ignorado (anônimo)
         if len(chave) > 200 or not (e_oauth or (chave_ligada() and FORMATO_CHAVE_MCP.fullmatch(chave))):
             return await _resposta(send, 401, "Chave de MCP ou token inválido, expirado ou revogado.", {"WWW-Authenticate": www_authenticate("invalid_token")})
         h = hashlib.sha256(chave.encode()).hexdigest()
