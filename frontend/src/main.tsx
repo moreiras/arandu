@@ -63,6 +63,7 @@ const Perfil         = lazy(() => import('./pages/Perfil').then(m => ({ default:
 const Autorizar      = lazy(() => import('./pages/Autorizar').then(m => ({ default: m.Autorizar })))
 const UsoAceitavel   = lazy(() => import('./pages/UsoAceitavel').then(m => ({ default: m.UsoAceitavel })))
 const MapaDoSite     = lazy(() => import('./pages/MapaDoSite').then(m => ({ default: m.MapaDoSite })))
+const Glossario      = lazy(() => import('./pages/Glossario').then(m => ({ default: m.Glossario })))
 const Acessibilidade = lazy(() => import('./pages/Acessibilidade').then(m => ({ default: m.Acessibilidade })))
 const GruposPage     = lazy(() => import('./pages/GruposPage').then(m => ({ default: m.GruposPage })))
 const OperadoraPage  = lazy(() => import('./pages/OperadoraPage').then(m => ({ default: m.OperadoraPage })))
@@ -107,6 +108,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="uso-aceitavel" element={<UsoAceitavel />} />
                 <Route path="acessibilidade" element={<Acessibilidade />} />
                 <Route path="mapa-do-site" element={<MapaDoSite />} />
+                <Route path="glossario" element={<Glossario />} />
                 <Route path="perfil" element={<Perfil />} />
                 <Route path="autorizar" element={<Autorizar />} />
                 <Route path="municipios" element={<P><MunicipiosPage /></P>} />
