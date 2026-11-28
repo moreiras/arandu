@@ -96,6 +96,11 @@ def _hash(valor: str) -> str:
     return hmac.new(_pepper(), valor.encode(), hashlib.sha256).hexdigest()
 
 
+def _igual(a: Optional[str], b: Optional[str]) -> bool:
+    """Comparação em tempo constante sobre bytes: `compare_digest` com `str` não ASCII levanta `TypeError` (500 com client_id qualquer)."""
+    return hmac.compare_digest((a or "").encode("utf-8", "surrogatepass"), (b or "").encode("utf-8", "surrogatepass"))
+
+
 def _b32(n: int) -> str:
     return base64.b32encode(secrets.token_bytes(n)).decode().rstrip("=")
 
@@ -166,7 +171,7 @@ def ler_pedido(data_path: Path, pid: str, conta_id: str, consumir: bool = False,
     agora = agora or time.time()
     with _db(data_path) as con:
         r = con.execute("SELECT * FROM pedidos WHERE id=?", (pid,)).fetchone()
-        if r is None or r["expira_em"] < agora or not hmac.compare_digest(r["conta_id"], conta_id):
+        if r is None or r["expira_em"] < agora or not _igual(r["conta_id"], conta_id):
             return None
         if consumir:
             if con.execute("DELETE FROM pedidos WHERE id=?", (pid,)).rowcount != 1:
@@ -242,7 +247,7 @@ def _trocar(con: sqlite3.Connection, codigo: str, client_id: str, redirect_uri: 
     con.execute("UPDATE codigos SET usado=1 WHERE hash=?", (r["hash"],))       # uma tentativa só, inclusive quando falha abaixo
     if r["expira_em"] < agora:
         return ErroOAuth("invalid_grant", "Código expirado.")
-    if not hmac.compare_digest(r["client_id"], client_id or "") or r["redirect_uri"] != redirect_uri:
+    if not _igual(r["client_id"], client_id) or r["redirect_uri"] != redirect_uri:
         return ErroOAuth("invalid_grant", "Código emitido para outro cliente ou outra redirect_uri.")
     if not verificador or not 43 <= len(verificador) <= 128 or not set(verificador) <= _VERIFICADOR \
             or not hmac.compare_digest(desafio_s256(verificador), r["desafio"]):
@@ -293,7 +298,7 @@ def _renovar(con: sqlite3.Connection, refresh: str, client_id: str, recurso: Opt
         return ErroOAuth("invalid_grant", "Refresh token já usado.")
     if c is None or c["revogada_em"] is not None or r["expira_em"] < agora:
         return ErroOAuth("invalid_grant", "Refresh token expirado ou revogado.")
-    if not hmac.compare_digest(c["client_id"], client_id or ""):
+    if not _igual(c["client_id"], client_id):
         return ErroOAuth("invalid_grant", "Refresh token de outro cliente.")
     if recurso is not None and cfg.recurso_canonico(recurso) != c["recurso"]:
         return ErroOAuth("invalid_target", "resource diferente do autorizado.")
@@ -328,7 +333,7 @@ def revogar_token(data_path: Path, token: str, client_id: Optional[str] = None, 
         if r is None:
             return
         c = con.execute("SELECT client_id FROM concessoes WHERE familia=?", (r["familia"],)).fetchone()
-        if client_id and c is not None and not hmac.compare_digest(c["client_id"], client_id):
+        if client_id and c is not None and not _igual(c["client_id"], client_id):
             return
         _revogar_familia(con, r["familia"], agora)
 
@@ -353,7 +358,7 @@ def concessoes_da_conta(data_path: Path, conta_id: str) -> list[dict]:
 def revogar_concessao(data_path: Path, conta_id: str, familia: str) -> bool:
     with _db(data_path) as con, _transacao(con):
         c = con.execute("SELECT conta_id, revogada_em FROM concessoes WHERE familia=?", (familia,)).fetchone()
-        if c is None or c["revogada_em"] is not None or not hmac.compare_digest(c["conta_id"], conta_id):
+        if c is None or c["revogada_em"] is not None or not _igual(c["conta_id"], conta_id):
             return False
         _revogar_familia(con, familia, time.time())
         return True
