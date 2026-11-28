@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { render, screen } from '@testing-library/react'
-import { ExternalIXPRouteServer, RedesBrPorFonte, contagemRedes, redesBrPorFonte, type DecixRouteServer } from './ExternalIXPRouteServer'
+import { ExternalIXPRouteServer, RedesBrPorFonte, contagemRedes, redesBrPorFonte, sessoesPorFamilia, type DecixRouteServer } from './ExternalIXPRouteServer'
 
 const base: DecixRouteServer = {
   coletado_em: '2026-11-10T12:00:00Z', rotas_coletadas_em: '2026-11-10T12:30:00Z', fonte: 'https://lg.de-cix.net (Alice-LG)', versao_alice: '6.2.0', aviso: 'Sessão BGP no route server; a origem é um piso.',
@@ -25,7 +25,9 @@ const base: DecixRouteServer = {
 describe('cartões do route server do DE-CIX', () => {
   it('mostra sessões, diretos e origem como piso, com a cobertura e os critérios', () => {
     render(<MemoryRouter><ExternalIXPRouteServer rs={base} /></MemoryRouter>)
-    expect(screen.getByText('4 / 5')).toBeTruthy()
+    expect(screen.getByText('4 de 5')).toBeTruthy()
+    expect(screen.getByText('ASNs com sessão ativa')).toBeTruthy()
+    expect(screen.getByText(/2 brasileiros; 4 ASNs têm sessão configurada/)).toBeTruthy()
     expect(screen.getByText('ASNs de origem (piso)')).toBeTruthy()
     expect(screen.getByText(/leitura parcial: é um mínimo/)).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/rodízio|herdados|nesta coleta/)
@@ -49,6 +51,23 @@ describe('cartões do route server do DE-CIX', () => {
     expect(screen.getByText(/sinal de bloqueio do servidor \(HTTP 429\)/)).toBeTruthy()
     expect(screen.queryByText(/IX\.br SP/)).toBeNull()
     expect(screen.queryByText(/ASNs estão nos dois/)).toBeNull()
+  })
+})
+
+describe('sessões não são ASNs: unidade e família em cada cartão', () => {
+  const rs: DecixRouteServer = { ...base, rs: [
+    { numero: 'rs1', afi: 'v6', sessoes: 66, sessoes_up: 53 }, { numero: 'rs1', afi: 'v4', sessoes: 66, sessoes_up: 53 },
+    { numero: 'rs2', afi: 'v6', sessoes: 66, sessoes_up: 53 }, { numero: 'rs2', afi: 'v4', sessoes: 66, sessoes_up: 53 },
+  ] }
+  it('separa IPv6 e IPv4 e conta os route servers distintos', () => {
+    expect(sessoesPorFamilia(rs)).toEqual({ servidores: 2, v6: { up: 106, total: 132 }, v4: { up: 106, total: 132 }, temLista: true })
+    expect(sessoesPorFamilia(base).temLista).toBe(false)
+  })
+  it('o cartão de sessões diz a unidade e a divisão por família, e o de ASNs diz que são ASNs', () => {
+    render(<MemoryRouter><ExternalIXPRouteServer rs={rs} /></MemoryRouter>)
+    expect(screen.getByText(/2 route servers, em IPv6 e IPv4: 106 de 132 em IPv6 e 106 de 132 em IPv4/)).toBeTruthy()
+    expect(screen.getByText('Sessões BGP ativas')).toBeTruthy()
+    expect(screen.getByText(/uma conexão BGP de um ASN com um route server/)).toBeTruthy()
   })
 })
 
