@@ -16,10 +16,11 @@ repositório.
 
 Um total depende de três escolhas, e cada página fez as suas.
 
-1. **A regra de "brasileiro".** Há duas listas de ASNs em produção. A da delegação LACNIC com país BR (`is_br`, 9.129) é usada pelo
-   índice de ASNs, pelos PTTs, pela home e pelo resumo do snapshot. A do Registro.br (`nicbr-asn-blk`, 9.150) é usada pela análise
-   de rotas (`/bgp`, `/brasil/indicadores`) até a unificação; ela contém os 9.129 e mais 21 ASNs (AS174, AS2914, AS8075 e
-   outros). A decisão D4 fixa `is_br` como regra única de "ASN brasileiro" em todo o site, inclusive na análise de rotas (os 21 saem
+1. **A regra de "brasileiro".** Há dois universos de ASNs em produção, e não duas regras de "brasileiro". Os ASNs brasileiros são os da
+   delegação LACNIC ao Brasil (`is_br`, 9.129), alocada pelo Registro.br; é o universo do índice de ASNs, dos PTTs, da home e do
+   resumo do snapshot. As Origens do Registro.br (`nicbr-asn-blk`, 9.150) são a lista de todos os ASes aptos a originar prefixos
+   brasileiros, inclusive ASes estrangeiros que receberam prefixos brasileiros; foi usada pela análise de rotas (`/bgp`,
+   `/brasil/indicadores`) até a unificação e contém os 9.129 e mais 21 ASNs (AS174, AS2914, AS8075 e outros). A decisão D4 fixa `is_br` como regra única de "ASN brasileiro" em todo o site, inclusive na análise de rotas (os 21 saem
    do conjunto brasileiro), e o bloco do Registro.br para "rota brasileira".
 2. **O que conta como presença.** Num PTT do IX.br um ASN pode ter sessão com o route server, constar do cadastro de participantes
    ou originar prefixo visto no looking glass, inclusive sem estar no PTT (pelo trânsito de outro). São três conjuntos de tamanho
@@ -46,10 +47,11 @@ mesma página são defeito.
   `summary.json`; MCP `query(collection=asns)` com `is_br`. A descrição do campo em `api/schemas/__init__.py:107` diz "segundo o
   Registro.br", o que está errado.
 
-### Alocados pelo Registro.br
-- **Nome na tela:** "ASNs na lista do Registro.br (21 a mais que a delegação LACNIC ao Brasil)".
-- **Definição:** ASNs do arquivo `nicbr-asn-blk` do Registro.br, com os blocos IPv6 e IPv4 de cada um. Contém os 9.129 `is_br`; os
-  21 a mais estão listados em `analise-obint/consolidacao/v1-reproducao.md`, seção 1 (fora do repositório).
+### Origens do Registro.br
+- **Nome na tela:** "ASNs na lista de origens do Registro.br (21 a mais que a delegação LACNIC ao Brasil)".
+- **Definição:** Arquivo de origens do Registro.br (`https://ftp.registro.br/pub/numeracao/origin/nicbr-asn-blk-latest.txt`): todos os ASes aptos a
+  originar prefixos brasileiros, com os blocos IPv6 e IPv4 de cada um, incluindo ASes estrangeiros que receberam prefixos brasileiros.
+  Contém os 9.129 `is_br`; os 21 a mais estão listados em `analise-obint/consolidacao/v1-reproducao.md`, seção 1 (fora do repositório).
 - **Origem:** `normalized/{data}/summary/registro_br.json.gz`; `products/snapshot/build.py:55-66` (`summary.registro_br_asns`, com
   o alias `m3_asns`); `products/routing_analysis/build.py:66,103` (`br_asns_registered`).
 - **Valor:** 9.150.

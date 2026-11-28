@@ -23,7 +23,7 @@ def routing_analysis(secao: Optional[str] = None, limit: int = 50, offset: int =
     """Análise BGP global focada nos prefixos brasileiros (P_BR): composição, tamanhos de prefixo, more specifics, agregação, MOAS.
 
     Rota brasileira = prefixo contido em bloco alocado pelo Registro.br; a origem não define. Em `pbr_composition`, `strict_br` +
-    `prefix_only_br` = `total`; `asn_br_fora_de_bloco` (alias `origin_only_br`) fica fora do total: rotas de ASN da lista do Registro.br
+    `prefix_only_br` = `total`; `asn_br_fora_de_bloco` (alias `origin_only_br`) fica fora do total: rotas de ASN da lista de origens do Registro.br
     em espaço de outro RIR. Snapshots gerados antes desta regra não têm `total` e somavam `origin_only_br` ao total.
 
     Sem `secao` devolve o índice: os campos pequenos inteiros e, das seções grandes, só o nome e o tamanho em `secoes_grandes`.

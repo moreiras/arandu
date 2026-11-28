@@ -4249,7 +4249,7 @@ export interface paths {
          * @description Retorna análise completa da tabela de roteamento global com foco em ASNs e
          *     prefixos brasileiros (P_BR). Rota brasileira = prefixo contido em bloco alocado pelo Registro.br; a origem não define. Em
          *     `pbr_composition`, `strict_br` + `prefix_only_br` = `total`; `asn_br_fora_de_bloco` (alias `origin_only_br`, com `fora_do_total`)
-         *     conta à parte as rotas de ASN da lista do Registro.br em espaço de outro RIR. Inclui composição de P_BR, histograma de
+         *     conta à parte as rotas de ASN da lista de origens do Registro.br em espaço de outro RIR. Inclui composição de P_BR, histograma de
          *     prefix length, more specifics, potencial de agregação, cobertura Registro.br,
          *     prefixos potencialmente filtráveis e origem múltipla (MOAS). `moas` lista os prefixos brasileiros com mais de um AS de origem
          *     observado, com cada origem e o número de coletores que a viram; `moas_resumo` traz a contagem por família (global e brasileira), os
@@ -5993,7 +5993,7 @@ export interface components {
             snapshot_date: string;
             /**
              * Total Asns Br
-             * @description ASNs brasileiros: os que o LACNIC delegou ao Brasil (is_br). A lista do Registro.br, com alguns ASNs a mais, é registro_br_asns
+             * @description ASNs brasileiros: os que o LACNIC delegou ao Brasil (is_br). As Origens do Registro.br (todos os ASes aptos a originar prefixos brasileiros, inclusive estrangeiros) são registro_br_asns
              */
             total_asns_br: number;
             /**

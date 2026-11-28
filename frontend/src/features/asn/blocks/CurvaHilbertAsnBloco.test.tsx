@@ -26,7 +26,7 @@ const doc: any = {
 const dados = (d: any) => ({ doc: d, date: '2026-09-20', ixpPaths: {}, pathNodeMeta: {}, ixpMemberCodes: [], carregandoCaminhos: false })
 
 describe('aba Numeração do AS', () => {
-  it('fica logo depois de Resumo e reúne a lista do Registro.br (aberta) e as curvas, IPv6 antes de IPv4', () => {
+  it('fica logo depois de Resumo e reúne a lista de origens do Registro.br (aberta) e as curvas, IPv6 antes de IPv4', () => {
     expect(abasDe('asn').map((a) => a.id).slice(0, 3)).toEqual(['resumo', 'numeracao', 'roteamento'])
     expect(abasDe('asn')[1].rotulo).toBe('Numeração')
     const ids = blocosDe('asn').filter((b) => b.aba === 'numeracao').map((b) => b.id)

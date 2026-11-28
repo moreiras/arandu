@@ -78,7 +78,7 @@ export function sinteseHome(kpis: { rede: KpiHome[]; mercado: KpiHome[] }, dados
     ases && !v6 && { id: 'rede', selo: ases.selo, fonte: ases.fonte, dataRef: ases.dataRef, paragrafo: 'conectividade',
       texto: `Este snapshot registra ${ases.valor} ${UNIVERSOS.asnsLacnic.rotulo}.` },
 
-    textoIx !== '' && { id: 'ixbr', selo: indiretos != null && participacao !== '' ? 'inferido' : 'fato', fonte: `${FONTE_LG} e alocações do Registro.br`, dataRef: snap, paragrafo: 'conectividade',
+    textoIx !== '' && { id: 'ixbr', selo: indiretos != null && participacao !== '' ? 'inferido' : 'fato', fonte: `${FONTE_LG} e Registro.br`, dataRef: snap, paragrafo: 'conectividade',
       texto: `No IX.br, ${textoIx}.` },
 
     alcance && { id: 'usuarios', selo: 'estimado', fonte: `APNIC Labs e ${FONTE_LG}`, dataRef: snap, paragrafo: 'conectividade',

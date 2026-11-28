@@ -14,9 +14,9 @@ describe('universos de contagem', () => {
     for (const u of LISTA_UNIVERSOS) expect(u.definicao.length, u.chave).toBeGreaterThan(20)
   })
 
-  it('as duas listas de ASNs brasileiros têm nomes distintos: a delegação do LACNIC e a lista do Registro.br', () => {
+  it('as duas listas de ASNs brasileiros têm nomes distintos: a delegação do LACNIC e a lista de origens do Registro.br', () => {
     expect(rotuloDe('asnsLacnic')).toBe('ASNs brasileiros (delegados pelo LACNIC ao Brasil)')
-    expect(rotuloDe('asnsRegistroBr')).toBe('ASNs na lista do Registro.br')
+    expect(rotuloDe('asnsRegistroBr')).toBe('ASNs na lista de origens do Registro.br')
     expect(rotuloDe('asnsRegistroBr')).not.toBe(rotuloDe('asnsLacnic'))
   })
 
