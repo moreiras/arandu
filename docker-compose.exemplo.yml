@@ -257,6 +257,7 @@ services:
         SITE_SOFTWARE: ${SITE_SOFTWARE:-}
         SITE_CONTATO: ${SITE_CONTATO:-}
         SITE_CONTATO_PRIVACIDADE: ${SITE_CONTATO_PRIVACIDADE:-}
+        SITE_MANTENEDOR: ${SITE_MANTENEDOR:-}
         SITE_CODIGO_FONTE: ${SITE_CODIGO_FONTE:-}
     image: arandurape-frontend:latest
     restart: unless-stopped

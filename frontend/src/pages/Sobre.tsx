@@ -34,7 +34,7 @@ export function Sobre() {
           fonte e data, e o que é inferido ou estimado vem rotulado como tal.
         </p>
         <p className="text-sm text-gray-600 leading-relaxed">
-          O site é mantido pela <strong className="text-gray-800">Internet Bit a Bit</strong>, sem fins lucrativos, e é
+          O site é mantido pela <strong className="text-gray-800">{SITE.mantenedor}</strong>, sem fins lucrativos, e é
           gratuito.
         </p>
       </section>
