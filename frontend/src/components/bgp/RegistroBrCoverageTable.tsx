@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import type { RegistroBrCoverage, OriginDetail } from '../../types/routingAnalysis'
 import { Tip, SortIcon, type SortDir } from './BgpShared'
-import { ordenar } from '../../lib/ordenacao'
+import { chavePrefixo, ordenar } from '../../lib/ordenacao'
 
 interface Props {
   data: RegistroBrCoverage[]
@@ -32,9 +32,9 @@ const CATEGORY_BADGE: Record<string, { label: string; cls: string; tooltip: stri
     tooltip: 'O espaço total está coberto, mas por múltiplos prefixos mais específicos sem um agregado único. Poderia ser simplificado.',
   },
   multi_origin:     {
-    label: 'Multi-origem',
+    label: 'Várias origens, sem agregado',
     cls: 'bg-v6-100 text-v6-700',
-    tooltip: 'O bloco é anunciado por mais de um ASN de origem diferente (MOAS). Pode ser legítimo ou indicar sequestro de prefixo.',
+    tooltip: 'O bloco está todo coberto por rotas mais específicas de origens diferentes e nenhuma rota cobre o bloco inteiro.',
   },
 }
 
@@ -151,7 +151,8 @@ export function RegistroBrCoverageTable({ data, date }: Props) {
       (r) => (cat === 'all' || r.category === cat) && (afi === 'all' || r.afi === afi),
     )
     // Vazios (sem nome, sem CNPJ) no fim nos dois sentidos; prefixos comparados com os números (`numeric`).
-    return ordenar(rows, (r) => r[sortKey], sortDir)
+    // A coluna Bloco ordena pelo tamanho do prefixo (/10 antes de /24) e, dentro dele, pelo endereço; IPv6 antes de IPv4.
+    return ordenar(rows, (r) => (sortKey === 'block' ? chavePrefixo(r.block) : r[sortKey]), sortDir)
   }, [data, cat, afi, sortKey, sortDir])
 
   const visible = filtered.slice(page * PAGE, (page + 1) * PAGE)
@@ -227,14 +228,14 @@ export function RegistroBrCoverageTable({ data, date }: Props) {
             <tr className="border-b border-gray-200">
               <SortTh k="block" label="Bloco" tooltip="Prefixo IP alocado pelo Registro.br ao ASN brasileiro correspondente." />
               <SortTh k="afi" label="Fam." />
-              <SortTh k="asn" label="Titular — ASN"
+              <SortTh k="asn" label="Titular (ASN)"
                 tooltip="Número do sistema autônomo titular do bloco conforme alocação do Registro.br." />
               <SortTh k="name" label="Nome" tooltip="Nome da organização titular do bloco conforme Registro.br." />
               <SortTh k="cnpj" label="CNPJ" tooltip="CNPJ da organização titular conforme Registro.br." />
               <th scope="col" className="text-xs font-medium text-gray-500 text-left pb-1.5 px-1">
                 <span className="inline-flex items-center gap-0.5">
                   Anuncia na tabela
-                  <Tip text="ASN(s) que originam rotas cobrindo este bloco na tabela global. Passe o mouse sobre cada ASN para ver CNPJ, rotas anunciadas e status RPKI de cada uma. ASNs em laranja diferem do titular." />
+                  <Tip text="ASNs que originam rotas cobrindo este bloco na tabela global. Passe o mouse sobre cada ASN para ver CNPJ, rotas anunciadas e status RPKI de cada uma. ASNs em laranja diferem do titular." />
                 </span>
               </th>
               <SortTh k="routes_inside" label="Rotas" right

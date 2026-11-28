@@ -1,8 +1,10 @@
 import { useState, useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../layout/LinkDatado'
 import { BarraDeAbas } from '../../features/entidade/EntityPage'
-import type { IXPIndexEntry, IXPIndexAfi } from '../../types/api'
+import { coletaDaFamilia, type IXPIndexEntry, type IXPIndexAfi, type IXPListResponse } from '../../types/api'
 import { Dica } from '../ui/Dica'
+import { LinhaProveniencia } from '../ui/Kpi'
 
 interface IXPTableProps {
   ixps: IXPIndexEntry[]
@@ -10,11 +12,16 @@ interface IXPTableProps {
   totalGlobalASNs?: number
   /** Usuários finais BR estimados visíveis por IXP, por código. */
   estUsers?: Record<string, number>
+  /** Fonte e data das colunas do grupo "Interligação" (`/ixps`, `interligacao`). */
+  interligacao?: IXPListResponse['interligacao']
+  /** Data do snapshot (AAAA-MM-DD), referência da curadoria de CDNs. */
+  dataSnapshot?: string
 }
 
 type SortKey =
   | 'name' | 'uf' | 'region' | 'code'
   | 'asn_members' | 'asn_direct' | 'asn_dif' | 'asn_origin' | 'asn_br_coverage' | 'asn_ft_coverage' | 'asn_est_users'
+  | 'asn_origin_br' | 'cdns' | 'rs_v6' | 'rs_v4'
   | 'v6_prefixes' | 'v6_space' | 'v6_ft_coverage' | 'v6_reg_coverage'
   | 'v4_prefixes' | 'v4_space' | 'v4_ft_coverage' | 'v4_reg_coverage'
 
@@ -45,6 +52,7 @@ type SortDir = 'asc' | 'desc'
  */
 const GRUPOS = [
   { id: 'ases', rotulo: 'Sistemas autônomos', descricao: 'Participantes, route server, originadores, coberturas e usuários estimados' },
+  { id: 'interligacao', rotulo: 'Interligação', descricao: 'Sessões nos route servers (IPv6 e IPv4) e CDNs da lista curada com ASN no cadastro do PTT' },
   { id: 'ipv6', rotulo: 'IPv6', descricao: 'Prefixos, espaço e coberturas em IPv6' },
   { id: 'ipv4', rotulo: 'IPv4', descricao: 'Prefixos, espaço e coberturas em IPv4' },
 ] as const
@@ -54,6 +62,23 @@ function getAfi(entry: IXPIndexEntry, afi: 'v4' | 'v6'): IXPIndexAfi | null {
   const a = entry[afi]
   if (!a || !('total_routes' in a)) return null
   return a as IXPIndexAfi
+}
+
+/** Família com dado medido: sem bruto ou com a tabela vazia do looking glass, as medidas da família são "n/d", não zero. */
+function medida(entry: IXPIndexEntry, afi: 'v4' | 'v6'): IXPIndexAfi | null {
+  const a = getAfi(entry, afi)
+  return a && coletaDaFamilia(a) === 'ok' ? a : null
+}
+
+const DICA_VAZIA = 'Coleta feita, mas o looking glass respondeu com a tabela vazia nesta família: zero rotas coletadas, sem medida de cobertura.'
+
+function CelulaVazia() {
+  return <span className="text-gray-500" title={DICA_VAZIA}>zero rotas<span className="sr-only">: {DICA_VAZIA}</span></span>
+}
+
+/** "up / down" das sessões de uma família nos route servers; `null` (sem route server consultado) é "n/d", nunca zero. */
+export function sessoesRs(f: { up: number; down: number } | null | undefined): string {
+  return f ? `${f.up.toLocaleString('pt-BR')} / ${f.down.toLocaleString('pt-BR')}` : 'n/d'
 }
 
 function num(v: number | undefined | null, decimals = 0): string {
@@ -72,9 +97,9 @@ function sortValue(
   totalBrASNs?: number,
   totalGlobalASNs?: number,
   estUsers?: Record<string, number>,
-): number | string {
-  const v4 = getAfi(ixp, 'v4')
-  const v6 = getAfi(ixp, 'v6')
+): number | string | null {
+  const v4 = medida(ixp, 'v4')
+  const v6 = medida(ixp, 'v6')
   switch (key) {
     case 'name': return ixp.name
     case 'uf': return ixp.uf
@@ -82,11 +107,9 @@ function sortValue(
     case 'code': return ixp.code
     case 'asn_members': return ixp.ixbr_members_count ?? 0
     case 'asn_direct': return ixp.asn_direct_union_count ?? 0
-    case 'asn_dif':
-      return ixp.asn_direct_union_count
-        ? ((ixp.ixbr_members_count ?? 0) - (ixp.asn_direct_union_count ?? 0)) / ixp.asn_direct_union_count
-        : 0
+    case 'asn_dif': return foraDoRouteServer(ixp)?.n ?? 0
     case 'asn_origin': return ixp.asn_origin_union_count ?? 0
+    case 'asn_origin_br': return ixp.br_asns_origin_union_count ?? null
     case 'asn_br_coverage':
       return totalBrASNs
         ? (ixp.br_asns_origin_union_count ?? 0) / totalBrASNs
@@ -96,14 +119,17 @@ function sortValue(
         ? (ixp.asn_origin_union_count ?? 0) / totalGlobalASNs
         : (ixp.asn_origin_union_count ?? 0)
     case 'asn_est_users': return estUsers?.[ixp.code] ?? 0
-    case 'v6_prefixes': return v6?.unique_prefixes ?? 0
-    case 'v6_space': return v6?.ixp_space_units ?? 0
-    case 'v6_ft_coverage': return v6?.ixp_vs_fulltable_space_pct ?? 0
-    case 'v6_reg_coverage': return v6?.br_prefix_coverage_pct ?? 0
-    case 'v4_prefixes': return v4?.unique_prefixes ?? 0
-    case 'v4_space': return v4?.ixp_space_units ?? 0
-    case 'v4_ft_coverage': return v4?.ixp_vs_fulltable_space_pct ?? 0
-    case 'v4_reg_coverage': return v4?.br_prefix_coverage_pct ?? 0
+    case 'cdns': return ixp.cdns_curados ?? null
+    case 'rs_v6': return ixp.route_servers?.v6?.sessoes ?? null
+    case 'rs_v4': return ixp.route_servers?.v4?.sessoes ?? null
+    case 'v6_prefixes': return v6?.unique_prefixes ?? null
+    case 'v6_space': return v6?.ixp_space_units ?? null
+    case 'v6_ft_coverage': return v6?.ixp_vs_fulltable_space_pct ?? null
+    case 'v6_reg_coverage': return v6?.br_prefix_coverage_pct ?? null
+    case 'v4_prefixes': return v4?.unique_prefixes ?? null
+    case 'v4_space': return v4?.ixp_space_units ?? null
+    case 'v4_ft_coverage': return v4?.ixp_vs_fulltable_space_pct ?? null
+    case 'v4_reg_coverage': return v4?.br_prefix_coverage_pct ?? null
   }
 }
 
@@ -150,7 +176,19 @@ function Th({
   )
 }
 
-export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers }: IXPTableProps) {
+/**
+ * Participantes do cadastro sem sessão com o route server (IXPS-E3): número absoluto e % dos participantes, nunca dos diretos.
+ * `null` sem as duas contagens ou sem participantes.
+ */
+export function foraDoRouteServer(ixp: Pick<IXPIndexEntry, 'ixbr_members_count' | 'asn_direct_union_count'>): { n: number; pct: number } | null {
+  const membros = ixp.ixbr_members_count
+  const diretos = ixp.asn_direct_union_count
+  if (membros == null || diretos == null || membros <= 0) return null
+  const n = Math.max(0, membros - diretos)
+  return { n, pct: (n / membros) * 100 }
+}
+
+export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers, interligacao, dataSnapshot }: IXPTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>('name')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
   const [params, setParams] = useSearchParams()
@@ -170,6 +208,7 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers }: IXPTa
     return [...ixps].sort((a, b) => {
       const va = sortValue(a, sortKey, totalBrASNs, totalGlobalASNs, estUsers)
       const vb = sortValue(b, sortKey, totalBrASNs, totalGlobalASNs, estUsers)
+      if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1      // n/d no fim, em qualquer direção
       let cmp = 0
       if (typeof va === 'string' && typeof vb === 'string') {
         cmp = va.localeCompare(vb, 'pt-BR')
@@ -204,8 +243,11 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers }: IXPTa
             <th colSpan={4} scope="colgroup" className="sticky left-0 z-30 px-2 py-1.5 text-left font-semibold text-gray-500 bg-gray-50">
               PTT
             </th>
-            {grupo === 'ases' && <th colSpan={7} scope="colgroup" className="px-2 py-1.5 text-center font-semibold text-gray-500 border-l border-gray-200 bg-gray-50">
+            {grupo === 'ases' && <th colSpan={8} scope="colgroup" className="px-2 py-1.5 text-center font-semibold text-gray-500 border-l border-gray-200 bg-gray-50">
               Sistemas autônomos
+            </th>}
+            {grupo === 'interligacao' && <th colSpan={3} scope="colgroup" className="px-2 py-1.5 text-center font-semibold text-gray-500 border-l border-gray-200 bg-gray-50">
+              Interligação
             </th>}
             {grupo === 'ipv6' && <th colSpan={4} scope="colgroup" className="px-2 py-1.5 text-center font-semibold text-v6-700 border-l border-gray-200 bg-gray-50">
               IPv6
@@ -222,11 +264,17 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers }: IXPTa
             {grupo === 'ases' && <>
             <Th label="Participantes" tooltip="Membros registrados neste PTT no dashboard do IX.br, incluindo os que não usam os route servers" sortKey="asn_members" {...thProps} className="border-l border-gray-200" />
             <Th label="Diretos no route server" tooltip="ASNs com sessão direta com o route server (RS) deste PTT, união de IPv6 e IPv4" sortKey="asn_direct" {...thProps} />
-            <Th label="Fora do route server" tooltip="Quantos participantes a mais que os diretos no RS existem, em % dos diretos: (participantes − diretos) ÷ diretos" sortKey="asn_dif" {...thProps} />
-            <Th label="Originadores" tooltip="ASNs que originam (são o último AS do AS_PATH) algum prefixo visível neste PTT; aproximadamente o maior entre IPv6 e IPv4" sortKey="asn_origin" {...thProps} />
+            <Th label="Fora do route server" tooltip="Participantes do cadastro do IX.br sem sessão com o route server nesta coleta, e a % dos participantes. Pode ser peering só bilateral ou porta sem sessão; o dado não distingue." sortKey="asn_dif" {...thProps} />
+            <Th label="Originadores" tooltip="ASNs de todos os países que originam (são o último AS do AS_PATH) algum prefixo visível neste PTT, união IPv6 ∪ IPv4 (snapshots anteriores a 2026-11: o maior entre IPv6 e IPv4)" sortKey="asn_origin" {...thProps} />
+            <Th label="dos quais brasileiros" tooltip="ASNs brasileiros (delegados pelo LACNIC ao Brasil) entre os originadores deste PTT, união IPv6 ∪ IPv4. É um subconjunto de Originadores (em snapshots anteriores a 2026-11 o total gravava o maior entre IPv6 e IPv4 e podia ficar abaixo deste número)." sortKey="asn_origin_br" {...thProps} />
             <Th label="Cobertura Registro.br" tooltip="% dos ASNs brasileiros cadastrados no Registro.br que aparecem como originadores neste PTT (união IPv6 ∪ IPv4)" sortKey="asn_br_coverage" {...thProps} />
             <Th label="Cobertura tabela global" tooltip="% dos ASNs presentes na tabela global (RouteViews) que aparecem como originadores neste PTT" sortKey="asn_ft_coverage" {...thProps} />
-            <Th label="Usuários (estimados)" tooltip="Usuários finais brasileiros estimados visíveis por este PTT (IPv4): soma dos usuários do APNIC × fração do espaço IPv4 do AS visível no PTT, sobre os ASes BR originadores" sortKey="asn_est_users" {...thProps} />
+            <Th label="Usuários alcançáveis (est., não somam)" tooltip="Usuários estimados alcançáveis por este PTT (IPv4): usuários do APNIC de cada ASN que origina prefixos no PTT × fração do espaço IPv4 visível ali, inclusive o que chega por trânsito. O mesmo usuário conta em cada PTT onde o seu ASN aparece: a soma das linhas não é o total do país nem o do IX.br" sortKey="asn_est_users" {...thProps} />
+            </>}
+            {grupo === 'interligacao' && <>
+            <Th label="CDNs da lista curada" tooltip="Número de CDNs da lista curada do site com ASN no cadastro de participantes do PTT. A lista é incompleta por natureza e a coluna não mede tráfego nem cache local; 0 quer dizer nenhum CDN da lista, não ausência de conteúdo." sortKey="cdns" {...thProps} className="border-l border-gray-200" />
+            <Th label="Sessões no route server IPv6 (up / down)" tooltip="Sessões BGP IPv6 com os route servers do PTT na data da coleta: no ar e fora do ar. Só entram os route servers com cache de vizinhos atual. Down não diz a causa; n/d é route server sem coleta, não zero." sortKey="rs_v6" {...thProps} />
+            <Th label="Sessões no route server IPv4 (up / down)" tooltip="O mesmo para IPv4. Não é peering bilateral, que o route server não observa." sortKey="rs_v4" {...thProps} />
             </>}
             {grupo === 'ipv6' && <>
             <Th label="Prefixos" tooltip="Prefixos IPv6 únicos visíveis neste PTT" sortKey="v6_prefixes" {...thProps} className="border-l border-gray-200" />
@@ -300,12 +348,13 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers }: IXPTa
                   {num(ixp.asn_direct_union_count)}
                 </td>
                 <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('asn_dif')}`}>
-                  {ixp.asn_direct_union_count && ixp.ixbr_members_count != null
-                    ? pct(((ixp.ixbr_members_count - ixp.asn_direct_union_count) / ixp.asn_direct_union_count) * 100)
-                    : '—'}
+                  {(() => { const f = foraDoRouteServer(ixp); return f ? `${num(f.n)} (${pct(f.pct)})` : '—' })()}
                 </td>
                 <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('asn_origin')}`}>
                   {num(ixp.asn_origin_union_count)}
+                </td>
+                <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('asn_origin_br')}`}>
+                  {num(ixp.br_asns_origin_union_count)}
                 </td>
                 <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('asn_br_coverage')}`}>
                   {brCovPct != null ? pct(brCovPct) : '—'}
@@ -317,10 +366,17 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers }: IXPTa
                   {estUsers?.[ixp.code] != null ? num(estUsers[ixp.code]) : '—'}
                 </td>
                 </>}
+                {grupo === 'interligacao' && <>
+                <td className={`px-2 py-2 text-right tabular-nums text-gray-700 border-l border-gray-100 transition-colors ${hoverBg} ${colBg('cdns')}`}>
+                  {ixp.cdns_curados == null ? 'n/d' : ixp.cdns_curados > 0 ? <Link to="/cdns" className="text-primario-600 hover:underline" aria-label={`${num(ixp.cdns_curados)} CDNs da lista curada em ${ixp.name}; abrir a página de CDNs`}>{num(ixp.cdns_curados)}</Link> : '0'}
+                </td>
+                <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('rs_v6')}`}>{sessoesRs(ixp.route_servers?.v6)}</td>
+                <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('rs_v4')}`}>{sessoesRs(ixp.route_servers?.v4)}</td>
+                </>}
                 {grupo === 'ipv6' && <>
                 {/* IPv6 group */}
                 <td className={`px-2 py-2 text-right tabular-nums text-gray-700 border-l border-gray-100 transition-colors ${hoverBg} ${colBg('v6_prefixes')}`}>
-                  {num(v6?.unique_prefixes)}
+                  {v6 && coletaDaFamilia(v6) === 'vazia' ? <CelulaVazia /> : num(v6?.unique_prefixes)}
                 </td>
                 <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('v6_space')}`}>
                   {v6?.ixp_space_units != null ? num(v6.ixp_space_units, 0) : '—'}
@@ -335,7 +391,7 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers }: IXPTa
                 {grupo === 'ipv4' && <>
                 {/* IPv4 group */}
                 <td className={`px-2 py-2 text-right tabular-nums text-gray-700 border-l border-gray-100 transition-colors ${hoverBg} ${colBg('v4_prefixes')}`}>
-                  {num(v4?.unique_prefixes)}
+                  {v4 && coletaDaFamilia(v4) === 'vazia' ? <CelulaVazia /> : num(v4?.unique_prefixes)}
                 </td>
                 <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('v4_space')}`}>
                   {v4?.ixp_space_units != null ? num(v4.ixp_space_units) : '—'}
@@ -353,6 +409,13 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers }: IXPTa
         </tbody>
       </table>
     </div>
+    {grupo === 'interligacao' && (
+      <div className="mt-1 text-xs text-gray-600">
+        <LinhaProveniencia selo="fato" fonte={`${interligacao?.route_servers?.fonte ?? 'route servers do IX.br (Alice-LG)'}: sessões`} dataRef={interligacao?.route_servers?.coletado_em} />
+        <LinhaProveniencia selo="fato" fonte={`${interligacao?.cdns?.fonte ?? 'lista curada de CDNs'}${interligacao?.cdns ? ` (${interligacao.cdns.cdns_na_lista} CDNs na lista)` : ''}: coluna de CDNs`} dataRef={interligacao?.cdns?.snapshot ?? dataSnapshot} />
+        <p>Estado na data da coleta; sessão down não indica a causa e route server sem cache de vizinhos atual fica fora da contagem. Quem troca tráfego só por sessões bilaterais não aparece nas sessões.</p>
+      </div>
+    )}
     </div>
   )
 }

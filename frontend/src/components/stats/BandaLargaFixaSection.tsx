@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link } from '../layout/LinkDatado'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie, Legend,
@@ -54,10 +54,10 @@ function DivergenciasSCM({ date }: { date?: string }) {
         <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
           Operadoras com outorga SCM e um único ASN cujos usuários estimados pelo APNIC chegam a
           {' '}{fmt(divs.min_razao)}× o esperado pelos acessos de banda larga fixa declarados ao SICI ({divs.mes_referencia}):
-          {' '}<b>esperado = {fmt(divs.k_pf)} × B2C + {fmt(divs.k_pj)} × B2B</b> — pessoas por
-          domicílio e uma estimativa folgada de usuários por empresa. Ordenado por usuários APNIC; o cabeçalho reordena a lista inteira.
+          {' '}<b>esperado = {fmt(divs.k_pf)} × B2C + {fmt(divs.k_pj)} × B2B</b>, em que o primeiro fator é a média de pessoas por
+          domicílio e o segundo, uma estimativa folgada de usuários por empresa. A lista está ordenada por usuários APNIC; o cabeçalho reordena a lista inteira.
           Acessos móveis não entram na conta, embora o APNIC os observe. É ponto de partida para
-          investigar, não erro comprovado de nenhuma das fontes.
+          investigar e não comprova erro em nenhuma das fontes.
           {' '}{fmt(divs.total)} ASNs nessa situação, {fmt(divs.sem_acessos)} deles sem nenhum acesso declarado.
         </p>
       </div>
@@ -255,12 +255,12 @@ function MaioresOperadoras({ acessos }: { acessos: SiciStats }) {
     <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
       <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-gray-700">Maiores operadoras</h3>
-        <div className="flex rounded-md border border-gray-200 overflow-hidden text-xs">
-          <button onClick={() => setAba('sici')}
+        <div role="group" aria-label="Critério das maiores operadoras" className="flex rounded-md border border-gray-200 overflow-hidden text-xs">
+          <button type="button" aria-pressed={aba === 'sici'} onClick={() => setAba('sici')}
                   className={`px-2.5 py-1 ${aba === 'sici' ? 'bg-primario-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}>
             Por acessos declarados (SICI)
           </button>
-          <button onClick={() => setAba('asn')}
+          <button type="button" aria-pressed={aba === 'asn'} onClick={() => setAba('asn')}
                   className={`px-2.5 py-1 ${aba === 'asn' ? 'bg-primario-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}>
             Por usuários estimados (AS/APNIC)
           </button>
@@ -361,18 +361,19 @@ export function BandaLargaFixaSection({ date }: { date?: string }) {
   const licensed = scm?.unique_cnpjs ?? 0
   const withAsn = scm?.cnpjs_with_asn ?? 0
   const withoutAsn = Math.max(licensed - withAsn, 0)
-  const autonomizacao = licensed > 0 ? (withAsn / licensed) * 100 : null
+  const pctComAsn = licensed > 0 ? (withAsn / licensed) * 100 : null
   const cobertura = acessos?.cobertura_declaracao
 
   const donut = [
-    { name: 'Com ASN (autônomos)', value: withAsn, color: COLOR_WITH_ASN },
-    { name: 'Sem ASN (só licença)', value: withoutAsn, color: COLOR_WITHOUT_ASN },
+    { name: 'Com ASN no mesmo CNPJ', value: withAsn, color: COLOR_WITH_ASN },
+    { name: 'Sem ASN no mesmo CNPJ', value: withoutAsn, color: COLOR_WITHOUT_ASN },
   ]
 
   const maxMuni = Math.max(1, ...(scm?.top_municipios ?? []).map(m => m.count))
 
+  // a série nacional só traz o total por mês: sem divisão PF/PJ (soTotal), nada de área "B2C" igual ao total nem "B2B 0" (PANORAMA-E2)
   const serie: SiciSeriePoint[] = acessos
-    ? acessos.serie_total.map(p => [p.mes, p.acessos, p.acessos, 0])
+    ? acessos.serie_total.map(p => [p.mes, p.acessos, 0, 0])
     : []
   const b2cPct = acessos?.total_acessos ? (100 * acessos.acessos_pf) / acessos.total_acessos : 0
 
@@ -380,7 +381,7 @@ export function BandaLargaFixaSection({ date }: { date?: string }) {
     <section className="space-y-6">
       <h2 className="text-sm font-semibold uppercase tracking-widest border-t border-gray-100 pt-8"
           style={{ color: SECTION_COLOR }}>
-        Banda larga fixa — SCM &amp; SICI (Anatel)
+        Banda larga fixa: SCM e SICI (Anatel)
         {acessos?.mes_referencia && (
           <span className="text-xs font-normal normal-case tracking-normal text-gray-400 ml-2">
             mês de referência {acessos.mes_referencia}
@@ -388,20 +389,20 @@ export function BandaLargaFixaSection({ date }: { date?: string }) {
         )}
       </h2>
 
-      {/* Licenciamento × autonomia × declaração */}
+      {/* Licenciamento × ASN × declaração */}
       {scm && (
         <div>
-          <h3 className="text-base font-semibold text-gray-800 mb-1">Licença, autonomia e declaração</h3>
+          <h3 className="text-base font-semibold text-gray-800 mb-1">Licença, ASN e declaração</h3>
           <p className="text-xs text-gray-500 mb-4">
             Operadores com outorga de SCM, cruzados por CNPJ com os ASNs do Registro.br e com a
-            declaração mensal de acessos ao SICI.
+            declaração mensal de acessos ao SICI. O cruzamento é por CNPJ: uma operadora sem ASN pode usar a rede de outra empresa do grupo ou de um fornecedor, e ter ASN não garante anúncio na tabela BGP.
           </p>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-3 gap-3">
               <StatCard value={fmt(licensed)} label="Operadores licenciados" sub="CNPJs únicos com outorga SCM" accent={SECTION_COLOR} />
-              <StatCard value={fmt(withAsn)} label="…com ASN" sub="autônomos no BGP" accent={COLOR_WITH_ASN} />
-              <StatCard value={fmt(withoutAsn)} label="…sem ASN" sub="licenciados, ausentes do BGP" accent={COLOR_WITHOUT_ASN} />
-              <StatCard value={fmtPct(autonomizacao)} label="Taxa de autonomização" sub="licenciados que viraram AS" />
+              <StatCard value={fmt(withAsn)} label="…com ASN" sub="ASN no Registro.br com o mesmo CNPJ" accent={COLOR_WITH_ASN} />
+              <StatCard value={fmt(withoutAsn)} label="…sem ASN" sub="nenhum ASN no Registro.br com o mesmo CNPJ" accent={COLOR_WITHOUT_ASN} />
+              <StatCard value={fmtPct(pctComAsn)} label="Parcela com ASN" sub="licenciados com ASN no mesmo CNPJ" />
               <StatCard value={fmt(cobertura?.informaram_sici)} label="…informaram no SICI"
                          sub={cobertura ? `${fmtPct(cobertura.pct_informaram_sici)} dos licenciados` : undefined} />
               <StatCard value={fmt(cobertura?.com_asn_informaram_sici)} label="…com ASN e informaram"
@@ -413,14 +414,14 @@ export function BandaLargaFixaSection({ date }: { date?: string }) {
                 <ResponsiveContainer width="100%" height={160}>
                   <PieChart>
                     <Pie data={donut} dataKey="value" innerRadius={48} outerRadius={68} paddingAngle={2} startAngle={90} endAngle={-270}>
-                      {donut.map(e => <Cell key={e.name} fill={e.color} />)}
+                      {donut.map(e => <Cell key={e.name} fill={e.color} aria-label={e.name} />)}
                     </Pie>
                     <Tooltip formatter={(v: number, name: string) => [fmt(v), name]} />
                   </PieChart>
                 </ResponsiveContainer>
                 <VerDados dados={donut as unknown as Record<string, unknown>[]} />
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <div className="text-lg font-bold tabular-nums text-gray-800">{fmtPct(autonomizacao, 0)}</div>
+                  <div className="text-lg font-bold tabular-nums text-gray-800">{fmtPct(pctComAsn, 0)}</div>
                   <div className="text-xs text-gray-400">com ASN</div>
                 </div>
               </div>
@@ -470,7 +471,7 @@ export function BandaLargaFixaSection({ date }: { date?: string }) {
             Evolução nacional de acessos
             <span className="font-normal text-gray-400">{' '}· {serie[0][0]} a {serie[serie.length - 1][0]}</span>
           </h3>
-          <AccessHistoryChart serie={serie} meses={serie.length} />
+          <AccessHistoryChart serie={serie} meses={serie.length} soTotal />
         </div>
       )}
 
@@ -498,7 +499,7 @@ export function BandaLargaFixaSection({ date }: { date?: string }) {
       {scm && (
         <div>
           <h3 className="text-base font-semibold text-gray-800 mb-1">Municípios com mais outorgas SCM</h3>
-          <p className="text-xs text-gray-500 mb-4">Top 15 municípios por número de outorgas — uma medida de interiorização.</p>
+          <p className="text-xs text-gray-500 mb-4">Os 15 municípios com mais outorgas (um indicador de interiorização).</p>
           <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-1.5">
             {(scm.top_municipios ?? []).map(m => (
               <div key={`${m.municipio}-${m.uf}`} className="flex items-center gap-2 text-xs">

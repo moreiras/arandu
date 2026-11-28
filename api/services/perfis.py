@@ -29,6 +29,7 @@ class PerfisService:
         self._outorgas_unif: dict[str, list[dict]] = {}
         self._ptts_pontos: dict[str, list[dict]] = {}
         self._resumo_ufs: dict[str, list[dict]] = {}
+        self._operadoras_por_uf: dict[str, dict[str, list[dict]]] = {}
         self._territorio_linhas: dict[str, list[dict]] = {}
 
     def __getattr__(self, nome):
@@ -84,6 +85,11 @@ class PerfisService:
             if not l["razao_social"]:
                 l["razao_social"] = f.get("empresa") or m.get("empresa") or ""
             l["servicos"].sort(key=self._SERVICOS_ORDEM.index)
+            l.update(self.vinculo_resumo(date_str, cnpj))                # `asn_vinculo`, `asns_vinculados` e `com_asn` (D5)
+            # "em operação" do SCM (core/em_operacao.py): acesso fixo no SICI ou usuários APNIC num ASN da mesma raiz de CNPJ; None para quem não tem SCM
+            op = self.em_operacao_scm(date_str, cnpj, l["acessos_fixo"] > 0) if "SCM" in l["servicos"] else None
+            l["em_operacao_scm"] = op["em_operacao"] if op else None
+            l["operacao_scm"] = op["recorte"] if op else None
         out = sorted(linhas.values(), key=lambda r: r["cnpj"])
         if len(cache) >= 2:
             cache.pop(next(iter(cache)))
@@ -91,6 +97,13 @@ class PerfisService:
         return out
 
     _SERVICOS_ORDEM = ("SCM", "SMP", "STFC", "SeAC")
+
+    def em_operacao_scm_resumo(self, date_str: str) -> dict:
+        """Contagem dos CNPJs com outorga SCM pela regra única de `core.em_operacao`: `total` em operação e o recorte (`so_sici`, `so_apnic`, `ambos`),
+        `fora` e `base` (CNPJs com SCM). Mesmas linhas da lista e do filtro."""
+        from core.em_operacao import contar
+        scm = [r for r in self.outorgas_unificadas(date_str) if r["operacao_scm"] is not None]
+        return {**contar(r["operacao_scm"] for r in scm), "base": len(scm)}
 
     @staticmethod
     def _data_br(d: str) -> tuple:
@@ -128,18 +141,22 @@ class PerfisService:
         return (c[0], c[1]) if c else None
 
     def ptts_pontos(self, date_str: str) -> list[dict]:
-        """PTTs com coordenadas, um por (código, local de PIX), na ordem da configuração. Cacheado por data."""
+        """PTTs com coordenadas, um por (código, local de PIX), na ordem da configuração. Cacheado por data.
+
+        Só os PTTs do snapshot (`ixps/index.json` da data, com ou sem coleta): é a mesma lista da contagem de PTTs por UF, e um PTT que
+        ainda não existia na data não serve de "PTT mais próximo". Sem índice na data, vale a configuração inteira."""
         if date_str not in self._ptts_pontos:
             vistos: set[tuple] = set()
             out: list[dict] = []
+            do_snapshot = {e.get("code") for e in self.ixp_index(date_str) or []}
             for f in self._pix_features(date_str):
                 c = f.get("geometry", {}).get("coordinates") or []
                 p = f.get("properties", {})
                 code = p.get("ixp_code")
-                if len(c) < 2 or not code or (code, c[0], c[1]) in vistos:
+                if len(c) < 2 or not code or (code, c[0], c[1]) in vistos or (do_snapshot and code not in do_snapshot):
                     continue
                 vistos.add((code, c[0], c[1]))
-                out.append({"codigo": code, "nome": p.get("ixp_name") or code, "lon": c[0], "lat": c[1]})
+                out.append({"codigo": code, "nome": p.get("ixp_name") or code, "lon": c[0], "lat": c[1], "pix": p.get("name") or None})
             self._ptts_pontos[date_str] = out
         return self._ptts_pontos[date_str]
 
@@ -186,12 +203,30 @@ class PerfisService:
                     por_ibge[ibge] = round(n * 100000 / pop, 2)
         return {"ano": ano, "por_ibge": por_ibge}
 
+    def _redes_com_sede(self, date_str: str) -> Optional[dict[str, dict]]:
+        """IBGE → ASNs brasileiros com sede no município (`regiao`, pelo CNPJ da organização), quantos têm sessão direta em PTT do IX.br e quantos têm rotas vistas
+        num PTT (`ixps_origin`, que pode vir por trânsito de outro AS). None se o produto `regiao` não foi publicado na data (sem número, não zero)."""
+        try:
+            doc = self._s.regiao_doc(date_str)
+        except AttributeError:      # dublê de teste sem o produto
+            return None
+        if not doc:
+            return None
+        asns = doc.get("asns") or {}
+        out: dict[str, dict] = {}
+        for ibge, m in (doc.get("municipios") or {}).items():
+            sedes = [str(a) for a in (m.get("h") or [])]
+            out[ibge] = {"asns": len(sedes), "sessao_ptt": sum(1 for a in sedes if (asns.get(a) or {}).get("d")),
+                         "rotas_ptt": sum(1 for a in sedes if (asns.get(a) or {}).get("o"))}
+        return out
+
     def territorio_linhas(self, date_str: str) -> list[dict]:
-        """Uma linha por município do IBGE com população, domicílios, acessos, penetração, mercado não visto e o PTT mais próximo (km em linha reta
-        do centróide). Cacheada por data (as 2 mais recentes)."""
+        """Uma linha por município do IBGE com população, domicílios, acessos, penetração, mercado não visto, o PTT mais próximo (km em linha reta
+        do centróide) e `redes_sede` (ASNs com sede no município e quantos têm sessão ou rotas vistas em PTT). Cacheada por data (as 2 mais recentes)."""
         if date_str not in self._territorio_linhas:
             doc = self.territorio_doc(date_str) or {}
             reclam = self._reclamacoes_100mil(date_str)
+            redes = self._redes_com_sede(date_str)
             linhas = []
             for ibge, m in (doc.get("municipios") or {}).items():
                 ln = {"ibge": ibge, **m}
@@ -206,8 +241,11 @@ class PerfisService:
                     ln["fibra_pct"] = fibra
                 cen = self.municipio_centroide(ibge)
                 p = self.ptt_mais_proximo(date_str, cen[0], cen[1]) if cen else None
+                if redes is not None:
+                    ln["redes_sede"] = redes.get(ibge) or {"asns": 0, "sessao_ptt": 0, "rotas_ptt": 0}
                 if p:
-                    ln.update({"ptt_proximo": p["codigo"], "km_ptt": p["km"], "sem_ptt_proximo": p["km"] > self.RAIO_SEM_PTT_KM})
+                    ln.update({"ptt_proximo": p["codigo"], "km_ptt": p["km"], "sem_ptt_proximo": p["km"] > self.RAIO_SEM_PTT_KM,
+                               "ptt_proximo_nome": p.get("nome"), "pix_proximo": p.get("pix")})
                 linhas.append(ln)
             while len(self._territorio_linhas) >= 2:
                 self._territorio_linhas.pop(next(iter(self._territorio_linhas)))
@@ -246,15 +284,18 @@ class PerfisService:
     RAIO_SEM_PTT_KM = 100
 
     def asns_por_uf(self, date_str: str) -> dict[str, dict]:
-        """UF → {quantidade, usuarios} dos ASNs BR (UF pela geo da organização); `usuarios` = soma do APNIC. Cacheado por data."""
+        """UF → {quantidade, usuarios, sem_sessao_ptt} dos ASNs BR (UF pela geo da organização); `usuarios` = soma do APNIC; `sem_sessao_ptt` = ASNs sem sessão direta em PTT do IX.br. Cacheado por data."""
         if date_str not in self._asns_por_uf:
             acc: dict[str, dict] = {}
             for r in self.query_table(date_str, "asns"):
                 uf = r.get("uf")
                 if not uf or not r.get("is_br"):
                     continue
-                d = acc.setdefault(uf.upper(), {"quantidade": 0, "usuarios": 0})
+                d = acc.setdefault(uf.upper(), {"quantidade": 0, "usuarios": 0, "sem_sessao_ptt": 0})
                 d["quantidade"] += 1
+                # mesmo critério do filtro municipal (`regiao`, campo `d`): sessão direta em PTT = `ixps_direct` do ASN, ou seja, `ixps_direct_count` > 0 no índice
+                if not (r.get("ixps_direct_count") or 0):
+                    d["sem_sessao_ptt"] += 1
                 d["usuarios"] += r.get("apnic_users") or 0
             self._asns_por_uf[date_str] = acc
         return self._asns_por_uf[date_str]
@@ -286,21 +327,25 @@ class PerfisService:
         return round(100 * fibra / total, 1) if total else None
 
     def perfil_uf(self, date_str: str, uf: str, blocos: Optional[set[str]] = None) -> dict:
-        """Perfil da UF: totais (acessos, fibra, usuários), PTTs, municípios com a distância ao PTT, operadoras sediadas
-        (as 10 maiores) e ASNs. `blocos`: ptts, municipios, operadoras (None = todos); os totais vêm sempre."""
+        """Perfil da UF: totais (acessos, fibra, usuários), PTTs, municípios com a distância ao PTT, operadoras presentes na UF
+        (`operadoras_presentes`, acessos na UF) e sediadas (`operadoras`, acessos no país), as 10 maiores de cada, e ASNs. `blocos`: ptts, municipios, operadoras (None = todos); os totais vêm sempre."""
         quer = lambda b: blocos is None or b in blocos  # noqa: E731
         municipios = self._municipios_da_uf(date_str, uf)
         fixos = self.sici_municipios(date_str)
-        asns = self.asns_por_uf(date_str).get(uf, {"quantidade": 0, "usuarios": 0})
+        tem_sici = bool(fixos)                 # snapshot sem SICI: acessos e municípios são ausência, não zero
+        tem_distancia = tem_sici and bool(self.ptts_pontos(date_str))
+        asns = self.asns_por_uf(date_str).get(uf, {"quantidade": 0, "usuarios": 0, "sem_sessao_ptt": 0})
         acessos = sum(m["acessos"] for m in municipios)
         sem_ptt = [m for m in municipios if m["km_ptt"] is not None and m["km_ptt"] > self.RAIO_SEM_PTT_KM]
         out: dict = {
             "snapshot_date": date_str, "uf": uf,
             "mes_referencia": (self.sici_meta(date_str) or {}).get("mes_referencia"),
             "totais": {
-                "municipios": len(municipios), "acessos": acessos, "fibra_pct": self._fibra_pct(municipios, fixos),
-                "asns": asns["quantidade"], "usuarios": asns["usuarios"],
-                "municipios_sem_ptt": len(sem_ptt), "acessos_sem_ptt": sum(m["acessos"] for m in sem_ptt),
+                "municipios": len(municipios) if tem_sici else None, "acessos": acessos if tem_sici else None,
+                "fibra_pct": self._fibra_pct(municipios, fixos),
+                "asns": asns["quantidade"], "usuarios": asns["usuarios"], "asns_sem_sessao_ptt": asns.get("sem_sessao_ptt", 0),
+                "municipios_sem_ptt": len(sem_ptt) if tem_distancia else None,
+                "acessos_sem_ptt": sum(m["acessos"] for m in sem_ptt) if tem_distancia else None,
                 "raio_sem_ptt_km": self.RAIO_SEM_PTT_KM,
             },
         }
@@ -311,7 +356,41 @@ class PerfisService:
         if quer("operadoras"):
             ops = [r for r in self.operadora_index(date_str) if r.get("ativo") and (r.get("uf_sede") or "").upper() == uf]
             ops.sort(key=lambda r: -(r.get("acessos") or 0))
-            out["operadoras"] = {"total": len(ops), "items": ops[:10]}
+            out["operadoras"] = {"total": len(ops), "items": ops[:10]}          # sediadas, acessos no país (como antes)
+            presentes = self.operadoras_presentes_uf(date_str).get(uf, [])
+            out["operadoras_presentes"] = {"total": len(presentes), "acessos": sum(r["acessos"] for r in presentes), "items": presentes[:10]}
+        return out
+
+    def operadoras_presentes_uf(self, date_str: str) -> dict[str, list[dict]]:
+        """Por UF, os CNPJs com acesso fixo declarado ao SICI em algum município da UF, com os acessos **na UF** (`acessos`), a parcela
+        sobre a soma da UF (`share`, %), os municípios da UF e os acessos no país (`acessos_brasil`); em ordem de acessos na UF (UF-E2: o
+        bloco listava só as sediadas, com acessos nacionais). Um CNPJ, uma linha, mesmo com vários ASNs. Cacheado por data."""
+        if date_str in self._operadoras_por_uf:
+            return self._operadoras_por_uf[date_str]
+        sici = (self._load_sici(date_str) or {}).get("cnpjs", {})
+        sede = {r["cnpj"]: r for r in self.operadora_index(date_str)}
+        por_uf: dict[str, dict[str, list[int]]] = {}
+        for cnpj, agg in sici.items():
+            for m in (agg.get("por_municipio") or {}).values():
+                if m.get("acessos"):
+                    u = (m.get("uf") or "").upper()
+                    par = por_uf.setdefault(u, {}).setdefault(cnpj, [0, 0])
+                    par[0] += m["acessos"]
+                    par[1] += 1
+        out: dict[str, list[dict]] = {}
+        for u, ops in por_uf.items():
+            total = sum(a for a, _ in ops.values()) or 1
+            linhas = []
+            for cnpj, (ac, nmun) in ops.items():
+                agg, s = sici[cnpj], sede.get(cnpj) or {}
+                linhas.append({"cnpj": cnpj, "empresa": agg.get("empresa") or s.get("razao_social") or "", "razao_social": s.get("razao_social", ""),
+                               "uf_sede": s.get("uf_sede", ""), "acessos": ac, "share": round(100 * ac / total, 2), "municipios": nmun,
+                               "acessos_brasil": agg.get("acessos", 0), "asns": agg.get("asns") or s.get("asns") or []})
+            linhas.sort(key=lambda r: (-r["acessos"], r["cnpj"]))
+            out[u] = linhas
+        if len(self._operadoras_por_uf) >= 2:
+            self._operadoras_por_uf.pop(next(iter(self._operadoras_por_uf)))
+        self._operadoras_por_uf[date_str] = out
         return out
 
     def resumo_ufs(self, date_str: str) -> list[dict]:
@@ -321,10 +400,15 @@ class PerfisService:
             por_uf: dict[str, list[dict]] = {}
             for ibge, m in fixos.items():
                 por_uf.setdefault((m.get("uf") or "").upper(), []).append({"ibge": ibge, "acessos": m.get("acessos", 0)})
+            # PTTs da UF: os do snapshot, com ou sem coleta (a mesma lista da distância, `ptts_pontos`); `ptts_com_coleta` à parte.
             ptts_uf: dict[str, int] = {}
+            ptts_coleta_uf: dict[str, int] = {}
             for e in self.ixp_index(date_str):
-                if e.get("uf") and e.get("status") != "missing":
-                    ptts_uf[e["uf"].upper()] = ptts_uf.get(e["uf"].upper(), 0) + 1
+                if e.get("uf"):
+                    u = e["uf"].upper()
+                    ptts_uf[u] = ptts_uf.get(u, 0) + 1
+                    ptts_coleta_uf[u] = ptts_coleta_uf.get(u, 0) + (e.get("status") != "missing")
+            tem_sici = bool(fixos)                 # snapshot sem SICI: acessos e municípios são ausência, não zero
             pontos = self.ptts_pontos(date_str)
             asns = self.asns_por_uf(date_str)
             # Penetração por UF: acessos fixos ÷ domicílios projetados, só dos municípios que têm domicílios no produto de território.
@@ -349,10 +433,12 @@ class PerfisService:
                     if cen and pontos and self.ptt_mais_proximo(date_str, cen[0], cen[1])["km"] > self.RAIO_SEM_PTT_KM:
                         sem += 1
                 linhas.append({
-                    "uf": uf, "ptts": ptts_uf.get(uf, 0), "municipios": len(muns),
-                    "acessos": sum(m["acessos"] for m in muns), "fibra_pct": self._fibra_pct(muns, fixos),
+                    "uf": uf, "ptts": ptts_uf.get(uf, 0), "ptts_com_coleta": ptts_coleta_uf.get(uf, 0),
+                    "municipios": len(muns) if tem_sici else None,
+                    "acessos": sum(m["acessos"] for m in muns) if tem_sici else None, "fibra_pct": self._fibra_pct(muns, fixos),
                     "asns": asns.get(uf, {}).get("quantidade", 0), "usuarios": asns.get(uf, {}).get("usuarios", 0),
-                    "municipios_sem_ptt": sem,
+                    "asns_sem_sessao_ptt": asns.get(uf, {}).get("sem_sessao_ptt", 0),
+                    "municipios_sem_ptt": sem if tem_sici and pontos else None,
                     "domicilios": dom_uf.get(uf) or None,
                     "penetracao": round(acessos_dom_uf[uf] / dom_uf[uf], 4) if dom_uf.get(uf) else None,
                 })

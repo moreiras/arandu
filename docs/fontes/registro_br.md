@@ -4,7 +4,7 @@
 
 `registro_br` · tipo **bruta** · ativa
 
-Compilação diária do NIC.br/Registro.br de ASNs com nome da organização, CNPJ e prefixos IP originados (whois público). Fonte do universo de prefixos alocados ao Brasil e do vínculo ASN↔CNPJ.
+Arquivo de origens do NIC.br/Registro.br, compilação diária de todos os ASNs aptos a originar prefixos brasileiros, inclusive ASes estrangeiros que receberam prefixos brasileiros, com nome da organização, CNPJ e prefixos IP originados (whois público). Fonte do universo de prefixos alocados ao Brasil e do vínculo ASN↔CNPJ.
 
 ## Resumo
 
@@ -57,7 +57,7 @@ Mapeia ASN→prefixos e inclui ASNs estrangeiros que receberam blocos BR (ex.: A
 
 ## Quem usa
 
-- **Fontes derivadas:** `bgp_updates_routeviews`, `fulltable_routeviews`, `irr_route_objects`, `prefix_geo`, `rdap`
+- **Fontes derivadas:** `bgp_updates_routeviews`, `cnpj_geo`, `fulltable_routeviews`, `irr_route_objects`, `prefix_geo`, `rdap`
 - **Produtos:** `as_relationships`, `asn_docs`, `ixp_docs`, `mapas_prefixos`, `outorgas`, `regiao_municipios`, `routing_analysis`, `sici`, `snapshot`, `transito`
 
 ## Pendências (nao_verificado)

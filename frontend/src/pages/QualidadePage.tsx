@@ -5,13 +5,17 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { fetchConsumidorMarcas, fetchConsumidorResumo, fetchQualidadePrestadoras, fetchQualidadeResumo, fetchQualidadeSerie, fetchReclamacoesMarcas, fetchReclamacoesResumo } from '../services/api'
+import { EstadoDados } from '../components/ui/EstadoDados'
 import type { QualIndicador } from '../types/api'
 import { BulletPrestadoras } from '../features/qualidade/BulletPrestadoras'
 import { arquivo, dec, inteiro, NotaQualidade, referencia } from '../features/qualidade/blocos'
 import { CabecalhoMetricas, CelulasMetricas, NotaConsumidor } from '../features/qualidade/consumidor'
 import { BarraDeAbas } from '../features/entidade/EntityPage'
+import { useActiveDate } from '../hooks/useSnapshot'
+import { manterData } from '../lib/dataAtiva'
 
 const ABAS = [
   { id: 'indicadores', rotulo: 'Indicadores (RQUAL)' },
@@ -40,19 +44,20 @@ function Indicadores() {
   const [servico, setServico] = useState(SERVICOS[0])
   const [indicador, setIndicador] = useState('')
   const [uf, setUf] = useState('')
-  const resumo = useQuery({ queryKey: ['qualidade-resumo'], queryFn: fetchQualidadeResumo, staleTime, retry: false })
+  const date = useActiveDate() ?? undefined
+  const resumo = useQuery({ queryKey: ['qualidade-resumo', date], queryFn: () => fetchQualidadeResumo(date), staleTime, retry: false })
   const inds = useMemo(() => (resumo.data?.indicadores ?? []).filter((i) => i.servico === servico), [resumo.data, servico])
   const ind = indicador && inds.some((i) => i.codigo === indicador) ? indicador : (inds[0]?.codigo ?? '')
   const pres = useQuery({
-    queryKey: ['qualidade-prestadoras', servico, ind, uf], enabled: !!ind,
-    queryFn: () => fetchQualidadePrestadoras({ servico, indicador: ind, uf: uf || undefined }), staleTime, retry: false,
+    queryKey: ['qualidade-prestadoras', date, servico, ind, uf], enabled: !!ind,
+    queryFn: () => fetchQualidadePrestadoras({ date, servico, indicador: ind, uf: uf || undefined }), staleTime, retry: false,
   })
   const serie = useQuery({
-    queryKey: ['qualidade-serie', servico, ind, uf], enabled: !!ind,
-    queryFn: () => fetchQualidadeSerie({ servico, indicador: ind, uf: uf || undefined }), staleTime, retry: false,
+    queryKey: ['qualidade-serie', date, servico, ind, uf], enabled: !!ind,
+    queryFn: () => fetchQualidadeSerie({ date, servico, indicador: ind, uf: uf || undefined }), staleTime, retry: false,
   })
   const r = resumo.data
-  if (!r) return <p className="text-sm text-gray-500">{resumo.isError ? 'RQUAL não publicado neste snapshot.' : 'Carregando…'}</p>
+  if (!r) return resumo.isError ? <EstadoDados erro={resumo.error} oQue="os indicadores do RQUAL" mensagem="RQUAL não publicado neste snapshot." aoTentarDeNovo={() => void resumo.refetch()} /> : <p className="text-sm text-gray-500">Carregando…</p>
   const eixo: 'mes' | 'ano' = uf ? 'ano' : 'mes'
   const periodos = [...new Set((serie.data?.items ?? []).map((x) => String((x as unknown as Record<string, unknown>)[eixo])))].sort().slice(-12)
   const nomes = [...new Set((serie.data?.items ?? []).map((x) => x.prestadora))].sort()
@@ -84,9 +89,9 @@ function Indicadores() {
         {pres.data && refInd && <BulletPrestadoras indicador={refInd} linhas={pres.data.items.map((x) => ({ prestadora: x.prestadora, valor: x.media_ponderada ?? x.media ?? null }))} />}
         {pres.data && (
           <div className="overflow-x-auto">
-            <table className="text-xs min-w-full">
-              <thead className="text-gray-500"><tr><th className="text-left px-2 py-1">Prestadora (alfabética)</th><th className="text-left px-2 py-1">{uf ? 'Ano' : 'Mês'}</th><th className="text-right px-2 py-1">Municípios medidos</th><th className="text-right px-2 py-1">Medidas</th>
-                <th className="text-right px-2 py-1">Média ponderada</th><th className="text-right px-2 py-1">Média simples</th><th className="text-right px-2 py-1">Mediana</th><th className="text-left px-2 py-1">CNPJ</th></tr></thead>
+            <table className="text-xs min-w-full"><caption className="sr-only">Indicador por prestadora</caption>
+              <thead className="text-gray-500"><tr><th scope="col" className="text-left px-2 py-1">Prestadora (alfabética)</th><th scope="col" className="text-left px-2 py-1">{uf ? 'Ano' : 'Mês'}</th><th scope="col" className="text-right px-2 py-1">Municípios medidos</th><th scope="col" className="text-right px-2 py-1">Medidas</th>
+                <th scope="col" className="text-right px-2 py-1">Média ponderada</th><th scope="col" className="text-right px-2 py-1">Média simples</th><th scope="col" className="text-right px-2 py-1">Mediana</th><th scope="col" className="text-left px-2 py-1">CNPJ</th></tr></thead>
               <tbody>
                 {pres.data.items.map((x) => {
                   const p = r.prestadoras.find((y) => y.servico === servico && y.prestadora === x.prestadora)
@@ -106,8 +111,8 @@ function Indicadores() {
         {periodos.length > 0 && (
           <details className="text-xs"><summary className="cursor-pointer text-gray-600">Série ({uf ? 'anual da UF' : 'mensal nacional'}, últimos {periodos.length} períodos, média ponderada)</summary>
             <div className="overflow-x-auto">
-              <table className="text-xs min-w-full">
-                <thead className="text-gray-500"><tr><th className="text-left px-2 py-1">Período</th>{nomes.map((n) => <th key={n} className="text-right px-2 py-1">{n}</th>)}</tr></thead>
+              <table className="text-xs min-w-full"><caption className="sr-only">Série do indicador por prestadora</caption>
+                <thead className="text-gray-500"><tr><th scope="col" className="text-left px-2 py-1">Período</th>{nomes.map((n) => <th scope="col" key={n} className="text-right px-2 py-1">{n}</th>)}</tr></thead>
                 <tbody>{periodos.map((per) => <tr key={per} className="border-t border-gray-100"><td className="px-2 py-1">{per}</td>{nomes.map((n) => <td key={n} className="px-2 py-1 text-right tabular-nums">{dec(valor(n, per), 2)}</td>)}</tr>)}</tbody>
               </table>
             </div>
@@ -124,13 +129,14 @@ function Reclamacoes() {
   const [servico, setServico] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
-  const resumo = useQuery({ queryKey: ['reclamacoes-resumo'], queryFn: fetchReclamacoesResumo, staleTime, retry: false })
+  const date = useActiveDate() ?? undefined
+  const resumo = useQuery({ queryKey: ['reclamacoes-resumo', date], queryFn: () => fetchReclamacoesResumo(date), staleTime, retry: false })
   const lista = useQuery({
-    queryKey: ['reclamacoes-marcas', servico, q, page], enabled: !!resumo.data,
-    queryFn: () => fetchReclamacoesMarcas({ servico: servico || undefined, q: q || undefined, limit: 25, page }), staleTime, retry: false,
+    queryKey: ['reclamacoes-marcas', date, servico, q, page], enabled: !!resumo.data,
+    queryFn: () => fetchReclamacoesMarcas({ date, servico: servico || undefined, q: q || undefined, limit: 25, page }), staleTime, retry: false,
   })
   const r = resumo.data
-  if (!r) return <p className="text-sm text-gray-500">{resumo.isError ? 'Reclamações não publicadas neste snapshot.' : 'Carregando…'}</p>
+  if (!r) return resumo.isError ? <EstadoDados erro={resumo.error} oQue="as reclamações" mensagem="Reclamações não publicadas neste snapshot." aoTentarDeNovo={() => void resumo.refetch()} /> : <p className="text-sm text-gray-500">Carregando…</p>
   const anos = [...new Set(r.por_ano_servico.map((x) => x.ano))].sort((a, b) => b - a).slice(0, 8)
   const servicos = SERVICOS_RECL.filter((s) => r.por_ano_servico.some((x) => x.servico === s))
   const cel = (ano: number, s: string) => r.por_ano_servico.find((x) => x.ano === ano && x.servico === s)?.reclamacoes ?? 0
@@ -144,8 +150,8 @@ function Reclamacoes() {
         </div>
         <p className="text-xs text-gray-600">Só agregados da própria Anatel: nenhum texto livre nem dado de quem reclamou. Sem ranking: a lista de marcas é alfabética e o número de reclamações depende do tamanho da base de clientes; reclamação não é prova de falha da empresa.</p>
         <div className="overflow-x-auto">
-          <table className="text-xs min-w-full">
-            <thead className="text-gray-500"><tr><th className="text-left px-2 py-1">Ano</th>{servicos.map((s) => <th key={s} className="text-right px-2 py-1">{s}</th>)}</tr></thead>
+          <table className="text-xs min-w-full"><caption className="sr-only">Reclamações por ano e serviço</caption>
+            <thead className="text-gray-500"><tr><th scope="col" className="text-left px-2 py-1">Ano</th>{servicos.map((s) => <th scope="col" key={s} className="text-right px-2 py-1">{s}</th>)}</tr></thead>
             <tbody>{anos.map((a) => <tr key={a} className="border-t border-gray-100"><td className="px-2 py-1">{a}</td>{servicos.map((s) => <td key={s} className="px-2 py-1 text-right tabular-nums">{inteiro(cel(a, s))}</td>)}</tr>)}</tbody>
           </table>
         </div>
@@ -161,8 +167,8 @@ function Reclamacoes() {
         </div>
         {lista.data && (
           <div className="overflow-x-auto">
-            <table className="text-xs min-w-full">
-              <thead className="text-gray-500"><tr><th className="text-left px-2 py-1">Marca</th><th className="text-right px-2 py-1">Reclamações</th><th className="text-left px-2 py-1">Por serviço</th><th className="text-left px-2 py-1">CNPJ ligado</th><th className="text-right px-2 py-1">Por mil acessos</th></tr></thead>
+            <table className="text-xs min-w-full"><caption className="sr-only">Reclamações por marca</caption>
+              <thead className="text-gray-500"><tr><th scope="col" className="text-left px-2 py-1">Marca</th><th scope="col" className="text-right px-2 py-1">Reclamações</th><th scope="col" className="text-left px-2 py-1">Por serviço</th><th scope="col" className="text-left px-2 py-1">CNPJ ligado</th><th scope="col" className="text-right px-2 py-1">Por mil acessos</th></tr></thead>
               <tbody>
                 {lista.data.items.map((m) => (
                   <tr key={m.marca} className="border-t border-gray-100">
@@ -199,13 +205,14 @@ function Consumidor() {
   const [uf, setUf] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
-  const resumo = useQuery({ queryKey: ['consumidor-resumo'], queryFn: fetchConsumidorResumo, staleTime, retry: false })
+  const date = useActiveDate() ?? undefined
+  const resumo = useQuery({ queryKey: ['consumidor-resumo', date], queryFn: () => fetchConsumidorResumo(date), staleTime, retry: false })
   const lista = useQuery({
-    queryKey: ['consumidor-marcas', uf, q, page], enabled: !!resumo.data,
-    queryFn: () => fetchConsumidorMarcas({ uf: uf || undefined, q: q || undefined, limit: 25, page }), staleTime, retry: false,
+    queryKey: ['consumidor-marcas', date, uf, q, page], enabled: !!resumo.data,
+    queryFn: () => fetchConsumidorMarcas({ date, uf: uf || undefined, q: q || undefined, limit: 25, page }), staleTime, retry: false,
   })
   const r = resumo.data
-  if (!r) return <p className="text-sm text-gray-500">{resumo.isError ? 'Consumidor.gov.br não publicado neste snapshot.' : 'Carregando…'}</p>
+  if (!r) return resumo.isError ? <EstadoDados erro={resumo.error} oQue="os dados do Consumidor.gov.br" mensagem="Consumidor.gov.br não publicado neste snapshot." aoTentarDeNovo={() => void resumo.refetch()} /> : <p className="text-sm text-gray-500">Carregando…</p>
   const ultima = Math.max(1, Math.ceil((lista.data?.total ?? 0) / 25))
   const meses = r.setor_por_mes.slice(-12)
   return (
@@ -217,8 +224,8 @@ function Consumidor() {
         </div>
         <p className="text-xs text-gray-600">Reclamações finalizadas no Consumidor.gov.br (Senacon), só agregados: sexo e faixa etária de quem reclamou não são guardados. Sem ranking: a lista é alfabética, o número de reclamações depende do tamanho da base de clientes e só empresas que aderiram à plataforma aparecem. Índice de solução, tempo e nota só com 30 ou mais casos.</p>
         <div className="overflow-x-auto">
-          <table className="text-xs min-w-full">
-            <thead className="text-gray-500"><tr><th className="text-left px-2 py-1">Mês (todas as operadoras)</th><CabecalhoMetricas /></tr></thead>
+          <table className="text-xs min-w-full"><caption className="sr-only">Consumidor.gov.br por mês</caption>
+            <thead className="text-gray-500"><tr><th scope="col" className="text-left px-2 py-1">Mês (todas as operadoras)</th><CabecalhoMetricas /></tr></thead>
             <tbody>{meses.map((x) => <tr key={x.mes} className="border-t border-gray-100"><td className="px-2 py-1">{x.mes}</td><CelulasMetricas x={x} /></tr>)}</tbody>
           </table>
         </div>
@@ -233,8 +240,8 @@ function Consumidor() {
         </div>
         {lista.data && (
           <div className="overflow-x-auto">
-            <table className="text-xs min-w-full">
-              <thead className="text-gray-500"><tr><th className="text-left px-2 py-1">Empresa</th><CabecalhoMetricas /><th className="text-left px-2 py-1">CNPJ ligado</th></tr></thead>
+            <table className="text-xs min-w-full"><caption className="sr-only">Consumidor.gov.br por empresa</caption>
+              <thead className="text-gray-500"><tr><th scope="col" className="text-left px-2 py-1">Empresa</th><CabecalhoMetricas /><th scope="col" className="text-left px-2 py-1">CNPJ ligado</th></tr></thead>
               <tbody>
                 {lista.data.items.map((m) => (
                   <tr key={m.marca} className="border-t border-gray-100">
@@ -269,7 +276,7 @@ export function QualidadePage() {
         <p className="text-sm text-gray-500">Indicadores de qualidade (RQUAL), reclamações de consumidores registradas na Anatel e reclamações finalizadas no Consumidor.gov.br. Fatos com fonte e período, sem ranking nem veredito.</p>
       </div>
       {/* a barra de abas única do site (setas do teclado, estado em ?aba=). */}
-      <BarraDeAbas abas={ABAS} ativa={aba} aoEscolher={(id) => setParams(id === 'indicadores' ? {} : { aba: id })} rotulo="Seções de Qualidade" />
+      <BarraDeAbas abas={ABAS} ativa={aba} aoEscolher={(id) => setParams(manterData(params, id === 'indicadores' ? {} : { aba: id }))} rotulo="Seções de Qualidade" />
       <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`}>
         {aba === 'indicadores' ? <Indicadores /> : aba === 'reclamacoes' ? <Reclamacoes /> : <Consumidor />}
       </div>

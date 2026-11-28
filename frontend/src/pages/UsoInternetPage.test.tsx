@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../test/server'
 import { UsoInternetPage } from './UsoInternetPage'
@@ -40,11 +40,19 @@ describe('página Uso da Internet', () => {
       http.get('*/api/v1/cetic/indicadores', () => HttpResponse.json({ ...meta, filtros: {}, total: 4, items: [linha('Total', 'Total', 'Sim', 31.68, 24981993), linha('Total', 'Total', 'Não', 68.32, 53879033), linha('Norte', 'Região', 'Sim', 25.39, 1200000), linha('Norte', 'Região', 'Não', 74.61, 3600000)] })),
     )
     montar()
-    await waitFor(() => expect(screen.getByText(/A1 — Domicílios com computador/, { selector: 'h2' })).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/A1: Domicílios com computador/, { selector: 'h2' })).toBeTruthy())
     expect(pedido).toBe('domicilios')
     await waitFor(() => expect(screen.getByText('31,7')).toBeTruthy())
     expect(screen.getByText('25,4')).toBeTruthy()
     expect(screen.getAllByText('±1,3').length).toBeGreaterThan(0)
+    // acessibilidade (USO-E13): estado do botão, descrição visível, caption e cabeçalhos de linha e coluna
+    expect(screen.getByRole('button', { name: 'TIC Domicílios' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'TIC Provedores' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('Uso de internet e equipamentos nos domicílios brasileiros', { selector: 'p' })).toBeTruthy()
+    ;(screen.getByText(/^Tabela completa/).closest('details') as HTMLDetailsElement).open = true   // fechada no celular; o papel da tabela só conta aberta
+    const oficial = screen.getByRole('table', { name: 'A1: Domicílios com computador' })
+    expect(within(oficial).getAllByRole('columnheader').every((th) => th.getAttribute('scope') === 'col')).toBe(true)
+    expect(within(oficial).getByRole('rowheader', { name: /Região: Norte/ })).toBeTruthy()
     expect(screen.getByText(/Fonte: Cetic.br\|NIC.br, TIC Domicílios 2025/)).toBeTruthy()
     expect(screen.getByText(/licença CC BY 4.0/)).toBeTruthy()
     expect(screen.getByText(/não são contagens/)).toBeTruthy()
@@ -55,6 +63,19 @@ describe('página Uso da Internet', () => {
     expect(screen.getByText('88,5')).toBeTruthy()
     expect(screen.getByText(/suprimido \(menos de 30/)).toBeTruthy()
     expect(screen.getByText(/margem oficial é de 1,077 a 1,143 vez/)).toBeTruthy()
+  })
+
+  it('margem registrada como zero não aparece como "±0,0" e a nota conta as células (USO-E1)', async () => {
+    const zero = (recorte: string, dimensao: string, resposta: string, proporcao: number) => ({ ...linha(recorte, dimensao, resposta, proporcao, 100), margem_proporcao: 0 })
+    server.use(
+      http.get('*/api/v1/cetic/tabelas', () => HttpResponse.json({ ...meta, total: 1, items: [{ tabela: 'A1', codigo: 'A1', titulo: 'Empresas provedoras que possuem sistema autônomo', universo: 'x', notas: [] }] })),
+      http.get('*/api/v1/cetic/estimativas', () => HttpResponse.json({ detail: 'x' }, { status: 404 })),
+      http.get('*/api/v1/cetic/indicadores', () => HttpResponse.json({ ...meta, filtros: {}, total: 3, items: [zero('Total', 'Total', 'Sim', 43.61), zero('Total', 'Total', 'Não', 56.39), linha('Norte', 'Região', 'Sim', 29.36, 10)] })),
+    )
+    montar()
+    await waitFor(() => expect(screen.getByText('43,6')).toBeTruthy())
+    expect(screen.queryByText('±0,0')).toBeNull()
+    expect(screen.getByTestId('nota-margem-zero')).toHaveTextContent(/^2 células têm margem de erro registrada como zero/)
   })
 
   it('diz que as tabelas não estão publicadas quando a API devolve 404', async () => {

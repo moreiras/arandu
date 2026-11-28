@@ -24,10 +24,14 @@ import { ProntidaoUfBloco } from '../prontidao/blocos'
 import { RadarUfBloco } from '../radar/blocos'
 import { ExposicaoUfBloco } from '../exposicao/blocos'
 import { PainelBloco } from './blocks/PainelBloco'
+import { UsuariosSedeUfBloco } from './blocks/UsuariosSedeUfBloco'
 import { TransitoUfBloco } from './blocks/TransitoUfBloco'
 import { PttsBloco } from './blocks/PttsBloco'
+import { DeclaracaoSiciUfBloco } from './blocks/DeclaracaoSiciUfBloco'
 import { SemPttBloco } from './blocks/SemPttBloco'
 import { SITE } from '../../lib/site'
+import { ResumoEmTexto } from '../../components/ui/ResumoEmTexto'
+import { REGRAS_SINTESE_UF, sinteseUf } from './sinteseUf'
 
 /** Blocos da página de UF: painel → PTTs → municípios → municípios sem PTT próximo → operadoras. */
 const base = { entidade: 'uf' as const }
@@ -43,15 +47,19 @@ registrarAbas('uf', [
   { id: 'historico', rotulo: 'Histórico', descricao: 'O que mudou na UF entre os snapshots.' },
 ])
 const ABA: Record<string, string> = {
-  painel: 'resumo', 'mapa-municipios': 'resumo', posicao: 'resumo',
+  sintese: 'resumo', painel: 'resumo', 'mapa-municipios': 'resumo', posicao: 'resumo',
   municipios: 'mercado', operadoras: 'mercado', 'mercado-grupos': 'mercado', penetracao: 'mercado', 'demanda-oferta': 'mercado',
   ptts: 'infraestrutura', 'sem-ptt': 'infraestrutura', 'estacoes-smp': 'infraestrutura',
-  prontidao: 'rede', 'rede-territorio': 'rede', transito: 'rede', radar: 'rede', exposicao: 'rede',
-  qualidade: 'qualidade', reclamacoes: 'qualidade', consumidor: 'qualidade', fust: 'qualidade', 'empresas-telecom': 'qualidade',
+  'usuarios-sede': 'rede', prontidao: 'rede', 'rede-territorio': 'rede', transito: 'rede', radar: 'rede', exposicao: 'rede',
+  'declaracao-sici': 'qualidade', qualidade: 'qualidade', reclamacoes: 'qualidade', consumidor: 'qualidade', fust: 'qualidade', 'empresas-telecom': 'qualidade',
   'tic-domicilios': 'contexto',
   'linha-do-tempo': 'historico',
 }
 const def = (b: Omit<BlocoDef<UfCtx>, 'entidade'>) => registrarBloco<UfCtx>({ ...base, aba: ABA[b.id], ...b })
+
+def({ id: 'sintese', titulo: 'Em resumo', ordem: 11, depende: ['useUfPerfil'], fontes: ['anatel_sici', 'ibge_censo_pnad', 'curada_pix', 'lg_ixbr', 'registro_br'], selo: 'fato',
+  nota: 'frases geradas por regra a partir dos números do painel; estimativas e inferências levam o selo próprio', semTitulo: true, plana: true,
+  Componente: ({ dados, snapshot }) => <ResumoEmTexto frases={sinteseUf(dados, snapshot)} snapshot={snapshot} regras={REGRAS_SINTESE_UF} notaComoLer="A UF de um AS é a da sede da organização, não a da operação, e a distância até o PTT é em linha reta, não o trajeto de fibra." /> })
 
 def({ id: 'mapa-municipios', titulo: 'Mapa dos municípios', ordem: 12, depende: ['useUfPerfil', 'municipios-centroides', 'malha-municipal'], fontes: ['ibge_malha_municipal', 'anatel_sici', 'curada_pix'], selo: 'fato',
   nota: 'indicadores normalizados por município; município sem dado fica cinza; malha: Fonte: IBGE', aplicavel: (c) => c.municipios.length > 0, Componente: ({ dados }) => <MapaUf dados={dados} /> })
@@ -72,14 +80,18 @@ def({ id: 'estacoes-smp', titulo: 'Estações do SMP licenciadas', ordem: 19, de
   nota: 'cadastro de licenciamento da Anatel: não é cobertura nem estação em operação', aplicavel: (c) => !!c.erbs, Componente: ErbsUfBloco })
 def({ id: 'empresas-telecom', titulo: 'Empresas de telecom da UF (CNPJ)', ordem: 19.55, depende: ['useCadastroMercadoUf'], fontes: ['receita_cnpj'], selo: 'fato',
   nota: 'cadastro da Receita na data do dump mensal; uma contagem por empresa (a matriz com CNAE 61 principal), sem separar operadora de revenda ou de MEI', aplicavel: (c) => !!c.cadastro, Componente: EmpresasTelecomUfBloco })
+def({ id: 'declaracao-sici', titulo: 'Declaração de acessos à Anatel (SICI)', ordem: 19.58, depende: ['useUfPerfil'], fontes: ['anatel_sici', 'anatel_scm', 'apnic_pop'], selo: 'fato',
+  nota: 'contagens de CNPJs, sem nomes; usuários estimados (APNIC) são estimativa; sem declaração não indica causa nem intenção', aplicavel: (c) => !!c.indicadores, Componente: DeclaracaoSiciUfBloco })
 def({ id: 'qualidade', titulo: 'Qualidade (RQUAL da Anatel)', ordem: 19.6, depende: ['useUfPerfil'], fontes: ['anatel_rqual'], selo: 'fato',
   nota: 'média dos municípios medidos no último ano, por prestadora; só as grandes prestadoras; sem ranking', aplicavel: (c) => !!c.qualidade, Componente: QualidadeUfBloco })
 def({ id: 'reclamacoes', titulo: 'Reclamações na Anatel', ordem: 19.7, depende: ['useUfPerfil'], fontes: ['anatel_reclamacoes'], selo: 'fato',
   nota: 'declarado por consumidores; depende do tamanho da base de clientes; sem ranking', aplicavel: (c) => !!c.reclamacoes, Componente: ReclamacoesUfBloco })
 def({ id: 'consumidor', titulo: 'Reclamações no Consumidor.gov.br', ordem: 19.8, depende: ['useUfPerfil'], fontes: ['consumidor_gov'], selo: 'fato',
   nota: 'reclamações finalizadas, declaradas por consumidores; só empresas com 5 ou mais reclamações na UF; depende do tamanho da base de clientes; sem ranking', aplicavel: (c) => !!c.consumidor, Componente: ConsumidorUfBloco })
-def({ id: 'fust', titulo: 'FUST — compromissos na UF', ordem: 19.5, depende: ['useUfPerfil'], fontes: ['anatel_fust'], selo: 'fato',
+def({ id: 'fust', titulo: 'FUST: compromissos na UF', ordem: 19.5, depende: ['useUfPerfil'], fontes: ['anatel_fust'], selo: 'fato',
   nota: 'cadastro da Anatel: não identifica a empresa executora; o valor é o previsto, não o desembolsado', aplicavel: (c) => !!c.fust, Componente: FustUfBloco })
+def({ id: 'usuarios-sede', titulo: 'Usuários estimados (APNIC) por sede do ASN', ordem: 19.75, depende: ['useUfPerfil', 'ufs'], fontes: ['apnic_pop', 'registro_br'], selo: 'estimado',
+  nota: 'estimativa APNIC; conta na UF da sede do ASN, não é a população conectada', Componente: UsuariosSedeUfBloco })
 def({ id: 'prontidao', titulo: 'Prontidão em segurança de roteamento', ordem: 19.8, depende: ['useUfPerfil'], fontes: ['apnic_irov', 'bogons', 'caida_spoofer', 'irr_route_objects', 'peeringdb_networks', 'rpki_collector'], selo: 'estimado',
   nota: 'agregado dos ASNs da UF; soma ponderada de medições de terceiros, não veredito sobre empresas', aplicavel: (c) => !!c.prontidao, Componente: ProntidaoUfBloco })
 def({ id: 'transito', titulo: 'Provedores de trânsito (inferido)', ordem: 19.9, depende: ['useUfPerfil'], fontes: ['fulltable_routeviews', 'lg_ixbr', 'rpki_collector', 'caida_as2org'], selo: 'inferido',
@@ -93,9 +105,9 @@ def({ id: 'municipios', titulo: 'Maiores municípios em banda larga fixa', ordem
   nota: 'duas datas: o snapshot e o mês de referência da declaração ao SICI', aplicavel: (c) => c.municipios.length > 0, Componente: MunicipiosBloco })
 def({ id: 'sem-ptt', titulo: 'Municípios a mais de 100 km de um PTT', ordem: 40, depende: ['useUfPerfil'], fontes: ['anatel_sici', 'curada_pix'], selo: 'estimado',
   nota: 'distância em linha reta até o centróide; não é o trajeto de fibra', aplicavel: (c) => !c.semCentroides && c.municipios.some((m) => m.kmPtt != null && m.kmPtt > 100), Componente: SemPttBloco })
-def({ id: 'operadoras', titulo: 'Maiores operadoras com sede na UF', ordem: 50, depende: ['acessos-operadoras'], fontes: ['anatel_sici', 'anatel_outorgas', 'registro_br'], selo: 'fato',
-  nota: 'duas datas: o snapshot e o mês de referência da declaração ao SICI', aplicavel: (c) => c.operadoras.length > 0, Componente: OperadorasBloco })
-def({ id: 'linha-do-tempo', titulo: 'Linha do tempo', ordem: 60, depende: ['useUfPerfil'], fontes: ['registro_br', 'fulltable_routeviews', 'lg_ixbr', 'rpki_collector', 'apnic_pop'], selo: 'fato', nota: 'diferenças observadas entre snapshots; o histórico começou em 2026-10',
+def({ id: 'operadoras', titulo: 'Operadoras na UF', ordem: 50, depende: ['acessos-operadoras'], fontes: ['anatel_sici', 'anatel_outorgas', 'registro_br'], selo: 'fato',
+  nota: 'duas datas: o snapshot e o mês de referência da declaração ao SICI; parcela sobre acessos declarados na UF, não sobre receita', aplicavel: (c) => c.operadorasPresentes.length > 0 || c.operadoras.length > 0, Componente: OperadorasBloco })
+def({ id: 'linha-do-tempo', titulo: 'Linha do tempo', ordem: 60, depende: ['useUfPerfil'], fontes: ['registro_br', 'fulltable_routeviews', 'lg_ixbr', 'rpki_collector', 'apnic_pop'], selo: 'fato', nota: 'diferenças observadas entre snapshots',
   aplicavel: (c) => !!c.historico, Componente: LinhaDoTempoUf })
 
 def({ id: 'mercado-grupos', titulo: 'Concentração por CNPJ e por grupo', ordem: 29, depende: ['useUfPerfil'], fontes: ['anatel_sici', 'socios_grupos'], selo: 'inferido',

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Optional
 
 from fastapi import APIRouter, Body, HTTPException, Query, Request
@@ -35,8 +36,9 @@ router = APIRouter()
 Lista, por collection, os campos consultáveis, tipos e descrições, além dos operadores
 e funções de agregação suportados pela query DSL (`POST /query/{collection}`).
 
-Use `?collection=asns` para obter apenas uma collection. Collections disponíveis:
-`asns`, `ixps`, `external_ixps`, `cdns`, `prefixes`.
+Use `?collection=asns` para obter apenas uma collection. Cada collection traz `fontes` (id, licença e uso
+comercial de cada uma), `selo` (`fato`, `inferido` ou `estimado`; padrão dos campos), `selos_campo` (campos de outra
+natureza, quando há) e `uso_comercial_efetivo` (o pior caso entre as fontes).
 """,
 )
 def get_schema(
@@ -68,7 +70,7 @@ def _previa_anonima(request: Request, collection: str, body: dict, date: Optiona
         return None
     from api.auth.access import policy_mode, recent_dates
     from api.auth.previa import COMO_FAZER_LOGIN, PreviaExcedida, conferir
-    args = {"collection": collection, "limit": body.get("limit", 100), "page": body.get("page", 1), "date": date,
+    args = {"collection": collection, "limit": body.get("limit", 100), "page": body.get("page", 1), "date": date, "de": body.get("de"),
             "__explicitos__": {k for k in ("limit", "page") if k in body} | ({"date"} if date else set())}
     try:
         conferir("query", args, list(recent_dates(request) or []), COMO_FAZER_LOGIN)
@@ -98,7 +100,7 @@ Veja os campos por collection em `GET /schema`. Collections: `asns`, `ixps`,
 `external_ixps`, `cdns`, `prefixes`.
 
 Álgebra de conjuntos na mesma collection sai de graça via filtro composto — ex.:
-ASes diretos no SP mas não no RJ: `ixps_direct contains "sp" AND ncontains "rj"`.
+ASes com sessão em route server no SP mas não no RJ: `ixps_sessao_rs contains "sp" AND ncontains "rj"` (`ixps_membro` é o cadastro de participantes; `ixps_direct` é o nome antigo dele).
 """,
 )
 @limiter.limit(LIMIT_QUERY)
@@ -163,26 +165,41 @@ def _consultar(request: Request, collection: str, body: dict, date: Optional[str
 # Resolvers
 # ---------------------------------------------------------------------------
 
+_UFS = frozenset("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split())
+_NOME_UF = re.compile(r"^(.*?)\s*(?:/|,|-|\()\s*([A-Za-z]{2})\s*\)?$")
+
+
 @router.get(
     "/resolve/place",
     summary="Resolve um lugar (município) em coordenadas",
-    description="Centroide (mediana) das organizações geolocalizadas no município. "
-                "Use o resultado em `near.point` ou diretamente para consultas geográficas.",
+    description="Centroide do município (IBGE); sem o nome na tabela do IBGE, a mediana das sedes geolocalizadas no município "
+                "arredondada a 0,1° (`posicao` diz qual). A UF vem de `uf` ou do próprio `q` (`Bom Jesus/PI`, `Bom Jesus, PI`). Sem "
+                "UF, um nome que existe em mais de uma UF não é resolvido: a resposta traz `ambiguo: true`, `ufs` e `lat`/`lon` "
+                "nulos, em vez de misturar os homônimos. Use o resultado em `near.point` ou diretamente para consultas geográficas.",
     tags=["resolve"],
 )
 def resolve_place(
     request: Request,
-    q_: str = Query(..., alias="q", description="Nome do município (ex.: Vitória)."),
+    q_: str = Query(..., alias="q", description="Nome do município (ex.: Vitória ou Bom Jesus/PI)."),
+    uf: Optional[str] = Query(None, min_length=2, max_length=2, description="UF do município (sigla)."),
     date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
 ) -> dict:
     store: Store = request.app.state.store
     date_str = store.resolve_date(date)
     if date_str is None:
         raise HTTPException(404, "Nenhum snapshot disponível")
-    r = store.resolve_place(date_str, q_)
+    nome, sigla = q_.strip(), (uf or "").upper() or None
+    m = _NOME_UF.match(nome)
+    if m and sigla is None and m.group(2).upper() in _UFS:
+        nome, sigla = m.group(1).strip(), m.group(2).upper()
+    if sigla is None:
+        ufs = store.place_ufs(date_str, nome)
+        if len(ufs) > 1:                        # homônimos (LOC-E4): a mediana de pontos de UFs diferentes caía a centenas de km de todos
+            return {"snapshot_date": date_str, "place": q_, "ambiguo": True, "ufs": ufs, "lat": None, "lon": None, "n": sum(ufs.values())}
+    r = store.resolve_place(date_str, nome, sigla)
     if r is None:
         raise HTTPException(404, f"Local '{q_}' não encontrado")
-    return {"snapshot_date": date_str, "place": q_, **r}
+    return {"snapshot_date": date_str, "place": q_, **({"uf": sigla} if sigla else {}), **r}
 
 
 @router.get(
@@ -213,8 +230,11 @@ def resolve_operator(
     summary="ASes com prefixos próximos a um PTT, por status e gap de anúncio",
     description="""
 Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km`
-de algum PIX, classificados por presença no PTT (direct / origin / absent) e com a
-contagem de prefixos próximos **ainda não anunciados** no PTT.
+de algum PIX, classificados por presença no PTT e com a
+contagem de prefixos próximos **ainda não anunciados** no PTT. Cada AS traz `cadastro` (consta do cadastro de participantes do IX.br no PTT) e
+`sessao_rs` (tem sessão com o route server do PTT), campos independentes: há AS cadastrado sem sessão e AS com sessão fora do cadastro.
+`status`, por precedência: `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` (só origina via terceiros), `absent`.
+**Obsoletos**: `status_legado` (`direct` = cadastro, `origin`, `absent`) e `summary.direct` (= cadastro); use `cadastro`/`sessao_rs`.
 
 Generaliza a seção "Potencial" com raio parametrizável e quebra por AS.
 """,

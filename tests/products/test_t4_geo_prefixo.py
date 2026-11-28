@@ -93,7 +93,7 @@ def test_lookup_por_ip_e_so_consulta_de_roteamento(api):
     ip = str(next(ipaddress.ip_network(pref).hosts()))
     r = api.get("/api/v1/prefixes/lookup", params={"ip": ip}, headers=ALLOWED)
     assert r.status_code == 200
-    assert set(r.json()) == {"prefix", "ip_version", "origin_asn", "snapshot_date", "consulta"}
+    assert set(r.json()) == {"prefix", "ip_version", "origin_asn", "registro_asn", "observed_origin_asn", "snapshot_date", "consulta"}
 
 
 def test_mapa_explorer_responde_as_camadas_do_ptt_e_o_near_ix(api):  # noqa: F811
@@ -126,3 +126,18 @@ def test_camadas_explicitas_de_asn_ptt_e_mapa_tambem_nao_geolocalizam_prefixo(ap
             continue
         vazamentos += [f"{metodo} {url} {kw} → {a}" for a in list(_achados(r.json()))[:2]]
     assert not vazamentos, "\n".join(vazamentos)
+
+
+def test_camada_pix_traz_a_cobertura_do_cadastro_gerada_do_dado(api):  # noqa: F811
+    """PT-25 / MAPA 5.1: a tela não escreve "N de M locais" à mão; o número vem do cadastro (`config/pix.yaml`), com fonte e data, e só quando a camada pix é pedida."""
+    import yaml
+    from pathlib import Path
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[2] / "config" / "pix.yaml").read_text(encoding="utf-8"))
+    todos = [e for v in cfg["pix"].values() for e in (v or [])]
+    r = api.post("/api/v1/map/query", json={"layers": ["pix"]}, headers=ALLOWED)
+    assert r.status_code == 200
+    c = r.json()["pix_cobertura"]
+    assert c["locais_no_cadastro"] == len(todos)
+    assert c["locais_com_coordenadas"] == sum(1 for e in todos if e.get("lat") is not None and e.get("lon") is not None)      # o cadastro, não o PIX sintético do teste
+    assert c["fonte"] and c["data_cadastro"] == str(cfg["data_cadastro"]) and isinstance(c["ptts_sem_local"], list)
+    assert "pix_cobertura" not in api.post("/api/v1/map/query", json={"layers": ["asns_geo"]}, headers=ALLOWED).json()

@@ -58,8 +58,8 @@ export function ianaCategory(block: number): string {
   if (block === 100) return 'Espaço compartilhado (RFC 6598)'
   if (block === 127) return 'Loopback'
   if (block === 169) return 'Link-local (RFC 3927)'
-  if (block === 172) return 'Parcialmente privado — 172.16–31 (RFC 1918)'
-  if (block === 192) return 'Parcialmente privado — 192.168.x (RFC 1918)'
+  if (block === 172) return 'Parcialmente privado: 172.16.0.0/12 (RFC 1918)'
+  if (block === 192) return 'Parcialmente privado: 192.168.0.0/16 (RFC 1918)'
   if (block >= 224 && block <= 239) return 'Multicast (Classe D)'
   if (block >= 240) return 'Reservado / Experimental (Classe E)'
   return 'Público / Alocado / Legado'
@@ -135,6 +135,22 @@ export function block16ToSlash8(d: number): number {
 export function hexToRGB(hex: string): [number, number, number] {
   return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
 }
+
+/** Opacidade mínima de uma célula com dado: com menos que isso, um AS ou região com poucos /24 some no fundo. */
+export const OPACIDADE_MIN = 0.5
+const OPACIDADE_MAX = 0.88
+
+/**
+ * Opacidade de uma célula /16 pela quantidade de /24 (0 a 256): 0 sem dado; com dado, de `OPACIDADE_MIN` (1 /24) a 0,88 (256 /24),
+ * crescente com a contagem, de modo que a ordem relativa se mantém e nenhuma célula com dado fica quase invisível.
+ */
+export function opacidadeDensidade(count: number): number {
+  if (!(count > 0)) return 0
+  return OPACIDADE_MIN + (OPACIDADE_MAX - OPACIDADE_MIN) * (Math.min(count, 256) / 256)
+}
+
+/** Cor da camada "alocado e visível" (alocado pelo Registro.br e visto na tabela global): ciano, tom sem sentido de alerta ou melhora. */
+export const COR_ALOCADO_VISIVEL = '#0891b2'
 
 // ---------------------------------------------------------------------------
 // IPv6 Hilbert — 6 blocos RIR, granularidade /32

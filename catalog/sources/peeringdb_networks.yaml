@@ -5,6 +5,9 @@ tipo: bruta
 ativa: true
 modulo: sources.peeringdb_networks.collect
 publicavel: true
+exposicao: aberta
+decisao_exposicao: 'Aberta por decisão do projeto (D9, 2026-11-24; PTT externo revisto em 2026-11-25): o que a fonte alimenta é servido sem login na interface, na API e no MCP, e a abertura é intencional, não um padrão esquecido. Dado do PeeringDB: o projeto publica atributos por rede (política de peering, tipo, as-set), sem contatos.'
+atribuicao: 'Fonte: PeeringDB'
 descricao: Para os ASNs brasileiros do LACNIC, consulta /api/net?asn__in= em lotes e extrai política de
   peering, tipo de rede, tráfego declarado, IRR as-set e site.
 origem:

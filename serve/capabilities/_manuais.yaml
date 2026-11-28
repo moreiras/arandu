@@ -28,7 +28,7 @@
 - http: GET /asns
   mcp: asn_lista
 - http: GET /asns/by-organization
-  sem_mcp: "ASNs do mesmo CNPJ: asn_detalhe traz same_cnpj_asns por AS; o ranking de CNPJs com vários ASNs sai de query(collection=asns, group_by=cnpj)"
+  sem_mcp: "ASNs do mesmo CNPJ: asn_detalhe traz same_cnpj_asns e same_raiz_asns por AS; o ranking de CNPJs ou raízes com vários ASNs sai de query(collection=asns, group_by=cnpj ou cnpj_root)"
 - http: GET /asns/ix-presence
   mcp: asn_ix_presence
 - http: GET /asns/names
@@ -76,6 +76,8 @@
   mcp: operadora_grupo
 - http: GET /grupos/{grupo_id}
   mcp: grupo_perfil
+- http: GET /grupos/{grupo_id}/municipios
+  sem_mcp: "tabela de apresentação da página de grupo (parcela, declarantes e HHI local por município, paginada); o MCP tem grupo_perfil e query(collection=acessos_municipio), com parcela, declarantes e HHI por CNPJ"
 - http: GET /grupos/{grupo_id}/prefixos-geo
   sem_mcp: "blob de visualização (GeoJSON); fora do MCP"
 - http: GET /hilbert/v4
@@ -85,13 +87,17 @@
 - http: GET /hilbert/v6
   mcp: viz
 - http: GET /ixp-compare/members
-  sem_mcp: "a comparação sai de query(collection=asns) com ixps_direct contains X e ncontains Y (álgebra de conjuntos, ver as instruções) ou de ixp_participantes de cada PTT"
+  sem_mcp: "a comparação sai de query(collection=asns) com ixps_sessao_rs contains X e ncontains Y (álgebra de conjuntos, ver as instruções) ou de ixp_participantes de cada PTT"
 - http: GET /ixps
   mcp: ixp_lista
+- http: GET /ixps/area-influencia
+  mcp: ixp_area_influencia
 - http: GET /ixps/estimated-users
   mcp: ixp_usuarios
 - http: GET /ixps/{code}
   mcp: ixp_detalhe
+- http: GET /ixps/{code}/area-influencia
+  mcp: ixp_area_influencia
 - http: GET /ixps/{code}/assinantes
   mcp: ixp_assinantes
 - http: GET /ixps/{code}/estimated-users
@@ -109,6 +115,8 @@
 - http: GET /ixps/{code}/nearby
   mcp: ixp_proximos
   sem_ui: "a interface usa /ixps/{code}/potential; a rota atende o MCP e clientes externos"
+- http: GET /ixps/{code}/participantes
+  sem_mcp: "tabela de apresentação da página de PTT que junta cadastro, sessão com o route server, rejeição e CDNs; o MCP tem ixp_participantes (membros e peers), ixp_rejeicoes e query(collection=rs_sessoes) com os mesmos dados por consulta"
 - http: GET /ixps/{code}/peers
   mcp: ixp_participantes
 - http: GET /ixps/{code}/potential
@@ -149,6 +157,7 @@
   mcp: outorga_detalhe
 - http: GET /prefixes
   mcp: rota_prefixos
+  sem_ui: "lista bruta de prefixos para o MCP e clientes externos; a interface consulta prefixo a prefixo (/prefixes/{prefix}, /prefixes/lookup)"
 - http: GET /prefixes/lookup
   mcp: rota_prefixo
 - http: GET /prefixes/{prefix}
@@ -166,10 +175,18 @@
   mcp: rota_rpki
 - http: GET /schema
   mcp: describe_schema
+- http: GET /limites
+  sem_mcp: "tetos de uso do site e do próprio MCP, para quem escreve o cliente; não é dado do mapa e as instruções do MCP já estão no teto de tamanho"
 - http: GET /snapshots
   mcp: historico_snapshots
 - http: GET /snapshots/{date_str}
   mcp: historico_snapshots
+- http: GET /brasil/snapshots
+  mcp: historico_snapshots
+- http: GET /brasil/snapshots/{date_str}
+  mcp: historico_snapshots
+- http: GET /brasil/destaques
+  sem_mcp: "números fixos de apresentação dos destaques e do \"O que mudou\" da home, cada um o total de uma pergunta pronta; o MCP tem query com as mesmas coleções (operadoras, asns, acessos_municipio, eventos) e acessos_divergencias"
 - http: GET /ufs
   mcp: uf_detalhe
 - http: GET /ufs/{uf}
@@ -190,16 +207,20 @@
 - http: GET /history/uf/{uf}
   mcp: historico_serie
   sem_ui: "a linha do tempo da página lê o bloco historico do perfil (include=historico), não esta rota"
+- http: GET /history/brasil/series
+  sem_mcp: "séries nacionais de roteamento e segurança com a regra de comparabilidade, para o gráfico das páginas; o MCP já tem rota_analise e query:prontidao_agregado por data, e historico_serie para a entidade"
 - http: GET /snapshots/diff
   mcp: historico_mudancas
+- http: GET /cdns/mudancas
+  sem_mcp: "diferença de cadastro de membros entre duas datas para a aba Mudanças de CDNs; o MCP tem cdn_presenca por data e historico_mudancas para os eventos de PTT"
 - http: GET /feed/mudancas.atom
   sem_mcp: "feed de assinatura (Atom) para leitores; o MCP tem historico_mudancas"
 - http: GET /ranking/operadoras
   mcp: query:indicadores_operadora
 - http: GET /ranking/municipios
   sem_mcp: "o ranking por município atendido sai de query:acessos_municipio; o HHI e a variação por município vêm de municipio_banda_larga (bloco indicadores)"
-- http: GET /omissao-sici
-  mcp: query:omissao_sici
+- http: GET /sem-declaracao-sici
+  mcp: query:sem_declaracao_sici
 - http: GET /territorio/mapa
   sem_mcp: "blob de visualização ({ibge: valor} de todos os municípios para o mapa coroplético); o MCP já tem query(collection=municipios) e municipio_detalhe, que trazem os mesmos indicadores com filtro"
 - http: GET /territorio/municipio/{ibge}/semelhantes
@@ -208,6 +229,8 @@
   sem_mcp: "blob de visualização ({ibge: valor} de todos os municípios para o mapa); o MCP já tem query(collection=qualidade_uf) e o resumo do RQUAL, e a média entre prestadoras não é uma medida da Anatel"
 - http: GET /mercado/grupos
   sem_mcp: "resumo de apresentação do Panorama de mercado; o MCP já tem query(collection=municipios) e operadoras, e o HHI por grupo é uma inferência que a interface rotula"
+- http: GET /territorio/resumo
+  sem_mcp: "agregado de apresentação da síntese de /municipios (país ou UF, por distância ao PTT); o MCP já tem query(collection=municipios) com group_by sem_ptt_proximo e aggregate, que devolve os mesmos agregados com filtro"
 - http: GET /territorio/rede
   sem_mcp: "resumo de apresentação por UF (estimativas e inferências com cobertura); o MCP já tem query(collection=municipios) e as tools de segurança de roteamento e de trânsito"
 - http: GET /cdns/alcance
@@ -216,6 +239,8 @@
   mcp: asn_interconexao
 - http: GET /territorio/ranking
   mcp: query:municipios
+- http: GET /territorio/infra-proximos
+  mcp: infra_proximos
 - http: GET /regiao
   sem_mcp: "agregado de um conjunto de municípios para a página de município (raio); o MCP tem asn_ix_presence, ixp_nearby e get_asn para o mesmo tipo de pergunta por ASN ou PTT"
 - http: GET /brasil/indicadores
@@ -226,7 +251,7 @@
   mcp: query:prontidao_agregado
 - http: GET /prontidao/asns
   mcp: query:prontidao_asn
-  sem_ui: "a lista de ASes usa a coluna de /asns?include=prontidao; a rota fica desligada até a aprovação da metodologia"
+  sem_ui: "a lista de ASes usa a coluna de /asns?include=prontidao; a rota é a mesma lista nominal pública (PRONTIDAO_LISTA_NOMINAL), com ordem padrão por ASN"
 - http: GET /ixps/{code}/route-servers
   mcp: query:rs_sessoes
   sem_ui: "a página usa o mesmo bloco pelo ?include=route_servers do perfil"
@@ -241,6 +266,8 @@
 - http: GET /asns/{asn}/politica
   mcp: asn_politica
   sem_ui: "a página usa o mesmo bloco pelo ?include=politica_rs do perfil"
+- http: GET /asns/{asn}/prefixos-ptt
+  mcp: asn_politica
 - http: GET /communities
   mcp: ixp_communities
 - http: GET /cetic/tabelas
@@ -372,4 +399,4 @@
 - http: GET /financiamento/operadoras/{cnpj}
   mcp: operadora_financiamento
 - http: GET /mercado/maiores
-  sem_mcp: "resumo de apresentação (posição mês a mês e treemap); o MCP já tem top_operators e access_history, que dão os mesmos números por operadora, e o agrupamento por grupo é uma inferência que a interface rotula"
+  sem_mcp: "resumo de apresentação (posição mês a mês e treemap); o MCP já tem top_operators e access_history, que dão os mesmos números por operadora (a série somada por grupo, por_grupo, fica só na rota), e o agrupamento por grupo é uma inferência que a interface rotula"

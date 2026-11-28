@@ -32,6 +32,7 @@ from api.auth.deps import require_user
 from api.ratelimit import limiter, LIMIT_CONTACTS
 from api import contatos_cota
 from api.routes.asns import _contacts_available, montar_contatos_operadora
+from api.services.onde_atua import enriquecer_municipios_operadora
 from api.store import Store
 
 router = APIRouter()
@@ -77,9 +78,9 @@ def acessos_stats(
     rows = [r for r in all_rows if r.get("ativo")]
 
     # Cobertura de declaração: quantos licenciados (outorga SCM) de fato reportam ao
-    # SICI, no total e restrito aos que já viraram AS (autônomos no BGP).
+    # SICI, no total e restrito aos que têm ASN no Registro.br com o mesmo CNPJ.
     licenciados = [r for r in all_rows if r.get("licenciado")]
-    licenciados_com_asn = [r for r in licenciados if r.get("com_asn")]
+    licenciados_com_asn = [r for r in licenciados if r.get("asns")]
     licenciados_informaram = [r for r in licenciados if r.get("ativo")]
     licenciados_com_asn_informaram = [r for r in licenciados_com_asn if r.get("ativo")]
     cobertura_declaracao = {
@@ -176,8 +177,10 @@ def acessos_operadoras(
     limit: int = Query(100, ge=1, le=1000),
     uf: Optional[str] = Query(None, description="UF da sede (cadastro SCM)."),
     q: Optional[str] = Query(None, description="Busca por empresa, razão social ou CNPJ."),
-    com_asn: Optional[bool] = Query(None, description="Filtra por ter/não ter ASN."),
-    ativo: Optional[bool] = Query(True, description="Só operadoras que declaram acesso."),
+    com_asn: Optional[bool] = Query(None, description="Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`)."),
+    ativo: Optional[bool] = Query(None, description="true = só quem declara acesso no mês; false = só quem não declara. "
+                                  "Omitido: `fixa` = true (a lista do SICI fixo); `movel` = todas (outorgadas e credenciadas "
+                                  "do SMP, com e sem declaração)."),
     min_acessos: Optional[int] = Query(None, ge=0),
     tecnologia: Optional[str] = Query(None, description="Tecnologia predominante (ex: FTTH)."),
     sort_by: str = Query("acessos", description=f"Um de: {', '.join(sorted(_OPERADORA_SORT))}"),
@@ -185,8 +188,11 @@ def acessos_operadoras(
     servico: str = Query("fixa", pattern="^(fixa|movel)$", description="`fixa` (banda larga fixa, padrão) ou `movel` (telefonia móvel, SMP): o mesmo contrato para os dois."),
 ) -> dict:
     if servico == "movel":
+        # o padrão `true` da lista fixa não vale para o móvel: omitido = o universo (OPERADORAS-E2, a aba SMP mostrava 17 de 256)
         from api.routes import acessos_movel as _m
         return _m.acessos_movel_operadoras(request, date, page, limit, uf, q, com_asn, ativo, min_acessos, sort_by, sort_desc)
+    if ativo is None:
+        ativo = True
     store: Store = request.app.state.store
     date_str = store.resolve_date(date)
     if date_str is None:
@@ -200,7 +206,7 @@ def acessos_operadoras(
         u = uf.upper()
         rows = [r for r in rows if (r.get("uf_sede") or "").upper() == u]
     if com_asn is not None:
-        rows = [r for r in rows if bool(r.get("asns")) is com_asn]
+        rows = [r for r in rows if bool(r.get("com_asn")) is com_asn]
     if min_acessos is not None:
         rows = [r for r in rows if r.get("acessos", 0) >= min_acessos]
     if tecnologia:
@@ -253,8 +259,10 @@ def _asn_rede_detail(full: dict) -> dict:
     }
 
 
-def _operadora_rede(store: Store, date_str: str, asns: list[int]) -> Optional[dict]:
+def _operadora_rede(store: Store, date_str: str, asns: list[int], vinculos: Optional[dict[int, str]] = None) -> Optional[dict]:
     """Agrega dados de BGP/RPKI/IX.br/alertas de todos os ASNs de um CNPJ.
+
+    `asns` são os da mesma pessoa jurídica (vínculos `cnpj` e `raiz`, D5); `vinculos` ({asn: vínculo}) marca cada linha de `asns` da resposta.
 
     Soma direta (usuários, blocos) + união (IXPs, RPKI/ASPA) + alertas agrupados
     por categoria/severidade (concatenados, nunca somados — cada alerta é de um
@@ -302,7 +310,21 @@ def _operadora_rede(store: Store, date_str: str, asns: list[int]) -> Optional[di
         "has_rpki": any(d.get("roa_list") for d in docs),
         "has_aspa": any(d.get("aspa_providers") for d in docs),
         "alertas": {"total": total_alerts, "por_categoria": alertas_por_categoria},
-        "asns": [_asn_rede_detail(d) for d in docs],
+        "asns": [{**_asn_rede_detail(d), **({"vinculo": vinculos.get(d.get("asn"))} if vinculos else {})} for d in docs],
+    }
+
+
+def vinculo_da_operadora(store: Store, date_str: str, cnpj: str) -> dict:
+    """Campos do vínculo ASN ↔ CNPJ (D5) na resposta de uma operadora e a rede sobre os ASNs da mesma pessoa jurídica (`cnpj` e `raiz`)."""
+    from api.services.operadoras import REGRA_VINCULO
+
+    vinculados = store.asns_vinculados(date_str, cnpj)
+    mesma_pj = {v["asn"]: v["vinculo"] for v in vinculados if v["vinculo"] in ("cnpj", "raiz")}
+    return {
+        "asn_vinculo": vinculados[0]["vinculo"] if vinculados else "nenhum",
+        "asns_vinculados": vinculados,
+        "regra_vinculo": REGRA_VINCULO,
+        "rede": _operadora_rede(store, date_str, sorted(mesma_pj), mesma_pj),
     }
 
 
@@ -314,6 +336,14 @@ Unifica, por CNPJ: outorga(s) SCM, ASNs do Registro.br com agregação de rede
 (usuários, blocos IPv4/v6, IX.br, RPKI/ASPA, alertas) e, quando a operadora
 declara ao SICI, os acessos de banda larga fixa. Existe se **qualquer** desses
 três existir — o bloco `sici` vem ausente quando não há declaração.
+
+`municipios_detalhe` traz, por município, os acessos da operadora e, do total declarado no município (mês `mes_referencia` do SICI): `municipio_acessos`, `share`
+(parcela da operadora em %, nula sem o índice do município), `municipio_operadores` (declarantes) e `municipio_hhi` (HHI local por CNPJ, método do projeto).
+
+`asns` são os registrados com o mesmo CNPJ (fato). `asns_vinculados` traz todos os ASNs ligados ao CNPJ, cada um com `vinculo`
+(`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `marca` = tabela curada, `estrangeiro` = AS de fora ligado pela marca) e
+`selo` (fato só no `cnpj`); `asn_vinculo` é o mais forte (ou `nenhum`). `rede` soma os ASNs de `cnpj` e `raiz` (a mesma pessoa
+jurídica) e marca o `vinculo` de cada um; os de `marca` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.
 """,
 )
 def acessos_operadora(
@@ -346,7 +376,7 @@ def acessos_operadora(
         "cnpj": clean,
         "asns": asns,
         "outorgas_scm": outorgas,
-        "rede": _operadora_rede(store, date_str, asns),
+        **vinculo_da_operadora(store, date_str, clean),
     }
 
     if agg:
@@ -355,6 +385,7 @@ def acessos_operadora(
             ({"ibge": ibge, **mun} for ibge, mun in agg.get("por_municipio", {}).items()),
             key=lambda m: -m["acessos"],
         )
+        municipios = enriquecer_municipios_operadora(municipios, store.sici_municipios(date_str))      # parcela, declarantes e HHI locais (PT-23)
         result.update({
             "mes_referencia": meta.get("mes_referencia"),
             **{k: v for k, v in agg.items() if k != "por_municipio"},

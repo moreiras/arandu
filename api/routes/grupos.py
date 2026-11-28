@@ -15,6 +15,9 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from collections import OrderedDict
+from threading import Lock
+
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from api.store import Store
@@ -33,16 +36,20 @@ def _clean_cnpj(raw: str) -> str:
     "/grupos",
     summary="Grupos societários (cruzamento de quadro societário via Receita Federal)",
     description="""
-Uma linha por grupo societário (`grupo_id`): CNPJs membros, classificação
+Uma linha por grupo societário (`grupo_id`, estável: `grp_` + o menor CNPJ básico do conjunto): `nome` do grupo com a regra que o escolheu
+(`nome_regra`: marca curada, senão o CNPJ com mais acessos fixos declarados ao SICI), CNPJs membros, classificação
 (`total` — toda relação interna é quadro idêntico/controle exclusivo;
 `parcial` — toda relação é sócio em comum/controle não exclusivo; `misto` —
 tem as duas; `individual` — empresa sem relação societária com nenhuma outra
 da base, listada como "grupo de uma empresa só", `grupo_id` = `ind_{cnpj básico}`),
 total de assinantes (acessos fixos declarados ao SICI/SCM — não
 inclui móvel) e a distribuição municipal agregada desses acessos. Cada CNPJ
-traz os ASNs associados (`asns`) e as flags de outorga Anatel.
-`visibilidade_bgp` = algum AS de alguma empresa do grupo origina ao menos um
-bloco IPv6/IPv4 na tabela BGP global.
+traz os ASNs registrados com o mesmo CNPJ (`asns`) e as flags de outorga Anatel.
+O grupo traz `asns`: os do mesmo CNPJ de uma das empresas mais os de outro CNPJ
+da mesma raiz de 8 dígitos (filial que não declara; vínculo `raiz`, inferido,
+listados à parte em `asns_raiz`). `usuarios_apnic` soma cada ASN uma vez;
+`visibilidade_bgp` = algum desses ASes origina ao menos um bloco IPv6/IPv4 na
+tabela BGP global.
 
 Alimenta a página "Grupos de Empresas" (scatter + mapa + tabela) num único
 payload — evita round-trip por interação do usuário.
@@ -96,7 +103,9 @@ municípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CE
 
 **Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero
 (o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`
-(`ind_<cnpj básico>` para empresa individual).
+(`ind_<cnpj básico>` para empresa individual). Só sócio com participação societária liga empresas (administrador, diretor e presidente sem participação não ligam).
+Sociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas, e não liga empresas; a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo). A ligação que vem do quadro de outra empresa em que a S.A. é sócia com participação continua.
+Um `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.
 """,
 )
 def get_grupo(
@@ -110,8 +119,13 @@ def get_grupo(
     if date_str is None:
         raise HTTPException(404, "Nenhum snapshot disponível")
     g = next((x for x in store.grupos_societarios_overview(date_str) if x["grupo_id"] == grupo_id), None)
+    redirecionado_de = None
     if g is None:
-        raise HTTPException(404, f"Grupo '{grupo_id}' não encontrado no snapshot '{date_str}'")
+        atual = store.grupo_equivalente(date_str, grupo_id)          # link antigo: o id era a raiz da union-find (GRUPO-E14)
+        g = next((x for x in store.grupos_societarios_overview(date_str) if x["grupo_id"] == atual), None) if atual else None
+        if g is None:
+            raise HTTPException(404, f"Grupo '{grupo_id}' não encontrado no snapshot '{date_str}'")
+        redirecionado_de, grupo_id = grupo_id, g["grupo_id"]
 
     raizes = sorted({c["cnpj"][:8] for c in g["cnpjs"]})
     fin_doc = store.financiamento_doc(date_str) or {}
@@ -121,17 +135,23 @@ def get_grupo(
     con_doc = store.contratos_operadoras_doc(date_str) or {}
     con_ops = con_doc.get("operadoras") or {}
     lidas = [con_ops[r] for r in raizes if con_ops.get(r)]
-    asns = sorted({a for c in g["cnpjs"] for a in (c.get("asns") or [])})
+    vinculados = store.asns_do_grupo(date_str, [c["cnpj"] for c in g["cnpjs"]])
+    asns = [v["asn"] for v in sorted(vinculados, key=lambda v: v["asn"])]
     resposta = {
         "snapshot_date": date_str,
         "grupo_id": grupo_id,
+        "redirecionado_de": redirecionado_de,
+        "nome": g["nome"], "nome_regra": g["nome_regra"], "nome_regra_texto": g["nome_regra_texto"], "nome_base": g["nome_base"],
         "classificacao": g["classificacao"],
         "tamanho": g["tamanho"],
+        **{k: g[k] for k in ("grupo_inferivel", "grupo_inferivel_motivo", "grupo_inferivel_rotulo", "como_ler", "sociedades_anonimas") if k in g},
         "assinantes": g["assinantes"],
         "usuarios_apnic": g["usuarios_apnic"],
         "visibilidade_bgp": g["visibilidade_bgp"],
         "cnpjs": g["cnpjs"],
         "asns": asns,
+        "asns_vinculados": vinculados,
+        "regra_vinculo": "ASNs do grupo: os registrados no Registro.br com o CNPJ de uma das empresas (`vinculo` = `cnpj`, fato) e os registrados em outro CNPJ da mesma raiz de 8 dígitos, como uma filial que não declara (`raiz`, inferido). Marca curada não liga ASN a grupo. Somas de usuários e visibilidade usam cada ASN uma vez.",
         "municipios": g["municipios"],
         "empresas": len(raizes),
         "credito_publico": {
@@ -156,7 +176,7 @@ def get_grupo(
             "valor_homologado": _soma(c.get("valor_homologado") for c in lidas),
             "natureza": "resultados de itens publicados no PNCP, não contratos assinados nem pagamentos; coleta em rodízio, só o CNPJ de matriz e só a Lei 14.133",
         },
-        "limites": "Soma das empresas do grupo que têm o dado; as contagens `empresas_*` dizem quantas têm. A composição do grupo é inferida do quadro societário da Receita (evidência direta, nunca transitiva) e não é pública em nomes de sócios.",
+        "limites": "Soma das empresas do grupo que têm o dado; as contagens `empresas_*` dizem quantas têm. A composição do grupo é inferida do quadro societário da Receita: cada ligação entre duas empresas é direta, e o grupo reúne as empresas ligadas em cadeia (duas podem estar no grupo sem ligação direta entre si); nomes de sócios não são públicos.",
     }
     extras = {x.strip() for x in (include or "").split(",") if x.strip()}
     if "regulatorio" in extras:
@@ -174,6 +194,83 @@ def get_grupo(
     if "mercado" in extras:
         resposta["mercado_fixo"] = _mercado(store, date_str, g)
     return resposta
+
+
+#: linhas por município de um grupo, por (data, grupo): a lista pagina, filtra e reordena sobre a mesma montagem (a chave leva a data, como pede `api/memoria.py`)
+_cache_onde_atua: "OrderedDict[tuple[str, str], list[dict]]" = OrderedDict()
+_cache_onde_atua_lock = Lock()
+_CACHE_ONDE_ATUA_MAX = 24
+
+
+def _grupo_ou_404(store: Store, date_str: str, grupo_id: str) -> dict:
+    gs = store.grupos_societarios_overview(date_str)
+    g = next((x for x in gs if x["grupo_id"] == grupo_id), None)
+    if g is None:
+        atual = store.grupo_equivalente(date_str, grupo_id)
+        g = next((x for x in gs if x["grupo_id"] == atual), None) if atual else None
+    if g is None:
+        raise HTTPException(404, f"Grupo '{grupo_id}' não encontrado no snapshot '{date_str}'")
+    return g
+
+
+@router.get(
+    "/grupos/{grupo_id}/municipios",
+    summary="Onde o grupo atua: municípios com parcela, declarantes e HHI local (PT-23)",
+    description="""
+Uma linha por município em que ao menos um CNPJ do grupo declarou acessos fixos ao SICI no `mes_referencia` (que não é a data do snapshot): `acessos` do conjunto,
+`parcela` (acessos do conjunto ÷ acessos declarados por todas as empresas no município, em %), `declarantes` (empresas que declararam no município),
+`hhi_grupo` (HHI local contando os CNPJs do mesmo grupo como um; **inferido** do quadro societário) e `hhi_cnpj` (HHI local por CNPJ, o declarado), com a faixa de cada um
+(método do projeto; ver `limites`) e os `avisos` de recorte (`poucos_casos`; nada é suprimido). `resumo` conta os municípios do conjunto inteiro, não só os da página.
+
+Filtros: `uf` e `q` (parte do nome do município). Ordem: `acessos` (padrão, decrescente), `parcela`, `hhi`, `nome`, `uf`; empate pelo código IBGE. Paginação por `page` e `limit`
+(prévia de 100 linhas; além disso, login). Só estrutura entre empresas e municípios: nenhum sócio pessoa física. S.A. não tem grupo inferível (`grupo_inferivel: false`): o conjunto é o CNPJ.
+""",
+)
+def grupo_municipios(
+    grupo_id: str,
+    request: Request,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    uf: Optional[str] = Query(None, min_length=2, max_length=2, description="UF do município."),
+    q: Optional[str] = Query(None, max_length=80, description="Parte do nome do município."),
+    ordem: str = Query("acessos", description="Um de: acessos, parcela, hhi, nome, uf."),
+    desc: bool = Query(True, description="Ordem decrescente (padrão); `false` para crescente."),
+    limit: int = Query(25, ge=1, le=200),
+    page: int = Query(1, ge=1),
+) -> dict:
+    from api.services import onde_atua as oa
+
+    store: Store = request.app.state.store
+    date_str = store.resolve_date(date)
+    if date_str is None:
+        raise HTTPException(404, "Nenhum snapshot disponível")
+    g = _grupo_ou_404(store, date_str, grupo_id)
+    dados = store._load_sici(date_str)
+    muns = store.sici_municipios(date_str)
+    if not dados or not muns:
+        raise HTTPException(404, f"O SICI não está publicado no snapshot '{date_str}'.")
+    chave = (date_str, g["grupo_id"])
+    with _cache_onde_atua_lock:
+        linhas = _cache_onde_atua.get(chave)
+        if linhas is not None:
+            _cache_onde_atua.move_to_end(chave)
+    if linhas is None:
+        linhas = oa.linhas_do_grupo([x["cnpj"] for x in g["cnpjs"]], dados.get("cnpjs", {}), muns, store.mercado_grupos(date_str))
+        with _cache_onde_atua_lock:
+            _cache_onde_atua[chave] = linhas
+            while len(_cache_onde_atua) > _CACHE_ONDE_ATUA_MAX:
+                _cache_onde_atua.popitem(last=False)
+    try:
+        r = oa.pagina(linhas, uf, q, ordem, desc, limit, (page - 1) * limit)
+    except oa.OndeAtuaErro as e:
+        raise HTTPException(e.status, e.mensagem)
+    return {
+        "snapshot_date": date_str, "grupo_id": g["grupo_id"], "mes_referencia": (store.sici_meta(date_str) or {}).get("mes_referencia"),
+        "tamanho": g["tamanho"], **{k: g[k] for k in ("grupo_inferivel", "grupo_inferivel_rotulo", "como_ler") if k in g},
+        "natureza": "fato (acessos declarados ao SICI, banda larga fixa) com agrupamento inferido; o HHI por CNPJ é o declarado", "limites": oa.LIMITES,
+        "resumo": oa.resumo_do_grupo(linhas),
+        "filtros": {"uf": uf, "q": q}, "ordem": oa.ORDENS[ordem] + (" (decrescente)" if desc else " (crescente)"), "page": page, "limit": limit,
+        **r,
+    }
 
 
 @router.get(
@@ -229,6 +326,7 @@ def grupo_prefixos_geo(
     if date_str is None:
         raise HTTPException(404, "Nenhum snapshot disponível")
 
+    grupo_id = store.grupo_equivalente(date_str, grupo_id) or grupo_id
     geojson = store.grupo_prefixos_geo(date_str, grupo_id)
     if geojson is None:
         raise HTTPException(404, f"Grupo '{grupo_id}' não encontrado no snapshot '{date_str}'")

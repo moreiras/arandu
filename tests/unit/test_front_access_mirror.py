@@ -40,6 +40,26 @@ def test_historico_e_login_no_frontend_e_no_servidor():
     assert "historico" in src.lower()          # o servidor também trata datas fora das 2 mais recentes como login
 
 
+def test_ptt_externo_nao_exige_login_no_servidor_nem_no_frontend():
+    """PT-12b (revisão da D9, 2026-11-25): `/external-ixps/{code}` (API) e `/ixp-externo/:code` (SPA) são `metered`; a lista de PTTs externos continua aberta."""
+    assert "LOGIN_PREFIX" not in TS and "externo" not in _set("LOGIN_EXACT")
+    from api.auth.access_policy import METERED, OPEN, classify
+    assert classify("GET", "/api/v1/external-ixps/decix-rj", {}, ["2026-11-15"]).cls == METERED
+    assert classify("GET", "/api/v1/ixp-compare/members", {"ixps": "ixbr:sp,ext:decix-rj"}, ["2026-11-15"]).cls == METERED
+    assert classify("GET", "/api/v1/external-ixps", {}, ["2026-11-15"]).cls == OPEN
+    main = (ROOT / "frontend" / "src" / "main.tsx").read_text(encoding="utf-8")
+    assert re.search(r'path="ixp-externo/:code" element=\{<P>', main)             # a rota existe e passa pela porta de acesso
+
+
+def test_snapshots_da_entrada_nao_chamam_a_rota_login():
+    """D9: as páginas abertas usam `/brasil/snapshots`; `/snapshots` (lista inteira) só com login. O frontend não chama `/api/v1/snapshots` sem ser pela lista completa."""
+    api = (ROOT / "frontend" / "src" / "services" / "api.ts").read_text(encoding="utf-8")
+    assert "get(completo ? '/api/v1/snapshots' : '/api/v1/brasil/snapshots')" in api and "get(`/api/v1/brasil/snapshots/${date}`" in api      # a chamada leva `esquema` (PT-16), então o parêntese não fecha logo
+    calls = json.loads((ROOT / "tests" / "access_entry_calls.json").read_text(encoding="utf-8"))
+    for pagina, urls in calls["paginas"].items():
+        assert not any(u.startswith("/api/v1/snapshots") for u in urls), (pagina, "chama a rota login /snapshots")
+
+
 def test_preview_limit_do_front_e_o_do_servidor():
     m = re.search(r"PREVIEW_LIMIT\s*=\s*(\d+)", TS)
     assert m
@@ -57,6 +77,10 @@ def test_rota_medida_do_spa_passa_pelo_protectedroute():
     abertas, login = _set("OPEN_EXACT"), _set("LOGIN_EXACT")
     sem_porta = []
     for caminho, elemento in re.findall(r'<Route\s+path="([^"]+)"\s+element=\{(.*?)\}\s*/>', main):
+        if caminho == "*":
+            # rota curinga (página "não encontrada"): não chama a API ao abrir; passar pelo <P> mostraria o aviso de orçamento
+            # esgotado no lugar do 404
+            continue
         pagina = "/" + re.sub(r":[^/]+|\*", "x", caminho)
         if pagina in abertas or pagina in login:
             continue

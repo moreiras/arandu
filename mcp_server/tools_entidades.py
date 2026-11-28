@@ -48,7 +48,7 @@ def get_asn(asn: int, date: Optional[str] = None) -> dict:
     """Documento completo de um ASN — o principal objeto de cruzamento do projeto.
 
     Inclui: prefixos do Registro.br (RIR, autoritativos) vs. prefixos observados na
-    tabela global; presença direta (peering físico) vs. originador em cada IXP do
+    tabela global; sessão RS vs. originador em cada IXP do
     IX.br; validação RPKI; usuários finais estimados (APNIC); presença em IXPs
     externos; nome e CNPJ (ASNs BR); `relacoes` (provedores/clientes/pares inferidos,
     com probabilidade e nível — ver o glossário). `upstreams_*`/`downstreams_*` são só
@@ -76,14 +76,16 @@ def get_ixp(code: str, date: Optional[str] = None) -> dict:
 
     Inclui métricas por família (IPv6/IPv4): rotas e prefixos únicos, espaço de
     endereçamento, ASes diretos vs. originadores, cobertura de prefixos BR, e
-    comparação com a tabela global.
+    comparação com a tabela global. Cada família traz `coleta` (ok, vazia, missing):
+    `vazia` é coleta que funcionou com o looking glass respondendo tabela vazia (zero
+    rotas; as porcentagens saem null). Não trate como 0% de cobertura nem atribua causa.
 
     As listas grandes de membros (asn_direct, asn_stub, br_asns_direct,
     br_asns_origin) ficam em `ixp_members` para não inflar a resposta — aqui vêm
     só as métricas escalares + a lista de membros oficiais do IX.br.
 
     Args:
-        code: Código do IXP (ex.: "sp", "rj", "ce"). Ver list_ixps para os 39 códigos.
+        code: Código do IXP (ex.: "sp", "rj", "ce"). Ver ixp_lista.
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
     """
     d = _resolve(date)
@@ -106,6 +108,31 @@ def get_ixp(code: str, date: Optional[str] = None) -> dict:
     return slim
 
 
+def _sede_do_asn(d: str, asn: int) -> dict:
+    """Município e UF da sede e o centroide do município: a coordenada geocodificada do endereço não sai (D1)."""
+    from api.privacidade import geo_org_publico
+    from core.geoip import centroide_municipio
+
+    org = geo_org_publico((_store.asn_detail(d, asn) or {}).get("geo_org")) or {}
+    cadastro = (_store._load_geo_orgs(d) or {}).get(asn) or {}
+    municipio = org.get("municipio") or org.get("city") or cadastro.get("city")
+    uf = org.get("uf") or cadastro.get("uf")
+    ibge = org.get("codigo_municipio_ibge")
+    ponto = None
+    if ibge and (c := _store.municipio_centroide(str(ibge))):
+        ponto = (c[1], c[0])
+    elif municipio and uf and (c := centroide_municipio(municipio, uf)):
+        ponto, municipio = (c[0], c[1]), c[2]
+    return {
+        "asn": asn,
+        "name": _store.asn_map(d).get(asn, {}).get("name"),
+        "municipio": municipio, "uf": uf, "codigo_municipio_ibge": ibge,
+        "lat": ponto[0] if ponto else None, "lon": ponto[1] if ponto else None,
+        "posicao": "centroide do município da sede (IBGE)" if ponto else None,
+        "source": "Registro.br/CNPJ → Receita (município da sede)" if municipio else None,
+    }
+
+
 @mcp.tool()
 def geo_coords(
     asn: Optional[int] = None,
@@ -115,9 +142,9 @@ def geo_coords(
     """Coordenadas (lat/lon) de um AS e/ou de um PTT, sem GeoJSON/Hilbert.
 
     Resposta enxuta para perguntas de localização textual ("onde fica o AS X / o
-    PTT Y?"), evitando os blobs de visualização. Coordenadas de AS vêm do endereço
-    da organização (Registro.br/CNPJ → BrasilAPI → Nominatim); de PTT, das
-    localizações dos PIX do IX.br.
+    PTT Y?"), evitando os blobs de visualização. De AS: município e UF da sede
+    (Registro.br/CNPJ → Receita) e o centroide do município (IBGE); o endereço e a
+    posição exata da sede não são servidos. De PTT, as localizações dos PIX do IX.br.
 
     Args:
         asn: Número do AS para localizar (opcional).
@@ -130,17 +157,7 @@ def geo_coords(
     result: dict = {"snapshot_date": d}
 
     if asn is not None:
-        coords = _store.asn_coords(d, asn)
-        row = _store.asn_map(d).get(asn, {})
-        result["asn"] = {
-            "asn": asn,
-            "name": row.get("name"),
-            "lat": coords[0] if coords else None,
-            "lon": coords[1] if coords else None,
-            "source": (
-                "Registro.br/CNPJ → BrasilAPI → Nominatim" if coords else None
-            ),
-        }
+        result["asn"] = _sede_do_asn(d, asn)
 
     if ixp is not None:
         code = ixp.lower()
@@ -256,10 +273,10 @@ def get_asn_paths(asn: int, date: Optional[str] = None) -> dict:
 
 @mcp.tool()
 def get_asn_ixp_peers(asn: int, date: Optional[str] = None) -> dict:
-    """Estatísticas de peering deste AS em cada IXP onde faz peering direto (v6/v4).
+    """Estatísticas de peering deste AS em cada IXP com sessão RS (v6/v4).
 
-    Para cada IXP direto: total_prefixes, own/third_prefixes, origin_asns, espaço /24.
-    `peers` é {} se o AS não tiver peering direto.
+    Para cada IXP: total_prefixes, own/third_prefixes, origin_asns, espaço /24.
+    `peers` é {} se o AS não tiver sessão RS.
 
     Args:
         asn: Número do AS.
@@ -279,7 +296,7 @@ def asn_ix_presence(date: Optional[str] = None) -> dict:
     Retorna {asn: {"m": [codes IX.br membro], "o": [codes onde origina prefixos BR]}}
     para todos os ASes (dezenas de milhares de entradas — resposta enorme).
     Quase nunca é o que você quer: para um AS, use get_asn (campo ixp_presence); para
-    "quem está no PTT X / em ≥N PTTs", use `query` com ixps_direct/ixps_origin.
+    "quem está no PTT X / em ≥N PTTs", use `query` com ixps_sessao_rs/ixps_origin.
 
     Args:
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
@@ -294,10 +311,13 @@ def list_ixps(
     uf: Optional[str] = None,
     date: Optional[str] = None,
 ) -> dict:
-    """Lista os 40 IXPs do IX.br com métricas-resumo por família (v6/v4).
+    """Lista os IXPs do IX.br com métricas-resumo por família (v6/v4).
+
+    Cada família traz `coleta`: `ok` (o looking glass devolveu rotas), `vazia` (a coleta funcionou e o looking glass respondeu com a
+    tabela vazia: zero rotas coletadas, não zero de cobertura; as porcentagens saem null) ou `missing`. Não atribua causa à tabela vazia.
 
     Args:
-        status: Filtro de coleta: ok | partial | missing.
+        status: Filtro de coleta: ok (rotas nas duas famílias) | partial (uma família vazia ou ausente) | missing.
         uf: Filtro por UF (sigla de 2 letras, ex.: SP).
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
     """
@@ -339,7 +359,7 @@ def ixp_members(code: str, date: Optional[str] = None) -> dict:
 
 @mcp.tool()
 def ixp_peers(code: str, afi: str = "v4", date: Optional[str] = None) -> dict:
-    """Estatísticas de prefixos por peer direto de um IXP.
+    """Estatísticas de prefixos por peer de um IXP.
 
     Por peer: total_prefixes, own_prefixes, third_prefixes (repassados), origin_asns,
     own_space_24 / third_space_24.
@@ -360,9 +380,11 @@ def ixp_peers(code: str, afi: str = "v4", date: Optional[str] = None) -> dict:
 def ixp_potential(code: str, date: Optional[str] = None) -> dict:
     """Indicadores de potencial de crescimento de um PTT do IX.br.
 
-    nearby_asn_count (ASes a ≤80 km de um PIX que ainda não participam),
-    v4_prefixes_24 / v6_prefixes_48 (prefixos anunciados ∪ geolocalizados a ≤80 km),
+    nearby_asn_count (ASes a ≤ raio_km de um PIX que ainda não participam),
+    v4_prefixes_24 / v6_prefixes_48 (prefixos anunciados ∪ geolocalizados a ≤ raio_km),
     estimated_users_total (usuários estimados sobre a union do potencial).
+    O raio (raio_km, com raio_origem) é único para todos os PTTs: a mediana nacional da distância mediana das operadoras diretamente conectadas
+    (área de influência), ou 80 km quando esse produto não existe na data.
 
     Args:
         code: Código do IXP (ex.: "sp").
@@ -555,58 +577,33 @@ def list_prefixes(
 
 @mcp.tool()
 def get_prefix(prefix: Optional[str] = None, ip: Optional[str] = None, date: Optional[str] = None) -> dict:
-    """Detalhes de um prefixo BR declarado no Registro.br: ASN originador, UF e país (base DB-IP City Lite) e geo_org do ASN.
+    """Detalhe de um prefixo: detentor no Registro.br, origem observada, RPKI do anúncio, UF e país; o mesmo de `GET /prefixes/{prefix}`.
 
-    Latitude, longitude e cidade do prefixo não são servidas.
+    Aceita qualquer grafia CIDR e responde na forma canônica. Abre alocações do Registro.br e rotas observadas fora delas.
+    `registro_asn` é o detentor (AS a que o Registro.br associa a alocação igual ou que contém o prefixo); `observed_origin_asn` é a
+    origem observada (tabela global coletada, uma origem por prefixo, ou route servers do IX.br; ver `observed_origin_fonte`), nula
+    se o prefixo não é anunciado como está. Os dois podem diferir por motivos legítimos. `rpki_observado` valida só o par
+    anunciado (`nao_avaliado` sem anúncio), com `motivo` e os ROAs de qualquer AS que cobrem o prefixo. `origin_asn` está
+    depreciado: é o AS do Registro.br, não a origem observada. Latitude, longitude e cidade do prefixo não são servidas.
 
-    Com `ip` (em vez de `prefix`) acha o prefixo mais específico que contém o endereço (longest-prefix match) e devolve só `prefix`,
-    `ip_version`, `origin_asn` e `consulta`: é uma consulta de roteamento, sem posição (nem UF). Para o detalhe, chame de novo com `prefix`.
+    Com `ip` (em vez de `prefix`) acha a alocação do Registro.br mais específica que contém o endereço (longest-prefix match) e
+    devolve só `prefix`, `ip_version`, `registro_asn`, `observed_origin_asn`, `origin_asn` e `consulta`: é uma consulta de
+    roteamento, sem posição (nem UF). Para o detalhe, chame de novo com `prefix`.
 
     Args:
-        prefix: Prefixo CIDR (ex.: "200.160.0.0/20" ou "2001:12ff::/32"). Use este OU ip.
+        prefix: Prefixo CIDR (ex.: "2804::/32" ou "177.75.0.0/20"). Use este OU ip.
         ip: Endereço IPv6 ou IPv4 sem máscara (ex.: "200.160.2.3").
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
     """
+    from fastapi import HTTPException
+    from api.routes.prefixes import PrefixoAusente, PrefixoInvalido, detalhe_prefixo, resumo_do_ip
+
     d = _resolve(date)
-    consulta = None
-    if ip:
-        import ipaddress
-        from fastapi import HTTPException
-        from api.routes.prefixes import prefixo_mais_especifico
-        try:
-            endereco = ipaddress.ip_address(ip.strip())
-        except ValueError:
-            raise ValueError(f"'{ip}' não é um endereço IP válido")
-        try:
-            prefix = prefixo_mais_especifico(_store, d, endereco)
-        except HTTPException as exc:
-            raise ValueError(str(exc.detail))
-        consulta = str(endereco)
-    elif not prefix:
+    if not ip and not prefix:
         raise ValueError("Informe prefix ou ip.")
-    gj = _store.geo_map(d, "prefixes")
-    if gj is None:
-        raise ValueError(f"Geolocalização de prefixos indisponível no snapshot {d}.")
-    feature = next(
-        (f for f in gj.get("features", []) if (f.get("properties") or {}).get("prefix") == prefix),
-        None,
-    )
-    if feature is None:
-        raise ValueError(f"Prefixo '{prefix}' não encontrado no snapshot {d}.")
-    from core.geoip import sem_posicao
-    props = sem_posicao(feature.get("properties") or {})
-    if consulta:
-        return {"prefix": prefix, "ip_version": props.get("ip_version"), "origin_asn": props.get("origin_asn"),
-                "snapshot_date": d, "consulta": consulta}
-    result = {
-        **props,
-        "snapshot_date": d,
-        "geo_org": None,
-    }
-    asn = props.get("origin_asn")
-    if asn is not None:
-        asn_doc = _store.asn_detail(d, int(asn))
-        if asn_doc:
-            from api.privacidade import geo_org_publico
-            result["geo_org"] = geo_org_publico(asn_doc.get("geo_org"))   # a mesma projeção da REST (sem contato, endereço nem coordenada)
-    return result
+    try:
+        return resumo_do_ip(_store, d, ip) if ip else detalhe_prefixo(_store, d, prefix)
+    except (PrefixoInvalido, PrefixoAusente) as exc:
+        raise ValueError(str(exc))
+    except HTTPException as exc:
+        raise ValueError(str(exc.detail))

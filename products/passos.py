@@ -45,6 +45,7 @@ from products.ipv4_uso.build import publicar_ipv4_uso
 from products.ipv4_subasig.build import publicar_ipv4_subasig
 from products.route_servers.build import publicar_route_servers
 from products.rs_policy.build import publicar_rs_policy
+from products.prefixos_ptt.build import publicar_prefixos_ptt
 from products.decix_rs.build import publicar_decix_rs
 from products.as2org.build import publicar_abuso_agregado, publicar_as2org
 from products.bloqueios.build import publicar_bloqueios
@@ -104,6 +105,7 @@ PASSOS: dict[str, Passo] = {p.id: p for p in (
     Passo("penetracao", "penetracao", "Penetração de banda larga fixa e mercado não visto (IBGE × SICI)", lambda c: publicar_penetracao(c.base, c.date, c.log)),
     Passo("route_servers", "route_servers", "Route servers do IX.br: sessões do Alice × cadastro de membros", lambda c: publicar_route_servers(c.base, c.date, c.log, c.ixps())),
     Passo("rs_policy", "rs_policy", "Política de roteamento nos route servers do IX.br: rejeições, communities e perfil", lambda c: publicar_rs_policy(c.base, c.date, c.log, c.ixps())),
+    Passo("prefixos_ptt", "prefixos_ptt", "Prefixos de cada AS nos PTTs do IX.br: direto, via terceiros, coberto por agregado, ausente e rejeitado", lambda c: publicar_prefixos_ptt(c.base, c.date, c.log, c.ixps())),
     Passo("decix_rs", "decix_rs", "DE-CIX Rio e São Paulo: sessões e rotas dos route servers, ASNs diretos e originadores e comparação por cidade", lambda c: publicar_decix_rs(c.base, c.date, c.log)),
     Passo("cetic", "cetic", "Pesquisas TIC do Cetic.br: tabelas oficiais em formato longo", lambda c: publicar_cetic(c.base, c.date, c.log)),
     Passo("demanda_oferta", "demanda_oferta", "Demanda × oferta de banda larga fixa (TIC × IBGE × SICI)", lambda c: publicar_demanda_oferta(c.base, c.date, c.log)),
@@ -158,6 +160,7 @@ DEPENDE_DE: dict[str, tuple[str, ...]] = {
     "exposicao": ("asn_indice",),
     "instalacoes": ("asn_indice",),
     "decix_rs": ("asn_indice", "ixp_externos"),
+    "prefixos_ptt": ("asn_indice", "rs_policy"),
 }
 
 

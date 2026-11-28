@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  AccessError, fetchASN, fetchASNContacts, fetchASNs, fetchIXP, fetchSnapshots, onAnonLimitReached,
+  AccessError, fetchASN, fetchASNContacts, fetchASNs, fetchDiffSnapshots, fetchIXP, fetchSnapshots, onAnonLimitReached,
   onLoginRequired, queryColecao, setCurrentArea,
 } from './api'
 import { fixtures, seenHeaders, server } from '../test/server'
@@ -18,9 +18,17 @@ describe('cliente da API sobre respostas reais do dataset sintético', () => {
   it('envia a área de acesso e o fingerprint em todo pedido', async () => {
     setCurrentArea('metered')
     await fetchSnapshots()
-    const h = seenHeaders['/api/v1/snapshots']
+    const h = seenHeaders['/api/v1/brasil/snapshots']
     expect(h['x-arandu-area']).toBe('metered')
     expect(Object.keys(h).some((k) => k.includes('fingerprint') || k.includes('device'))).toBe(true)
+  })
+
+  it('envia os dois fingerprints, o forte e o estável (sem canvas), em cabeçalhos separados', async () => {
+    await fetchSnapshots()
+    const h = seenHeaders['/api/v1/brasil/snapshots']
+    expect(h['x-device-fingerprint']).toBeTruthy()
+    expect(h['x-device-fingerprint-estavel']).toBeTruthy()
+    expect(h['x-device-fingerprint-estavel']).not.toBe(h['x-device-fingerprint'])
   })
 
   it('primeira página da lista de ASNs', async () => {
@@ -72,6 +80,37 @@ describe('tratamento de acesso (regra: qualquer 401 abre o modal, nunca erro cru
     await expect(fetchMapAsns()).rejects.toMatchObject({ kind: 'limit' })
     expect(cb).toHaveBeenCalled()
     off()
+  })
+
+  it('429 com anon_limit_reached (orçamento, D9) é o mesmo estado do 403: AccessError(limit), avisa o limite e guarda o Retry-After', async () => {
+    const limite = vi.fn()
+    const login = vi.fn()
+    const offL = onAnonLimitReached(limite)
+    const offG = onLoginRequired(login)
+    server.use(http.get('*/api/v1/asns/:asn', () => HttpResponse.json(
+      { detail: 'Limite de navegação anônima atingido.', anon_limit_reached: true }, { status: 429, headers: { 'Retry-After': '3600' } })))
+    await expect(fetchASN(64496)).rejects.toMatchObject({ name: 'AccessError', kind: 'limit', retryAfter: 3600 })
+    expect(limite).toHaveBeenCalled()
+    expect(login).not.toHaveBeenCalled()
+    offL(); offG()
+  })
+
+  it('429 de taxa guarda o Retry-After (segundos ou data HTTP); sem cabeçalho usa o retry_after do corpo', async () => {
+    server.use(http.get('*/api/v1/asns/:asn', () => HttpResponse.json({ detail: 'Tente novamente em 42 s.' }, { status: 429, headers: { 'Retry-After': '42' } })))
+    await expect(fetchASN(64496)).rejects.toMatchObject({ kind: 'taxa', retryAfter: 42 })
+    const daqui = new Date(Date.now() + 120_000).toUTCString()
+    server.use(http.get('*/api/v1/asns/:asn', () => new HttpResponse('slow down', { status: 429, headers: { 'Retry-After': daqui } })))
+    const e = await fetchASN(64496).catch((x) => x)
+    expect(e.retryAfter).toBeGreaterThan(100)
+    expect(e.retryAfter).toBeLessThanOrEqual(120)
+    server.use(http.get('*/api/v1/asns/:asn', () => HttpResponse.json({ detail: 'x', retry_after: 7 }, { status: 429 })))
+    await expect(fetchASN(64496)).rejects.toMatchObject({ kind: 'taxa', retryAfter: 7 })
+    server.use(http.get('*/api/v1/asns/:asn', () => new HttpResponse('slow down', { status: 429 })))
+    await expect(fetchASN(64496)).rejects.toMatchObject({ kind: 'taxa', retryAfter: null })
+  })
+
+  it('401 guarda o motivo da API no erro', async () => {
+    await expect(fetchASNs({ page: 2, limit: 10 })).rejects.toMatchObject({ kind: 'login', reason: 'lista-expandida' })
   })
 
   it('erro 500 não vira AccessError nem abre login', async () => {
@@ -145,5 +184,21 @@ describe('consulta genérica (queryColecao)', () => {
     const grande = { filter: { field: 'cnpj', op: 'in', value: Array.from({ length: 800 }, (_, i) => String(10000000000000 + i)) } }
     await queryColecao('operadoras', grande, '2026-11-15')
     expect(vistos[1].metodo).toBe('POST')
+  })
+})
+
+describe('diferença entre snapshots como bloco acessório', () => {
+  it('com `opcional` pede ?opcional e trata o 204 como ausência, sem 404 no console', async () => {
+    let url = ''
+    server.use(http.get('*/api/v1/snapshots/diff', ({ request }) => { url = request.url; return new HttpResponse(null, { status: 204 }) }))
+    await expect(fetchDiffSnapshots('2026-09-13', '2026-09-20', { opcional: true })).rejects.toThrow('HTTP 404')
+    expect(new URL(url).searchParams.get('opcional')).toBeTruthy()
+  })
+
+  it('sem `opcional` (Comparar datas) não acrescenta o parâmetro', async () => {
+    let url = ''
+    server.use(http.get('*/api/v1/snapshots/diff', ({ request }) => { url = request.url; return HttpResponse.json({}) }))
+    await fetchDiffSnapshots('2026-09-13', '2026-09-20')
+    expect(new URL(url).searchParams.has('opcional')).toBe(false)
   })
 })

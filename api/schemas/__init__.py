@@ -81,7 +81,7 @@ class GlobalTableStats(BaseModel):
 
 
 class IXPAggregateStats(BaseModel):
-    asn_direct_union_count: int = Field(description="ASNs em peering direto em qualquer IXP (união v4∪v6, sem repetição)")
+    asn_direct_union_count: int = Field(description="ASNs com sessão em route server em algum PTT do IX.br (união v4∪v6, sem repetição); não é o cadastro de participantes")
     asn_origin_union_count: int = Field(description="ASNs originando prefixos em qualquer IXP (união v4∪v6, sem repetição)")
     br_asns_origin_union_count: int = Field(description="ASNs BR originando prefixos em qualquer IXP (união v4∪v6, exato)")
     v4_prefixes: int
@@ -104,10 +104,10 @@ class SnapshotSummary(BaseModel):
     ixps_ok: int = Field(description="IXPs com coleta completa (v4 + v6)", examples=[12])
     ixps_partial: int = Field(description="IXPs com coleta parcial (apenas v4 ou v6)", examples=[8])
     ixps_missing: int = Field(description="IXPs sem dados coletados", examples=[19])
-    total_asns_br: int = Field(description="ASNs brasileiros segundo o Registro.br", examples=[9104])
+    total_asns_br: int = Field(description="ASNs brasileiros: os que o LACNIC delegou ao Brasil (is_br). As Origens do Registro.br (todos os ASes aptos a originar prefixos brasileiros, inclusive estrangeiros) são registro_br_asns", examples=[9104])
     total_asns_global: int = Field(description="Total de ASNs observados (BR + globais)", examples=[86885])
     br_asns_with_ipv6: int = Field(description="ASNs BR com algum IPv6: alocado no Registro.br, visível na tabela global ou visto num PTT do IX.br (não é o mesmo que anunciar; para anúncio veja br_asns_ft_v6)", examples=[1823])
-    br_ipv6_pct: float = Field(description="% dos ASNs BR alocados com algum IPv6 (alocado, na tabela global ou num PTT); não mede anúncio", examples=[20.02])
+    br_ipv6_pct: float = Field(description="% dos ASNs brasileiros (LACNIC) com algum IPv6 (alocado, na tabela global ou num PTT); não mede anúncio", examples=[20.02])
     registro_br_prefixes_v4: int = Field(description="Prefixos IPv4 declarados no Registro.br", examples=[18432])
     registro_br_prefixes_v6: int = Field(description="Prefixos IPv6 declarados no Registro.br", examples=[4201])
     m3_prefixes_v4: int = Field(description="O mesmo que registro_br_prefixes_v4 (nome mantido por compatibilidade)", examples=[18432])
@@ -143,16 +143,22 @@ class IXPIndexAfi(BaseModel):
     total_routes: int = Field(description="Total de rotas recebidas neste AFI", examples=[892341])
     unique_prefixes: int = Field(description="Prefixos únicos observados", examples=[62418])
     ixp_space: int = Field(description="Espaço de endereços coberto (número de endereços)", examples=[1073741824])
-    asn_direct_count: int = Field(description="ASNs em peering direto no IXP", examples=[487])
+    asn_direct_count: int = Field(description="ASNs com sessão em route server no PTT", examples=[487])
     asn_origin_count: int = Field(description="ASNs originadores de prefixos visíveis", examples=[23104])
     asn_stub_count: int = Field(description="ASNs diretos com exatamente 1 originador (stubs)", examples=[312])
-    br_prefix_coverage_pct: float = Field(
-        description="% do espaço IPv4 BR declarado no Registro.br visível neste IXP",
+    br_prefix_coverage_pct: Optional[float] = Field(
+        description="% do espaço IPv4 BR declarado no Registro.br visível neste IXP; `null` com a tabela vazia (`coleta: vazia`)",
         examples=[72.34],
     )
-    ixp_vs_fulltable_space_pct: float = Field(
-        description="% do espaço global da full table coberto pelos prefixos deste IXP",
+    ixp_vs_fulltable_space_pct: Optional[float] = Field(
+        description="% do espaço global da full table coberto pelos prefixos deste IXP; `null` com a tabela vazia",
         examples=[18.91],
+    )
+    coleta: Optional[str] = Field(
+        None,
+        description="Coleta desta família: **ok** (o looking glass devolveu rotas), **vazia** (a coleta funcionou e o looking glass "
+                    "respondeu com a tabela vazia: zero rotas, não zero de cobertura) ou **missing** (sem bruto).",
+        examples=["ok"],
     )
 
 
@@ -161,14 +167,15 @@ class IXPIndexEntry(BaseModel):
     name: str = Field(description="Nome da cidade", examples=["São Paulo"])
     uf: str = Field(description="Unidade Federativa", examples=["SP"])
     status: str = Field(
-        description="Status da coleta: **ok** (v6+v4), **partial** (só v6 ou v4), **missing** (sem dados)",
+        description="Status da coleta: **ok** (rotas em v6 e v4), **partial** (uma família sem bruto ou com a tabela vazia; ver `coleta` "
+                    "em cada família), **missing** (sem dados)",
         examples=["ok"],
     )
     asn_direct_union_count: Optional[int] = Field(
-        None, description="ASNs em peering direto (união v6 ∪ v4)", examples=[487]
+        None, description="ASNs com sessão em route server (união v6 ∪ v4)", examples=[487]
     )
     asn_origin_union_count: Optional[int] = Field(
-        None, description="ASNs originadores de prefixos — aproximação de max(v6, v4)", examples=[23104]
+        None, description="ASNs originadores de prefixos, todos os países (união v6 ∪ v4; snapshots anteriores a 2026-11 gravavam o maior dos dois)", examples=[23104]
     )
     br_asns_origin_union_count: Optional[int] = Field(
         None, description="ASNs brasileiros originadores (união v6 ∪ v4, exato)", examples=[8531]
@@ -176,13 +183,20 @@ class IXPIndexEntry(BaseModel):
     ixbr_members_count: Optional[int] = Field(
         None, description="Membros registrados neste IXP no dashboard IX.br (inclui quem não usa RS)", examples=[312]
     )
-    v4: Any = Field(description="Métricas IPv4. `{status: 'missing'}` se sem dados.")
-    v6: Any = Field(description="Métricas IPv6. `{status: 'missing'}` se sem dados.")
+    v4: Any = Field(description="Métricas IPv4, com `coleta` (ok, vazia, missing). `{status: 'missing'}` se sem dados.")
+    v6: Any = Field(description="Métricas IPv6, com `coleta` (ok, vazia, missing). `{status: 'missing'}` se sem dados.")
+    route_servers: Optional[Any] = Field(
+        None, description="Sessões nos route servers do IX.br por família (`v6`, `v4`: `up`, `down`, `sessoes`, `rs`), só dos route servers com cache de vizinhos atual; `rs_sem_vizinhos_atuais` conta os que ficaram de fora. "
+                          "`null` na família sem route server consultado e no PTT sem route server: n/d, não zero. Estado na data da coleta; down não diz a causa.")
+    cdns_curados: Optional[int] = Field(
+        None, description="CDNs da lista curada com ASN no cadastro de participantes do PTT (curadoria incompleta por natureza; não mede tráfego); `null` sem o produto no snapshot", examples=[50]
+    )
 
 
 class IXPListResponse(BaseModel):
     snapshot_date: str = Field(examples=["2026-06-06"])
     count: int = Field(description="Total de IXPs retornados", examples=[39])
+    interligacao: Optional[Any] = Field(None, description="Fonte e data das colunas `route_servers` e `cdns_curados` (`route_servers.coletado_em`, `cdns.cdns_na_lista`).")
     ixps: list[IXPIndexEntry]
 
 
@@ -192,10 +206,10 @@ class IXPAfiFull(BaseModel):
     ixp_space: int = Field(description="Espaço de endereços do IXP (nº de endereços)", examples=[1073741824])
     asn_direct_count: int = Field(examples=[487])
     asn_origin_count: int = Field(examples=[23104])
-    asn_stub_count: int = Field(description="Peers diretos com exatamente 1 ASN originador", examples=[312])
-    asn_direct: list[int] = Field(description="Lista de ASNs em peering direto")
+    asn_stub_count: int = Field(description="Peers com sessão no route server e exatamente 1 ASN originador", examples=[312])
+    asn_direct: list[int] = Field(description="Lista de ASNs com sessão BGP com o route server do PTT (subconjunto do cadastro de participantes)")
     asn_stub: list[int] = Field(description="Subconjunto de asn_direct identificados como stubs")
-    br_asns_direct: list[int] = Field(description="ASNs BR em peering direto")
+    br_asns_direct: list[int] = Field(description="ASNs BR com sessão BGP com o route server do PTT")
     br_asns_direct_count: int = Field(examples=[203])
     br_asns_direct_pct: float = Field(description="% de ASNs BR entre os diretos", examples=[41.68])
     br_asns_origin: list[int] = Field(description="ASNs BR originadores de prefixos visíveis aqui")
@@ -218,10 +232,15 @@ class IXPDocumentResponse(BaseModel):
     uf: str = Field(examples=["SP"])
     snapshot_date: str = Field(examples=["2026-06-06"])
     generated_at: str = Field(examples=["2026-06-06T13:20:43+00:00"])
-    v4: Any = Field(description="Métricas IPv4 completas. `{status: 'missing'}` se sem dados.")
-    v6: Any = Field(description="Métricas IPv6 completas. `{status: 'missing'}` se sem dados.")
+    v4: Any = Field(description="Métricas IPv4 completas, com `coleta` (ok, vazia, missing; com `vazia` as porcentagens sobre rotas são "
+                               "`null`). `{status: 'missing'}` se sem dados.")
+    v6: Any = Field(description="Métricas IPv6 completas, com `coleta` (ok, vazia, missing; com `vazia` as porcentagens sobre rotas são "
+                               "`null`). `{status: 'missing'}` se sem dados.")
     asn_members: Optional[list[int]] = Field(None, description="ASNs membros registrados no IX.br (ixbr_members.json).")
     ixbr_members_count: Optional[int] = Field(None, description="Total de membros registrados.")
+    asn_origin_union_count: Optional[int] = Field(
+        None, description="ASNs originadores no PTT, todos os países (união v6 ∪ v4); ausente em snapshots anteriores a 2026-11."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -249,7 +268,8 @@ class ASNIndexEntry(BaseModel):
         description="Prefixos IPv6 observados na tabela de roteamento global",
         examples=[26],
     )
-    ixps_direct_count: int = Field(description="Número de IXPs onde este AS faz peering direto", examples=[12])
+    ixps_direct_count: int = Field(description="Número de PTTs do IX.br onde este AS tem sessão com o route server (não é o cadastro de participantes)", examples=[12])
+    ixps_membro_count: Optional[int] = Field(None, description="Número de PTTs do IX.br em cujo cadastro de participantes o AS consta, com ou sem sessão com o route server (`ixps_membro`); `null` se o snapshot não tem a lista de participantes", examples=[7])
     ixps_origin_count: int = Field(description="Número de IXPs onde prefixos deste AS são visíveis", examples=[38])
     ixps_origin_v4_count: Optional[int] = Field(None, description="Número de IXPs onde este AS origina prefixos IPv4")
     ixps_origin_v6_count: Optional[int] = Field(None, description="Número de IXPs onde este AS origina prefixos IPv6")
@@ -260,7 +280,7 @@ class ASNIndexEntry(BaseModel):
     has_aspa: Optional[bool] = Field(None, description="True se o AS possui pelo menos um objeto ASPA publicado no RPKI")
     pdb_registered: Optional[bool] = Field(None, description="True se o AS tem cadastro no PeeringDB")
     has_scm: Optional[bool] = Field(None, description="True se o AS possui outorga SCM na Anatel (cruzamento por CNPJ)")
-    has_smp: Optional[bool] = Field(None, description="True se o AS possui outorga SMP na Anatel (cruzamento por CNPJ)")
+    has_smp: Optional[bool] = Field(None, description="True se o AS possui outorga SMP na Anatel (cruzamento por CNPJ; credenciamento de rede virtual sem outorga própria não conta)")
     has_stfc: Optional[bool] = Field(None, description="True se o AS possui outorga STFC na Anatel (cruzamento por CNPJ)")
     has_seac: Optional[bool] = Field(None, description="True se o AS possui outorga SeAC na Anatel (cruzamento por CNPJ)")
     cnpj: Optional[str] = Field(None, description="CNPJ da organização do AS (Registro.br), 14 dígitos sem formatação")
@@ -271,6 +291,7 @@ class ASNIndexEntry(BaseModel):
     epppd_v6: Optional[float] = Field(None, description="Só com `include=bgp_stability`: o mesmo, IPv6")
     prontidao_indice: Optional[float] = Field(None, description="Só com `include=prontidao` e a lista nominal liberada: índice de prontidão em segurança de roteamento (0 a 100; soma ponderada de medições de terceiros, não veredito)")
     prontidao_classe: Optional[str] = Field(None, description="Só com `include=prontidao` e a lista nominal liberada: pronto, em_progresso, atrasado ou sem_dados")
+    prontidao_pilares_medidos: Optional[int] = Field(None, description="Só com `include=prontidao` e a lista nominal liberada: quantos dos quatro pilares têm dado e entraram no índice e na classe")
 
 
 class PaginatedASNsResponse(BaseModel):
@@ -283,7 +304,7 @@ class PaginatedASNsResponse(BaseModel):
 
 
 class IXPPresenceAfi(BaseModel):
-    direct: bool = Field(description="True se o AS faz peering direto neste IXP")
+    direct: bool = Field(description="True se o AS tem sessão BGP com o route server deste IXP (não é o cadastro de participantes)")
     origin: bool = Field(description="True se prefixos do AS são visíveis neste IXP")
     prefixes: list[str] = Field(
         description="Prefixos deste AS observados neste IXP",
@@ -334,7 +355,7 @@ class ASNDocumentResponse(BaseModel):
     global_prefixes_v6_count: int = Field(examples=[26])
     has_ipv6: bool = Field(examples=[True])
     ixps_direct: list[str] = Field(
-        description="Códigos dos IXPs onde este AS faz peering direto",
+        description="Códigos dos PTTs onde este AS tem sessão com o route server",
         examples=[["sp", "rj", "bsb"]],
     )
     ixps_origin: list[str] = Field(
@@ -342,7 +363,7 @@ class ASNDocumentResponse(BaseModel):
         examples=[["sp", "rj", "bsb", "curitiba"]],
     )
     ixp_presence: dict[str, IXPPresence] = Field(
-        description="Detalhes por IXP: presença direta/origem e lista de prefixos observados"
+        description="Detalhes por IXP: sessão no route server/origem e lista de prefixos observados"
     )
     upstreams: list[int] = Field(
         description="[Deprecado: use `relacoes`] Vizinhos à esquerda no AS_PATH dos LGs dos IXPs (adjacência, não relação comercial; união IPv6+IPv4, mantido para compatibilidade)",
@@ -404,7 +425,7 @@ class ASNDocumentResponse(BaseModel):
         None,
         description=(
             "Relações inferidas do AS (ARC v1): `provedores`, `clientes`, `pares`, `irmaos` e `sem_classificacao`, cada "
-            "item com {asn, p, nivel, afi}; `n_provedores` (nível confirmado ou superior), `visibilidade` e `single_homed`/`multihomed` "
+            "item com {asn, p, nivel, afi}; `n_provedores` (nível confirmado ou superior), `n_provedores_provavel` (provável ou superior, sem irmãos), `visibilidade` e `single_homed`/`multihomed` "
             "por família (null = indeterminado por falta de visibilidade). É inferência com probabilidade e nível, não contrato. "
             "Ausente em snapshots anteriores ao ARC; `upstreams_*` e `downstreams_*` seguem como adjacência observada (alias deprecado)."
         ),
@@ -490,10 +511,11 @@ class ASNDocumentResponse(BaseModel):
     )
     smp: Optional[list[dict]] = Field(
         None,
-        description="Outorgas SMP (Serviço Móvel Pessoal) da Anatel vinculadas ao CNPJ deste AS",
+        description="Outorgas SMP (Serviço Móvel Pessoal) da Anatel vinculadas ao CNPJ deste AS; inclui o registro de credenciamento de "
+                    "rede virtual (`rede_virtual.papel = credenciada`, situação 'sem outorga SMP própria'), que não é outorga",
     )
     has_smp: Optional[bool] = Field(
-        None, description="True se o CNPJ deste AS possui outorga SMP na Anatel",
+        None, description="True se o CNPJ deste AS possui outorga SMP na Anatel (credenciamento de rede virtual sem outorga própria não conta)",
     )
     stfc: Optional[list[dict]] = Field(
         None,
@@ -511,6 +533,10 @@ class ASNDocumentResponse(BaseModel):
     )
     same_cnpj_asns: Optional[list[dict]] = Field(
         None, description="Outros ASNs do Registro.br com o mesmo CNPJ: [{asn, name}]",
+    )
+    same_raiz_asns: Optional[list[dict]] = Field(
+        None, description="ASNs do Registro.br com outro CNPJ da mesma raiz de 8 dígitos (matriz ou filial): [{asn, name, cnpj, vinculo, selo}]; "
+                          "vínculo `raiz` da decisão D5, inferido",
     )
     alt_names: Optional[list[dict]] = Field(
         None, description="Nomes alternativos com origem: [{name, source}]",

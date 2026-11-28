@@ -37,10 +37,30 @@ describe('/municipios', () => {
     }))
     montar('/municipios?lente=penetracao')
     await waitFor(() => expect(screen.getByText('São Paulo').getAttribute('href')).toBe('/municipio/3550308'))
-    expect(screen.getByText('Não visto (estim.)')).toBeTruthy()
+    expect(screen.getByText('Sem acesso fixo PF (est.)')).toBeTruthy()
     expect(screen.getByText('1,06')).toBeTruthy()
     expect(screen.getByText(/inclui quem usa só o celular/)).toBeTruthy()
     expect(pedido).toContain('min_domicilios=1000')
+  })
+
+  it('lente de penetração: PIX mais próximo com o PTT e a distância; redes com sede e a interligação delas (PT-25 / municipios 5.3)', async () => {
+    let pedido = ''
+    server.use(http.get('*/api/v1/territorio/ranking', ({ request }) => {
+      pedido = new URL(request.url).search
+      return HttpResponse.json({ snapshot_date: '2026-09-20', criterio: 'c', limites: 'l', total: 2, items: [
+        { posicao: 1, ibge: '4210100', nome: 'Monte Carlo', uf: 'SC', populacao: 1, domicilios: 1, acessos: 10, penetracao: 1, nao_visto: 0, ptt_proximo: 'rs', ptt_proximo_nome: 'Porto Alegre', pix_proximo: '[PIX ADYLNET]', km_ptt: 191,
+          redes_sede: { asns: 20, sessao_ptt: 7, rotas_ptt: 19 } },
+        { posicao: 2, ibge: '1', nome: 'Sem Redes', uf: 'AC', populacao: 1, domicilios: 1, acessos: 1, penetracao: 1, nao_visto: 0, ptt_proximo: 'ac', km_ptt: 5, redes_sede: { asns: 0, sessao_ptt: 0, rotas_ptt: 0 } }] })
+    }))
+    montar('/municipios?lente=penetracao')
+    await waitFor(() => expect(screen.getByText('Monte Carlo')).toBeTruthy())
+    expect(pedido).toContain('esquema=2')
+    expect(screen.getByText('PIX ADYLNET, PTT RS · 191 km')).toBeTruthy()
+    const [com, sem] = screen.getAllByTestId('redes-sede')
+    expect(com.textContent).toBe('20 ASNs · 7 com sessão em PTT · 19 com rotas vistas em PTT')
+    expect(sem.textContent).toBe('0 ASNs')                      // sem rede com sede: só o zero, sem as outras contagens
+    expect(screen.getByText('Redes com sede (inferido)')).toBeTruthy()
+    expect(screen.getByText('Ponto de interconexão mais próximo')).toBeTruthy()
   })
 
   it('trocar de lente mantém a UF e muda o que é pedido', async () => {
@@ -53,5 +73,19 @@ describe('/municipios', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Sem PTT a 100 km' }))
     await waitFor(() => expect(pedido).toContain('sem_ptt_proximo=true'))
     expect(pedido).toContain('uf=SP')
+  })
+
+  it('lente Sem PTT: filtro "nenhuma rede com sede com sessão em PTT" vai para a API e para a URL (PT-25)', async () => {
+    const pedidos: string[] = []
+    server.use(
+      http.get('*/api/v1/ranking/municipios', () => HttpResponse.json({ snapshot_date: 'd', mes_referencia: 'm', criterio: 'c', total: 0, items: [] })),
+      http.get('*/api/v1/territorio/ranking', ({ request }) => { pedidos.push(new URL(request.url).search); return HttpResponse.json({ snapshot_date: 'd', criterio: 'c', limites: 'l', total: 0, items: [] }) }),
+    )
+    montar('/municipios?lente=sem-ptt')
+    await waitFor(() => expect(pedidos.length).toBeGreaterThan(0))
+    expect(pedidos[0]).not.toContain('sem_sessao_ptt')
+    fireEvent.click(screen.getByTestId('filtro-sem-sessao'))
+    await waitFor(() => expect(pedidos.some((p) => p.includes('sem_sessao_ptt=true') && p.includes('sem_ptt_proximo=true'))).toBe(true))
+    expect(screen.getByTestId('filtro-sem-sessao').closest('label')!.textContent).toMatch(/\(inferido\)/)
   })
 })

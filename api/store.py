@@ -45,6 +45,7 @@ from api.repos.consumidor import ConsumidorRepo
 from api.repos.ipv4 import Ipv4Repo
 from api.repos.route_servers import RouteServersRepo
 from api.repos.rs_policy import RsPolicyRepo
+from api.repos.prefixos_ptt import PrefixosPttRepo
 from api.repos.decix_rs import DecixRsRepo
 from api.repos.as2org import As2orgRepo
 from api.repos.transito import TransitoRepo
@@ -107,6 +108,7 @@ except ImportError:
 
 from core.common import codigo_valido, published_path
 from core.geoip import extrair_geo
+from core.ixp_coleta import marcar_ptt
 from core.ixp_geo import first_ip, slash20_blocks
 
 _log = logging.getLogger("arandurape")
@@ -297,7 +299,7 @@ class Store:
         # Acessos Anatel/SICI, fixo e móvel: repositórios em api/repos
         self._sici = SiciRepo(self._pub, "sici")
         self._sici_movel = SiciRepo(self._pub, "sici_movel")
-        self._sici_ind = SiciIndicadoresRepo(self._pub)         # indicadores e omissão
+        self._sici_ind = SiciIndicadoresRepo(self._pub)         # indicadores e sem declaração
         self._territorio = TerritorioRepo(self._pub)            # penetração e mercado não visto
         self._prontidao = ProntidaoRepo(self._pub)              # prontidão em segurança de roteamento
         self._seguranca = SegurancaRepo(self._pub)              # segurança de roteamento por ASN
@@ -311,6 +313,7 @@ class Store:
         self._cetic = CeticRepo(self._pub)                      # pesquisas TIC do Cetic.br
         self._route_servers = RouteServersRepo(self._pub)       # sessões dos route servers do IX.br
         self._rs_policy = RsPolicyRepo(self._pub)               # rejeições, communities e política nos route servers
+        self._prefixos_ptt = PrefixosPttRepo(self._pub)         # prefixos de cada AS nos PTTs (um arquivo por AS)
         self._decix_rs = DecixRsRepo(self._pub)                 # DE-CIX Rio e São Paulo nos route servers
         self._bloqueios = BloqueiosRepo(self._pub)                # bloqueios medidos pelo OONI, por ASN
         self._radar = RadarRepo(self._pub)                        # Cloudflare Radar por ASN e UF
@@ -530,7 +533,10 @@ class Store:
         return pts
 
     def resolve_place(self, date_str: str, name: str, uf: Optional[str] = None) -> Optional[dict]:
-        """Centroide (mediana) das organizações geolocalizadas em um município (de uma UF, se informada: sem ela, homônimos se misturam)."""
+        """Centro de um município: o centroide do IBGE quando o nome (e a UF, se informada) o identifica; senão a mediana das sedes
+        geolocalizadas no município arredondada a 0,1° (~11 km). A mediana crua de uma ou duas sedes era a coordenada do endereço (D1)."""
+        from core.geoip import centroide_municipio
+
         target = _normalize_city(name)
         lats: list[float] = []
         lons: list[float] = []
@@ -541,6 +547,9 @@ class Store:
             if city and _normalize_city(city) == target and g.get("lat") is not None:
                 lats.append(g["lat"])
                 lons.append(g["lon"])
+        ibge = centroide_municipio(name, uf)
+        if ibge is not None:
+            return {"lat": ibge[0], "lon": ibge[1], "n": len(lats), "municipio": ibge[2], "uf": ibge[3], "posicao": "centroide do município (IBGE)"}
         if not lats:
             return None
         lats.sort()
@@ -550,7 +559,19 @@ class Store:
             n = len(xs)
             return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
 
-        return {"lat": _median(lats), "lon": _median(lons), "n": len(lats)}
+        return {"lat": round(_median(lats), 1), "lon": round(_median(lons), 1), "n": len(lats),
+                "posicao": "mediana das sedes no município, arredondada a 0,1°"}
+
+    def place_ufs(self, date_str: str, name: str) -> dict[str, int]:
+        """UFs em que há organização geolocalizada num município com esse nome, com quantas (homônimos: "Bom Jesus" está no PI e no RN)."""
+        target = _normalize_city(name)
+        out: dict[str, int] = {}
+        for g in self._load_geo_orgs(date_str).values():
+            city = g.get("city")
+            if city and _normalize_city(city) == target and g.get("lat") is not None:
+                u = (g.get("uf") or "").upper()
+                out[u] = out.get(u, 0) + 1
+        return dict(sorted(out.items()))
 
     def near_centers(self, date_str: str, near: dict) -> tuple[list[list[float]], float, str]:
         """Resolve a conveniência `near` em (centros, radius_km, rótulo)."""
@@ -594,6 +615,7 @@ class Store:
             return cache[code]
         result = self._read_json(self._pub(date_str) / "ixps" / f"{code}.json")
         if result is not None:
+            marcar_ptt(result)                 # `coleta` por família (ok, vazia, missing); com a tabela vazia, porcentagens nulas
             self._ixp_detail_cache.setdefault(date_str, {})[code] = result
         return result
 
@@ -672,14 +694,17 @@ class Store:
     def sici_serie_municipio(self, date_str: str) -> Optional[dict]:
         return self._sici_ind.serie_municipio(date_str)
 
-    def omissao_sici(self, date_str: str) -> Optional[dict]:
-        return self._sici_ind.omissao(date_str)
+    def sem_declaracao_sici(self, date_str: str) -> Optional[dict]:
+        return self._sici_ind.sem_declaracao(date_str)
 
     def territorio_doc(self, date_str: str) -> Optional[dict]:
         return self._territorio.municipios_doc(date_str)
 
     def rede_territorio_doc(self, date_str: str) -> Optional[dict]:
         return self._territorio.rede_doc(date_str)
+
+    def area_influencia_doc(self, date_str: str) -> Optional[dict]:
+        return self._territorio.area_influencia_doc(date_str)
 
     def regiao_doc(self, date_str: str) -> Optional[dict]:
         return self._territorio.regiao_doc(date_str)
@@ -794,6 +819,12 @@ class Store:
 
     def rs_policy_linhas_doc(self, date_str: str) -> Optional[dict]:
         return self._rs_policy.linhas_doc(date_str)
+
+    def prefixos_ptt_meta(self, date_str: str) -> Optional[dict]:
+        return self._prefixos_ptt.meta(date_str)
+
+    def prefixos_ptt_asn(self, date_str: str, asn: int) -> Optional[dict]:
+        return self._prefixos_ptt.asn_doc(date_str, asn)
     def bloqueios_doc(self, date_str: str) -> Optional[dict]:
         return self._bloqueios.asns_doc(date_str)
 
@@ -983,6 +1014,10 @@ class Store:
         """Valida cada prefixo contra o RPKI (RFC 6483): {prefixo: 'valid'|'invalid'|'not_found'}."""
         return self._rpki.validar_prefixos(date_str, asn, prefixes)
 
+    def rpki_diagnostico(self, date_str: str, prefix: str, asn: Optional[int]) -> Optional[dict]:
+        """Estado, motivo e VRPs (de qualquer AS) que cobrem o par prefixo/AS; `asn` None = sem anúncio, não avaliado."""
+        return self._rpki.diagnosticar(date_str, prefix, asn)
+
     def aspa_as_customer(self, date_str: str, asn: int) -> list[dict]:
         """Objetos ASPA publicados por este AS (como customer). Cada dict: {providers, tal}."""
         return self._rpki.como_customer(date_str, asn)
@@ -992,20 +1027,20 @@ class Store:
         return self._rpki.como_provider(date_str, asn)
 
 
-# Métodos públicos scm_*/smp_*/stfc_*/seac_* (index, for_cnpj, for_cnpj_with_contacts, for_asn, asn_set, geo_map)
+# Métodos públicos scm_*/smp_*/stfc_*/seac_* (index, posicoes, for_cnpj, for_cnpj_with_contacts, for_asn, asn_set, geo_map)
 outorgas_store.instalar(Store)
 
 # Métodos que o `Store` apenas repassa ao serviço que os implementa (api/services/): mesma interface pública de antes.
-delegar(Store, "_ixp_potencial", "all_ixp_estimated_users", "ixp_estimated_users", "ixp_estimated_users_aggregate", "ixp_nearby_breakdown", "ixp_potential", "operator_reach")
-delegar(Store, "_perfis", "asns_por_uf", "municipio_centroide", "outorgas_do_cnpj", "outorgas_unificadas", "perfil_municipio", "perfil_uf", "territorio_linhas", "ptt_mais_proximo", "ptts_pontos", "ptts_proximos", "resumo_ufs")
-delegar(Store, "_operadoras", "_display_name_for_cnpj", "_load_socios_grupos", "acessos_movel_municipio_index", "acessos_municipio_index", "cnpj_asns_index", "empresas_relacionadas", "grupo_prefixos_geo", "grupos_societarios_overview", "operadora_index", "operadora_movel_index", "outorgas_flags_for_cnpj", "peeringdb_contacts_for_asn", "rdap_contatos_for_asn", "socios_grupos_index")
+delegar(Store, "_ixp_potencial", "all_ixp_estimated_users", "ixp_estimated_users", "ixp_estimated_users_aggregate", "ixp_nearby_breakdown", "ixp_potential", "raio_potencial", "ixp_users_por_asn", "operator_reach")
+delegar(Store, "_perfis", "asns_por_uf", "municipio_centroide", "outorgas_do_cnpj", "outorgas_unificadas", "em_operacao_scm_resumo", "perfil_municipio", "perfil_uf", "territorio_linhas", "ptt_mais_proximo", "ptts_pontos", "ptts_proximos", "resumo_ufs")
+delegar(Store, "_operadoras", "_display_name_for_cnpj", "nome_comercial_do_cnpj", "_load_socios_grupos", "acessos_movel_municipio_index", "acessos_municipio_index", "asn_vinculo", "asns_do_grupo", "asns_mesma_pj", "asns_vinculados", "cnpj_asns_index", "vinculo_resumo", "empresas_relacionadas", "em_operacao_scm", "usuarios_apnic_da_raiz", "grupo_equivalente", "grupo_prefixos_geo", "grupos_societarios_overview", "operadora_index", "operadora_movel_index", "outorgas_flags_for_cnpj", "peeringdb_contacts_for_asn", "rdap_contatos_for_asn", "socios_grupos_index")
 delegar(Store, "_asns", "announced_starts", "asn_coords", "asn_ixp_peers", "asn_names", "asn_paths", "bgp_stability_por_asn", "bgp_stability_resumo", "nomes_asns", "origin_by_prefix")
 delegar(Store, "_mapas", "_pix_features", "asns_overview_map", "geo_map", "geo_map_prefixos_agregado", "geo_map_arquivo", "geo_map_filtrado", "map_query", "pix_map")
 delegar(Store, "_geolocalizacao", "_ixp_city_coords", "_ixp_geo_prefixes", "_ixp_origin_asns_from_routes", "_load_ixp_members", "_load_ixp_prefix_set", "_load_origin_prefixes", "asn_geo", "ixp_geo")
 delegar(Store, "_hilbert", "_norm_dir", "_prefixes_to_density16", "_read_json_gz", "_space24", "_space48", "asn_member_ixps", "hilbert_v4", "hilbert_v4_detail", "hilbert_v6", "ixp_origin_paths")
 delegar(Store, "_ixps", "ixp_assinantes", "ixp_hilbert_v4", "ixp_hilbert_v4_detail", "ixp_hilbert_v6", "ixp_peers_stats")
 delegar(Store, "_bgp", "aquecer_estabilidade", "bgp_stability", "bgp_stability_asn", "bgp_stability_carga", "bgp_stability_datas_semanais", "bgp_stability_deep", "bgp_stability_historico_resumo", "bgp_stability_history", "bgp_stability_visao_geral")
-delegar(Store, "_consultas", "_load_geo_orgs", "colunar", "query", "query_schema", "query_table", "resolve_operator")
+delegar(Store, "_consultas", "_load_geo_orgs", "pessoa_natural_indice", "colunar", "query", "query_schema", "query_table", "asns_sessao_rs_ptt", "resolve_operator")
 delegar_como(Store, "_docs", {"summary": "summary", "manifest": "manifest", "external_ixp_index": "external_ixp_index", "cdn_presence": "cdns", "routing_analysis": "routing_analysis", "ixp_index": "ixp_index", "asn_index": "asn_index"})
 delegar_como(Store, "_sici", {"_load_sici": "dados", "_load_sici_municipios": "municipios_doc", "sici_meta": "meta", "sici_for_cnpj": "for_cnpj", "sici_for_asn": "for_asn", "sici_cnpj_for_asn": "cnpj_for_asn", "sici_serie": "serie", "sici_serie_total": "serie_total", "sici_divergencia": "divergencia", "sici_divergencias": "divergencias", "sici_municipio": "municipio", "sici_municipios": "municipios"})
 delegar_como(Store, "_sici_movel", {"_load_sici_movel": "dados", "_load_sici_movel_municipios": "municipios_doc", "sici_movel_meta": "meta", "sici_movel_for_cnpj": "for_cnpj", "sici_movel_for_asn": "for_asn", "sici_movel_cnpj_for_asn": "cnpj_for_asn", "sici_movel_serie": "serie", "sici_movel_serie_total": "serie_total", "sici_movel_municipio": "municipio", "sici_movel_municipios": "municipios"})

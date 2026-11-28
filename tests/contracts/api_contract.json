@@ -31,11 +31,14 @@
   },
   "GET /api/v1/acessos-movel/operadora/{cnpj}": {
    "chaves": [
+    "asn_vinculo",
     "asns",
+    "asns_vinculados",
     "cnpj",
     "contacts_available",
     "outorgas_smp",
     "rede",
+    "regra_vinculo",
     "snapshot_date"
    ],
    "status": 200,
@@ -159,7 +162,9 @@
     "acessos",
     "acessos_compartilhados",
     "acessos_internet",
+    "asn_vinculo",
     "asns",
+    "asns_vinculados",
     "capacidade_internet_mbps",
     "capacidade_mbps",
     "cnpj",
@@ -180,6 +185,7 @@
     "por_tecnologia",
     "porte",
     "rede",
+    "regra_vinculo",
     "serie",
     "snapshot_date",
     "tecnologia_predominante",
@@ -279,6 +285,7 @@
   },
   "GET /api/v1/asns/by-organization": {
    "chaves": [
+    "chave",
     "groups",
     "snapshot_date",
     "total"
@@ -288,6 +295,7 @@
   },
   "GET /api/v1/asns/economic-groups": {
    "chaves": [
+    "chave",
     "groups",
     "snapshot_date",
     "total"
@@ -361,6 +369,7 @@
     "roa_list",
     "rpki_validation",
     "same_cnpj_asns",
+    "same_raiz_asns",
     "scm",
     "seac",
     "single_upstream_v4",
@@ -497,6 +506,7 @@
     "items",
     "limites",
     "nota",
+    "regra_cadastro",
     "snapshot_date",
     "total"
    ],
@@ -595,6 +605,8 @@
   "GET /api/v1/asns/{asn}/politica": {
    "chaves": [
     "asn",
+    "cobertura_total_nivel2",
+    "cobertura_total_nivel3",
     "coletado_nivel2",
     "coletado_nivel3",
     "evidencia_rs",
@@ -603,8 +615,22 @@
     "limites",
     "nome",
     "parametros",
+    "rs_pulados",
     "snapshot_date",
     "versao_alice"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/asns/{asn}/prefixos-ptt": {
+   "chaves": [
+    "asn",
+    "limites",
+    "ptts",
+    "ptts_com_leitura",
+    "resumo",
+    "selos",
+    "snapshot_date"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -700,15 +726,45 @@
    "status": 404,
    "tipo": "objeto"
   },
+  "GET /api/v1/brasil/destaques": {
+   "chaves": [
+    "destaques",
+    "o_que_mudou",
+    "snapshot_date"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
   "GET /api/v1/brasil/indicadores": {
    "chaves": [
     "asns",
     "dnssec",
     "ipv6",
+    "ixbr",
+    "mercado",
+    "por_regiao",
     "prontidao",
     "rov",
     "rpki",
     "snapshot_date"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/brasil/snapshots": {
+   "chaves": [
+    "count",
+    "latest",
+    "snapshots"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/brasil/snapshots/{date_str}": {
+   "chaves": [
+    "date",
+    "manifest",
+    "summary"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -733,9 +789,28 @@
    "status": 200,
    "tipo": "objeto"
   },
+  "GET /api/v1/cdns/mudancas": {
+   "chaves": [
+    "a",
+    "b",
+    "catalogo",
+    "comparabilidade",
+    "entradas",
+    "fonte",
+    "limites",
+    "nao_comparaveis",
+    "saidas",
+    "selo",
+    "totais"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
   "GET /api/v1/cdns/presence": {
    "chaves": [
     "cdns",
+    "estados",
+    "estados_limites",
     "external_columns",
     "ixbr_columns",
     "snapshot_date"
@@ -840,6 +915,8 @@
   },
   "GET /api/v1/communities": {
    "chaves": [
+    "cobertura_total_nivel2",
+    "cobertura_total_nivel3",
     "coletado_nivel2",
     "coletado_nivel3",
     "filtros",
@@ -848,6 +925,7 @@
     "limites",
     "parametros",
     "por_classe",
+    "rs_pulados",
     "snapshot_date",
     "total",
     "versao_alice"
@@ -1138,7 +1216,10 @@
     "member_count",
     "members",
     "name",
-    "pdb_ix_id"
+    "pdb_ix_id",
+    "portas",
+    "redes",
+    "redes_br"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -1153,6 +1234,7 @@
     "items",
     "limites",
     "ordem",
+    "regra_cadastro",
     "snapshot_date",
     "total"
    ],
@@ -1189,6 +1271,7 @@
     "redes_declaradas",
     "redes_nota",
     "redes_total",
+    "regra_cadastro",
     "site",
     "snapshot_date",
     "uf"
@@ -1261,6 +1344,7 @@
    "chaves": [
     "cnpj",
     "grupo_id",
+    "grupo_societario",
     "mesmo_grupo",
     "relacionadas_parcial",
     "snapshot_date"
@@ -1271,6 +1355,7 @@
   "GET /api/v1/grupos/{grupo_id}": {
    "chaves": [
     "asns",
+    "asns_vinculados",
     "assinantes",
     "classificacao",
     "cnpjs",
@@ -1280,11 +1365,37 @@
     "grupo_id",
     "limites",
     "municipios",
+    "nome",
+    "nome_base",
+    "nome_regra",
+    "nome_regra_texto",
+    "redirecionado_de",
+    "regra_vinculo",
     "sancoes",
     "snapshot_date",
+    "sociedades_anonimas",
     "tamanho",
     "usuarios_apnic",
     "visibilidade_bgp"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/grupos/{grupo_id}/municipios": {
+   "chaves": [
+    "filtros",
+    "grupo_id",
+    "items",
+    "limit",
+    "limites",
+    "mes_referencia",
+    "natureza",
+    "ordem",
+    "page",
+    "resumo",
+    "snapshot_date",
+    "tamanho",
+    "total"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -1331,6 +1442,17 @@
    "chaves": [
     "asn",
     "metrics",
+    "snapshots",
+    "total"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/history/brasil/series": {
+   "chaves": [
+    "familia",
+    "metricas",
+    "regra",
     "snapshots",
     "total"
    ],
@@ -1520,8 +1642,28 @@
   "GET /api/v1/ixps": {
    "chaves": [
     "count",
+    "interligacao",
     "ixps",
     "snapshot_date"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/ixps/area-influencia": {
+   "chaves": [
+    "campos_municipio",
+    "faixas",
+    "fontes",
+    "limites",
+    "metodo",
+    "municipios",
+    "natureza",
+    "ptts",
+    "ptts_com_pix_aproximado",
+    "rotulo_visao",
+    "snapshot_date",
+    "total",
+    "visao"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -1538,6 +1680,7 @@
   "GET /api/v1/ixps/{code}": {
    "chaves": [
     "asn_members",
+    "asn_origin_union_count",
     "generated_at",
     "ixbr_members_count",
     "ixp",
@@ -1546,6 +1689,25 @@
     "uf",
     "v4",
     "v6"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/ixps/{code}/area-influencia": {
+   "chaves": [
+    "faixas",
+    "fontes",
+    "ixp",
+    "limites",
+    "metodo",
+    "municipios_nomes",
+    "natureza",
+    "nome",
+    "pix",
+    "snapshot_date",
+    "totais",
+    "uf",
+    "visoes"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -1581,6 +1743,7 @@
     "items",
     "limites",
     "ptt",
+    "regra_cadastro",
     "snapshot_date",
     "total"
    ],
@@ -1643,6 +1806,28 @@
    "status": 200,
    "tipo": "objeto"
   },
+  "GET /api/v1/ixps/{code}/participantes": {
+   "chaves": [
+    "contagens",
+    "filtros",
+    "fontes",
+    "items",
+    "ixp",
+    "limit",
+    "limites",
+    "limites_usuarios",
+    "ordem",
+    "page",
+    "route_servers_medido",
+    "snapshot_date",
+    "total",
+    "total_participantes",
+    "ufs",
+    "usuarios_ptt_resumo"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
   "GET /api/v1/ixps/{code}/peers": {
    "chaves": [
     "afi",
@@ -1678,6 +1863,8 @@
     "estimated_users_total",
     "ixp",
     "nearby_asn_count",
+    "raio_km",
+    "raio_origem",
     "snapshot_date",
     "v4_prefixes_24",
     "v6_prefixes_48"
@@ -1687,6 +1874,8 @@
   },
   "GET /api/v1/ixps/{code}/rejeicoes": {
    "chaves": [
+    "cobertura_total_nivel2",
+    "cobertura_total_nivel3",
     "coletado_nivel2",
     "coletado_nivel3",
     "fonte",
@@ -1696,6 +1885,7 @@
     "parametros",
     "politica",
     "rejeicoes",
+    "rs_pulados",
     "snapshot_date",
     "versao_alice"
    ],
@@ -1716,6 +1906,16 @@
     "rs",
     "snapshot_date",
     "versao_alice"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/limites": {
+   "chaves": [
+    "api",
+    "contatos",
+    "mcp",
+    "sem_conta"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -1885,6 +2085,7 @@
   },
   "GET /api/v1/mercado/grupos": {
    "chaves": [
+    "brasil",
     "faixas",
     "fonte",
     "limites",
@@ -1905,6 +2106,7 @@
     "meses",
     "natureza",
     "operadoras",
+    "por_grupo",
     "snapshot_date",
     "total_acessos",
     "unidades"
@@ -1914,6 +2116,7 @@
   },
   "GET /api/v1/multas/empresas": {
    "chaves": [
+    "aviso",
     "data_arquivo",
     "fonte",
     "grupo",
@@ -1923,8 +2126,10 @@
     "natureza",
     "offset",
     "ordem",
+    "regra_ordem",
     "snapshot_date",
-    "total"
+    "total",
+    "visao"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -1939,6 +2144,7 @@
     "natureza",
     "por_ano",
     "por_grupo",
+    "raizes",
     "snapshot_date"
    ],
    "status": 200,
@@ -1960,6 +2166,7 @@
   },
   "GET /api/v1/omissao-sici": {
    "chaves": [
+    "aviso_depreciacao",
     "criterio",
     "escopo",
     "fonte",
@@ -2042,8 +2249,10 @@
    "chaves": [
     "consulta",
     "ip_version",
+    "observed_origin_asn",
     "origin_asn",
     "prefix",
+    "registro_asn",
     "snapshot_date"
    ],
    "status": 200,
@@ -2051,13 +2260,21 @@
   },
   "GET /api/v1/prefixes/{prefix}": {
    "chaves": [
+    "alocacao_registro_br",
     "country",
+    "escopo",
     "geo_confidence",
     "geo_org",
     "geo_source",
     "ip_version",
+    "observed_origin_asn",
+    "observed_origin_fonte",
+    "observed_origin_nome",
     "origin_asn",
     "prefix",
+    "registro_asn",
+    "registro_asn_nome",
+    "rpki_observado",
     "snapshot_date",
     "uf"
    ],
@@ -2066,12 +2283,15 @@
   },
   "GET /api/v1/prontidao/asns": {
    "chaves": [
+    "aviso_metodo",
+    "desc",
     "filtros",
     "fontes",
     "items",
     "limit",
     "limites",
     "natureza",
+    "ordem",
     "page",
     "pages",
     "regras",
@@ -2087,6 +2307,7 @@
     "escopo",
     "fontes",
     "limites",
+    "lista_nominal",
     "manrs",
     "natureza",
     "por_faixa_porte",
@@ -2242,6 +2463,7 @@
   },
   "GET /api/v1/ranking/operadoras": {
    "chaves": [
+    "base_pequena_abaixo_de",
     "criterio",
     "escopo",
     "fonte",
@@ -2369,6 +2591,7 @@
     "lon",
     "n",
     "place",
+    "posicao",
     "snapshot_date"
    ],
    "status": 200,
@@ -2421,6 +2644,7 @@
     "limites",
     "natureza",
     "ngeo",
+    "ngeo_sistemas",
     "operando",
     "resumo",
     "snapshot_date"
@@ -2457,6 +2681,7 @@
     "as_without_scm",
     "by_uf",
     "cnpjs_with_asn",
+    "em_operacao",
     "geolocated",
     "matched_asns",
     "snapshot_date",
@@ -2530,6 +2755,23 @@
    "status": 200,
    "tipo": "objeto"
   },
+  "GET /api/v1/sem-declaracao-sici": {
+   "chaves": [
+    "criterio",
+    "escopo",
+    "fonte",
+    "items",
+    "mes_referencia",
+    "metodologia",
+    "parametros",
+    "por_uf",
+    "snapshot_date",
+    "tipo",
+    "total"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
   "GET /api/v1/smps": {
    "chaves": [
     "items",
@@ -2580,8 +2822,10 @@
    "chaves": [
     "a",
     "b",
+    "comparabilidade",
     "eventos",
     "nota",
+    "razoes",
     "totais"
    ],
    "status": 200,
@@ -2628,6 +2872,18 @@
     "outorgas",
     "snapshot_date",
     "total"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/territorio/infra-proximos": {
+   "chaves": [
+    "camadas",
+    "indisponiveis",
+    "instalacoes",
+    "ponto",
+    "raio_km",
+    "snapshot_date"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -2706,6 +2962,29 @@
    "status": 200,
    "tipo": "objeto"
   },
+  "GET /api/v1/territorio/resumo": {
+   "chaves": [
+    "a_mais_de_100km",
+    "ano_projecao_domicilios",
+    "ate_100km",
+    "censo_ano",
+    "criterio",
+    "escopo",
+    "estimativa_ano",
+    "fonte",
+    "formulas",
+    "limites",
+    "mes_referencia_sici",
+    "penetracao",
+    "pnad_ano",
+    "raio_sem_ptt_km",
+    "sem_distancia",
+    "snapshot_date",
+    "total"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
   "GET /api/v1/transito/ufs": {
    "chaves": [
     "detail"
@@ -2736,6 +3015,7 @@
     "mes_referencia",
     "municipios",
     "operadoras",
+    "operadoras_presentes",
     "snapshot_date",
     "totais",
     "uf"
@@ -2757,6 +3037,7 @@
    "chaves": [
     "features",
     "matched_asns",
+    "pix_cobertura",
     "snapshot_date",
     "type"
    ],

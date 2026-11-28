@@ -16,7 +16,25 @@ import threading
 from typing import Optional
 
 from api.store import _log, _strip_scm_contacts
+from core import marcas
 from core.cpf import sem_socios_pessoa_fisica
+from core.nome_grupo import nome_do_grupo
+from core.outorgas import eh_outorga
+from core.sociedade_anonima import marca_do_cnpj
+
+
+#: Vínculo ASN ↔ CNPJ (decisão D5), do mais forte ao mais fraco. `cnpj`: o ASN está registrado no Registro.br com o mesmo CNPJ de 14 dígitos (fato);
+#: `raiz`: com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial da mesma pessoa jurídica (inferido); `marca`: com a raiz de outra empresa da mesma marca na
+#: tabela curada `config/curada_marcas_operadoras.yaml` (inferido); `estrangeiro`: AS de fora do Brasil ligado à marca pela seção `asns_estrangeiros` da mesma tabela
+#: (inferido, rótulo próprio). `nenhum`: nada disso.
+VINCULOS_ASN = ("cnpj", "raiz", "marca", "estrangeiro")
+SELO_VINCULO = {"cnpj": "fato", "raiz": "inferido", "marca": "inferido", "estrangeiro": "inferido"}
+REGRA_VINCULO = ("Vínculo ASN ↔ CNPJ: `cnpj` = ASN registrado no Registro.br com o mesmo CNPJ (fato); `raiz` = com outro CNPJ da mesma raiz de 8 dígitos, matriz "
+                 "ou filial (inferido); `marca` = com a raiz de outra empresa da mesma marca na tabela curada do projeto (inferido); `estrangeiro` = AS de fora do "
+                 "Brasil ligado pela marca (inferido); `nenhum` = nenhum desses. Somas de rede usam só `cnpj` e `raiz` (a mesma pessoa jurídica).")
+
+
+LIMITE_INTEGRANTES_CABECALHO = 12     # integrantes do grupo societário listados no cabeçalho da operadora; o resto vai no link para o grupo
 
 
 class OperadorasService:
@@ -31,6 +49,8 @@ class OperadorasService:
         self._pdb_contacts_cache: dict[str, Optional[dict]] = {}
         # Cache: date_str → (mtime, doc) de rdap_contatos.json.gz (muda a cada rodada diária, por isso a chave inclui o mtime)
         self._rdap_contatos_cache: dict[str, tuple[float, Optional[dict]]] = {}
+        # Cache: date_str → índice do vínculo ASN ↔ CNPJ (`vinculo_asn_index`)
+        self._vinculo_cache: dict[str, dict] = {}
         # Cache: date_str → dict completo de grupos_societarios.json.gz (sócios, `socios_grupos`)
         self._socios_grupos_cache: dict[str, Optional[dict]] = {}
 
@@ -63,7 +83,6 @@ class OperadorasService:
                 "uf_sede": rec.get("uf", ""),
                 "data_outorga": rec.get("data_outorga", ""),
                 "outorgas": len(recs),
-                "lat": rec.get("lat"), "lon": rec.get("lon"),
                 "asns": rec.get("asns", []),
                 "licenciado": True,
                 "ativo": False,
@@ -74,7 +93,7 @@ class OperadorasService:
             row = rows.setdefault(cnpj, {
                 "cnpj": cnpj, "razao_social": "", "nome_fantasia": "",
                 "municipio_sede": "", "uf_sede": "", "data_outorga": "",
-                "outorgas": 0, "lat": None, "lon": None,
+                "outorgas": 0,
                 "asns": agg.get("asns", []), "licenciado": False,
             })
             row.update({
@@ -98,8 +117,7 @@ class OperadorasService:
             row.setdefault("acessos_pf", 0)
             row.setdefault("acessos_pj", 0)
             row.setdefault("municipios", 0)
-            row.setdefault("com_asn", bool(row.get("asns")))
-            row["com_asn"] = bool(row.get("asns"))
+            self._marcar_vinculo(date_str, row)
         return list(rows.values())
 
     def acessos_movel_municipio_index(self, date_str: str) -> list[dict]:
@@ -116,7 +134,7 @@ class OperadorasService:
                     "acessos": op.get("acessos", 0),
                     "share": op.get("share", 0.0),
                     "asns": op.get("asns", []),
-                    "com_asn": bool(op.get("asns")),
+                    **self.vinculo_resumo(date_str, op.get("cnpj", "")),
                     "municipio_acessos": mun.get("acessos", 0),
                     "municipio_operadores": mun.get("operadores_count", 0),
                     "municipio_hhi": mun.get("hhi", 0),
@@ -143,11 +161,11 @@ class OperadorasService:
             atual = self._operadora_index_cache.get(date_str)
             if atual is not None and atual[0] is scm and atual[1] is sici:
                 return atual[2]
-            linhas = self._montar_operadora_index(scm, sici)
+            linhas = self._montar_operadora_index(date_str, scm, sici)
             self._operadora_index_cache[date_str] = (scm, sici, linhas)
             return linhas
 
-    def _montar_operadora_index(self, scm, sici) -> list[dict]:
+    def _montar_operadora_index(self, date_str: str, scm, sici) -> list[dict]:
         sici_cnpjs = (sici or {}).get("cnpjs", {})
         mes_ref = (sici or {}).get("mes_referencia", "")
         rows: dict[str, dict] = {}
@@ -162,7 +180,6 @@ class OperadorasService:
                 "uf_sede": rec.get("uf", ""),
                 "data_outorga": rec.get("data_outorga", ""),
                 "outorgas": len(recs),
-                "lat": rec.get("lat"), "lon": rec.get("lon"),
                 "asns": rec.get("asns", []),
                 "licenciado": True,
                 "ativo": False,
@@ -172,7 +189,7 @@ class OperadorasService:
             row = rows.setdefault(cnpj, {
                 "cnpj": cnpj, "razao_social": "", "nome_fantasia": "",
                 "municipio_sede": "", "uf_sede": "", "data_outorga": "",
-                "outorgas": 0, "lat": None, "lon": None,
+                "outorgas": 0,
                 "asns": agg.get("asns", []), "licenciado": False,
             })
             row.update({
@@ -199,8 +216,7 @@ class OperadorasService:
             row.setdefault("acessos_pf", 0)
             row.setdefault("acessos_pj", 0)
             row.setdefault("municipios", 0)
-            row.setdefault("com_asn", bool(row.get("asns")))
-            row["com_asn"] = bool(row.get("asns"))
+            self._marcar_vinculo(date_str, row)
         return list(rows.values())
 
     # -------------------------------------------------------------------------
@@ -234,12 +250,8 @@ class OperadorasService:
             return []
         return [row for row in data.get("by_cnpj", {}).values() if row.get("grupo_id")]
 
-    def _display_name_for_cnpj(self, date_str: str, cnpj: str) -> str:
-        """Nome comercial de exibição — mesma cadeia de fallback da página de
-        Operadora (OperadoraPage.tsx): SICI fixo → SICI móvel → outorga SCM →
-        SMP → STFC → SeAC → o próprio CNPJ, se nada mais existir. Um CNPJ que só
-        tem outorga SMP/STFC/SeAC (sem SCM nem declaração ao SICI) não tinha
-        nome nenhum antes desse fallback completo."""
+    def nome_comercial_do_cnpj(self, date_str: str, cnpj: str) -> Optional[str]:
+        """Nome comercial de exibição de um CNPJ (cadeia de `_display_name_for_cnpj`), ou None quando nenhuma fonte tem nome: quem exibe não mostra o CNPJ como nome."""
         agg = self.sici_for_cnpj(date_str, cnpj)
         if agg and agg.get("empresa"):
             return agg["empresa"]
@@ -256,7 +268,15 @@ class OperadorasService:
                 nome = outorgas[0].get("razao_social") or outorgas[0].get("nome_fantasia")
                 if nome:
                     return nome
-        return cnpj
+        return None
+
+    def _display_name_for_cnpj(self, date_str: str, cnpj: str) -> str:
+        """Nome comercial de exibição — mesma cadeia de fallback da página de
+        Operadora (OperadoraPage.tsx): SICI fixo → SICI móvel → outorga SCM →
+        SMP → STFC → SeAC → o próprio CNPJ, se nada mais existir. Um CNPJ que só
+        tem outorga SMP/STFC/SeAC (sem SCM nem declaração ao SICI) não tinha
+        nome nenhum antes desse fallback completo."""
+        return self.nome_comercial_do_cnpj(date_str, cnpj) or cnpj
 
     def outorgas_flags_for_cnpj(self, date_str: str, cnpj: str) -> dict[str, bool]:
         """Quais das 4 outorgas Anatel (SCM/SMP/STFC/SeAC) um CNPJ tem — para
@@ -265,7 +285,8 @@ class OperadorasService:
         publicada, sem nova estrutura de dados."""
         return {
             "has_scm": cnpj in (self._load_scm(date_str) or {}).get("by_cnpj", {}),
-            "has_smp": cnpj in (self._load_smp(date_str) or {}).get("by_cnpj", {}),
+            # credenciamento de rede virtual não é outorga SMP (`core.outorgas.eh_outorga`)
+            "has_smp": any(eh_outorga(r) for r in (self._load_smp(date_str) or {}).get("by_cnpj", {}).get(cnpj, [])),
             "has_stfc": cnpj in (self._load_stfc(date_str) or {}).get("by_cnpj", {}),
             "has_seac": cnpj in (self._load_seac(date_str) or {}).get("by_cnpj", {}),
         }
@@ -302,6 +323,35 @@ class OperadorasService:
         )
         return grupos
 
+    def _grupos_indice(self, date_str: str) -> tuple[dict[str, dict], dict[str, str]]:
+        """({grupo_id: grupo}, {cnpj básico: grupo_id}) de `_grupos_e_individuais`, cacheado por data."""
+        chave = f"{date_str}/grupos_indice"
+        atual = self._query_tables.get(chave)
+        if atual is None:
+            por_id: dict[str, dict] = {}
+            por_basico: dict[str, str] = {}
+            for g in self._grupos_e_individuais(date_str):
+                por_id[g["grupo_id"]] = g
+                for c in g["cnpjs"]:
+                    por_basico[c[:8]] = g["grupo_id"]
+            atual = self._query_tables[chave] = (por_id, por_basico)
+        return atual
+
+    def grupo_equivalente(self, date_str: str, grupo_id: str) -> Optional[str]:
+        """Id atual do grupo para um `grupo_id` antigo (GRUPO-E14): o id de snapshots anteriores era a raiz da union-find (`grp_` + um CNPJ básico
+        do conjunto, qualquer um) e hoje é o menor CNPJ básico. Ordem: o próprio id, a tabela `equivalencia_grupo_id` do snapshot, e o grupo (ou a
+        empresa individual) que hoje contém o CNPJ básico do id (`grp_X`, `ind_X`). `None` se o CNPJ básico saiu da base."""
+        por_id, por_basico = self._grupos_indice(date_str)
+        if grupo_id in por_id:
+            return grupo_id
+        eq = ((self._load_socios_grupos(date_str) or {}).get("equivalencia_grupo_id") or {}).get(grupo_id)
+        if eq in por_id:
+            return eq
+        prefixo, _, basico = grupo_id.partition("_")
+        if prefixo in ("grp", "ind") and len(basico) == 8 and basico.isdigit():
+            return por_basico.get(basico)
+        return None
+
     def grupos_societarios_overview(self, date_str: str) -> list[dict]:
         """Uma linha por grupo societário (`grupo_id`), para a página "Grupos de
         Empresas": classificação (total/misto/parcial/individual), CNPJs membros,
@@ -321,14 +371,20 @@ class OperadorasService:
 
         cnpj_asns = self.cnpj_asns_index(date_str)
         asn_map = self.asn_map(date_str)
+        try:
+            curada_marcas = marcas.carregar_curada()
+        except Exception:
+            _log.warning("curada_marcas_operadoras ilegível: nome do grupo sem marca curada", exc_info=True)
+            curada_marcas = None
 
+        sa_por_cnpj = {c: True for c, r in ((self._load_socios_grupos(date_str) or {}).get("by_cnpj") or {}).items() if r.get("grupo_inferivel") is False}
         rows: list[dict] = []
         for g in self._grupos_e_individuais(date_str):
             cnpjs = g["cnpjs"]
+            raizes_sa = {c[:8] for c in cnpjs if sa_por_cnpj.get(c)}
             assinantes = 0
             assinantes_por_cnpj: dict[str, int] = {}
             municipios: dict[str, dict] = {}
-            asns_do_grupo: set[int] = set()
             for cnpj in cnpjs:
                 agg = self.sici_for_cnpj(date_str, cnpj)
                 if agg:
@@ -343,7 +399,10 @@ class OperadorasService:
                         entry["acessos"] += mun.get("acessos", 0)
                         entry["pf"] += mun.get("pf", 0)
                         entry["pj"] += mun.get("pj", 0)
-                asns_do_grupo.update(cnpj_asns.get(cnpj, []))
+            # vínculo pela raiz (D5): o ASN registrado numa filial que não declara (AS26615 da TIM, AS4230 da Claro) entra no grupo;
+            # a soma é sobre o conjunto de ASNs, então um ASN com dois CNPJs do grupo não conta duas vezes
+            vinculados = self.asns_do_grupo(date_str, cnpjs)
+            asns_do_grupo = {v["asn"] for v in vinculados}
 
             usuarios_apnic = sum(
                 (asn_map.get(asn, {}).get("apnic_users") or 0) for asn in asns_do_grupo
@@ -363,6 +422,7 @@ class OperadorasService:
                         "assinantes": assinantes_por_cnpj.get(cnpj, 0),
                         "asns": cnpj_asns.get(cnpj, []),
                         **self.outorgas_flags_for_cnpj(date_str, cnpj),
+                        **({"grupo_inferivel": False} if sa_por_cnpj.get(cnpj) else {}),
                     }
                     for cnpj in cnpjs
                 ),
@@ -371,11 +431,16 @@ class OperadorasService:
 
             rows.append({
                 "grupo_id": g["grupo_id"],
+                **nome_do_grupo(cnpjs, assinantes_por_cnpj, lambda c: self._display_name_for_cnpj(date_str, c), curada_marcas),
                 "classificacao": g["classificacao"],
                 "tamanho": g["tamanho"],
+                "sociedades_anonimas": len(raizes_sa),             # empresas (raízes) do grupo cujo quadro não informa acionistas (P8)
+                **(marca_do_cnpj({"grupo_inferivel": False}) if g["classificacao"] == "individual" and raizes_sa else {}),
                 "assinantes": assinantes,
                 "usuarios_apnic": usuarios_apnic,
                 "visibilidade_bgp": visibilidade_bgp,
+                "asns": sorted(asns_do_grupo),                                       # vínculos `cnpj` e `raiz` (D5)
+                "asns_raiz": [v["asn"] for v in vinculados if v["vinculo"] == "raiz"],    # os que entram só pela raiz (filial que não está no grupo)
                 "cnpjs": cnpjs_out,
                 "municipios": sorted(municipios.values(), key=lambda m: -m["acessos"]),
             })
@@ -401,10 +466,7 @@ class OperadorasService:
         if not grupo:
             return None
 
-        cnpj_asns = self.cnpj_asns_index(date_str)
-        asns: set[int] = set()
-        for cnpj in grupo.get("cnpjs", []):
-            asns.update(cnpj_asns.get(cnpj, []))
+        asns = {v["asn"] for v in self.asns_do_grupo(date_str, grupo.get("cnpjs", []))}
         if not asns:
             return {"type": "FeatureCollection", "features": []}
 
@@ -452,21 +514,43 @@ class OperadorasService:
                     **item,
                     "empresa": self._display_name_for_cnpj(date_str, item["cnpj"]),
                     "asns": cnpj_asns.get(item["cnpj"], []),
+                    **{k: v for k, v in self.vinculo_resumo(date_str, item["cnpj"]).items() if k != "com_asn"},
                     **self.outorgas_flags_for_cnpj(date_str, item["cnpj"]),
                 }
                 for item in items
             ]
 
+        grupo_id = row.get("grupo_id") or (f"ind_{cnpj[:8]}" if row else None)
+        por_id, _ = self._grupos_indice(date_str)
+        g = por_id.get(grupo_id) if grupo_id else None
+        resumo = None
+        if g:
+            acessos = {c: (self.sici_for_cnpj(date_str, c) or {}).get("acessos", 0) for c in g["cnpjs"]}
+            try:
+                curada = marcas.carregar_curada()
+            except Exception:
+                curada = None
+            resumo = {
+                "grupo_id": g["grupo_id"], "classificacao": g["classificacao"], "tamanho": g["tamanho"],
+                **nome_do_grupo(g["cnpjs"], acessos, lambda c: self._display_name_for_cnpj(date_str, c), curada),
+                "integrantes": [{"cnpj": c, "empresa": self._display_name_for_cnpj(date_str, c), **self.outorgas_flags_for_cnpj(date_str, c)}
+                                for c in g["cnpjs"] if c != cnpj][:LIMITE_INTEGRANTES_CABECALHO],
+                "integrantes_total": len([c for c in g["cnpjs"] if c != cnpj]),
+                **marca_do_cnpj(row),
+            }
         return {
             "cnpj": cnpj,
-            "grupo_id": row.get("grupo_id") or (f"ind_{cnpj[:8]}" if row else None),     # leva à página do grupo (`GET /grupos/{grupo_id}`)
+            **marca_do_cnpj(row),
+            "grupo_id": grupo_id,     # leva à página do grupo (`GET /grupos/{grupo_id}`)
+            "grupo_societario": resumo,
             "mesmo_grupo": _enrich(row.get("mesmo_grupo", [])),
             "relacionadas_parcial": _enrich(row.get("relacionadas_parcial", [])),
         }
 
     def acessos_municipio_index(self, date_str: str) -> list[dict]:
-        """Uma linha por (município, operador): acessos, share e ASNs."""
+        """Uma linha por (município, operador): acessos, share e ASNs, com o mês do SICI (`mes_referencia`)."""
         rows: list[dict] = []
+        mes = self.sici_meta(date_str).get("mes_referencia") or None
         for ibge, mun in self.sici_municipios(date_str).items():
             for op in mun.get("operadores", []):
                 rows.append({
@@ -478,10 +562,11 @@ class OperadorasService:
                     "acessos": op.get("acessos", 0),
                     "share": op.get("share", 0.0),
                     "asns": op.get("asns", []),
-                    "com_asn": bool(op.get("asns")),
+                    **self.vinculo_resumo(date_str, op.get("cnpj", "")),
                     "municipio_acessos": mun.get("acessos", 0),
                     "municipio_operadores": mun.get("operadores_count", 0),
                     "municipio_hhi": mun.get("hhi", 0),
+                    "mes_referencia": mes,
                 })
         return rows
 
@@ -505,6 +590,129 @@ class OperadorasService:
             v.sort()
         self._cnpj_asns_cache[key] = idx
         return idx
+
+    # -------------------------------------------------------------------------
+    # Vínculo ASN ↔ CNPJ (decisão D5): fonte única para operadora, grupo, grupos, /ases, Home e MCP
+    # -------------------------------------------------------------------------
+
+    def vinculo_asn_index(self, date_str: str) -> dict:
+        """Índice do vínculo ASN ↔ CNPJ de uma data: `por_raiz` {raiz: [(asn, cnpj14)]} (Registro.br, via `cnpj_asns_index`), `marcas_por_raiz`
+        {raiz: [marca]} e `estrangeiros_por_raiz` {raiz: [entrada]} da tabela curada (`core.marcas.carregar_curada`). Cacheado por data."""
+        atual = self._vinculo_cache.get(date_str)
+        if atual is not None:
+            return atual
+        from core import marcas
+
+        por_raiz: dict[str, list[tuple[int, str]]] = {}
+        for cnpj, asns in self.cnpj_asns_index(date_str).items():
+            por_raiz.setdefault(cnpj[:8], []).extend((a, cnpj) for a in asns)
+        for v in por_raiz.values():
+            v.sort()
+        try:
+            curada = marcas.carregar_curada()
+        except Exception:
+            _log.warning("curada_marcas_operadoras ilegível: vínculo ASN ↔ CNPJ sem `marca` nem `estrangeiro`", exc_info=True)
+            curada = {"marcas": {}, "asns_estrangeiros": []}
+        marcas_por_raiz: dict[str, list[dict]] = {}
+        for chave in sorted(curada["marcas"]):
+            m = curada["marcas"][chave]
+            for r in m["raizes"]:
+                marcas_por_raiz.setdefault(r, []).append(m)
+        estrangeiros_por_raiz: dict[str, list[dict]] = {}
+        for e in curada.get("asns_estrangeiros") or []:
+            for r in e["raizes"]:
+                estrangeiros_por_raiz.setdefault(r, []).append(e)
+        idx = {"por_raiz": por_raiz, "marcas_por_raiz": marcas_por_raiz, "estrangeiros_por_raiz": estrangeiros_por_raiz, "memo": {}}
+        self._vinculo_cache[date_str] = idx
+        return idx
+
+    def usuarios_apnic_da_raiz(self, date_str: str, cnpj: str) -> int:
+        """Soma dos usuários medidos pelo APNIC nos ASNs do Registro.br cuja raiz de CNPJ é a do `cnpj` (0 sem ASN ou sem usuários medidos). Só o vínculo
+        pela raiz (inclui o do mesmo CNPJ); marca e AS estrangeiro não entram. Calculado uma vez por data, junto do índice do vínculo."""
+        from core.em_operacao import raiz_cnpj
+        idx = self.vinculo_asn_index(date_str)
+        por = idx.get("usuarios_por_raiz")
+        if por is None:
+            mapa = self.asn_map(date_str)
+            por = {raiz: sum((mapa.get(asn) or {}).get("apnic_users") or 0 for asn, _ in regs) for raiz, regs in idx["por_raiz"].items()}
+            idx["usuarios_por_raiz"] = por
+        return por.get(raiz_cnpj(cnpj), 0)
+
+    def em_operacao_scm(self, date_str: str, cnpj: str, declarou_sici: bool) -> dict:
+        """A regra única de `core.em_operacao` aplicada a um CNPJ com outorga SCM: `{em_operacao, recorte}` (`sici`, `apnic`, `ambos`, `nenhum`)."""
+        from core.em_operacao import classificar
+        return classificar(declarou_sici, self.usuarios_apnic_da_raiz(date_str, cnpj))
+
+    def asns_vinculados(self, date_str: str, cnpj: str) -> list[dict]:
+        """ASNs ligados a um CNPJ, um por ASN com o vínculo mais forte (`VINCULOS_ASN`): `{asn, vinculo, selo, cnpj_registro, marca?, base?, data?}`,
+        em ordem de vínculo e ASN. `cnpj_registro` é o CNPJ do ASN no Registro.br (nulo no `estrangeiro`)."""
+        cnpj = "".join(c for c in (cnpj or "") if c.isdigit())
+        if len(cnpj) != 14:
+            return []
+        idx = self.vinculo_asn_index(date_str)
+        memo = idx["memo"]
+        if cnpj in memo:
+            return memo[cnpj]
+        raiz = cnpj[:8]
+        vistos: dict[int, dict] = {}
+
+        def por(asn: int, vinculo: str, **extra) -> None:
+            if asn not in vistos:
+                vistos[asn] = {"asn": asn, "vinculo": vinculo, "selo": SELO_VINCULO[vinculo], **extra}
+
+        registrados = idx["por_raiz"].get(raiz, ())
+        for asn, reg in registrados:
+            if reg == cnpj:
+                por(asn, "cnpj", cnpj_registro=reg)
+        for asn, reg in registrados:
+            por(asn, "raiz", cnpj_registro=reg)
+        for m in idx["marcas_por_raiz"].get(raiz, ()):
+            for outra in m["raizes"]:
+                if outra != raiz:
+                    for asn, reg in idx["por_raiz"].get(outra, ()):
+                        por(asn, "marca", cnpj_registro=reg, marca=m["marca"], base=m["base"], data=m["data"])
+        for e in idx["estrangeiros_por_raiz"].get(raiz, ()):
+            for asn in e["asns"]:
+                por(asn, "estrangeiro", cnpj_registro=None, marca=e["marca"], base=e["base"], data=e["data"])
+        ordem = {v: i for i, v in enumerate(VINCULOS_ASN)}
+        out = sorted(vistos.values(), key=lambda x: (ordem[x["vinculo"]], x["asn"]))
+        memo[cnpj] = out
+        return out
+
+    def asn_vinculo(self, date_str: str, cnpj: str) -> str:
+        """O vínculo mais forte do CNPJ com algum ASN (`cnpj`, `raiz`, `marca`, `estrangeiro`) ou `nenhum`."""
+        v = self.asns_vinculados(date_str, cnpj)
+        return v[0]["vinculo"] if v else "nenhum"
+
+    def asns_mesma_pj(self, date_str: str, cnpj: str) -> list[int]:
+        """ASNs da mesma pessoa jurídica (vínculos `cnpj` e `raiz`): a base das somas de rede de uma operadora."""
+        return sorted(v["asn"] for v in self.asns_vinculados(date_str, cnpj) if v["vinculo"] in ("cnpj", "raiz"))
+
+    def vinculo_resumo(self, date_str: str, cnpj: str) -> dict:
+        """Campos do vínculo numa linha de collection: `asn_vinculo`, `asns_vinculados` (todos os vínculos) e `com_asn` (algum ASN brasileiro
+        ligado: `cnpj`, `raiz` ou `marca`; o `estrangeiro` não conta)."""
+        v = self.asns_vinculados(date_str, cnpj)
+        vinculo = v[0]["vinculo"] if v else "nenhum"
+        return {"asn_vinculo": vinculo, "asns_vinculados": [x["asn"] for x in v], "com_asn": vinculo in ("cnpj", "raiz", "marca")}
+
+    def _marcar_vinculo(self, date_str: str, row: dict) -> None:
+        # `asns` segue sendo o do mesmo CNPJ (fato); o vínculo pela raiz, pela marca e o estrangeiro vêm em `asns_vinculados`
+        row.update(self.vinculo_resumo(date_str, row.get("cnpj", "")))
+
+    def asns_do_grupo(self, date_str: str, cnpjs: list[str]) -> list[dict]:
+        """ASNs de um conjunto de CNPJs (grupo societário) pelos vínculos da mesma pessoa jurídica: `cnpj` quando o ASN está registrado num
+        dos CNPJs do conjunto, `raiz` quando está noutro CNPJ de uma das raízes (filial que não declara). Um ASN aparece uma vez. Marca não
+        entra: liga empresas que podem estar em outro grupo, e um ASN não pode somar em dois grupos."""
+        idx = self.vinculo_asn_index(date_str)
+        membros = set(cnpjs)
+        vistos: dict[int, dict] = {}
+        for raiz in sorted({c[:8] for c in cnpjs}):
+            for asn, reg in idx["por_raiz"].get(raiz, ()):
+                vinculo = "cnpj" if reg in membros else "raiz"
+                atual = vistos.get(asn)
+                if atual is None or (atual["vinculo"] == "raiz" and vinculo == "cnpj"):
+                    vistos[asn] = {"asn": asn, "vinculo": vinculo, "selo": SELO_VINCULO[vinculo], "cnpj_registro": reg}
+        return sorted(vistos.values(), key=lambda x: (x["vinculo"] != "cnpj", x["asn"]))
 
     # -------------------------------------------------------------------------
     # PeeringDB contacts

@@ -3,7 +3,7 @@
 // Este arquivo faz parte do Arandurapé.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { Link } from 'react-router-dom'
+import { Link } from '../../../components/layout/LinkDatado'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Kpi } from '../../../components/ui'
 import { useGrupoMercado } from '../../../hooks/entidades/entidades'
@@ -12,18 +12,18 @@ import type { GrupoCtx } from '../contexto'
 import type { GrupoMercadoFixo } from '../../../types/api'
 import { useOrdenacao } from '../../../lib/ordenacao'
 import { ThOrdenavel } from '../../../components/ui/ThOrdenavel'
+import { NOTA_FAIXAS_HHI, rotuloFaixaHhi } from '../../../lib/referencias'
 
 const n = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('pt-BR'))
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`)
 const mes = (m: string) => m.slice(2).replace('-', '/')
-const FAIXA: Record<string, string> = { competitivo: 'competitivo', moderado: 'moderadamente concentrado', concentrado: 'concentrado' }
 const GRAU_FAIXA: Record<string, number> = { competitivo: 0, moderado: 1, concentrado: 2 }
 
 /** Tabela da série mensal (o "Ver dados" do gráfico); começa em ordem cronológica. */
 function TabelaSerie({ serie }: { serie: GrupoMercadoFixo['serie'] }) {
   const { ordenados, props } = useOrdenacao(serie, { mes: { valor: (s) => s.mes, primeiro: 'asc' }, acessos: (s) => s.acessos, parcela: (s) => s.parcela })
   return (
-    <div className="overflow-x-auto mt-2"><table className="text-xs min-w-full" data-tabela="grade"><thead className="text-gray-500"><tr>
+    <div className="overflow-x-auto mt-2"><table className="text-xs min-w-full" aria-label="Série mensal de acessos do grupo" data-tabela="grade"><thead className="text-gray-500"><tr>
       <ThOrdenavel {...props('mes')} className="text-left px-2 py-1">Mês</ThOrdenavel><ThOrdenavel {...props('acessos')} alinhar="right" className="text-right px-2 py-1">Acessos</ThOrdenavel><ThOrdenavel {...props('parcela')} alinhar="right" className="text-right px-2 py-1">Parcela</ThOrdenavel></tr></thead>
       <tbody>{ordenados.map((s) => <tr key={s.mes} className="border-t border-gray-100"><td className="px-2 py-1">{s.mes}</td><td className="px-2 py-1 text-right tabular-nums">{n(s.acessos)}</td><td className="px-2 py-1 text-right tabular-nums">{pct(s.parcela)}</td></tr>)}</tbody></table></div>
   )
@@ -40,7 +40,7 @@ function TabelaUfs({ porUf }: { porUf: GrupoMercadoFixo['por_uf'] }) {
       <tbody>{ordenados.map((u) => (
         <tr key={u.uf} className="border-b border-gray-100"><td className="py-1 pr-3"><Link to={`/uf/${u.uf}`} className="text-primario-600 hover:underline">{u.uf}</Link></td>
           <td className="pr-3 text-right tabular-nums">{n(u.acessos)}</td><td className="pr-3 text-right tabular-nums">{pct(u.parcela_do_grupo)}</td><td className="pr-3 text-right tabular-nums">{pct(u.parcela_na_uf)}</td>
-          <td className="pr-3 text-right tabular-nums">{n(u.hhi_grupo)}</td><td className="text-gray-600">{u.faixa_grupo ? FAIXA[u.faixa_grupo] ?? u.faixa_grupo : '—'}</td></tr>))}</tbody></table></div>
+          <td className="pr-3 text-right tabular-nums">{n(u.hhi_grupo)}</td><td className="text-gray-600">{rotuloFaixaHhi(u.faixa_grupo)}</td></tr>))}</tbody></table></div>
   )
 }
 
@@ -61,10 +61,10 @@ export function SeriePosicaoBloco({ dados }: BlocoProps<GrupoCtx>) {
     return (
       <div className="space-y-3" data-testid="grupo-serie">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Kpi rotulo={`Posição em ${m.mes_referencia ?? '—'}`} valor={m.posicao.atual != null ? `${n(m.posicao.atual)}º de ${n(m.posicao.unidades)}` : '—'} />
-          <Kpi rotulo={`Posição há 12 meses${m.posicao.mes_ha_12_meses ? ` (${m.posicao.mes_ha_12_meses})` : ''}`} valor={m.posicao.ha_12_meses != null ? `${n(m.posicao.ha_12_meses)}º` : '—'} />
-          <Kpi rotulo="Parcela dos acessos fixos" valor={pct(m.serie[m.serie.length - 1]?.parcela)} />
-          <Kpi rotulo="CNPJs com acessos" valor={`${n(m.cnpjs_com_acessos)} de ${n(m.cnpjs_total)}`} />
+          <Kpi rotulo={`Posição em ${m.mes_referencia ?? '—'}`} valor={m.posicao.atual != null ? `${n(m.posicao.atual)}º de ${n(m.posicao.unidades)}` : '—'} fonte="Anatel (SICI), grupo inferido" selo="inferido" dataRef={m.mes_referencia} />
+          <Kpi rotulo={`Posição há 12 meses${m.posicao.mes_ha_12_meses ? ` (${m.posicao.mes_ha_12_meses})` : ''}`} valor={m.posicao.ha_12_meses != null ? `${n(m.posicao.ha_12_meses)}º` : '—'} fonte="Anatel (SICI), grupo inferido" selo="inferido" dataRef={m.posicao.mes_ha_12_meses} />
+          <Kpi rotulo="Parcela dos acessos fixos" valor={pct(m.serie[m.serie.length - 1]?.parcela)} fonte="Anatel (SICI), grupo inferido" selo="inferido" dataRef={m.mes_referencia} />
+          <Kpi rotulo="CNPJs com acessos" valor={`${n(m.cnpjs_com_acessos)} de ${n(m.cnpjs_total)}`} fonte="Anatel (SICI), grupo inferido" selo="inferido" dataRef={m.mes_referencia} />
         </div>
         {dif != null && dif !== 0 && <p className="text-sm text-gray-600">Em 12 meses o grupo {dif > 0 ? `subiu ${dif}` : `desceu ${-dif}`} {Math.abs(dif) === 1 ? 'posição' : 'posições'} na lista por acessos declarados.</p>}
         {com < 2 ? <p className="text-sm text-gray-500">Só há {com} mês com declaração do grupo na janela; a série precisa de ao menos dois.</p> : (
@@ -94,7 +94,7 @@ export function UfsBloco({ dados }: BlocoProps<GrupoCtx>) {
   return <ComMercado id={dados.grupo.grupo_id}>{(m) => (
     <div className="space-y-2" data-testid="grupo-ufs">
       <TabelaUfs porUf={m.por_uf} />
-      <p className="text-xs text-gray-500">Acessos fixos declarados pelas empresas do grupo, por UF. O HHI e a faixa são do mercado inteiro da UF (CNPJs do mesmo grupo contam como um) e dizem quão concentrado é o mercado, não se o grupo é o responsável. Faixas: competitivo (HHI até 1.500), moderado (1.500 a 2.500), concentrado (acima).</p>
+      <p className="text-xs text-gray-500">Acessos fixos declarados pelas empresas do grupo, por UF. O HHI e a faixa são do mercado inteiro da UF (CNPJs do mesmo grupo contam como um) e dizem quão concentrado é o mercado, não se o grupo é o responsável. {NOTA_FAIXAS_HHI}</p>
     </div>
   )}</ComMercado>
 }
@@ -106,7 +106,7 @@ export function ConcorrentesBloco({ dados }: BlocoProps<GrupoCtx>) {
       <p className="text-sm text-gray-700">O grupo declara acessos em <strong>{n(m.sobreposicao_interna.municipios)}</strong> municípios; em <strong>{n(m.sobreposicao_interna.com_mais_de_um_cnpj)}</strong> deles mais de um CNPJ do grupo atua ao mesmo tempo (é onde juntar os CNPJs muda a concentração).</p>
       {m.concorrentes.length === 0 ? <p className="text-sm text-gray-500">Sem outras empresas com presença conjunta registrada.</p> : (
         <div className="overflow-x-auto"><table className="text-sm min-w-full" aria-label="Empresas presentes nos mesmos municípios" data-tabela="grade">
-          <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200"><th className="py-1 pr-3">Empresa</th><th className="pr-3 text-right">Municípios em comum</th><th className="text-right">Acessos dela nesses municípios</th></tr></thead>
+          <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200"><th scope="col" className="py-1 pr-3">Empresa</th><th scope="col" className="pr-3 text-right">Municípios em comum</th><th scope="col" className="text-right">Acessos dela nesses municípios</th></tr></thead>
           <tbody>{m.concorrentes.map((c) => <tr key={c.cnpj} className="border-b border-gray-100"><td className="py-1 pr-3"><Link to={`/operadora/${c.cnpj}`} className="text-primario-600 hover:underline">{c.empresa || c.cnpj}</Link></td><td className="pr-3 text-right tabular-nums">{n(c.municipios_em_comum)}</td><td className="text-right tabular-nums">{n(c.acessos_dele_nos_comuns)}</td></tr>)}</tbody></table></div>
       )}
       <p className="text-xs text-gray-500">Presença nos mesmos municípios, não rivalidade: a lista mostra quem mais aparece junto, em ordem de municípios em comum (sem ranking de desempenho). Para cada empresa vale a maior sobreposição com um CNPJ do grupo, não a união. Natureza: {m.natureza}.</p>

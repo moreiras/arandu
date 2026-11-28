@@ -1,0 +1,81 @@
+{
+ "asn": 64496,
+ "ptts": [
+  {
+   "communities": {
+    "status": "sem_dado"
+   },
+   "familias": {
+    "v4": {
+     "ausente": 0,
+     "coberto_por_agregado": 0,
+     "direto": 0,
+     "direto_e_terceiros": 1,
+     "fora_universo": 0,
+     "rejeitado": 0,
+     "sem_dado": 0,
+     "sessao": "down",
+     "so_terceiros": 0,
+     "status": "ok",
+     "universo": 1,
+     "vizinho_direto": true,
+     "vizinhos_terceiros": [
+      {
+       "asn": 4200000000,
+       "prefixos": 1
+      }
+     ]
+    },
+    "v6": {
+     "ausente": 0,
+     "coberto_por_agregado": 0,
+     "direto": 0,
+     "direto_e_terceiros": 1,
+     "fora_universo": 0,
+     "rejeitado": 0,
+     "sem_dado": 0,
+     "sessao": null,
+     "so_terceiros": 0,
+     "status": "ok",
+     "universo": 1,
+     "vizinho_direto": true,
+     "vizinhos_terceiros": [
+      {
+       "asn": 4200000000,
+       "prefixos": 1
+      }
+     ]
+    }
+   },
+   "ixp": "za",
+   "nome": "Arandurápolis",
+   "prefixos": [
+    {
+     "e": "direto_e_terceiros",
+     "f": "v6",
+     "p": "2001:db8::/48",
+     "via": [
+      4200000000
+     ]
+    },
+    {
+     "e": "direto_e_terceiros",
+     "f": "v4",
+     "p": "198.18.0.0/24",
+     "via": [
+      4200000000
+     ]
+    }
+   ],
+   "rejeicoes": {
+    "motivos": null,
+    "motivos_status": "sem_rejeicao",
+    "rotas": {
+     "v4": 0,
+     "v6": null
+    }
+   }
+  }
+ ],
+ "snapshot_date": "2026-09-20"
+}

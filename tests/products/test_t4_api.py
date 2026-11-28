@@ -20,7 +20,7 @@ from tests.products.api_contract import ALLOWED, ANON, discover, request_for
 
 CONTRACT = Path(__file__).resolve().parents[1] / "contracts" / "api_contract.json"
 PII_KEYS = {"email", "telefone", "phone"}                       # nunca em resposta pública
-ADDRESS_KEYS = {"logradouro", "cep"}                            # endereço de pessoa jurídica (cadastro público)
+ADDRESS_KEYS = {"logradouro", "cep", "bairro", "complemento"}   # endereço da sede (D1: não sai para nenhum titular)
 
 
 def _golden() -> dict:
@@ -240,10 +240,10 @@ def test_nenhuma_rota_publica_expoe_email_ou_telefone(api, ctx, pipeline):
     assert expostas == {}
 
 
-def test_rotas_que_expoem_endereco_de_pessoa_juridica_sao_conhecidas(api, ctx):
-    """Endereço (logradouro/CEP) sai do cadastro público de outorgas/CNPJ e pode ser exposto nas rotas
-    abaixo. A lista é fixa: rota nova que exponha endereço falha aqui
-    e exige decisão consciente."""
+def test_nenhuma_rota_publica_expoe_endereco_da_sede(api, ctx):
+    """Endereço (logradouro/CEP) do cadastro de outorgas e da Receita não sai em rota pública, para nenhum titular (decisão D1,
+    2026-11-24): ficam município e UF. Antes, as rotas de outorga e o documento do ASN o serviam. A varredura com dado plantado,
+    inclusive a coordenada, está em `test_privacidade_sede.py`."""
     expostas = []
     for k in _operations(api):
         if k.endswith("/contacts"):
@@ -251,13 +251,7 @@ def test_rotas_que_expoem_endereco_de_pessoa_juridica_sao_conhecidas(api, ctx):
         r = _call(api, k, ctx, ANON)
         if r.status_code == 200 and "json" in r.headers.get("content-type", "") and ADDRESS_KEYS & _keys(r.json()):
             expostas.append(k)
-    assert sorted(expostas) == sorted([
-        "GET /api/v1/acessos/operadora/{cnpj}", "GET /api/v1/asns/{asn}", "GET /api/v1/scms",
-        "GET /api/v1/scms/{cnpj}", "GET /api/v1/seacs", "GET /api/v1/seacs/{cnpj}", "GET /api/v1/smps",
-        "GET /api/v1/smps/{cnpj}", "GET /api/v1/stfcs", "GET /api/v1/stfcs/{cnpj}",
-        "GET /api/v1/outorgas/{cnpj}",      # as mesmas outorgas de /scms/{cnpj} etc., num contrato só
-        "GET /api/v1/operadoras/{cnpj}",    # consolida as outorgas das rotas acima; mesmo dado, nenhum endereço novo
-    ])
+    assert expostas == []
 
 
 # ── cache e paginação ──────────────────────────────────────────────────────
@@ -563,12 +557,58 @@ def test_perfil_e_resumo_das_ufs_batem_com_as_rotas_antigas(api, ctx):
     assert [o["cnpj"] for o in perfil["operadoras"]["items"]] == [o["cnpj"] for o in ops["items"]]
     linha = next(r for r in resumo["items"] if r["uf"] == uf)
     assert linha["acessos"] == perfil["totais"]["acessos"] and linha["usuarios"] == perfil["totais"]["usuarios"]
-    assert linha["ptts"] == len([i for i in antigo_ixps if i.get("status") != "missing"])
+    assert linha["ptts"] == len(antigo_ixps) == len(perfil["ixps"])           # a mesma lista da distância (EST-E1)
+    assert linha["ptts_com_coleta"] == len([i for i in antigo_ixps if i.get("status") != "missing"])
     assert linha["municipios_sem_ptt"] == perfil["totais"]["municipios_sem_ptt"]
     so = api.get(f"/api/v1/ufs/{uf}", params={"blocos": "municipios"}, headers=ALLOWED).json()
     assert "municipios" in so and "ixps" not in so and "operadoras" not in so and "totais" in so
     assert api.get("/api/v1/ufs/XX", headers=ALLOWED).status_code == 404
     assert api.get(f"/api/v1/ufs/{uf}", params={"blocos": "x"}, headers=ALLOWED).status_code == 400
+
+
+def test_ufs_com_rede_e_territorio_batem_com_os_produtos_do_mesmo_snapshot(api, ctx, monkeypatch):
+    """`/ufs?include=rede,territorio` (estados 5.4) repete valor a valor `transito_uf`, `prontidao_agregado`, `rede_territorio` e a soma de `nao_visto` por UF,
+    com o n ao lado; sem `include` a resposta não muda; `asns_sem_sessao_ptt` bate com a contagem direta sobre `asns`."""
+    store = api.app.state.store
+    d = store.resolve_date(None)
+    base = api.get("/api/v1/ufs", headers=ALLOWED).json()
+    if not store.transito_ufs_doc(d):        # o sintético não gera `transito/ufs`: um documento mínimo na forma do produto, para o HHI e o n
+        doc = {"snapshot_date": d, "fonte": None, "limites": "teste", "cobertura": None,
+               "ufs": {r["uf"]: {"asns_br": 20, "asns_com_provedor": 14, "hhi_clientes": 1938, "provedores": []} for r in base["items"]}}
+        monkeypatch.setattr(store, "transito_ufs_doc", lambda data: doc)
+    assert all("rede" not in r and "territorio" not in r for r in base["items"]) and "rede_meta" not in base
+    r = api.get("/api/v1/ufs", params={"include": "rede,territorio"}, headers=ALLOWED)
+    assert r.status_code == 200
+    j = r.json()
+    assert {x["uf"] for x in j["items"]} == {x["uf"] for x in base["items"]}
+    assert "não são veredito" in j["rede_meta"]["aviso"] and "territorio_meta" in j
+    transito, pront, rede = store.transito_ufs_doc(d), store.prontidao_doc(d), store.rede_territorio_doc(d)
+    com_dado = 0
+    for linha in j["items"]:
+        uf, rd = linha["uf"], linha["rede"]
+        if transito and uf in transito["ufs"]:
+            assert rd["hhi_transito"] == transito["ufs"][uf]["hhi_clientes"] and rd["hhi_transito_n"] == transito["ufs"][uf]["asns_com_provedor"]
+            com_dado += 1
+        if pront and uf in pront["por_uf"]:
+            assert rd["prontidao_mediana"] == pront["por_uf"][uf]["mediana"] and rd["prontidao_n"] == pront["por_uf"][uf]["asns_com_indice"]
+        if rede and uf in rede["ipv6"]["ufs"]:
+            assert rd["ipv6_pct"] == rede["ipv6"]["ufs"][uf]["pct_v6"]
+        if rede and uf in rede["transito"]["ufs"]:
+            assert rd["transito_unico_pct"] == rede["transito"]["ufs"][uf]["pct_provedor_unico"]
+        if rede and uf in rede["rov"]["ufs"]:
+            assert rd["rov_pct"] == rede["rov"]["ufs"][uf]["pct_atras_rov"]
+    assert (bool(transito), bool(pront), bool(rede)) == (True, True, True), (bool(transito), bool(pront), bool(rede))
+    linhas = [t for t in store.territorio_linhas(d) if t.get("nao_visto") is not None]
+    for linha in j["items"]:
+        esperado = sum(int(t["nao_visto"]) for t in linhas if (t.get("uf") or "").upper() == linha["uf"])
+        if linha["territorio"]:
+            assert linha["territorio"]["nao_visto"] == esperado
+    asns = [a for a in store.query_table(d, "asns") if a.get("uf") and a.get("is_br")]
+    for linha in base["items"]:
+        da_uf = [a for a in asns if a["uf"].upper() == linha["uf"]]
+        assert linha["asns"] == len(da_uf)
+        assert linha["asns_sem_sessao_ptt"] == sum(1 for a in da_uf if not a.get("ixps_direct_count"))
+    assert api.get("/api/v1/ufs", params={"include": "x"}, headers=ALLOWED).status_code == 400
 
 
 def test_lote_de_asns_igual_aos_documentos_individuais_e_projeta(api, ctx):
@@ -626,7 +666,8 @@ def test_perfil_consolidado_do_ptt_traz_os_blocos_das_rotas_separadas(api, ctx):
     assert api.get(f"/api/v1/ixps/{code}", params={"include": "zz"}, headers=ALLOWED).status_code == 400
     ext = api.get(f"/api/v1/ixps/{code}", params={"include": "indice,totais"}, headers=ALLOWED).json()
     linha = next(e for e in api.get("/api/v1/ixps", headers=ALLOWED).json()["ixps"] if e["code"] == code)
-    assert {k: ext["indice"][k] for k in linha} == linha                            # a rota de lista filtra pelo modelo; o índice traz tudo
+    derivados = {"route_servers", "cdns_curados"}                                    # PT-24: só a lista junta route servers e CDNs na leitura; o índice do perfil não os traz
+    assert {k: ext["indice"][k] for k in linha if k not in derivados} == {k: v for k, v in linha.items() if k not in derivados}      # a rota de lista filtra pelo modelo; o índice traz tudo
     resumo = api.get(f"/api/v1/snapshots/{base['snapshot_date']}", headers=ALLOWED).json()["summary"]
     assert ext["totais"] == {"total_asns_br": resumo.get("total_asns_br"), "total_asns_global": (resumo.get("global_table") or {}).get("total_asns"),
                              "br_apnic_users_total": resumo.get("br_apnic_users_total")}
@@ -721,6 +762,18 @@ def test_bloco_historico_depende_so_da_url(api, ctx):
         assert r.headers["cache-control"] == "private, no-store", rota
 
 
+def test_serie_nacional_e_aberta_e_a_resposta_nao_depende_de_quem_pede(api):
+    """`/history/brasil/series` só traz totais do Brasil: a série inteira abre para o anônimo e o corpo e o cache são os mesmos de quem tem acesso
+    (o nginx e o cache da API guardam por URL). A série por entidade segue a regra de histórico (login fora das datas atuais)."""
+    for familia in ("roteamento", "seguranca"):
+        params = {"familia": familia}
+        anon, logado = api.get("/api/v1/history/brasil/series", params=params, headers=ANON), api.get("/api/v1/history/brasil/series", params=params, headers=ALLOWED)
+        assert anon.status_code == logado.status_code == 200, familia
+        assert anon.json() == logado.json(), familia
+        assert anon.headers.get("cache-control") == logado.headers.get("cache-control"), familia
+    assert api.get("/api/v1/history/uf/PR", headers=ANON).status_code == 401
+
+
 def test_bloco_historico_do_anonimo_so_tem_as_datas_atuais(tmp_path):
     """O bloco do perfil respeita a política de acesso: `completo=False` limita às datas atuais, mesmo que a série tenha mais."""
     import gzip
@@ -758,6 +811,22 @@ def test_query_tem_as_colecoes_eventos_e_series_asn(api):
     assert "hash_pfx" not in rows[0] and "is_br" not in rows[0]
 
 
+def test_query_de_delimita_o_historico_e_o_anonimo_precisa_dele(api):
+    """PT-19 / EXP-E4: `de` é aplicado pelo motor em `eventos` e `series_asn`; vale só nelas; sem `de` o anônimo é barrado (PT-12)."""
+    from tests.synth.world import T0, T1
+
+    todas = api.post("/api/v1/query/series_asn", json={"limit": 500}, headers=ALLOWED).json()["items"]
+    datas = {r["data"] for r in todas}
+    assert {T0, T1} <= datas
+    desde = api.post("/api/v1/query/series_asn", json={"limit": 500, "de": T1}, headers=ALLOWED).json()
+    assert desde["items"] and {r["data"] for r in desde["items"]} == {T1} and desde["total"] < len(todas)
+    ev = api.post("/api/v1/query/eventos", json={"limit": 500, "de": T1}, headers=ALLOWED).json()["items"]
+    assert all(r["data"] >= T1 for r in ev)
+    assert api.post("/api/v1/query/asns", json={"limit": 1, "de": T1}, headers=ALLOWED).status_code == 400
+    assert api.post("/api/v1/query/eventos", json={"limit": 1, "de": "15/11/2026"}, headers=ALLOWED).status_code == 400
+    assert api.post("/api/v1/query/eventos", json={"limit": 5}, headers=ANON).status_code == 401
+
+
 def test_feed_atom_das_mudancas_so_confirmadas_sem_provedor_e_aberto(api):
     """O feed é Atom válido, aberto, só com eventos confirmados e sem eventos de provedor nem contato/nome de empresa."""
     import xml.etree.ElementTree as ET
@@ -773,8 +842,8 @@ def test_feed_atom_das_mudancas_so_confirmadas_sem_provedor_e_aberto(api):
     texto = r.text.lower()
     assert "provedor" not in texto and "@" not in texto and "não indica causa" in texto
     conf = api.get("/api/v1/changes", params={"limit": 500, "from": "2000-01-01"}, headers=ALLOWED).json()["items"]
-    esperadas = {(e["data"], e["tipo"]) for e in conf if not e["tipo"].startswith("provedor")}
-    assert len(entradas) == len(esperadas) > 0                                   # uma entrada por (data, tipo) confirmado
+    esperadas = {(e["confirmado_em"], e["tipo"]) for e in conf if not e["tipo"].startswith("provedor")}
+    assert len(entradas) == len(esperadas) > 0                                   # uma entrada por (data de confirmação, tipo)
 
 
 def test_historico_para_anonimo_so_a_partir_dos_snapshots_atuais(api):
@@ -1032,8 +1101,8 @@ def test_rotas_substituidas_avisam_com_deprecation_e_apontam_o_sucessor(api, ctx
     assert novo == api.get(f"/api/v1/analytics/ixps/{ctx['code']}/nearby", headers=h).json()
 
 
-def test_ranking_e_omissao_do_sici_trazem_criterio_mes_e_fato(api):
-    """Rankings de dado declarado, com critério e mês; a omissão descreve fato, com classe e usuários APNIC (cenário 2 plantado)."""
+def test_ranking_e_sem_declaracao_do_sici_trazem_criterio_mes_e_fato(api):
+    """Rankings de dado declarado, com critério e mês; a ausência de declaração é descrita como fato, com classe e usuários APNIC (cenário 2 plantado)."""
     r = api.get("/api/v1/ranking/operadoras", params={"limit": 5}, headers=ALLOWED).json()
     assert r["mes_referencia"] and r["criterio"].startswith("Acessos declarados") and r["metodologia"]
     ac = [x["acessos"] for x in r["items"]]
@@ -1048,7 +1117,7 @@ def test_ranking_e_omissao_do_sici_trazem_criterio_mes_e_fato(api):
     m = api.get("/api/v1/ranking/municipios", params={"ordem": "hhi", "limit": 5}, headers=ALLOWED).json()
     assert m["items"] and all(0 < x["hhi"] <= 10000 and x["lider"]["share"] > 0 for x in m["items"])
 
-    o = api.get("/api/v1/omissao-sici", params={"limit": 200}, headers=ALLOWED).json()
+    o = api.get("/api/v1/sem-declaracao-sici", params={"limit": 200}, headers=ALLOWED).json()
     assert o["tipo"] == "outorga_sem_declaracao" and o["mes_referencia"] and o["parametros"]["usuarios_min"] == 100
     classes = {x["classe"] for x in o["items"]}
     assert classes <= {"com_usuarios_apnic", "sem_usuarios", "nao_comparavel"}
@@ -1056,9 +1125,9 @@ def test_ranking_e_omissao_do_sici_trazem_criterio_mes_e_fato(api):
     assert com and all(x["usuarios_apnic"] >= 100 and x["asns"] for x in com)
     assert o["total"] == len(o["items"]) and sum(v["cnpjs_sem_declaracao"] for v in o["por_uf"].values()) == o["total"]
     classe = sorted(classes)[0]
-    filtrado = api.get("/api/v1/omissao-sici", params={"classe": classe, "limit": 200}, headers=ALLOWED).json()
+    filtrado = api.get("/api/v1/sem-declaracao-sici", params={"classe": classe, "limit": 200}, headers=ALLOWED).json()
     assert filtrado["items"] and all(x["classe"] == classe for x in filtrado["items"]) and filtrado["total"] <= o["total"]
-    assert api.get("/api/v1/omissao-sici", params={"tipo": "x"}, headers=ALLOWED).status_code == 400
+    assert api.get("/api/v1/sem-declaracao-sici", params={"tipo": "x"}, headers=ALLOWED).status_code == 400
     texto = str(o).lower()
     assert "sonegou" not in texto and "omitiu" not in texto and "@" not in texto
 
@@ -1074,7 +1143,7 @@ def test_perfis_com_include_indicadores_e_query_das_novas_colecoes(api, ctx):
     uf = api.get("/api/v1/ranking/operadoras", params={"limit": 1}, headers=ALLOWED).json()["items"][0]["uf_sede"]
     pu = api.get(f"/api/v1/ufs/{uf}", params={"include": "indicadores"}, headers=ALLOWED).json()
     assert pu["indicadores"]["acessos"] > 0 and "sem_declaracao" in pu["indicadores"]
-    for c, campo in (("indicadores_operadora", "share_br"), ("omissao_sici", "classe")):
+    for c, campo in (("indicadores_operadora", "share_br"), ("sem_declaracao_sici", "classe")):
         q = api.post(f"/api/v1/query/{c}", json={"limit": 3}, headers=ALLOWED)
         assert q.status_code == 200 and q.json()["items"] and campo in q.json()["items"][0], c
 
@@ -1167,7 +1236,7 @@ def test_route_servers_ptt_asn_ranking_e_colecao(api):
     ptt = api.get("/api/v1/ixps/za", params={"include": "route_servers"}, headers=ALLOWED).json()
     assert ptt["route_servers"]["resumo"] == za["resumo"]
 
-    rk = api.get("/api/v1/ranking/route-servers", params={"ixp": "za"}, headers=ALLOWED).json()
+    rk = api.get("/api/v1/ranking/route-servers", params={"ixp": "za", "criterio": "sessoes_down"}, headers=ALLOWED).json()
     assert rk["items"][0]["asn"] == membro["asn"] and rk["items"][0]["posicao"] == 1 and rk["items"][0]["down"] == 1 and rk["items"][0]["down_certo"] == 1 and rk["items"][0]["sessoes"] == 1
     assert "melhor" not in rk["criterio"] and "pior" not in rk["criterio"].lower()
     uso = api.get("/api/v1/ranking/route-servers", params={"ixp": "za", "criterio": "uso_limite"}, headers=ALLOWED).json()["items"]
@@ -1402,8 +1471,11 @@ def test_multas_espectro_e_satelites(api):
     r = api.get("/api/v1/multas/resumo", headers=ALLOWED).json()
     assert r["natureza"] == "cadastro_regulatorio" and "não é condenação definitiva" in r["limites"] and r["brasil"]["empresas"] == 5 and r["brasil"]["multas"] == 13
     assert set(r["por_grupo"]) == {"SCM", "SMP"} and r["por_grupo"]["SMP"]["multas"] == 10 and [a["ano"] for a in r["por_ano"]] == [2012, 2015, 2018, 2019, 2020, 2021]
-    todas = api.get("/api/v1/multas/empresas", params={"limit": 100}, headers=ALLOWED).json()
+    todas = api.get("/api/v1/multas/empresas", params={"limit": 100, "ordem": "saldo"}, headers=ALLOWED).json()
     assert todas["total"] == 5 and todas["items"][0]["saldo"] == 9000.0 and all(len(x["raiz"]) == 8 for x in todas["items"])
+    padrao = api.get("/api/v1/multas/empresas", params={"limit": 100}, headers=ALLOWED).json()          # D6: sem `ordem`, a ordem é alfabética, não por valor devido
+    assert padrao["ordem"] == "empresa" and [x["entidade"].casefold() for x in padrao["items"]] == sorted(x["entidade"].casefold() for x in padrao["items"])
+    assert "alfabética" in padrao["regra_ordem"] and padrao["aviso"] == "Multa constituída não é condenação definitiva." and "saldo" in todas["regra_ordem"]
     scm = api.get("/api/v1/multas/empresas", params={"grupo": "SCM"}, headers=ALLOWED).json()
     assert scm["total"] == 2 and api.get("/api/v1/multas/empresas", params={"grupo": "XX"}, headers=ALLOWED).status_code == 400
     assert api.get("/api/v1/multas/empresas", params={"ordem": "x"}, headers=ALLOWED).status_code == 400
@@ -1433,7 +1505,7 @@ def test_multas_espectro_e_satelites(api):
     assert api.post("/api/v1/query/faixas_espectro", json={"limit": 100}, headers=ALLOWED).json()["total"] == 5
 
     s = api.get("/api/v1/satelites/resumo", headers=ALLOWED).json()
-    assert s["resumo"]["direitos"] == 4 and s["resumo"]["vencidos_na_data"] == 1 and s["resumo"]["por_tipo"] == {"Estrangeiro": 3, "Brasileiro": 1} and len(s["ngeo"]) == 1
+    assert s["resumo"]["direitos"] == 4 and s["resumo"]["vencidos_na_data"] == 1 and s["resumo"]["por_tipo"] == {"Estrangeiro": 3, "Brasileiro": 1} and len(s["ngeo"]) == 4 and len(s["ngeo_sistemas"]) == 2
     d = api.get("/api/v1/satelites/direitos", params={"tipo": "Brasileiro"}, headers=ALLOWED).json()
     assert d["total"] == 1 and d["items"][0]["vencido"] is True
     assert api.get("/api/v1/satelites/direitos", params={"operadora": "alfa"}, headers=ALLOWED).json()["total"] == 2
@@ -1469,7 +1541,8 @@ def test_prontidao_lista_nominal_desligada_e_ligada(api, monkeypatch):
     # desligada (PRONTIDAO_LISTA_NOMINAL=0; o padrão é ligada): rota e coleção respondem com mensagem, a coluna da lista é ignorada
     monkeypatch.setenv("PRONTIDAO_LISTA_NOMINAL", "0")
     r = api.get("/api/v1/prontidao/asns", headers=ALLOWED)
-    assert r.status_code == 404 and "metodologia" in r.json()["detail"]
+    assert r.status_code == 404 and "PRONTIDAO_LISTA_NOMINAL=0" in r.json()["detail"]
+    assert api.get("/api/v1/prontidao/resumo", headers=ALLOWED).json()["lista_nominal"] is False
     assert api.post("/api/v1/query/prontidao_asn", json={"limit": 10}, headers=ALLOWED).status_code == 400
     off = api.get("/api/v1/asns", params={"br_only": "true", "include": "prontidao"}, headers=ALLOWED).json()["items"]
     assert off and not any("prontidao_indice" in i and i["prontidao_indice"] is not None for i in off)
@@ -1477,9 +1550,16 @@ def test_prontidao_lista_nominal_desligada_e_ligada(api, monkeypatch):
     monkeypatch.setenv("PRONTIDAO_LISTA_NOMINAL", "1")
     todos = api.get("/api/v1/prontidao/asns", params={"limit": 1000}, headers=ALLOWED).json()
     assert todos["total"] == len(todos["items"]) > 0 and todos["regras"]["hash"] and "Não é veredito" in todos["limites"]
-    com = [i for i in todos["items"] if i["indice"] is not None]
-    assert [i["indice"] for i in com] == sorted(i["indice"] for i in com)               # do menor ao maior
-    assert all(i["indice"] is None for i in todos["items"][len(com):])                  # sem índice vai ao fim
+    assert todos["ordem"] == "asn" and [i["asn"] for i in todos["items"]] == sorted(i["asn"] for i in todos["items"])      # D2: ordem padrão neutra, por ASN
+    assert "não um veredito" in todos["aviso_metodo"] and api.get("/api/v1/prontidao/resumo", headers=ALLOWED).json()["lista_nominal"] is True
+    for i in todos["items"]:                                                            # pilar sem dado é "não medido": nota nula, fora da conta, e a classe diz quantos entraram
+        assert i["pilares_medidos"] + len(i["pilares_sem_dado"]) == i["pilares_total"] == 4
+        assert sum(i[f"pilar_{k}"] is not None for k in ("filtragem", "anti_spoofing", "coordenacao", "validacao_global")) == i["pilares_medidos"]
+        assert i["pilares_medidos"] > 0 or (i["indice"] is None and i["classe"] == "sem_dados")
+    por_indice = api.get("/api/v1/prontidao/asns", params={"limit": 1000, "ordem": "indice"}, headers=ALLOWED).json()["items"]
+    com = [i for i in por_indice if i["indice"] is not None]
+    assert [i["indice"] for i in com] == sorted(i["indice"] for i in com)               # `ordem=indice` é escolha explícita: do menor ao maior
+    assert all(i["indice"] is None for i in por_indice[len(com):])                      # sem índice vai ao fim
     um = next(i for i in todos["items"] if i["asn"] == 64500)
     assert um["classe"] in ("pronto", "em_progresso", "atrasado") and um["pilar_anti_spoofing"] is not None and "cnpj" not in um
     por_classe = api.get("/api/v1/prontidao/asns", params={"classe": um["classe"]}, headers=ALLOWED).json()
@@ -1525,7 +1605,8 @@ def test_manrs_so_agregado_e_nao_vaza_organizacao_nem_asn(api, pipeline):
             return set(o) | set().union(*[chaves(v) for v in o.values()])
         return set().union(*[chaves(v) for v in o]) if isinstance(o, list) else set()
     assert not ({"org", "asns_lista", "cnpj", "nome"} & chaves(r)) and "participantes" not in r         # "participantes" só aparece dentro da comparação agregada
-    assert any(c.get("suprimido") for c in r["por_uf"].values()) or all(c["asns_participantes"] >= 5 for c in r["por_uf"].values())
+    assert not any(c.get("suprimido") for c in r["por_uf"].values())                          # D6: nada suprimido; o recorte pequeno traz o aviso
+    assert all(("poucos_casos" in c["avisos"]) == (c["asns_participantes"] < 5) for c in r["por_uf"].values())
     assert api.get("/api/v1/prontidao/resumo", headers=ALLOWED).json()["manrs"] == r
     # nenhuma rota por ASN, operadora ou UF ganha marca de participação
     for url in ("/api/v1/asns/64500?include=prontidao", "/api/v1/asns/64500", "/api/v1/ufs/SP?include=prontidao", "/api/v1/asns?br_only=true&include=prontidao&limit=50"):
@@ -1668,7 +1749,7 @@ def test_instalacoes_peeringdb_rotas_blocos_colecoes_e_sem_contato(api):
     assert ptt["total"] == 2 and api.get("/api/v1/ixps/zc/facilities", headers=h).status_code == 404
     assert [x["id"] for x in api.get("/api/v1/ixps/zx/facilities", headers=h).json()["items"]] == [9201]       # instalação do PTT externo, fora do Brasil
     por = api.get("/api/v1/ixps/zx/portas", headers=h).json()
-    assert por["portas"] == 5 and por["capacidade_mbps"] == 50000 and por["por_velocidade"] == {"10000": 5} and por["fonte"] and "não tráfego" in por["limites"]
+    assert por["portas"] == 6 and por["capacidade_mbps"] == 150000 and por["por_velocidade"] == {"10000": 5, "100000": 1}      # uma rede com duas portas (IXE-E1) and por["fonte"] and "não tráfego" in por["limites"]
     assert api.get("/api/v1/ixps/za/portas", headers=h).status_code == 404
     asn = d["redes"][0]["asn"]
     af = api.get(f"/api/v1/asns/{asn}/facilities", headers=h).json()
@@ -1898,6 +1979,55 @@ def test_brasil_indicadores_e_aberto_e_soma_o_apnic_dos_asns_br(api):
     assert "APNIC" in v["fonte"] and v["nota"]
 
 
+def test_brasil_indicadores_por_regiao_fecha_o_total_nacional(api):
+    """PT-22 / PANORAMA TÉCNICO 5.2: as cinco regiões mais `sem_regiao` somam o total de ASNs BR e de usuários do agregado nacional."""
+    d = api.get("/api/v1/brasil/indicadores", headers=ANON).json()
+    r = d.get("por_regiao")
+    assert r is not None and [x["regiao"] for x in r["regioes"]] == ["N", "NE", "CO", "SE", "S"] and "sede" in r["nota"]
+    store = api.app.state.store
+    br = [a for a in store.asn_index(store.latest()) if a.get("is_br")]
+    for campo in ("asns", "usuarios", "usuarios_ipv6", "usuarios_com_roa", "usuarios_sessao_rs"):
+        soma = sum(x[campo] for x in r["regioes"]) + r["sede_exterior"][campo] + r["sem_regiao"][campo]
+        assert soma == r["total"][campo], campo
+    assert r["total"]["asns"] == len(br)
+    assert r["total"]["usuarios"] == d["ipv6"]["usuarios"] and r["total"]["usuarios_ipv6"] == d["ipv6"]["usuarios_ipv6"]
+    assert r["total"]["usuarios_com_roa"] == sum(a.get("apnic_users") or 0 for a in br if a.get("has_rpki"))
+    assert r["total"]["usuarios_sessao_rs"] == sum(a.get("apnic_users") or 0 for a in br if (a.get("ixps_direct_count") or 0) >= 1)
+
+
+def test_brasil_indicadores_ixbr_conta_cada_asn_br_uma_vez(api):
+    """Home: ASNs BR diretos (sessão com route server em algum PTT) e indiretos (só originam, sem sessão em nenhum) saem do índice, sem repetir por PTT."""
+    d = api.get("/api/v1/brasil/indicadores", headers=ANON).json()
+    x = d["ixbr"]
+    store = api.app.state.store
+    br = [a for a in store.asn_index(store.latest()) if a.get("is_br")]
+    assert x["asns_br_total"] == len(br)
+    assert x["asns_br_diretos"] == sum(1 for a in br if (a.get("ixps_direct_count") or 0) >= 1)
+    assert x["asns_br_indiretos"] == sum(1 for a in br if (a.get("ixps_origin_count") or 0) >= 1 and (a.get("ixps_direct_count") or 0) == 0)
+    assert x["asns_br_indiretos"] <= x["asns_br_originam"] <= x["asns_br_total"] and x["asns_br_diretos"] <= x["asns_br_total"]
+    assert "indireto" in x["nota"].lower() and x["fonte"]
+
+
+def test_brasil_indicadores_mercado_traz_o_hhi_nacional_com_a_regra(api):
+    """Home: HHI nacional por CNPJ vem do produto de indicadores do SICI (o mesmo de `/mercado/grupos`, `brasil`), com mês e regra; sem o produto, o bloco não existe."""
+    d = api.get("/api/v1/brasil/indicadores", headers=ANON).json()
+    store = api.app.state.store
+    nac = (store.sici_indicadores(store.latest()) or {}).get("brasil")
+    if not nac or nac.get("hhi") is None:
+        assert "mercado" not in d
+        return
+    m = d["mercado"]
+    assert m["hhi_cnpj"] == nac["hhi"] and m["n_cnpjs"] == nac.get("n_operadoras") and m["mes_referencia"] and "CNPJ" in m["nota"]
+    socios = store._load_socios_grupos(store.latest())
+    if socios:
+        assert m["hhi_grupo"] is not None and m["faixa_grupo"] and m["n_grupos"] <= m["n_cnpjs"]
+        assert m["hhi_grupo"] >= m["hhi_cnpj"]          # juntar CNPJs só pode concentrar
+        g = api.get("/api/v1/mercado/grupos", headers=ANON).json()["brasil"]
+        assert g["hhi_grupo"] == m["hhi_grupo"] and g["hhi_cnpj"] == m["hhi_cnpj"]
+    else:
+        assert "hhi_grupo" not in m
+
+
 def test_rota_medida_nao_fica_na_borda_exceto_mapas_e_agregados(api, ctx):
     """A borda (Cloudflare) não passa pelo gate: o que ela guarda vai para quem esgotou o orçamento. Rota `metered` sai com
     `Cloudflare-CDN-Cache-Control: no-store`, salvo as camadas de mapa e agregados da lista `_BORDA_PATTERNS`; rota aberta não leva o
@@ -1936,3 +2066,156 @@ def test_consulta_por_get_alem_da_previa_nao_depende_de_quem_pede(api):
     assert negado.status_code == 401 and negado.json().get("login_required") is True
     r = api.get("/api/v1/query/asns", params=params, headers=ALLOWED)
     assert r.status_code == 200 and r.headers["cache-control"] == "private, no-store"
+
+
+# ── PT-12 / D9: acesso ────────────────────────────────────────────────────────────────────────────────────
+
+def test_snapshots_exigem_login_e_a_entrada_usa_brasil_snapshots(api):
+    """TRANSV-E19: `/snapshots` e `/snapshots/{data}` são `login` (anônimo 401, allowlist 200); `/brasil/snapshots` lista só as datas atuais, aberta."""
+    from tests.synth.world import T0, T1
+
+    for rota in ("/api/v1/snapshots", f"/api/v1/snapshots/{T1}"):
+        r = api.get(rota, headers=ANON)
+        assert r.status_code == 401 and r.json()["login_required"] is True and r.json()["reason"] == "snapshots", rota
+        assert api.get(rota, headers=ALLOWED).status_code == 200, rota
+    aberta = api.get("/api/v1/brasil/snapshots", headers=ANON)
+    assert aberta.status_code == 200 and aberta.json()["snapshots"] == [T0, T1] and aberta.json()["latest"] == T1 and aberta.json()["count"] == 2
+    todas = api.get("/api/v1/snapshots", headers=ALLOWED).json()["snapshots"]
+    assert aberta.json()["snapshots"] == todas[-2:]
+    detalhe = api.get(f"/api/v1/brasil/snapshots/{T1}", headers=ANON)
+    assert detalhe.status_code == 200 and detalhe.json() == api.get(f"/api/v1/snapshots/{T1}", headers=ALLOWED).json()
+    antigo = api.get("/api/v1/brasil/snapshots/2000-01-01", headers=ANON)
+    assert antigo.status_code == 401 and antigo.json()["reason"] == "historico"             # data fora das atuais: login (D3, política sem mudança)
+    assert api.get("/api/v1/brasil/snapshots/2000-01-01", headers=ALLOWED).status_code == 404
+
+
+def test_ptt_externo_sem_login_na_api_e_lista_sem_membros_aberta(api, ctx):
+    """PT-12b (revisão da D9): o detalhe do PTT externo e o comparador com `ext:` não exigem login (`metered`); a lista é aberta e não carrega membros."""
+    code = ctx["ext_code"]
+    assert api.get(f"/api/v1/external-ixps/{code}", headers=ANON).status_code == 200
+    assert api.get(f"/api/v1/external-ixps/{code}", headers=ALLOWED).status_code == 200
+    lista = api.get("/api/v1/external-ixps", headers=ANON)
+    assert lista.status_code == 200 and lista.json()["ixps"]
+    for ixp in lista.json()["ixps"]:
+        assert "members" not in ixp and not any(isinstance(v, list) and len(v) > 20 for v in ixp.values()), ixp.get("code")      # só contagens
+    ixbr = ctx["codes"].split(",")[0]
+    comp = {"ixps": f"{ixbr},ext:{code}"}
+    assert api.get("/api/v1/ixp-compare/members", params=comp, headers=ANON).status_code == 200
+    assert api.get("/api/v1/ixp-compare/members", params=comp, headers=ALLOWED).status_code == 200
+    assert api.get("/api/v1/ixp-compare/members", params={"ixps": ctx["codes"]}, headers=ANON).status_code == 200
+
+
+def test_rotas_de_entrada_da_home_e_do_panorama_abrem_ao_anonimo(api):
+    """TRANSV-E20: `/rpki/summary`, `/cdns/presence`, `/prontidao/resumo`, `/brasil/destaques` e o resumo das mudanças na janela atual."""
+    from tests.synth.world import T0
+
+    for rota in ("/api/v1/rpki/summary", "/api/v1/cdns/presence", "/api/v1/prontidao/resumo", "/api/v1/brasil/destaques"):
+        r = api.get(rota, headers=ANON)
+        assert r.status_code in (200, 404), rota                                 # 404 = produto não publicado no sintético; nunca 401/403/429
+    assert api.get("/api/v1/brasil/destaques", headers=ANON).status_code == 200
+    assert api.get("/api/v1/changes/summary", params={"from": T0}, headers=ANON).status_code == 200
+    assert api.get("/api/v1/changes/summary", headers=ANON).status_code == 401          # sem `from`: a série inteira
+
+
+def test_destaques_da_home_sao_os_totais_das_listas_de_destino(api):
+    """Os números de `/brasil/destaques` são os mesmos das consultas dos cartões (`cartoes.json`), com a janela do "O que mudou" nos snapshots atuais."""
+    from api.routes.brasil import _DESTAQUES_QUERY, _DIVERGENCIAS
+    from tests.synth.world import T0, T1
+
+    d = api.get("/api/v1/brasil/destaques", headers=ANON).json()
+    store = api.app.state.store
+    assert d["snapshot_date"] == T1 and set(d["destaques"]) == {"grandes-sem-asn", "ases-v6-maioria", "monopolio-local", "divergencias"}
+    for id_, (colecao, corpo) in _DESTAQUES_QUERY.items():
+        assert d["destaques"][id_]["total"] == store.query(T1, colecao, {**corpo, "limit": 1})["total"], id_
+    assert d["destaques"]["divergencias"]["total"] == api.get("/api/v1/acessos/divergencias/scm", params={"limit": 1, **_DIVERGENCIAS}, headers=ALLOWED).json()["total"]
+    assert d["o_que_mudou"]["de"] == T0
+    completo = api.post("/api/v1/query/eventos", json={"filter": {"and": [{"field": "tipo", "op": "eq", "value": "asn_novo"}, {"field": "estado", "op": "eq", "value": "confirmado"}]},
+                                                      "limit": 1000}, headers=ALLOWED).json()
+    assert d["o_que_mudou"]["total"] == len([e for e in completo["items"] if e["data"] >= T0])
+    # PT-22 / HOME 5.4: contagens por tipo e estado da mesma janela, as de `/changes/summary` restritas aos tipos da Home
+    assert d["o_que_mudou"]["ate"] == T1
+    resumo = api.get("/api/v1/changes/summary", params={"from": T0, "to": T1}, headers=ANON).json()["por_tipo"]
+    por_tipo = d["o_que_mudou"]["por_tipo"]
+    assert "provedor_novo" not in por_tipo and "asn_novo" in por_tipo
+    for t, c in por_tipo.items():
+        assert c == resumo.get(t, {"confirmado": 0, "pendente": 0, "revertido": 0}), t
+
+
+def test_ases_com_mais_de_metade_dos_usuarios_em_ipv6_tem_um_numero_so(api):
+    """O destaque da home, o indicador do Panorama técnico e a regra bruta (v6 ÷ usuários > 0,5, sem mínimo de usuários) dão o mesmo total."""
+    from tests.synth.world import T1
+
+    store = api.app.state.store
+    esperado = sum(1 for a in store.asn_index(T1) if a.get("is_br") and (a.get("apnic_users") or 0) > 0 and (a.get("apnic_v6_users") or 0) / a["apnic_users"] > 0.5)
+    destaque = api.get("/api/v1/brasil/destaques", headers=ANON).json()["destaques"]["ases-v6-maioria"]["total"]
+    indicador = api.get("/api/v1/brasil/indicadores", headers=ANON).json()["ipv6"]["asns_maioria_ipv6"]
+    assert destaque == indicador == esperado
+
+
+def test_em_operacao_scm_regra_unica_na_lista_no_filtro_e_na_contagem(api):
+    """Em operação (SCM): acesso fixo no SICI OU ASN de mesma raiz de CNPJ com usuários APNIC. A lista, o filtro `ativo` e `em_operacao` das estatísticas concordam."""
+    from tests.synth.world import T1
+
+    store = api.app.state.store
+    usuarios_raiz: dict[str, int] = {}
+    for cnpj, asns in store.cnpj_asns_index(T1).items():
+        usuarios_raiz[cnpj[:8]] = usuarios_raiz.get(cnpj[:8], 0) + sum((store.asn_map(T1).get(a) or {}).get("apnic_users") or 0 for a in asns)
+    scm = [r for r in store.outorgas_unificadas(T1) if "SCM" in r["servicos"]]
+    esperado = {r["cnpj"]: (r["acessos_fixo"] > 0, usuarios_raiz.get(r["cnpj"][:8], 0) > 0) for r in scm}
+    assert scm and all(r["em_operacao_scm"] == (esperado[r["cnpj"]][0] or esperado[r["cnpj"]][1]) for r in scm)
+    assert all(r["operacao_scm"] == {(True, True): "ambos", (True, False): "sici", (False, True): "apnic", (False, False): "nenhum"}[esperado[r["cnpj"]]] for r in scm)
+    assert all(r["em_operacao_scm"] is None and r["operacao_scm"] is None for r in store.outorgas_unificadas(T1) if "SCM" not in r["servicos"])
+
+    em_op = {c for c, (s, a) in esperado.items() if s or a}
+    lista = api.get("/api/v1/outorgas", params={"servico": "SCM", "ativo": "true", "limit": 1000}, headers=ALLOWED).json()
+    assert {r["cnpj"] for r in lista["items"]} == em_op and lista["total"] == len(em_op)
+    fora = api.get("/api/v1/outorgas", params={"servico": "SCM", "ativo": "false", "limit": 1000}, headers=ALLOWED).json()
+    assert {r["cnpj"] for r in fora["items"]} == set(esperado) - em_op
+
+    r = api.get("/api/v1/outorgas/stats", params={"servico": "SCM"}, headers=ANON).json()["em_operacao"]
+    assert r["total"] == len(em_op) == r["so_sici"] + r["so_apnic"] + r["ambos"] and r["base"] == len(esperado) and r["fora"] == len(esperado) - len(em_op)
+    assert r["so_sici"] == sum(1 for s, a in esperado.values() if s and not a) and r["so_apnic"] == sum(1 for s, a in esperado.values() if a and not s)
+    assert r["natureza"] == "inferido" and "SICI" in r["criterios"] and "APNIC" in r["criterios"]
+    # o mesmo vale para /scms/stats (mesma função das estatísticas)
+    assert api.get("/api/v1/scms/stats", headers=ANON).json()["em_operacao"] == r
+
+
+def test_resumo_do_snapshot_conta_provedores_pela_regra_de_em_operacao(api):
+    """`provedores_fixos_ativos` é o `total` da regra única do SCM (a mesma de `/outorgas/stats`); `provedores_moveis_ativos` conta só quem declarou acessos móveis
+    ao SICI (o APNIC não separa serviço por ASN, então não entra no móvel)."""
+    from api import snapshot_detail
+    from tests.synth.world import T1
+
+    store = api.app.state.store
+    resumo = snapshot_detail.compute_detail(store, T1)["summary"]
+    em_op = api.get("/api/v1/outorgas/stats", params={"servico": "SCM"}, headers=ANON).json()["em_operacao"]
+    assert resumo["provedores_fixos_ativos"] == em_op["total"]
+    assert resumo["provedores_moveis_ativos"] == sum(1 for r in store.operadora_movel_index(T1) if r.get("ativo") and (r.get("acessos") or 0) > 0)
+
+
+def test_eventos_com_de_so_devolvem_o_historico_pedido_e_o_anonimo_precisa_dele(api):
+    """EXP-E4: `de` é aplicado pelo motor (antes era aceito na porta e ignorado) e o anônimo não alcança datas anteriores aos snapshots atuais."""
+    from tests.synth.world import T0, T1
+
+    tudo = api.post("/api/v1/query/eventos", json={"limit": 1000}, headers=ALLOWED).json()
+    assert tudo["total"] > 0 and {e["data"] for e in tudo["items"]}
+    recorte = api.post("/api/v1/query/eventos", json={"limit": 1000, "de": T1}, headers=ALLOWED).json()
+    assert recorte["total"] == len([e for e in tudo["items"] if e["data"] >= T1]) and all(e["data"] >= T1 for e in recorte["items"])
+    assert api.post("/api/v1/query/eventos", json={"limit": 5}, params={"date": T1}, headers=ANON).status_code == 401           # `date` não é início
+    assert api.post("/api/v1/query/eventos", json={"limit": 5, "de": "2000-01-01"}, params={"date": T1}, headers=ANON).status_code == 401
+    ok = api.post("/api/v1/query/eventos", json={"limit": 100, "de": T0}, params={"date": T1}, headers=ANON)
+    assert ok.status_code == 200 and all(e["data"] >= T0 for e in ok.json()["items"])
+    sem_de = api.get("/api/v1/query/eventos", params={"corpo": json.dumps({"limit": 5}), "date": T1}, headers=ANON)
+    assert sem_de.status_code == 401
+    assert api.post("/api/v1/query/series_asn", json={"limit": 5}, params={"date": T1}, headers=ANON).status_code == 401
+    assert api.post("/api/v1/query/eventos", json={"de": "ontem"}, headers=ALLOWED).status_code == 400
+    assert api.post("/api/v1/query/asns", json={"de": T0}, headers=ALLOWED).status_code == 400
+
+
+def test_lista_anonima_tem_a_previa_de_100_e_nada_alem(api):
+    """A prévia: as 100 primeiras linhas pela ordem escolhida, o `total` verdadeiro para o aviso "Prévia: 100 de N"; ampliar exige login."""
+    pagina = api.get("/api/v1/asns", params={"limit": 100, "sort_by": "asn"}, headers=ANON)
+    assert pagina.status_code == 200 and len(pagina.json()["items"]) <= 100 and pagina.json()["total"] >= len(pagina.json()["items"])
+    assert api.get("/api/v1/asns", params={"limit": 101}, headers=ANON).status_code == 401
+    assert api.get("/api/v1/asns", params={"limit": 100, "page": 2}, headers=ANON).status_code == 401
+    assert api.get("/api/v1/asns", params={"limit": 101}, headers=ALLOWED).status_code == 200

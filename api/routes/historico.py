@@ -10,6 +10,8 @@ Histórico: séries por entidade, eventos ("o que mudou") e comparação entre d
     snapshot com histórico (`metrics=` escolhe colunas; `from`/`to` recortam as datas).
   * `GET /changes` e `GET /changes/summary` — eventos por tipo, UF, ASN e estado (padrão: só os confirmados).
   * `GET /snapshots/diff?a=&b=` — resumo agregado da diferença entre dois snapshots.
+  * `GET /history/brasil/series?familia=` — séries nacionais de roteamento (RPKI das rotas BR) e segurança (prontidão, ROV, DNSSEC) com a regra de
+    comparabilidade (`core/comparabilidade.py`).
 
 Os eventos descrevem **diferenças observadas** entre snapshots, sem causa nem intenção e sem nome de empresa (só a chave). Os de provedor
 (`provedor_novo`, `provedor_perdido`) vêm de uma inferência (ARC v1): trazem `natureza: "inferido"` e não aparecem na interface.
@@ -26,6 +28,7 @@ from fastapi.responses import Response
 
 from api.repos.historico import HistoricoRepo
 from api.services import historico as h
+from api.services import series_nacionais as sn
 from core.site import SITE
 
 router = APIRouter()
@@ -68,7 +71,7 @@ def historico_asn(
 @router.get(
     "/history/ixps/{code}",
     summary="Série histórica de um PTT",
-    description="Uma linha por snapshot: status da coleta, ASNs pares diretos e originadores (total e BR), membros cadastrados, rotas e prefixos por família.",
+    description="Uma linha por snapshot: status da coleta, ASNs com sessão no route server e originadores (total e BR), membros cadastrados, rotas e prefixos por família.",
 )
 def historico_ixp(
     code: str, request: Request,
@@ -102,6 +105,28 @@ def historico_uf(
     de: Optional[str] = Query(None, alias="from"), ate: Optional[str] = Query(None, alias="to"),
 ) -> dict:
     return _ok(request, h.serie_uf, uf, de, ate)
+
+
+@router.get(
+    "/history/brasil/series",
+    summary="Séries nacionais por snapshot com regra de comparabilidade (roteamento e segurança)",
+    description="""
+Séries do país, uma por métrica, reaproveitando o que cada snapshot publicou: `familia=roteamento` (estado RPKI de origem das rotas brasileiras, IPv6 antes de IPv4)
+ou `familia=seguranca` (classe pronto do índice de prontidão, índice médio ponderado por usuários, ROV e DNSSEC). Cada ponto traz `comparavel_com_anterior` e os
+`motivos` do corte (medida ausente, base ou método diferentes, cobertura que variou 25% ou mais, data atípica); a `variacao` é a do último trecho comparável e não é
+calculada quando não há dois pontos comparáveis. `desenhar_linha` só é verdadeiro com 4 pontos comparáveis seguidos. `regra` traz o texto do "Como ler". `from` recorta as datas.
+Aberta a todos, com a série inteira e a mesma resposta para qualquer nível de acesso: traz só totais do Brasil, sem entidade.
+""",
+)
+def series_nacionais(
+    request: Request,
+    familia: str = Query("roteamento", description="roteamento | seguranca."),
+    de: Optional[str] = Query(None, alias="from", description="Data inicial (AAAA-MM-DD)."), ate: Optional[str] = Query(None, alias="to", description="Data final (AAAA-MM-DD)."),
+) -> dict:
+    try:
+        return sn.serie(request.app.state.store, familia, de, ate)
+    except sn.SerieErro as e:
+        raise HTTPException(e.status, e.mensagem)
 
 
 @router.get(
@@ -168,8 +193,9 @@ def pede_historico(extras) -> Optional[bool]:
     "/feed/mudancas.atom",
     summary="Feed Atom: o que mudou (só eventos confirmados dos snapshots atuais)",
     description="""
-Feed Atom com as diferenças **observadas** entre snapshots, uma entrada por data e tipo, só as confirmadas e só as dos 2 snapshots mais recentes
-(a série antiga exige login). Não traz eventos de provedor (inferência) nem nomes de empresas, e não atribui causa nem intenção.
+Feed Atom com as diferenças **observadas** entre snapshots, uma entrada por data de confirmação e tipo, só as confirmadas num dos 2 snapshots
+mais recentes (a série antiga exige login); `updated` é a data em que o evento se confirmou. Em entrada e saída de PTT o título conta pares AS-PTT
+e, à parte, os ASes distintos. Não traz eventos de provedor (inferência) nem nomes de empresas, e não atribui causa nem intenção.
 """,
     response_class=Response,
 )

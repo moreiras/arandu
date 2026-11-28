@@ -4,6 +4,28 @@ export interface HealthResponse {
   snapshots_available: number
 }
 
+/** `GET /api/v1/limites`: os tetos de uso em vigor, lidos do código e da configuração do servidor (nenhum número é escrito no frontend). */
+export interface LimiteJanela { janela: string; segundos: number; limite: number }
+export interface Limites {
+  sem_conta: {
+    identificacao: string
+    orcamento_diario_segundos: number
+    teto_por_rede_segundos?: number | null
+    custo_por_chamada_segundos: number
+    chamadas_medidas_por_dia: number | null
+    renovacao: string
+    previa_linhas: number
+    snapshots_atuais: number
+  }
+  api: { sem_conta: LimiteJanela[]; com_conta: LimiteJanela[]; custo_por_rota: Record<string, number>; chave_na_rest: boolean }
+  mcp: {
+    sem_chave: LimiteJanela[]
+    com_chave: LimiteJanela[]
+    chave: { ativa: boolean; cota_diaria: number | null; sem_teto_diario: boolean; contagem: string }
+  }
+  contatos: { por_10_minutos: number; por_hora: number; por_dia: number; por_30_dias: number; por_dia_conta_nova: number; dias_de_conta_nova: number }
+}
+
 export interface SnapshotListResponse {
   count: number
   latest: string | null
@@ -110,13 +132,13 @@ export interface SnapshotSummary {
   br_asns_geolocalized?: number | null
   global_table?: GlobalTableStats
   ixp_aggregate?: IXPAggregateStats
-  /** Computed by backend: SCM (CNPJs) com ASN ou que informaram acessos ao SICI */
+  /** Computed by backend: CNPJs com outorga SCM em operação (regra única: SICI fixo ou usuários APNIC num ASN da mesma raiz de CNPJ) */
   provedores_fixos_ativos?: number
   /** Computed by backend: soma de acessos PJ (SICI fixo) */
   assinantes_b2b_fixos?: number
   /** Computed by backend: soma de acessos PF (SICI fixo) */
   assinantes_b2c_fixos?: number
-  /** Computed by backend: SMP (CNPJs) com ASN ou que informaram acessos ao SICI móvel */
+  /** Computed by backend: CNPJs que declararam acessos móveis ao SICI */
   provedores_moveis_ativos?: number
   /** Computed by backend: soma de acessos PJ (SICI móvel) */
   assinantes_b2b_moveis?: number
@@ -128,8 +150,13 @@ export interface SnapshotSummary {
 // IXPs
 // -------------------------------------------------------------------------
 
+/** Coleta de uma família no PTT: `ok` (o looking glass devolveu rotas), `vazia` (a coleta funcionou e o looking glass respondeu com a
+ * tabela vazia: zero rotas, não zero de cobertura) ou `missing` (sem bruto). Ausente em respostas antigas. */
+export type ColetaAfi = 'ok' | 'vazia' | 'missing'
+
 /** Métricas compactas por AFI no índice de IXPs (/api/v1/ixps) */
 export interface IXPIndexAfi {
+  coleta?: ColetaAfi
   total_routes: number
   unique_prefixes: number
   ixp_space: number
@@ -140,8 +167,9 @@ export interface IXPIndexAfi {
   asn_stub_count: number
   /** ASNs brasileiros originando prefixos neste IXP */
   br_asns_origin_count: number
-  br_prefix_coverage_pct: number
-  ixp_vs_fulltable_space_pct: number
+  /** `null` com a tabela vazia (`coleta: 'vazia'`). */
+  br_prefix_coverage_pct: number | null
+  ixp_vs_fulltable_space_pct: number | null
 }
 
 /** Entrada no índice de IXPs — campos compactos, sem listas */
@@ -156,16 +184,22 @@ export interface IXPIndexEntry {
   br_asns_direct_union_count?: number
   /** União de ASNs BR originadores (v4 ∪ v6, exato) */
   br_asns_origin_union_count?: number
-  /** Aproximação da união de ASNs originadores (max(v4,v6)) */
+  /** União de ASNs originadores, todos os países (v6 ∪ v4; snapshots anteriores a 2026-11 traziam max(v6, v4)) */
   asn_origin_union_count?: number
   /** Membros registrados no IX.br (inclui quem não usa Route Servers) */
   ixbr_members_count?: number
+  /** Sessões nos route servers por família (só os route servers com cache de vizinhos atual); `null` sem route server consultado: n/d, não zero (PT-24). */
+  route_servers?: { v6: SessoesRsFamilia | null; v4: SessoesRsFamilia | null; rs_sem_vizinhos_atuais: number } | null
+  /** CDNs da lista curada com ASN no cadastro do PTT; `null` sem o produto no snapshot. */
+  cdns_curados?: number | null
   v4: IXPIndexAfi | IXPAfiMissing
   v6: IXPIndexAfi | IXPAfiMissing
 }
+export interface SessoesRsFamilia { up: number; down: number; sessoes: number; rs: number }
 
 /** Documento completo de IXP (/api/v1/ixps/{code}) — quando há dados para o AFI */
 export interface IXPAfiFull {
+  coleta?: ColetaAfi
   total_routes: number
   unique_prefixes: number
   ixp_space: number
@@ -208,13 +242,21 @@ export interface IXPMembersResponse {
 /** Retornado quando não há dados coletados para um AFI neste IXP */
 export interface IXPAfiMissing {
   status: string
+  coleta?: ColetaAfi
 }
 
 export type IXPAfi = IXPAfiFull | IXPAfiMissing
 
-/** Type guard: retorna true quando o AFI tem dados completos */
+/** Type guard: retorna true quando o AFI tem dados completos. A família com a tabela vazia (`coleta: 'vazia'`) não tem: zero rotas não
+ * mede cobertura, e as porcentagens vêm nulas. */
 export function isIXPAfiFull(afi: IXPAfi): afi is IXPAfiFull {
-  return 'total_routes' in afi
+  return 'total_routes' in afi && afi.coleta !== 'vazia'
+}
+
+/** Estado da coleta de uma família, inclusive em respostas sem o campo `coleta`. */
+export function coletaDaFamilia(afi: IXPAfi | IXPIndexAfi | null | undefined): ColetaAfi {
+  if (!afi || !('total_routes' in afi)) return 'missing'
+  return afi.coleta ?? (afi.total_routes ? 'ok' : 'vazia')
 }
 
 export interface PathNodeIXPStats {
@@ -321,6 +363,8 @@ export type HilbertV4DetailLayer = Record<string, number[]>
 export interface IXPListResponse {
   snapshot_date: string
   count: number
+  /** Fonte e data das colunas `route_servers` e `cdns_curados`. */
+  interligacao?: { route_servers: { fonte: string | null; coletado_em: string | null; versao_alice: string | null } | null; cdns: { fonte: string; snapshot: string; cdns_na_lista: number } | null } | null
   ixps: IXPIndexEntry[]
 }
 
@@ -341,6 +385,8 @@ export interface ASNIndexEntry {
   /** Só com `include=prontidao` e a lista nominal liberada: índice 0–100 e classe. */
   prontidao_indice?: number | null
   prontidao_classe?: string | null
+  /** Quantos dos quatro pilares têm dado e entraram no índice e na classe. */
+  prontidao_pilares_medidos?: number | null
   is_br: boolean
   has_ipv6: boolean
   rir_prefixes_v4_count: number
@@ -348,6 +394,8 @@ export interface ASNIndexEntry {
   global_prefixes_v4_count: number
   global_prefixes_v6_count: number
   ixps_direct_count: number
+  /** PTTs do IX.br em cujo cadastro o AS consta (com ou sem sessão com o route server); `null` se o snapshot não tem a lista (PT-24). */
+  ixps_membro_count?: number | null
   ixps_origin_count: number
   ixps_origin_v4_count?: number | null
   ixps_origin_v6_count?: number | null
@@ -424,6 +472,25 @@ export interface ReferenciasAsn {
   ixps_diretos_mediana: number | null
 }
 
+/** Cadastro público do CNPJ do ASN na Receita (`include=cadastro`, PT-26): situação, atividade e município, sem endereço nem contato. */
+export interface AsnCadastro {
+  cnpj: string
+  razao_social?: string
+  nome_fantasia?: string
+  descricao_situacao_cadastral?: string
+  descricao_motivo_situacao_cadastral?: string
+  cnae_fiscal?: number | string
+  cnae_fiscal_descricao?: string
+  municipio?: string
+  uf?: string
+  codigo_municipio_ibge?: number | string
+  /** Data (ISO) em que o cadastro foi lido pela coleta do OBINT. */
+  lido_em?: string | null
+  fonte: string
+  selo: 'fato'
+}
+/** ASN na lista de recursos em recuperação do Registro.br (`include=recuperacao`, PT-26); `null` quando não está. A lista não informa o motivo. */
+export interface AsnRecuperacao { asn: number; inicio: string; fim: string; primeira_vez_visto?: string | null; fonte: string; selo: 'fato' }
 export interface ASNDocument {
   asn: number
   snapshot_date: string
@@ -465,7 +532,7 @@ export interface ASNDocument {
   single_upstream_v6?: number | null
   /** Relações inferidas (ARC v1); ausente em snapshots anteriores */
   relacoes?: AsnRelacoes
-  /** IXPs onde este AS é membro registrado no IX.br */
+  /** IXPs onde este AS consta no cadastro de participantes do IX.br */
   ixp_member_codes?: string[]
   /** ROAs que autorizam este AS: [{prefix, maxLength, ta}] */
   roa_list?: RoaEntry[]
@@ -563,7 +630,14 @@ export interface ExternalIXPIndexEntry {
   city: string
   country: string
   pdb_ix_id: number
+  /** Redes (ASNs distintos) declaradas no PeeringDB; ausente em snapshots anteriores a 2026-11. */
+  redes?: number
+  redes_br?: number
+  /** Portas (linhas netixlan): uma rede pode ter várias. */
+  portas?: number
+  /** Alias de `redes` (até 2026-11 contava portas). */
   member_count: number
+  /** Alias de `redes_br` (até 2026-11 contava portas). */
   br_member_count: number
   last_updated: string
 }
@@ -588,9 +662,15 @@ export interface ExternalIXPDocument {
   city: string
   country: string
   pdb_ix_id: number
+  redes?: number
+  redes_br?: number
+  portas?: number
+  /** Alias de `redes` (até 2026-11 contava portas). */
   member_count: number
+  /** Alias de `redes_br` (até 2026-11 contava portas). */
   br_member_count: number
   last_updated: string
+  /** Uma linha por porta (netixlan). */
   members: ExternalIXPMember[]
 }
 
@@ -612,20 +692,21 @@ export interface IXPCompareMembersResponse {
   participants: IXPCompareParticipant[]
 }
 
+/** Cadastro do PeeringDB (`/api/net`) como a API o entrega: só os campos de `sources/peeringdb_networks` (`_KEEP`), vazios omitidos. */
 export interface PDBNetworkInfo {
   name?: string
   aka?: string
   website?: string
-  network_type?: string
-  traffic_class?: string
-  traffic_ratio?: string
-  peering_policy?: string
+  info_type?: string
+  info_traffic?: string
+  info_ratio?: string
+  policy_general?: string
   policy_ratio?: boolean
   policy_contracts?: boolean
   policy_locations?: string
   irr_as_set?: string
-  declared_prefixes_v4?: number
-  declared_prefixes_v6?: number
+  info_prefixes4?: number
+  info_prefixes6?: number
 }
 
 // -------------------------------------------------------------------------
@@ -641,6 +722,14 @@ export interface CDNRow {
   external: string[]
   ixbr_count: number
   external_count: number
+  /** PT-24: estados no IX.br, calculados na leitura. `ixbr_rs` = membro com sessão no route server; `ixbr_sem_rs` = membro sem sessão observada (pode haver peering bilateral);
+   *  `ixbr_origem` = não membro, prefixos vistos por outro participante (inferido); `ixbr_sem_coleta` = PTT sem coleta válida. Ausentes em resposta antiga. */
+  ixbr_rs?: string[]
+  ixbr_sem_rs?: string[]
+  ixbr_sem_coleta?: string[]
+  ixbr_origem?: string[]
+  asns_sem_documento?: number[]
+  sem_rs_em_nenhum_ptt?: boolean
 }
 
 export interface CDNColumn {
@@ -661,6 +750,9 @@ export interface CDNPresenceResponse {
   cdns: CDNRow[]
   ixbr_columns: CDNColumn[]
   external_columns: CDNColumn[]
+  /** PT-24: o que cada estado de `ixbr_rs`, `ixbr_sem_rs` e `ixbr_origem` quer dizer, e o limite de leitura. */
+  estados?: Record<string, string>
+  estados_limites?: string
 }
 
 /** `GET /asns?asns=`: documentos completos em lote; `paths` só com `include=paths`. */
@@ -730,19 +822,12 @@ export interface SCMRecord {
   razao_social: string
   nome_fantasia?: string
   data_outorga?: string
-  logradouro?: string
-  numero?: string
-  complemento?: string
-  bairro?: string
   municipio?: string
   uf?: string
-  cep?: string
   codigo_ibge?: string
   telefone?: string
   email?: string
   situacao?: string
-  lat?: number | null
-  lon?: number | null
   geo_confidence?: 'exact_address' | 'cep_centroid' | 'city_centroid' | 'unknown'
   geo_source?: string
   /** ASNs do Registro.br com mesmo CNPJ */
@@ -822,10 +907,14 @@ export interface SiciMunicipioRow {
   pf: number
   pj: number
   capacidade_mbps: number
-  municipio_acessos?: number
+  municipio_acessos?: number | null
   /** Participação do operador no município (%) */
   share?: number | null
-  municipio_operadores?: number
+  /** Declarantes no município (empresas que declararam acessos ao SICI) */
+  municipio_operadores?: number | null
+  /** HHI local por CNPJ (0 a 10.000), método do projeto; o aviso `poucos_casos` é rótulo, nada é suprimido (PT-23) */
+  municipio_hhi?: number | null
+  avisos_hhi?: string[] | null
 }
 
 export interface SiciAsnMunicipios {
@@ -844,6 +933,37 @@ export interface SiciOperador {
   acessos: number
   share: number
   asns: number[]
+}
+
+/** Uma empresa de um grupo no mercado fixo do município. */
+export interface EmpresaFixoGrupo { cnpj: string; empresa: string | null; acessos: number; share: number; asns: number[] }
+
+/** Uma linha do mercado fixo por unidade: o grupo econômico inferido (várias empresas) ou a empresa sem grupo. */
+export interface LinhaFixoGrupo {
+  id: string
+  tipo: 'grupo' | 'empresa'
+  nome: string
+  /** CNPJ da empresa sem grupo; `null` na linha de grupo. */
+  cnpj: string | null
+  acessos: number
+  share: number
+  n_empresas: number
+  asns: number[]
+  /** As empresas do grupo neste município; vazio na linha de empresa. */
+  empresas: EmpresaFixoGrupo[]
+}
+
+/** Mercado fixo do município por grupo econômico inferido (`include=fixo_grupos`). */
+export interface FixoGruposMunicipio {
+  acessos: number
+  n_unidades: number
+  n_grupos: number
+  n_cnpjs: number
+  hhi_grupo: number | null
+  faixa_grupo: string | null
+  linhas: LinhaFixoGrupo[]
+  natureza: string
+  limites: string
 }
 
 export interface SiciMunicipioMapaEntry {
@@ -897,6 +1017,8 @@ export interface PerfilMunicipio {
   serie_mercado?: SerieMercadoMunicipio | null
   /** HHI por CNPJ e por grupo (inferido) do município (`include=mercado_grupos`). */
   mercado_grupos?: MercadoGruposMunicipio | null
+  /** Mercado fixo por grupo econômico inferido, com as empresas de cada grupo (`include=fixo_grupos`). */
+  fixo_grupos?: FixoGruposMunicipio | null
   /** IPv6 estimado e dependência de trânsito do município (`include=rede_territorio`). */
   rede_territorio?: RedeTerritorioMunicipio | null
   /** Estações do SMP licenciadas no município (`include=erbs`). */
@@ -914,18 +1036,44 @@ export interface PerfilMunicipio {
 /** Uma linha de `GET /ufs`: números da UF para a página /estados. */
 export interface ResumoUf {
   uf: string
+  /** PTTs do IX.br na UF no snapshot, com ou sem coleta (a mesma lista da distância). */
   ptts: number
-  municipios: number
-  acessos: number
+  /** Dos `ptts`, os que tiveram coleta neste snapshot (ausente em respostas antigas). */
+  ptts_com_coleta?: number
+  /** `null` quando o snapshot não tem o SICI (ausência, não zero); o mesmo vale para `acessos` e `municipios_sem_ptt`. */
+  municipios: number | null
+  acessos: number | null
   fibra_pct: number | null
   asns: number
   /** Soma APNIC dos ASNs BR da UF (estimativa). */
   usuarios: number
-  municipios_sem_ptt: number
+  municipios_sem_ptt: number | null
   /** Domicílios projetados (IBGE) dos municípios com dado de território; ausente se o snapshot não tem o produto. */
   domicilios?: number | null
   /** Acessos fixos ÷ domicílios projetados (razão; 0,8 = 80 acessos por 100 domicílios). */
   penetracao?: number | null
+  /** Dos `asns`, os sem sessão direta em PTT do IX.br (mesmo critério do filtro municipal); ausente em respostas antigas. */
+  asns_sem_sessao_ptt?: number
+  /** `include=rede`: estimativas e inferências da camada de rede, cada uma com o n ou a cobertura; `null` sem o produto na data. */
+  rede?: ResumoUfRede | null
+  /** `include=territorio`: mercado não visto (estimativa); `null` sem o produto na data. */
+  territorio?: { nao_visto: number; nao_visto_por_100_dom: number | null } | null
+}
+
+/** Camada de rede de uma UF em `GET /ufs?include=rede`. A UF é a da sede das redes; prontidão e HHI não são veredito nem ranking. */
+export interface ResumoUfRede {
+  ipv6_pct: number | null; ipv6_cobertura: number | null
+  rov_pct: number | null; rov_cobertura: number | null
+  transito_unico_pct: number | null; transito_unico_cobertura: number | null
+  /** HHI dos provedores de trânsito inferidos (0 a 10.000) e o n: ASNs com sede na UF e ao menos um provedor inferido. */
+  hhi_transito: number | null; hhi_transito_n: number | null
+  /** Mediana do índice de prontidão e o n: ASNs com índice. */
+  prontidao_mediana: number | null; prontidao_n: number | null
+}
+export interface RespostaUfs {
+  snapshot_date: string; mes_referencia?: string | null; total: number; items: ResumoUf[]
+  rede_meta?: { aviso: string; produtos: { rede_territorio: boolean; transito: boolean; prontidao: boolean } }
+  territorio_meta?: { produto: boolean; mes_referencia_sici?: string | null; limites?: string; formula?: string }
 }
 
 /** `GET /ufs/{uf}`: totais, PTTs, municípios com a distância ao PTT mais próximo e as maiores operadoras sediadas. */
@@ -934,10 +1082,15 @@ export interface PerfilUf {
   uf: string
   mes_referencia?: string | null
   totais: {
-    municipios: number; acessos: number; fibra_pct: number | null; asns: number; usuarios: number
-    municipios_sem_ptt: number; acessos_sem_ptt: number; raio_sem_ptt_km: number
+    /** `null` quando o snapshot não tem o SICI (ausência, não zero). */
+    municipios: number | null; acessos: number | null; fibra_pct: number | null; asns: number; usuarios: number
+    /** Dos `asns`, os sem sessão direta em PTT do IX.br; ausente em respostas antigas. */
+    asns_sem_sessao_ptt?: number
+    municipios_sem_ptt: number | null; acessos_sem_ptt: number | null; raio_sem_ptt_km: number
   }
   territorio?: TerritorioUf | null
+  /** Acessos, HHI, variações e contagens de CNPJs sem declaração da UF (`include=indicadores`). */
+  indicadores?: IndicadoresUf | null
   /** HHI por CNPJ e por grupo da UF (`include=mercado_grupos`). */
   mercado_grupos?: MercadoGruposUf | null
   /** IPv6 estimado, usuários atrás de ROV e dependência de trânsito da UF. */
@@ -968,8 +1121,17 @@ export interface PerfilUf {
     ibge: string; nome: string; acessos: number; operadores: number; hhi: number; fibra_pct?: number | null
     km_ptt: number | null; ptt: string | null; ptt_codigo: string | null
   }>
+  /** Sediadas na UF, com acessos declarados no país. */
   operadoras?: { total: number; items: OperadoraRow[] }
+  /** CNPJs com acesso fixo declarado em algum município da UF, com os acessos na UF (UF-E2); `acessos` = soma da UF. */
+  operadoras_presentes?: { total: number; acessos: number; items: OperadoraPresenteUf[] }
   historico?: HistoricoBloco | null
+}
+
+export interface OperadoraPresenteUf {
+  cnpj: string; empresa: string; razao_social: string; uf_sede: string
+  /** Acessos declarados na UF; `share` é a parcela (%) na soma da UF; `acessos_brasil`, os do país. */
+  acessos: number; share: number; municipios: number; acessos_brasil: number; asns: number[]
 }
 
 /** `GET /operadoras/{cnpj}`: um bloco por serviço (nulo se o CNPJ não o tem) e a rede uma vez no topo. */
@@ -1045,6 +1207,22 @@ export interface SiciStats {
   top_operadoras_por_asn: OperadoraPorAsnRow[]
 }
 
+/** Vínculo ASN ↔ CNPJ (decisão D5), do mais forte ao mais fraco: `cnpj` = mesmo CNPJ (fato); `raiz` = outro CNPJ da mesma raiz de 8
+ *  dígitos, matriz ou filial (inferido); `marca` = raiz de outra empresa da mesma marca na tabela curada (inferido); `estrangeiro` = AS de
+ *  fora do Brasil ligado pela marca (inferido). */
+export type AsnVinculo = 'cnpj' | 'raiz' | 'marca' | 'estrangeiro'
+
+export interface AsnVinculado {
+  asn: number
+  vinculo: AsnVinculo
+  selo: 'fato' | 'inferido'
+  /** CNPJ do ASN no Registro.br; nulo no `estrangeiro`. */
+  cnpj_registro: string | null
+  marca?: string
+  base?: string
+  data?: string
+}
+
 export interface OperadoraRow {
   cnpj: string
   razao_social: string
@@ -1069,10 +1247,11 @@ export interface OperadoraRow {
   tecnologia?: string
   meio?: string
   asns: number[]
+  /** ASN brasileiro vinculado (`asn_vinculo` cnpj, raiz ou marca). */
   com_asn: boolean
+  asn_vinculo?: AsnVinculo | 'nenhum'
+  asns_vinculados?: number[]
   acessos_compartilhados?: boolean
-  lat?: number | null
-  lon?: number | null
 }
 
 export interface PaginatedOperadoras {
@@ -1098,6 +1277,8 @@ export interface OperadoraRedeAsn {
   has_aspa: boolean
   ixps_direct_count: number
   alerts_count: number
+  /** `cnpj` ou `raiz`: a rede soma só os ASNs da mesma pessoa jurídica. */
+  vinculo?: AsnVinculo
 }
 
 export interface OperadoraRedeAlertGroup {
@@ -1146,7 +1327,7 @@ export interface GrupoCnpjEntry {
  *  ("grupo de uma empresa só"). */
 export type GrupoClassificacao = 'total' | 'misto' | 'parcial' | 'individual'
 
-/** Tipo de relação DIRETA (nunca transitiva) entre duas empresas. */
+/** Tipo de relação direta entre duas empresas (par a par, não a cadeia do grupo). */
 export type TipoRelacaoSocietaria =
   | 'quadro_identico'
   | 'controle_exclusivo_exercido'
@@ -1168,6 +1349,8 @@ export interface GrupoSocietarioCnpj {
   cnpj: string
   empresa: string
   assinantes: number
+  /** `false` só na S.A.: o quadro da Receita traz gestão, não acionistas (P8). Ausente nas demais. */
+  grupo_inferivel?: false
   asns?: number[]
   has_scm?: boolean
   has_smp?: boolean
@@ -1175,14 +1358,36 @@ export interface GrupoSocietarioCnpj {
   has_seac?: boolean
 }
 
-export interface GrupoSocietarioRow {
+/** Regra pela qual o nome do grupo foi escolhido (D5): marca curada, o CNPJ com mais acessos no SICI, ou o menor CNPJ (nenhum declara acessos). */
+export type NomeGrupoRegra = 'marca_curada' | 'maior_acesso_sici' | 'menor_cnpj'
+
+/** S.A. no agrupamento (P8): o quadro da Receita de S.A. não traz acionistas, então não liga. Presente só quando `grupo_inferivel` é `false`. */
+export interface GrupoNaoInferivel {
+  grupo_inferivel?: false
+  grupo_inferivel_motivo?: string
+  grupo_inferivel_rotulo?: string
+  como_ler?: string
+}
+
+export interface GrupoSocietarioRow extends GrupoNaoInferivel {
   grupo_id: string
+  /** Quantas empresas (raízes) do grupo são S.A. */
+  sociedades_anonimas?: number
+  /** Nome de exibição do grupo e a regra visível que o escolheu; é rótulo de navegação do conjunto inferido, não "o grupo econômico" da marca. */
+  nome: string
+  nome_regra: NomeGrupoRegra
+  nome_regra_texto: string
+  /** Marca curada (justificativa) ou o CNPJ de onde veio o nome. */
+  nome_base: string
   classificacao: GrupoClassificacao
   tamanho: number
   assinantes: number
   usuarios_apnic: number
   /** Algum AS de alguma empresa do grupo origina bloco na tabela BGP global. */
   visibilidade_bgp: boolean
+  /** ASNs do grupo (mesmo CNPJ e mesma raiz, cada um uma vez) e os que entram só pela raiz (vínculo inferido, D5). */
+  asns?: number[]
+  asns_raiz?: number[]
   cnpjs: GrupoSocietarioCnpj[]
   municipios: GrupoSocietarioMunicipio[]
 }
@@ -1196,9 +1401,16 @@ export interface GrupoSocietarioListResponse {
 }
 
 /** `GET /grupos/{grupo_id}`: o grupo consolidado, só estrutura entre empresas (PJ); cada soma diz quantas empresas têm o dado. */
-export interface GrupoDetalhe {
+export interface GrupoDetalhe extends GrupoNaoInferivel {
+  sociedades_anonimas?: number
   snapshot_date: string
   grupo_id: string
+  /** Preenchido quando a rota recebeu um `grupo_id` antigo (raiz da union-find de snapshots anteriores): o id pedido; `grupo_id` é o estável (GRUPO-E14). */
+  redirecionado_de?: string | null
+  nome: string
+  nome_regra: NomeGrupoRegra
+  nome_regra_texto: string
+  nome_base: string
   classificacao: GrupoClassificacao
   tamanho: number
   empresas: number
@@ -1206,7 +1418,10 @@ export interface GrupoDetalhe {
   usuarios_apnic: number
   visibilidade_bgp: boolean
   cnpjs: GrupoSocietarioCnpj[]
+  /** ASNs do grupo: mesmo CNPJ de uma das empresas (fato) e mesma raiz de 8 dígitos (inferido), cada um uma vez. */
   asns: number[]
+  asns_vinculados?: Array<Omit<AsnVinculado, 'marca' | 'base' | 'data'>>
+  regra_vinculo?: string
   municipios: GrupoSocietarioMunicipio[]
   credito_publico: { empresas_com_registro: number; operacoes: number; contratado: number; desembolsado: number; natureza: string }
   sancoes: { empresas_com_registro: number; vigentes: number; futuras: number; encerradas: number; natureza: string }
@@ -1214,7 +1429,7 @@ export interface GrupoDetalhe {
   limites: string
 }
 
-/** Empresa relacionada a um CNPJ com evidência DIRETA (nunca transitiva). */
+/** Empresa relacionada a um CNPJ com evidência direta (par a par, não a cadeia do grupo). */
 export interface EmpresaRelacionada {
   cnpj: string
   empresa: string
@@ -1223,15 +1438,32 @@ export interface EmpresaRelacionada {
   socios_em_comum?: number
   nomes_em_comum?: string[]
   total_socios_da_controlada?: number
+  /** Classes de qualificação dos sócios que sustentam a ligação (`socio`, `socio_administrador`, `acionista`, `titular`); sem nomes. */
+  classes_qualificacao?: string[]
   has_scm?: boolean
   has_smp?: boolean
   has_stfc?: boolean
   has_seac?: boolean
 }
 
-export interface EmpresasRelacionadasResponse {
+/** O grupo societário do CNPJ para o cabeçalho da operadora: nome por regra visível e os outros integrantes (inferido do quadro da Receita). */
+export interface GrupoSocietarioResumo extends GrupoNaoInferivel {
+  grupo_id: string
+  classificacao: GrupoClassificacao
+  tamanho: number
+  nome: string
+  nome_regra: NomeGrupoRegra
+  nome_regra_texto: string
+  nome_base: string
+  integrantes: GrupoCnpjEntry[]
+  integrantes_total: number
+}
+
+export interface EmpresasRelacionadasResponse extends GrupoNaoInferivel {
   snapshot_date: string
   cnpj: string
+  /** `null` se o CNPJ não está no cruzamento. */
+  grupo_societario?: GrupoSocietarioResumo | null
   /** Grupo societário do CNPJ: `GET /grupos/{grupo_id}` e a página `/grupo/:id`; `null` se o CNPJ não está no cruzamento. */
   grupo_id?: string | null
   mesmo_grupo: EmpresaRelacionada[]
@@ -1245,6 +1477,10 @@ export interface OperadoraDetalhe extends Partial<Omit<SiciAcessos, 'cnpj' | 'as
   snapshot_date: string
   cnpj: string
   asns: number[]
+  /** Vínculo ASN ↔ CNPJ (D5): `asns` são os do mesmo CNPJ; `asns_vinculados`, todos, com o vínculo e o selo de cada um. */
+  asn_vinculo?: AsnVinculo | 'nenhum'
+  asns_vinculados?: AsnVinculado[]
+  regra_vinculo?: string
   outorgas_scm: SCMRecord[]
   rede: OperadoraRede | null
   municipios_detalhe?: (SiciMunicipioRow & { ibge: string })[]
@@ -1312,11 +1548,18 @@ export interface PaginatedSCMs {
   items: SCMRecord[]
 }
 
+/** Em operação (SCM), regra única do backend (`core/em_operacao.py`): inferido a partir do SICI fixo e dos usuários APNIC na raiz do CNPJ. */
+export interface EmOperacaoScm {
+  total: number; so_sici: number; so_apnic: number; ambos: number; fora: number; base: number
+  natureza: 'inferido'; criterios: string; fontes: string[]
+}
+
 export interface SCMStats {
   snapshot_date: string
   total: number
   unique_cnpjs: number
   geolocated: number
+  em_operacao?: EmOperacaoScm
   matched_asns: number
   cnpjs_with_asn: number
   total_asns_br: number
@@ -1351,11 +1594,15 @@ export interface OrganizacaoVariosAsns {
   total_apnic_users: number
   total_v4_blocks: number
   total_v6_blocks: number
-  asns: AsnDaOrganizacao[]
+  asns: Array<AsnDaOrganizacao & { cnpj?: string; vinculo?: 'cnpj' | 'raiz' }>
+  /** Só com `chave=raiz`: a raiz de 8 dígitos e quantos CNPJs distintos dela têm ASN. */
+  raiz?: string
+  cnpjs?: number
 }
 
 export interface AsnsPorOrganizacaoResponse {
   snapshot_date: string
+  chave?: 'cnpj' | 'raiz'
   total: number
   groups: OrganizacaoVariosAsns[]
 }
@@ -1392,19 +1639,12 @@ export interface SMPRecord {
   razao_social: string
   nome_fantasia?: string
   data_outorga?: string
-  logradouro?: string
-  numero?: string
-  complemento?: string
-  bairro?: string
   municipio?: string
   uf?: string
-  cep?: string
   codigo_ibge?: string
   telefone?: string
   email?: string
   situacao?: string
-  lat?: number | null
-  lon?: number | null
   geo_confidence?: 'exact_address' | 'cep_centroid' | 'city_centroid' | 'unknown'
   geo_source?: string
   asns: number[]
@@ -1449,19 +1689,12 @@ export interface STFCRecord {
   razao_social: string
   nome_fantasia?: string
   data_outorga?: string
-  logradouro?: string
-  numero?: string
-  complemento?: string
-  bairro?: string
   municipio?: string
   uf?: string
-  cep?: string
   codigo_ibge?: string
   telefone?: string
   email?: string
   situacao?: string
-  lat?: number | null
-  lon?: number | null
   geo_confidence?: 'exact_address' | 'cep_centroid' | 'city_centroid' | 'unknown'
   geo_source?: string
   asns: number[]
@@ -1505,19 +1738,12 @@ export interface SEACRecord {
   razao_social: string
   nome_fantasia?: string
   data_outorga?: string
-  logradouro?: string
-  numero?: string
-  complemento?: string
-  bairro?: string
   municipio?: string
   uf?: string
-  cep?: string
   codigo_ibge?: string
   telefone?: string
   email?: string
   situacao?: string
-  lat?: number | null
-  lon?: number | null
   geo_confidence?: 'exact_address' | 'cep_centroid' | 'city_centroid' | 'unknown'
   geo_source?: string
   asns: number[]
@@ -1659,8 +1885,6 @@ export interface OperadoraMovelRow {
   asns: number[]
   com_asn: boolean
   acessos_compartilhados?: boolean
-  lat?: number | null
-  lon?: number | null
   rede_virtual?: SMPRedeVirtual
 }
 
@@ -1680,6 +1904,10 @@ export interface OperadoraMovelDetalhe extends Partial<Omit<SiciMovelAcessos, 'c
   snapshot_date: string
   cnpj: string
   asns: number[]
+  /** Vínculo ASN ↔ CNPJ (D5): `asns` são os do mesmo CNPJ; `asns_vinculados`, todos, com o vínculo e o selo de cada um. */
+  asn_vinculo?: AsnVinculo | 'nenhum'
+  asns_vinculados?: AsnVinculado[]
+  regra_vinculo?: string
   outorgas_smp: SMPRecord[]
   rede: OperadoraRede | null
   municipios_detalhe?: (MovelMunicipioRow & { ibge: string })[]
@@ -1739,7 +1967,10 @@ export interface AsnRelacoes {
   pares_total?: number
   irmaos_total?: number
   sem_classificacao_total?: number
+  /** Provedores de nível confirmado ou superior. */
   n_provedores: PorAfi<number>
+  /** Provedores de nível provável ou superior, sem o próprio AS nem irmãos inferidos (ausente em snapshots anteriores a 2026-11). */
+  n_provedores_provavel?: PorAfi<number>
   visibilidade: PorAfi<{ vps: number; ptts: number; coletores: boolean }>
   multihomed: PorAfi<boolean | null>
   single_homed: PorAfi<boolean | null>
@@ -1786,6 +2017,9 @@ export interface HistoricoBloco {
   snapshots_com_historico: number
   colunas: string[]
   serie: Array<{ date: string } & Record<string, number | string | null | undefined>>
+  /** Comparabilidade de cada coluna da série (PT-28, `core/comparabilidade.py`): cortes, trechos, linha só com pontos comparáveis e variação só entre comparáveis. */
+  metricas?: MetricaHistorico[]
+  regra?: { versao: number; min_pontos_linha: number; motivos: Record<string, string>; texto: string[] }
   eventos: HistoricoEvento[]
   eventos_total: number
 }
@@ -1800,6 +2034,17 @@ export interface HistoricoEvento {
   para?: unknown
   estado: 'pendente' | 'confirmado' | 'revertido'
   destaque?: boolean
+  /** Motivo da data atípica marcada (D7): o evento é mantido, mas a data é sinalizada. */
+  atipico?: string
+}
+
+export interface MetricaHistorico {
+  id: string
+  desenhar_linha: boolean
+  segmentos: number[][]
+  pontos: Array<{ date: string; comparavel_com_anterior: boolean | null; motivos: string[] }>
+  variacao?: { de: string; para: string; calculada: boolean; absoluta: number | null; unidade: string | null; pct: number | null; motivos: string[] }
+  nota?: string
 }
 
 /** Indicadores do SICI. Dado DECLARADO à Anatel; parcela e HHI são sobre acessos declarados, não sobre receita. */
@@ -1815,21 +2060,51 @@ export interface IndicadoresOperadora {
   var_aa?: VariacaoSici
   meses_declinio?: number
   em_declinio?: boolean
-  parou_de_declarar?: { empresa: string; ultimo_mes_declarado: string; meses_sem_declarar: number; acessos_no_ultimo_mes: number }
-  sem_declaracao?: ItemOmissao
+  parou_de_declarar?: { empresa: string; ultimo_mes_declarado: string; meses_sem_declarar: number; acessos_no_ultimo_mes: number; empresa_fonte?: 'sici' | 'cadastro_scm'; scm_vigente?: boolean; grupo_id?: string | null; grupo_declara?: boolean }
+  sem_declaracao?: ItemSemDeclaracao
 }
-export interface GanhoPerdaMunicipio { cnpj: string; empresa: string; acessos: number }
+/** Maior ganho ou perda em 12 meses; `cnpjs` presente quando os CNPJs de uma mesma marca foram somados (mudança de CNPJ provável, inferido). */
+export interface GanhoPerdaMunicipio { cnpj: string; empresa: string; acessos: number; cnpjs?: string[] }
+/** CNPJs de mesmo nome fantasia com movimento oposto em 12 meses que se compensa em 80% ou mais (inferido; não prova sucessão). */
+export interface MudancaCnpjMunicipio { marca: string; de_cnpj: string; para_cnpj: string; acessos_de: number; acessos_para: number }
 export interface IndicadoresMunicipio {
   mes_referencia: string
   metodologia: string
   acessos: number
   n_operadoras: number
   hhi: number
+  avisos?: string[]
   lider?: { cnpj: string; empresa: string; share: number }
   var_mm_pct?: number | null
   var_aa_pct?: number | null
   ganho_aa?: GanhoPerdaMunicipio
   perda_aa?: GanhoPerdaMunicipio
+  /** Fatos sobre a declaração no município (PT-26): CNPJ sem declaração desde um mês e primeira declaração. Ausente sem evento. */
+  eventos?: EventoDeclaracaoMunicipio[]
+  /** Mudança de CNPJ provável entre CNPJs da mesma marca (inferido); ganho e perda já vêm com os dois somados. */
+  mudancas_cnpj?: MudancaCnpjMunicipio[]
+}
+/** `include=indicadores` da UF: acessos, HHI e variações da UF e as contagens de CNPJs sem declaração (PT-26). */
+export interface IndicadoresUf {
+  mes_referencia: string
+  metodologia: string
+  acessos: number
+  n_operadoras: number
+  hhi: number
+  var_mm_pct?: number | null
+  var_aa_pct?: number | null
+  sem_declaracao?: { cnpjs_sem_declaracao: number; com_usuarios_apnic: number; sem_usuarios: number; nao_comparavel: number; usuarios_apnic: number }
+}
+export type EventoDeclaracaoMunicipio = {
+  cnpj: string
+  empresa: string
+  tipo: 'sem_declaracao_desde' | 'primeira_declaracao'
+  /** AAAA-MM: primeiro mês sem declaração (sem_declaracao_desde) ou o da primeira declaração. */
+  mes: string
+  ultimo_mes_declarado?: string
+  /** Acessos no município no mês `mes_acessos` (o último mês em que o município o tem, ou o da primeira declaração). */
+  acessos: number | null
+  mes_acessos: string
 }
 export interface RankingBase { snapshot_date: string; mes_referencia: string; fonte: string; metodologia: string; criterio: string; escopo: { uf?: string; pais?: string }; total: number }
 export interface LinhaRankingOperadora {
@@ -1845,26 +2120,40 @@ export interface LinhaRankingOperadora {
   var_mm_pct?: number | null
   var_aa_abs?: number
   var_aa_pct?: number | null
+  /** Acessos no mesmo mês do ano anterior (a base da variação); 0 = ainda não declarava. */
+  base_aa?: number
+  /** Base abaixo de `base_pequena_abaixo_de`: só rótulo, a linha fica onde está. */
+  base_pequena?: boolean
 }
-export interface RankingOperadoras extends RankingBase { items: LinhaRankingOperadora[] }
+export interface RankingOperadoras extends RankingBase { base_pequena_abaixo_de?: number; items: LinhaRankingOperadora[] }
 export interface LinhaRankingMunicipio extends IndicadoresMunicipio0 { posicao: number; ibge: string; uf: string; nome: string }
-interface IndicadoresMunicipio0 { acessos: number; n_operadoras: number; hhi: number; lider?: { cnpj: string; empresa: string; share: number }; var_mm_pct?: number | null; var_aa_pct?: number | null; ganho_aa?: GanhoPerdaMunicipio; perda_aa?: GanhoPerdaMunicipio }
+interface IndicadoresMunicipio0 { acessos: number; n_operadoras: number; hhi: number; avisos?: string[]; lider?: { cnpj: string; empresa: string; share: number }; var_mm_pct?: number | null; var_aa_pct?: number | null; ganho_aa?: GanhoPerdaMunicipio; perda_aa?: GanhoPerdaMunicipio }
 export interface RankingMunicipios extends RankingBase { items: LinhaRankingMunicipio[] }
-export type ClasseOmissao = 'com_usuarios_apnic' | 'sem_usuarios' | 'nao_comparavel'
-export interface ItemOmissao {
+export type ClasseSemDeclaracao = 'com_usuarios_apnic' | 'sem_usuarios' | 'nao_comparavel'
+export interface ItemSemDeclaracao {
   razao_social: string
   uf: string
   n_outorgas: number
   desde: string | null
   asns: number[]
   usuarios_apnic: number | null
-  classe: ClasseOmissao
+  classe: ClasseSemDeclaracao
+  grupo_id?: string | null
+  grupo_declara?: boolean
+  /** CNPJ da prestadora de origem, quando o CNPJ é credenciado de rede virtual no SMP (a origem declara os acessos dele; RGST, Res. 777/2025). */
+  rede_virtual_origem?: string
+}
+export interface LinhaSemDeclaracao extends Partial<ItemSemDeclaracao> { posicao: number; cnpj: string }
+export interface LinhaParou {
+  posicao: number; cnpj: string; empresa: string; ultimo_mes_declarado: string; meses_sem_declarar: number; acessos_no_ultimo_mes: number
+  /** De onde vem `empresa`: o último nome declarado ao SICI ou, na falta, a razão social do cadastro SCM. Ausente em snapshots antigos. */
+  empresa_fonte?: 'sici' | 'cadastro_scm'
+  /** O CNPJ tem outorga SCM no snapshot. Ausente em snapshots antigos (a tela mostra "—", não "não"). */
+  scm_vigente?: boolean
   grupo_id?: string | null
   grupo_declara?: boolean
 }
-export interface LinhaOmissao extends Partial<ItemOmissao> { posicao: number; cnpj: string }
-export interface LinhaParou { posicao: number; cnpj: string; empresa: string; ultimo_mes_declarado: string; meses_sem_declarar: number; acessos_no_ultimo_mes: number }
-export interface OmissaoSici {
+export interface SemDeclaracaoSici {
   snapshot_date: string
   mes_referencia: string
   fonte: string
@@ -1873,8 +2162,8 @@ export interface OmissaoSici {
   tipo: 'outorga_sem_declaracao' | 'parou_de_declarar'
   total: number
   parametros: Record<string, number>
-  por_uf?: Record<string, { cnpjs_sem_declaracao: number; com_usuarios_apnic: number; sem_usuarios: number; nao_comparavel: number; usuarios_apnic: number }>
-  items: Array<LinhaOmissao & Partial<LinhaParou>>
+  por_uf?: Record<string, { cnpjs_sem_declaracao: number; com_usuarios_apnic: number; sem_usuarios: number; nao_comparavel: number; usuarios_apnic: number; grupo_declarou?: number; credenciadas_rede_virtual?: number }>
+  items: Array<LinhaSemDeclaracao & Partial<LinhaParou>>
 }
 
 /** Penetração e mercado não visto. `nao_visto` é ESTIMATIVA (a taxa da PNAD inclui quem usa só o celular). */
@@ -1910,6 +2199,8 @@ export interface TerritorioMunicipio extends TerritorioMeta, TerritorioNumeros {
   area_km2?: number
   sem_declaracao_sici?: boolean
   ptt_proximo?: string
+  ptt_proximo_nome?: string
+  pix_proximo?: string | null
   km_ptt?: number
   sem_ptt_proximo?: boolean
 }
@@ -1929,7 +2220,44 @@ export interface LinhaTerritorio extends TerritorioNumeros {
   reclam_100mil?: number
   reclam_ano?: number
   ptt_proximo?: string
+  ptt_proximo_nome?: string
+  /** Nome do PIX (local de interconexão) mais próximo, do cadastro do IX.br; o PTT é `ptt_proximo`. */
+  pix_proximo?: string | null
+  /** ASNs brasileiros com sede no município (pelo CNPJ), com sessão direta em PTT e com rotas vistas num PTT; ausente se o produto não foi publicado. Sede não é área de operação. */
+  redes_sede?: { asns: number; sessao_ptt: number; rotas_ptt: number }
   sem_ptt_proximo?: boolean
+}
+/** Uma feição próxima: distância ao ponto e propriedades curtas da camada (nome, status, dono…). */
+export interface ItemInfra { distancia_km: number; name?: string; status?: string; [propriedade: string]: string | number | boolean | undefined }
+export interface CamadaInfra { camada: string; fonte: string; total: number; itens: ItemInfra[]; por_status?: Record<string, number> }
+/** `GET /territorio/infra-proximos`: camadas leves do mapa e instalações do PeeringDB num raio. Distância em linha reta (inferido); geometria aproximada. */
+export interface InfraProximos {
+  snapshot_date: string
+  ponto: { lat: number; lon: number }
+  raio_km: number
+  camadas: Partial<Record<'cabos' | 'pontos_aterrissagem' | 'enlaces' | 'linhas_transmissao', CamadaInfra>>
+  indisponiveis: string[]
+  instalacoes: { raio_km: number; total: number; fonte: string; itens: Array<{ distancia_km: number; id: number | null; nome: string | null; cidade: string | null; uf: string | null }> }
+}
+/** Soma de um grupo de municípios em `GET /territorio/resumo`; a razão é nula sem município com domicílios projetados (nunca zero). */
+export interface AgregadoTerritorio {
+  municipios: number
+  populacao_estimada: number
+  domicilios_projetados: number
+  acessos: number
+  nao_visto: number
+  acessos_por_domicilio: number | null
+}
+/** `GET /territorio/resumo` (PT-22): agregados do país ou da UF por distância em linha reta ao PTT do IX.br mais próximo; os três grupos somam o `total`. */
+export interface ResumoTerritorio extends TerritorioMeta {
+  escopo: { uf?: string; pais?: string }
+  raio_sem_ptt_km: number
+  total: AgregadoTerritorio
+  a_mais_de_100km: AgregadoTerritorio
+  ate_100km: AgregadoTerritorio
+  sem_distancia: AgregadoTerritorio
+  penetracao: { porte_minimo_domicilios: number; municipios_com_penetracao: number; municipios_abaixo_do_porte: number; municipios_sem_domicilios: number; com_mais_acessos_que_domicilios: number }
+  criterio: string
 }
 export interface RankingTerritorio {
   snapshot_date: string
@@ -1963,7 +2291,9 @@ export interface SegurancaAsn {
   n_prefixos_bogon?: number
   asn_reservado?: string
 }
-export interface AgregadoSinal {
+/** Campos do recorte agregado (D6): quantos casos, parcela do maior integrante (0 a 1) e os avisos (`poucos_casos`, `maior_integrante`). Ausentes em snapshots anteriores. */
+export interface RecorteAgregado { n_asns_com_dado?: number; peso_top1?: number | null; avisos?: string[] }
+export interface AgregadoSinal extends RecorteAgregado {
   asns: number
   mediana_pct?: number
   media_ponderada_pct?: number
@@ -2019,6 +2349,60 @@ export interface RouteServersAsn extends RouteServersMeta {
   ixps: Record<string, RsResumoMembro & { cadastrado: boolean; lista: RsSessao[] }>
   total: { ixps: number; sessoes: number; up: number; down: number; ixps_down: number; ixps_perto_do_limite: number }
 }
+/** Tabela única de participantes de um PTT (`GET /ixps/{code}/participantes`, PT-24). `null` em `direto` e `originador` = família sem coleta válida ou ASN fora do Brasil (só ele): nunca "não tem". */
+export interface ParticipantePtt {
+  asn: number; nome: string | null; uf: string | null; is_br: boolean | null
+  /** No cadastro de participantes do IX.br. Diferente de ter sessão com o route server. */
+  membro: boolean
+  direto: { v6: boolean | null; v4: boolean | null }
+  originador: { v6: boolean | null; v4: boolean | null }
+  sessao_rs: { sessoes: number; up: number; down: number; incertas: number } | null
+  cadastrado_sem_sessao_rs: boolean
+  sessao_rs_sem_cadastro: boolean
+  rejeicao: { filtradas: number; recebidas: number; pct: number | null; sessoes_up: number } | null
+  rejeicao_detalhe: { rotas: number; coletado_ate: string | null; idade_dias: number | null; herdado: boolean; contagem: string | null } | null
+  cdns: string[]
+  /** Acessos de banda larga fixa que o CNPJ do ASN declarou ao SICI (Anatel) no mês de referência; `null` sem vínculo ASN→CNPJ ou sem declaração. */
+  sici: { acessos: number; compartilhado: boolean } | null
+  /** Nome comercial do CNPJ vinculado ao ASN (Anatel). `nome` nulo sem nome nas fontes: o CNPJ nunca faz as vezes de nome. */
+  empresa: { cnpj: string; nome: string | null } | null
+  /** Política de peering que a própria rede declarou no PeeringDB (`policy_general`); sem verificação. */
+  politica_peering: string | null
+  /** Usuários estimados pela APNIC para o ASN inteiro; só ASN brasileiro. */
+  usuarios_apnic: number | null
+  /** ESTIMADO: usuários do ASN via os prefixos IPv4 vistos no PTT (APNIC × parte do espaço IPv4 do AS que aparece no PTT). Não arredondado. */
+  usuarios_ptt: number | null
+  /** Prefixos próprios e de terceiros vistos no PTT, por família (os mesmos de `/ixps/{code}/peers`); `null` se o ASN não tem sessão direta na família. */
+  prefixos: { v6: PrefixosPeer | null; v4: PrefixosPeer | null }
+  /** Portas declaradas e instalações inferidas, do PeeringDB. */
+  peeringdb: { portas_mbps: number[] | null; instalacoes: { id: number; nome: string | null }[] | null } | null
+  /** Assinantes SICI dos CNPJs nos AS-paths anunciados pelo ASN no PTT, por família. */
+  sici_alcancado: { v6: number | null; v4: number | null }
+}
+export interface PrefixosPeer { total_prefixes: number; own_prefixes: number; third_prefixes: number; origin_asns: number; own_space_24: number; third_space_24: number }
+export type FiltroParticipantes = 'todos' | 'sem-v6' | 'sem-v4' | 'sem-direto' | 'membro-sem-sessao-rs' | 'sessao-sem-cadastro' | 'com-cdn' | 'com-rejeicao'
+export interface ParticipantesPtt {
+  snapshot_date: string; ixp: string; limites: string
+  filtros: { q: string | null; uf: string | null; filtro: FiltroParticipantes; definicao_do_filtro: string }
+  ordem: string; page: number; limit: number; route_servers_medido: boolean
+  /** "Como ler" das duas colunas de usuários. */
+  limites_usuarios: string
+  /** Fecha a conta da coluna `usuarios_ptt` com o total do PTT; `null` sem coleta IPv4 válida. */
+  usuarios_ptt_resumo: { na_tabela: number; fora_da_tabela: { asns: number; usuarios: number }; total_do_ptt: number } | null
+  fontes: {
+    cadastro: { fonte: string; snapshot: string }
+    looking_glass: { fonte: string; snapshot: string; coleta: { v6: string; v4: string } }
+    route_servers: { fonte: string | null; coletado_em: string | null; versao_alice: string | null; rs_consultados: number | null; rs_total: number | null }
+    rejeicoes_por_motivo: { fonte: string | null; coletado_nivel2: string | null; cobertura: Record<string, number | null> | null }
+    cdns: { fonte: string; snapshot: string }
+    sici: { fonte: string; mes_referencia: string | null; snapshot: string }
+    apnic: { fonte: string; snapshot: string; limites: string }
+    peeringdb: { fonte: string; snapshot: string; coletado_em: string | null; limites: string | null }
+    prefixos: { fonte: string; snapshot: string }
+  }
+  total: number; total_participantes: number; contagens: Record<FiltroParticipantes, number>; ufs: string[]
+  items: ParticipantePtt[]
+}
 export interface RankingRouteServersItem {
   posicao: number; ixp: string; asn: number; nome: string | null; sessoes: number; up: number; down: number; down_certo: number
   max_dias_down: number | null; max_uso_limite: number | null; membro_down: boolean; rs_incerto: number
@@ -2032,12 +2416,22 @@ export interface RsPolMeta {
   snapshot_date: string
   coletado_nivel2: string | null
   coletado_nivel3: string | null
+  /** Cobertura do rodízio somada nos PTTs, por nível (2 = rejeições, 3 = communities das rotas recebidas). Ausente em snapshot anterior ao PT-16. */
+  cobertura_total_nivel2?: RsPolCobertura | null
+  cobertura_total_nivel3?: RsPolCobertura | null
+  rs_pulados?: { rs: string; motivo?: string }[] | null
   fonte: string | null
   versao_alice: string | null
   parametros: { amostra_prefixos: number; min_rotas_perfil: number; fracao_seletivo: number; fracao_restritivo: number; alvos_restritivo: number }
   limites: string
 }
-export interface RsPolCobertura { elegiveis: number; coletados: number; herdados: number }
+/** `coletados` e `herdados` são os campos de sempre; os demais vêm do rodízio do coletor (só sobre os vizinhos elegíveis) e faltam em coleta antiga. */
+export interface RsPolCobertura {
+  elegiveis: number; coletados: number; herdados: number
+  lidos_na_rodada?: number; sem_leitura?: number; pulados_lentos?: number
+  /** Idade da leitura mais antiga em dias; nulo sem leitura nenhuma. */
+  idade_max_dias?: number | null
+}
 export interface RsPolMotivo { codigo: string; rotulo: string | null; classe: string; rotas: number; amostra: { p: string | null; o: number | null }[] }
 export interface RsPolRejeicoesAsn {
   rotas: number; sessoes: number; afis: string[]; motivos: RsPolMotivo[]; sem_motivo: number; coletado_de: string | null; coletado_ate: string | null; contagem: 'exata' | 'amostra'; herdado?: boolean
@@ -2070,7 +2464,15 @@ export interface RsPolPoliticaIxp {
 export interface RejeicoesIxp extends RsPolMeta { ixp: string; nome: string; rejeicoes: RsPolRejeicoesIxp | null; politica: RsPolPoliticaIxp | null }
 export interface CommunityUso { asns: number; rotas: number; top: { asn: number; nome?: string; rotas: number }[] }
 export interface CommunityItem {
-  community: string; classe: string; rotulo: string | null; forma: 'dicionario' | 'equivalente_padrao' | 'nao_decodificada'; alvo?: number; asns_total: number; rotas_total: number; ixps: Record<string, CommunityUso>
+  community: string; classe: string; rotulo: string | null; forma: 'dicionario' | 'equivalente_padrao' | 'nao_decodificada'; alvo?: number
+  /** ASNs distintos que usam a community (um membro em vários PTTs conta uma vez). */
+  asns_total: number
+  /** Soma por PTT do número de membros (a contagem exibida até 2026-11). */
+  asns_soma_ptts?: number
+  /** PTTs onde a community aparece. */
+  ptts?: number
+  /** Rotas, soma por PTT: a mesma rota anunciada em dois PTTs conta duas vezes. */
+  rotas_total: number; ixps: Record<string, CommunityUso>
 }
 export interface CommunitiesResp extends RsPolMeta { filtros: { q: string | null; ixp: string | null; classe: string | null }; total: number; por_classe: Record<string, number>; items: CommunityItem[] }
 
@@ -2220,6 +2622,8 @@ export interface RegMeta { natureza: string; fonte: string; data_arquivo: string
 export type GrupoServico = 'SCM' | 'SMP' | 'STFC' | 'SeAC'
 export interface MultasTotais { empresas: number; multas: number; original: number; pago: number; saldo: number; situacoes: Record<string, number> }
 export interface MultasResumo extends RegMeta {
+  /** Raízes de CNPJ distintas; `brasil.empresas` conta raiz × serviço. Ausente em respostas antigas. */
+  raizes?: number
   leitura: { linhas: number; pessoa_fisica: number; fora_do_escopo: number; sem_servico: number; empresas: number; multas: number }
   brasil: MultasTotais; por_grupo: Record<GrupoServico, MultasTotais>; por_ano: Array<{ ano: number; total: number } & Record<GrupoServico, number>>
 }
@@ -2227,7 +2631,9 @@ export interface MultaEmpresa {
   raiz: string; cnpj_matriz: string | null; entidade: string; grupo: GrupoServico; uf: string | null; multas: number; original: number; pago: number; saldo: number
   situacoes: Record<string, number>; primeiro_ano: string | null; ultimo_ano: string | null
 }
-export interface MultasEmpresas extends RegMeta { grupo: string | null; ordem: string; total: number; limit: number; offset: number; items: MultaEmpresa[] }
+/** Linha da lista de multas: por raiz e serviço (`grupo`) ou, com `visao=raiz`, por raiz com `servicos` somados e os outros nomes em `nomes_alternativos`. */
+export type MultaLinha = Omit<MultaEmpresa, 'grupo'> & { grupo?: GrupoServico; servicos?: GrupoServico[]; nomes_alternativos?: string[] }
+export interface MultasEmpresas extends RegMeta { visao?: 'servico' | 'raiz'; grupo: string | null; ordem: string; regra_ordem?: string; aviso?: string; total: number; limit: number; offset: number; items: MultaLinha[] }
 export interface MultasOperadora extends RegMeta {
   raiz: string; multas: number; original: number; pago: number; saldo: number; por_grupo: MultaEmpresa[]; brasil: { empresas: number; multas: number; saldo: number }
 }
@@ -2239,10 +2645,14 @@ export interface EspectroFaixas extends RegMeta {
   de: number | null; ate: number | null; servico: string | null; carater: string | null; total: number; limit: number; offset: number; items: Faixa[]; referencias: FaixaReferencia[] | null
 }
 export interface SatelitesResumo extends RegMeta {
-  resumo: { direitos: number; operadoras: number; satelites: number; por_tipo: Record<string, number>; por_status: Record<string, number>; vencidos_na_data: number; ngeo: number; operando: number; ngeo_por_orbita: Record<string, number> }
-  ngeo: Array<{ cnpj: string | null; prestadora: string; lancamento: string | null; estacao: string; objeto: string; status: string; orbita: string; planos: number | null; constelacao: number | null }>
+  resumo: { direitos: number; operadoras: number; satelites: number; por_tipo: Record<string, number>; por_status: Record<string, number>; vencidos_na_data: number; ngeo: number; ngeo_sistemas?: number; operando: number; ngeo_por_orbita: Record<string, number> }
+  /** Registros como a Anatel publica: um por sistema e ano de agenda (`agenda_ano`, quando o arquivo traz). */
+  ngeo: Array<NgeoRegistro & { agenda_ano?: number | null; nu_estacao?: string }>
+  /** Um por sistema (REGULATORIO-E1): campos do registro mais recente e a faixa de satélites declarada nos registros. */
+  ngeo_sistemas: Array<NgeoRegistro & { registros: number; anos_agenda: number[]; constelacao_min: number | null; constelacao_max: number | null }>
   operando: Array<{ satelite: string; posicao: string; bandas: string; tipo: string; operadora: string }>
 }
+interface NgeoRegistro { cnpj: string | null; prestadora: string; lancamento: string | null; estacao: string; objeto: string; status: string; orbita: string; planos: number | null; constelacao: number | null }
 export interface SateliteDireito {
   operadora: string; satelite: string; codigo: string; posicao: string; banda: string; tipo: string; status: string; lancamento: string | null; validade: string | null; prorrogado: boolean; vencido: boolean
 }
@@ -2268,24 +2678,26 @@ export interface ProntidaoMeta {
 }
 export interface ProntidaoComponente { valor: number; peso: number; detalhe: Record<string, unknown> | null }
 export interface ProntidaoPilar { score: number; peso: number; componentes: Record<string, ProntidaoComponente> }
-export interface ManrsCelula {
-  asns: number; usuarios: number; suprimido?: boolean; motivo?: string
+export interface ManrsCelula extends RecorteAgregado {
+  asns: number; usuarios: number; /** só em snapshots anteriores à regra sem supressão */ suprimido?: boolean; motivo?: string
   asns_participantes?: number; pct_asns?: number | null; usuarios_participantes?: number; pct_usuarios?: number | null
   comparacao_prontidao?: { participantes: ManrsPronto; nao_participantes: ManrsPronto } | null
   organizacoes_com_asn_br?: number
 }
-export interface ManrsPronto { asns_com_indice: number; media_ponderada_usuarios: number | null; mediana: number | null; classes: Record<ClassePronto, number> }
+export interface ManrsPronto extends RecorteAgregado { asns_com_indice: number; media_ponderada_usuarios: number | null; mediana: number | null; classes: Record<ClassePronto, number> }
 export interface ManrsResumo {
   snapshot_date: string; natureza: string; atribuicao: string; limites: string
   fonte: { descricao: string; url: string; medido_em: string | null; coletado_em: string; termos: string }
-  regras: { minimo_asns_por_recorte: number; comparacao: string }
+  regras: { minimo_asns_por_recorte: number; peso_aviso?: number; recortes_suprimidos?: boolean; comparacao: string }
   brasil: ManrsCelula; por_faixa_porte: Record<string, ManrsCelula>; por_uf: Record<string, ManrsCelula>
 }
-export interface ProntidaoAgregado {
+export interface ProntidaoAgregado extends RecorteAgregado {
+  /** Classes separadas por haver ROV medido no pilar Filtragem (a soma das duas é `classes`); ausentes em snapshots anteriores. */
+  classes_com_rov?: Record<ClassePronto, number>; classes_sem_rov?: Record<ClassePronto, number>
   asns: number; asns_com_indice: number; classes: Record<ClassePronto, number>; media_ponderada_usuarios: number | null; mediana: number | null; usuarios: number
   cobertura_pilares: Record<PilarId, number>
   /** Por componente (rov, sem_bogon, spoofer, peeringdb, irr_aut_num, irr_as_set, roa, irr, aspa): ASNs com dado e a média (0–100) simples e ponderada pelos usuários. */
-  medicoes?: Record<string, { pilar: PilarId; asns: number; media: number | null; media_ponderada_usuarios: number | null }>
+  medicoes?: Record<string, RecorteAgregado & { pilar: PilarId; asns: number; media: number | null; media_ponderada_usuarios: number | null }>
 }
 export interface ProntidaoAsn extends ProntidaoMeta {
   total: number | null; classe: ClassePronto; pilares: Partial<Record<PilarId, ProntidaoPilar>>; pilares_sem_dado: PilarId[]; usuarios: number
@@ -2295,6 +2707,8 @@ export interface ProntidaoAsn extends ProntidaoMeta {
 export interface ProntidaoUf extends ProntidaoMeta { uf: string; agregado: ProntidaoAgregado; brasil: ProntidaoAgregado }
 export interface ProntidaoOperadora extends ProntidaoMeta { raiz: string; agregado: ProntidaoAgregado; brasil: ProntidaoAgregado }
 export interface ProntidaoResumo extends ProntidaoMeta {
+  /** A lista por ASN está publicada nesta instância (`lista_nominal_habilitada()` da API). */
+  lista_nominal?: boolean
   escopo: { uf?: string; pais?: string }; agregado: ProntidaoAgregado; por_uf?: Record<string, ProntidaoAgregado>; por_faixa_porte?: Record<string, ProntidaoAgregado>; brasil?: ProntidaoAgregado
   /** Participação agregada no MANRS; nulo se não publicada. */
   manrs?: ManrsResumo | null
@@ -2308,7 +2722,7 @@ export interface RegiaoTransito {
 }
 export interface RegiaoCarregador { asn: number; nome: string; asns: number; pct: number | null; na_regiao: boolean; ptts_diretos: string[] }
 export interface RegiaoProvedor {
-  asn: number; nome: string; vinculos: RegiaoVinculo[]; acessos_fixo: number; acessos_movel: number; prefixos_geo: number; ptts_diretos: string[]; ptts_indiretos: string[]
+  asn: number; nome: string; /** CNPJ da operadora (SICI); ausente para pessoa natural, ASN sem CNPJ ligado e snapshots antigos da API */ cnpj?: string | null; vinculos: RegiaoVinculo[]; acessos_fixo: number; acessos_movel: number; prefixos_geo: number; ptts_diretos: string[]; ptts_indiretos: string[]
 }
 export interface Regiao {
   snapshot_date: string; natureza: string; limites: string; fontes: Record<string, string | null>
@@ -2443,22 +2857,43 @@ export interface ReclamacoesOperadora extends QualMeta {
 }
 
 /** Instalações do PeeringDB: cadastro AUTODECLARADO; `cadastro` é inferência pelas datas de atualização e não diz nada da operação. Sem contatos. */
-export interface FacilityMeta { snapshot_date: string; coletado_em: string | null; fonte: { nome: string; url?: string | null; citacao?: string | null; aup?: string | null; coletado_em?: string | null }; limites: string }
+export interface FacilityMeta {
+  snapshot_date: string; coletado_em: string | null; fonte: { nome: string; url?: string | null; citacao?: string | null; aup?: string | null; coletado_em?: string | null }; limites: string
+  regra_cadastro?: { versao: number }
+}
 export interface CadastroInferido { classe: 'recente' | 'parado' | 'antigo' | null; ultima_atualizacao: string | null; dias: number | null; inferido: true; rotulo?: string; registro_atualizado?: string | null; vinculo_atualizado?: string | null }
 export interface FacilityResumo {
   id: number; nome: string | null; org_nome?: string; cidade?: string; uf?: string; pais?: string; lat?: number; lon?: number; escopo?: 'brasil' | 'ptt_externo'
   n_redes?: number; redes_declaradas?: number; n_ptts: number; n_carriers: number; campus_id?: number; criado?: string; atualizado?: string; cadastro?: CadastroInferido
+  /** PTTs da instalação (PT-24): IX.br primeiro, depois externos, por fim os do PeeringDB que o site não acompanha (sem `code`). */
+  ptts_detalhe?: Array<{ ix_id: number; code?: string; tipo?: 'ixbr' | 'externo' | 'outro' }>
 }
 export interface FacilitiesLista extends FacilityMeta {
   escopo: { pais: string }; ordem: string; total: number; items: FacilityResumo[]
-  cobertura?: { instalacoes_br: number; com_ptt: number; com_carrier: number; ptts_ixbr: number; ptts_ixbr_com_instalacao: number; ptts_externos: number; ptts_externos_com_instalacao: number; asns_br_no_peeringdb: number; asns_br_com_instalacao: number | null; cadastro_br: Record<string, number> } | null
+  cobertura?: { instalacoes_br: number; com_ptt: number; com_carrier: number; ptts_ixbr: number; ptts_ixbr_com_instalacao: number; ptts_ixbr_sem_instalacao?: string[]
+    /** PT-24, calculados na leitura: nome (cidade) de cada PTT do IX.br do site, os do site que o mapeamento com o PeeringDB não alcança e os códigos do produto que não são PTT do site. */
+    ptts_ixbr_nomes?: Record<string, string>; ptts_ixbr_site?: number; ptts_ixbr_sem_mapeamento?: string[]; ptts_ixbr_fora_do_site?: string[]
+    ptts_externos: number; ptts_externos_com_instalacao: number; asns_br_no_peeringdb: number; asns_br_com_instalacao: number | null; cadastro_br: Record<string, number> } | null
 }
 export interface FacilityPtt { ix_id: number; code?: string; nome?: string; tipo: 'ixbr' | 'externo' | 'outro' }
 export interface FacilityDetalhe extends FacilityMeta {
   id: number; nome: string | null; aka?: string; nome_longo?: string; org_id?: number; org_nome?: string; campus_id?: number; site?: string; propriedade?: string; cidade?: string; uf?: string; pais?: string; lat?: number; lon?: number
   escopo: 'brasil' | 'ptt_externo'; criado?: string; atualizado?: string; redes_declaradas?: number; ixps_declarados?: number; carriers_declarados?: number; n_redes?: number; n_redes_br?: number
   ixps: FacilityPtt[]; carriers: Array<{ id: number; nome?: string; aka?: string; org_nome?: string; site?: string }>; campus: { id: number; nome?: string; org_nome?: string; cidade?: string; uf?: string; pais?: string; site?: string } | null
-  redes: Array<{ asn: number; nome?: string; is_br?: boolean; no_vinculo_desde?: string; vinculo_atualizado?: string }>; redes_total: number; redes_nota: string; cadastro?: CadastroInferido
+  redes: Array<{ asn: number; nome?: string; is_br?: boolean; no_vinculo_desde?: string; vinculo_atualizado?: string
+    /** Só com `?include=redes_perfil` e só para rede do Brasil: usuários estimados do APNIC (`null` = sem estimativa), IPv6 e a situação em cada PTT do IX.br do prédio. */
+    usuarios_apnic?: number | null; ipv6?: boolean | null; situacao?: Record<string, SituacaoNoPtt> }>
+  redes_total: number; redes_nota: string; cadastro?: CadastroInferido
+  redes_perfil?: RedesPerfil
+}
+export type SituacaoNoPtt = 'sessao_rs' | 'membro_sem_sessao_rs' | 'so_origina' | 'sem_presenca' | 'sem_coleta'
+/** Resumo por PTT do IX.br do prédio (PT-24 / INST-E5.1). `so_origina` é inferido; PTT externo não tem dado de sessão. */
+export interface RedesPerfil {
+  resumo: Array<{ ixp: string; nome: string; coleta: Record<string, string>; redes_do_brasil: number } & Record<SituacaoNoPtt, number>>
+  ptts_sem_dado_de_sessao: Array<{ ix_id?: number; code?: string | null; nome?: string | null; tipo?: string }>
+  situacoes: Record<SituacaoNoPtt, string>
+  inferidas: SituacaoNoPtt[]
+  nota: string
 }
 export interface FacilitiesPtt extends FacilityMeta { ptt: string; total: number; items: FacilityResumo[] }
 export interface FacilitiesAsn extends FacilityMeta { asn: number; total: number; nota: string; items: Array<FacilityResumo & { no_vinculo_desde?: string; vinculo_atualizado?: string; ptts: string[] }> }
@@ -2598,7 +3033,7 @@ export interface SerieMercadoMunicipio {
   mes_referencia: string
   meses: string[]
   fonte: string
-  parametros: { meses: number; lideres: number }
+  parametros: { meses: number; lideres: number; linhas_max?: number }
   acessos: Array<number | null>
   hhi: Array<number | null>
   lideres: Array<{ cnpj: string; empresa: string; share: Array<number | null> }>
@@ -2608,24 +3043,53 @@ export interface SerieMercadoMunicipio {
 export type FaixaHhi = 'competitivo' | 'moderado' | 'concentrado'
 interface MercadoGruposMeta { snapshot_date: string; mes_referencia: string; natureza: string; fonte: string; limites: string; faixas: Record<FaixaHhi, string> }
 export interface MercadoGruposMunicipio extends MercadoGruposMeta {
-  uf: string; hhi_cnpj: number | null; hhi_grupo: number | null; n_cnpjs: number; n_grupos: number; faixa_cnpj: FaixaHhi | null; faixa_grupo: FaixaHhi | null
+  uf: string; acessos?: number; avisos_cnpj?: string[]; avisos_grupo?: string[]
+  hhi_cnpj: number | null; hhi_grupo: number | null; n_cnpjs: number; n_grupos: number; faixa_cnpj: FaixaHhi | null; faixa_grupo: FaixaHhi | null
   lider_grupo: { id: string; empresa: string; share: number; e_grupo: boolean }
 }
 export interface MercadoGruposUf extends MercadoGruposMeta {
+  acessos?: number; n_cnpjs?: number; n_grupos?: number; lider_grupo_share?: number | null; avisos_cnpj?: string[]; avisos_grupo?: string[]
   hhi_cnpj: number | null; hhi_grupo: number | null; faixa_cnpj: FaixaHhi | null; faixa_grupo: FaixaHhi | null; municipios: number; municipios_mudam_de_faixa: number
 }
 export interface SobreposicaoOperadora extends MercadoGruposMeta {
   concorrentes: Array<{ cnpj: string; empresa: string; municipios_em_comum: number; acessos_dele_nos_comuns: number; acessos_dela_nos_comuns: number; mesmo_grupo: boolean }>
 }
+/** Municípios em cada faixa de HHI local; `sem_dado` quando o município não tem HHI. A soma é o total de municípios (PT-23). */
+export type MunicipiosPorFaixa = Record<FaixaHhi | 'sem_dado', number>
 export interface ResumoMercadoGrupos extends MercadoGruposMeta {
-  resumo: { municipios: number; mudam_de_faixa: number; transicoes: Record<string, number>; grupos_com_mais_de_um_cnpj_no_mercado: number }
-  ufs: Record<string, { hhi_cnpj: number | null; hhi_grupo: number | null; faixa_cnpj: FaixaHhi | null; faixa_grupo: FaixaHhi | null }>
+  resumo: { municipios: number; mudam_de_faixa: number; transicoes: Record<string, number>; grupos_com_mais_de_um_cnpj_no_mercado: number
+    por_faixa_cnpj?: MunicipiosPorFaixa; por_faixa_grupo?: MunicipiosPorFaixa }
+  ufs: Record<string, { hhi_cnpj: number | null; hhi_grupo: number | null; faixa_cnpj: FaixaHhi | null; faixa_grupo: FaixaHhi | null
+    acessos?: number; n_cnpjs?: number; n_grupos?: number; lider_grupo_share?: number | null; avisos_cnpj?: string[]; avisos_grupo?: string[]
+    municipios?: number; municipios_por_faixa_cnpj?: MunicipiosPorFaixa; municipios_por_faixa_grupo?: MunicipiosPorFaixa }>
+  /** HHI nacional por CNPJ, como contraste com o local (cálculo do projeto) */
+  brasil?: { hhi_cnpj: number | null; acessos: number | null; n_cnpjs: number | null; nota: string
+    /** HHI nacional por grupo econômico inferido (calculado na leitura); ausente se o snapshot não tem o quadro societário. */
+    hhi_grupo?: number | null; faixa_cnpj?: FaixaHhi | null; faixa_grupo?: FaixaHhi | null; n_grupos?: number; lider_grupo_share?: number | null; avisos_grupo?: string[] }
+}
+
+/** Uma linha de `GET /grupos/{id}/municipios`: o conjunto de CNPJs do grupo num município (PT-23). */
+export interface GrupoMunicipioLinha {
+  ibge: string; nome: string; uf: string
+  acessos: number; cnpjs_do_conjunto: number
+  municipio_acessos: number | null; parcela: number | null; declarantes: number | null
+  hhi_grupo: number | null; faixa_grupo: FaixaHhi | null; avisos_grupo: string[] | null
+  hhi_cnpj: number | null; faixa_cnpj: FaixaHhi | null
+}
+export type OrdemGrupoMunicipios = 'acessos' | 'parcela' | 'hhi' | 'nome' | 'uf'
+export interface GrupoMunicipios {
+  snapshot_date: string; grupo_id: string; mes_referencia: string | null; tamanho: number
+  grupo_inferivel?: boolean; grupo_inferivel_rotulo?: string; como_ler?: string
+  natureza: string; limites: string
+  resumo: { municipios: number; com_mais_da_metade: number; com_um_so_declarante: number; acessos: number; ufs: number }
+  filtros: { uf: string | null; q: string | null }; ordem: string; page: number; limit: number
+  total: number; items: GrupoMunicipioLinha[]
 }
 
 /** Rede no território: estimativas e inferências com cobertura. */
 interface RedeMeta { snapshot_date: string; natureza: string; limites: string; fontes: Record<string, string | null> }
 export interface RedeIpv6 { acessos: number; acessos_com_estimativa?: number; v6_estimado: number; pct_v6: number | null; cobertura: number | null }
-export interface RedeRov { usuarios: number; usuarios_com_medida: number; usuarios_atras_rov: number; pct_atras_rov: number | null; cobertura: number | null }
+export interface RedeRov extends RecorteAgregado { usuarios: number; usuarios_com_medida: number; usuarios_atras_rov: number; pct_atras_rov: number | null; cobertura: number | null }
 export interface RedeTransito { acessos: number; acessos_com_relacao: number; acessos_provedor_unico?: number; pct_provedor_unico: number | null; cobertura: number | null; provedor_principal: { asn: number; nome: string; pct_dos_acessos: number } | null }
 export interface RedeTerritorioMunicipio extends RedeMeta { ipv6: RedeIpv6 | null; transito: RedeTransito | null }
 export interface RedeTerritorioUf extends RedeMeta { ipv6: RedeIpv6 | null; rov: RedeRov | null; transito: RedeTransito | null }
@@ -2638,7 +3102,7 @@ export interface ResumoRedeTerritorio extends RedeMeta {
 /** Interconexão mensurável do AS e alcance de CDN. Só fatos observados; nunca "não troca tráfego com B". */
 export interface InterconexaoAsn {
   snapshot_date: string; asn: number; limites: string; uf_sede: string | null; usuarios_estimados: number | null; carregadores_disponiveis: boolean
-  origem_sem_direto: Array<{ ixp: string; nome: string; uf: string | null; familias: Array<'v4' | 'v6'>; mesma_uf: boolean; km_da_sede?: number | null; carregadores: Array<{ asn: number; caminhos: number }> }>
+  origem_sem_direto: Array<{ ixp: string; nome: string; uf: string | null; familias: Array<'v4' | 'v6'>; mesma_uf: boolean; km_da_sede?: number | null; carregadores: Array<{ asn: number; caminhos: number; via?: number[]; vinculo?: 'mesmo_cnpj' | 'mesma_org' | null }> }>
   sessoes: Array<{ ixp: string; nome: string; situacao: string; rotulo: string }>
   rejeicoes: Array<{ ixp: string; nome: string; rotas_rejeitadas: number; motivos: Array<{ rotulo: string | null; codigo: string | null; rotas: number | null }>; perfil: string | null; perfil_inferido: boolean | null; acoes: string[] }>
   resumo: { origem_sem_direto: number; sem_sessao: number; sessao_parcial: number; ptts_com_rejeicao: number }
@@ -2652,6 +3116,8 @@ export interface AlcanceCdns {
 export interface MercadoMaiores {
   snapshot_date: string; mes_referencia: string | null; meses: string[]
   operadoras: { cnpj: string; empresa: string; posicao: (number | null)[]; acessos: (number | null)[] }[]
+  /** Mesma posição mês a mês com os CNPJs do mesmo grupo somados (esquema 2); a composição é a do snapshot atual em toda a série. */
+  por_grupo?: { operadoras: { id: string; grupo: boolean; nome: string; cnpjs: number; posicao: (number | null)[]; acessos: (number | null)[] }[]; unidades: number; aviso: string }
   unidades: { id: string; grupo: boolean; nome: string; acessos: number; cnpjs: number; share: number | null }[]
   demais: { acessos: number; share: number | null; unidades: number }
   total_acessos: number; natureza: string; aviso: string
@@ -2697,7 +3163,10 @@ export interface GrupoTecnico {
 export interface GrupoRelacoes {
   grupo_id: string; classificacao: string | null; empresas: number; referencia_receita: string | null
   tipos: Record<string, string>
-  ligacoes: { tipo: string; tipo_rotulo: string; de: string; para: string; de_nome: string; para_nome: string; socios: number | null }[]
+  ligacoes: { tipo: string; tipo_rotulo: string; de: string; para: string; de_nome: string; para_nome: string; socios: number | null; forca?: 'forte' | 'fraca'; classes_qualificacao?: string[] }[]
+  /** Rótulos das classes de qualificação e da força da evidência, a regra de ligação e o resumo (só em snapshots novos). */
+  classes?: Record<string, string>; forcas?: Record<string, string>; regra_ligacao?: string
+  resumo?: { ligacoes: number; fortes: number; fracas: number }
   fora_do_grupo: { total: number; itens: { cnpj: string; empresa: string; tipo: string; tipo_rotulo: string; socios_em_comum: number | null; liga_a: string[] }[] }
   controladoras_externas: { cnpj_basico: string; razao_social: string | null; situacao_cadastral: string | null; natureza_juridica: string | null; controla: string[] }[]
   natureza: string; limites: string
@@ -2707,10 +3176,28 @@ export interface GrupoRelacoes {
 export interface MedicaoApnicPais { asns?: number; mediana_pct?: number; media_ponderada_pct?: number; faixas?: Record<string, number>; fonte?: { fonte?: string; as_of?: string } | null }
 export interface BrasilIndicadores {
   snapshot_date: string
-  ipv6: { usuarios: number; usuarios_ipv6: number; pct_usuarios_ipv6: number | null; asns_com_estimativa: number; asns_com_ipv6: number; fonte: string; nota: string }
+  ipv6: { usuarios: number; usuarios_ipv6: number; pct_usuarios_ipv6: number | null; asns_com_estimativa: number; asns_com_ipv6: number; asns_maioria_ipv6?: number; fonte: string; nota: string }
   dnssec?: MedicaoApnicPais
   rov?: MedicaoApnicPais
   asns?: number
+  /** ASNs da lista de origens do Registro.br no IX.br, cada um contado uma vez no país: diretos (sessão com route server em algum PTT), indiretos (só originam prefixos vistos nos PTTs) e os que aparecem como origem. */
+  ixbr?: { asns_br_total: number; asns_br_diretos: number; asns_br_indiretos: number; asns_br_originam: number; fonte: string; nota: string }
+  /** HHI nacional do mercado fixo por CNPJ (acessos declarados ao SICI); ausente sem o produto de indicadores. */
+  mercado?: { hhi_cnpj: number; acessos: number | null; n_cnpjs: number | null; mes_referencia: string | null; fonte: string; nota: string
+    /** Por grupo econômico inferido do quadro societário; ausente em snapshot sem ele (aí vale só o por CNPJ). */
+    hhi_grupo?: number; faixa_cnpj?: FaixaHhi | null; faixa_grupo?: FaixaHhi | null; n_grupos?: number }
+  /** Retrato por macro-região da sede do AS (PT-22 / PANORAMA TÉCNICO 5.2); as linhas, `sede_exterior` e `sem_regiao` fecham o `total`. Ausente sem o cadastro de organizações. */
+  por_regiao?: {
+    regioes: Array<{ regiao: string; nome: string; asns: number; usuarios: number; usuarios_ipv6: number; usuarios_com_roa: number; usuarios_sessao_rs: number; asns_com_ipv6: number }>
+    /** ASNs cujo identificador de organização não é um CNPJ válido: sede fora do Brasil, sem UF. */
+    sede_exterior: { asns: number; usuarios: number; usuarios_ipv6: number; usuarios_com_roa: number; usuarios_sessao_rs: number; asns_com_ipv6: number }
+    sem_regiao: { asns: number; usuarios: number; usuarios_ipv6: number; usuarios_com_roa: number; usuarios_sessao_rs: number; asns_com_ipv6: number }
+    /** ASNs (já contados nas regiões) cuja UF da sede vem do SICI (declarada) ou dos prefixos no DB-IP (inferida), e não do cadastro do CNPJ. */
+    uf_inferida: { sici: number; dbip_prefixos: number }
+    total: { asns: number; usuarios: number; usuarios_ipv6: number; usuarios_com_roa: number; usuarios_sessao_rs: number; asns_com_ipv6: number }
+    fonte: string
+    nota: string
+  }
   prontidao?: {
     natureza?: string
     agregado: { asns: number; classes: Record<string, number>; asns_com_indice: number; media_ponderada_usuarios: number | null; mediana: number | null; usuarios?: number;
@@ -2735,8 +3222,81 @@ export interface ResumoRoteamento {
   snapshot_date: string
   definicao: string
   vrps: number | null
-  rotas_br: Record<'v6' | 'v4', { pbr_routes: number | null; pbr_pct: number | null; br_origin_asns: number | null; total_routes_global: number | null }>
+  /** `asn_br_fora_de_bloco`: rotas de ASN da lista de origens do Registro.br em espaço de outro RIR, fora do total (ausente antes da regra de D4). */
+  rotas_br: Record<'v6' | 'v4', { pbr_routes: number | null; pbr_pct: number | null; br_origin_asns: number | null; total_routes_global: number | null; asn_br_fora_de_bloco?: number | null }>
   rpki: Record<'v6' | 'v4', EstadoRpkiFamilia>
-  saude: Record<'v6' | 'v4', { mais_especificos: number | null; mais_especificos_pct: number | null; filtraveis: number | null }> & { moas: { prefixos: number; lista_truncada: boolean } | null }
+  saude: Record<'v6' | 'v4', { mais_especificos: number | null; mais_especificos_pct: number | null; filtraveis: number | null }> & { /** Por família quando medido; nulo (com `moas_indisponivel`) quando a coleta do snapshot guardou uma origem por prefixo. */ moas: Record<'v6' | 'v4', { prefixos: number; prefixos_br: number; coletores: number } | null> | null; moas_indisponivel?: string }
   limites: string
+}
+
+/** Estado de um prefixo do AS no route server de um PTT (`/asns/{asn}/prefixos-ptt`). */
+export type EstadoPrefixoPtt = 'direto' | 'direto_e_terceiros' | 'so_terceiros' | 'coberto_por_agregado' | 'rejeitado' | 'ausente' | 'sem_dado'
+
+export interface FamiliaPrefixosPtt {
+  /** `sem_dado`: a leitura do looking glass daquela família faltou na data. */
+  status: 'ok' | 'sem_dado'
+  universo: number
+  direto: number
+  direto_e_terceiros: number
+  so_terceiros: number
+  coberto_por_agregado: number
+  rejeitado: number
+  ausente: number
+  sem_dado: number
+  fora_universo: number
+  vizinhos_terceiros: { asn: number; prefixos: number }[]
+  sessao?: string | null
+  vizinho_direto?: boolean
+}
+
+export interface PrefixoPtt {
+  p: string
+  f: 'v6' | 'v4'
+  e: EstadoPrefixoPtt
+  via?: number[]
+  agregado?: string
+  agregado_origem?: number
+  rejeicao?: string[]
+  fora_universo?: boolean
+}
+
+export interface LinhaPrefixosPtt {
+  ixp: string
+  nome: string
+  familias: Partial<Record<'v6' | 'v4', FamiliaPrefixosPtt>>
+  rejeicoes: {
+    rotas: Partial<Record<'v6' | 'v4', number | null>>
+    motivos: { codigo: string; rotulo?: string | null; rotas: number }[] | null
+    motivos_status: 'ok' | 'sem_dado' | 'sem_rejeicao'
+    sem_motivo?: number
+    coletado_ate?: string | null
+    rotas_total?: number | null
+  } | null
+  communities: {
+    status: 'ok' | 'sem_dado'
+    perfil?: string | null
+    perfil_criterio?: string | null
+    perfil_inferido?: boolean
+    rotas?: number | null
+    acoes?: Record<string, { fracao_max: number | null; alvos_total: number; alvos: { alvo: number | null; rotulo?: string | null; fracao: number | null }[] }>
+    coletado_ate?: string | null
+    herdado?: boolean
+  } | null
+  prefixos_total: number
+}
+
+export interface PrefixosPttAsn {
+  snapshot_date: string
+  asn: number
+  limites: string
+  resumo: { ptts: number; ptts_avaliados: number; ptts_todos_diretos: number; ptts_com_so_terceiros: number }
+  ptts: LinhaPrefixosPtt[]
+}
+
+export interface PrefixosPttLista extends LinhaPrefixosPtt {
+  snapshot_date: string
+  asn: number
+  limit: number
+  offset: number
+  prefixos: PrefixoPtt[]
 }

@@ -12,6 +12,7 @@ import { Resultado, type RespostaConsulta } from '../features/explorar/Resultado
 import { deUrl, estadoDeReceita, estadoInicial, montarCorpo, paraUrl, type EstadoConsulta, type SchemaConsulta } from '../features/explorar/consulta'
 import { useActiveDate } from '../hooks/useSnapshot'
 import { AccessError, fetchCaminho, queryColecao } from '../services/api'
+import { EstadoDados } from '../components/ui/EstadoDados'
 
 /** O corpo do erro da API vem como `HTTP 400: {"detail": "..."}`; mostra só o detalhe. */
 export function detalheDoErro(e: Error | null): string {
@@ -57,7 +58,7 @@ export function ExplorarPage() {
   function executar(e: EstadoConsulta) {
     if (!schema) return
     try { montarCorpo(e, schema); setErroValor(null) } catch (err) { setErroValor((err as Error).message); return }
-    setParams(paraUrl(e))
+    setParams(paraUrl(e, date))
   }
 
   function carregarReceita(i: string) {
@@ -100,11 +101,11 @@ export function ExplorarPage() {
         </>
       )}
 
-      {resultado.isError && (
+      {resultado.isError && (erro instanceof AccessError ? <EstadoDados erro={erro} oQue="a consulta" /> : (
         <p className="text-sm text-perigo-700 bg-perigo-50 border border-perigo-200 rounded px-3 py-2" role="alert">
-          {erro instanceof AccessError ? erro.message : `A consulta não pôde ser executada: ${detalheDoErro(erro)}`}
+          {`A consulta não pôde ser executada: ${detalheDoErro(erro)}`}
         </p>
-      )}
+      ))}
       {resultado.data && daUrl && (
         <Resultado colecao={daUrl.colecao} resposta={resultado.data} pagina={daUrl.pagina} onPagina={(p) => executar({ ...daUrl, pagina: p })}
           ordem={daUrl.ordem} onOrdem={(o) => executar({ ...daUrl, ordem: o, pagina: 1 })}
@@ -113,7 +114,7 @@ export function ExplorarPage() {
       {corpoExecutado && (
         <details className="text-xs text-gray-500">
           <summary className="cursor-pointer">Ver a consulta (para usar na API ou no MCP)</summary>
-          <pre aria-label="Corpo da consulta" className="mt-2 bg-gray-900 text-ok-300 rounded-lg p-3 overflow-x-auto">{`curl -s -X POST ${window.location.origin}/api/v1/query/${daUrl?.colecao} \\\n  -H 'content-type: application/json' \\\n  -d '${JSON.stringify(corpoExecutado)}'`}</pre>
+          <pre aria-label="Corpo da consulta" className="mt-2 bg-gray-900 text-ok-300 rounded-lg p-3 overflow-x-auto">{`curl -s -X POST '${window.location.origin}/api/v1/query/${daUrl?.colecao}${date ? `?date=${date}` : ''}' \\\n  -H 'content-type: application/json' \\\n  -d '${JSON.stringify(corpoExecutado)}'`}</pre>
         </details>
       )}
     </div>

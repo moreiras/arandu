@@ -196,6 +196,7 @@
    "parametros": [
     "blocos",
     "date",
+    "include",
     "uf"
    ]
   },
@@ -594,6 +595,7 @@
     "roa_list",
     "rpki_validation",
     "same_cnpj_asns",
+    "same_raiz_asns",
     "scm",
     "sici",
     "single_upstream_v4",
@@ -694,6 +696,8 @@
   "asn_politica": {
    "chaves": [
     "asn",
+    "cobertura_total_nivel2",
+    "cobertura_total_nivel3",
     "coletado_nivel2",
     "coletado_nivel3",
     "evidencia_rs",
@@ -702,6 +706,7 @@
     "limites",
     "nome",
     "parametros",
+    "rs_pulados",
     "snapshot_date",
     "versao_alice"
    ],
@@ -750,6 +755,7 @@
     "_nota",
     "collections",
     "ferramenta_detalhe",
+    "fonte_e_selo",
     "sintaxe"
    ],
    "tipo": "objeto"
@@ -784,6 +790,7 @@
     "redes_declaradas",
     "redes_nota",
     "redes_total",
+    "regra_cadastro",
     "site",
     "snapshot_date",
     "uf"
@@ -800,6 +807,7 @@
     "items",
     "limites",
     "ordem",
+    "regra_cadastro",
     "snapshot_date",
     "total"
    ],
@@ -815,6 +823,7 @@
   "grupo_perfil": {
    "chaves": [
     "asns",
+    "asns_vinculados",
     "assinantes",
     "classificacao",
     "cnpjs",
@@ -825,10 +834,17 @@
     "limites",
     "mercado_fixo",
     "municipios",
+    "nome",
+    "nome_base",
+    "nome_regra",
+    "nome_regra_texto",
+    "redirecionado_de",
+    "regra_vinculo",
     "regulatorio",
     "relacoes",
     "sancoes",
     "snapshot_date",
+    "sociedades_anonimas",
     "tamanho",
     "tecnico",
     "usuarios_apnic",
@@ -886,6 +902,24 @@
    ],
    "tipo": "objeto"
   },
+  "ixp_area_influencia": {
+   "chaves": [
+    "faixas",
+    "fontes",
+    "ixp",
+    "limites",
+    "metodo",
+    "municipios_nomes",
+    "natureza",
+    "nome",
+    "pix",
+    "snapshot_date",
+    "totais",
+    "uf",
+    "visoes"
+   ],
+   "tipo": "objeto"
+  },
   "ixp_assinantes": {
    "chaves": [
     "asns",
@@ -905,8 +939,11 @@
   },
   "ixp_communities": {
    "chaves": [
+    "asns_soma_ptts",
     "asns_total",
     "classe",
+    "cobertura_total_nivel2",
+    "cobertura_total_nivel3",
     "coletado_nivel2",
     "coletado_nivel3",
     "community",
@@ -916,8 +953,10 @@
     "ixps",
     "limites",
     "parametros",
+    "ptts",
     "rotas_total",
     "rotulo",
+    "rs_pulados",
     "snapshot_date",
     "versao_alice"
    ],
@@ -926,6 +965,7 @@
   "ixp_detalhe": {
    "chaves": [
     "asn_members",
+    "asn_origin_union_count",
     "generated_at",
     "ixbr_members_count",
     "ixp",
@@ -948,6 +988,9 @@
     "members",
     "name",
     "pdb_ix_id",
+    "portas",
+    "redes",
+    "redes_br",
     "snapshot_date"
    ],
    "tipo": "objeto"
@@ -995,6 +1038,8 @@
     "estimated_users_total",
     "ixp",
     "nearby_asn_count",
+    "raio_km",
+    "raio_origem",
     "snapshot_date",
     "v4_prefixes_24",
     "v6_prefixes_48"
@@ -1014,6 +1059,8 @@
   },
   "ixp_rejeicoes": {
    "chaves": [
+    "cobertura_total_nivel2",
+    "cobertura_total_nivel3",
     "coletado_nivel2",
     "coletado_nivel3",
     "fonte",
@@ -1023,6 +1070,7 @@
     "parametros",
     "politica",
     "rejeicoes",
+    "rs_pulados",
     "snapshot_date",
     "versao_alice"
    ],
@@ -1076,6 +1124,7 @@
     "lon",
     "n",
     "place",
+    "posicao",
     "snapshot_date"
    ],
    "tipo": "objeto"
@@ -1204,6 +1253,8 @@
   },
   "operadora_grupo": {
    "chaves": [
+    "asns",
+    "asns_raiz",
     "assinantes",
     "classificacao",
     "cnpjs",
@@ -1211,8 +1262,13 @@
     "grupo_id",
     "municipios",
     "municipios_total",
+    "nome",
+    "nome_base",
+    "nome_regra",
+    "nome_regra_texto",
     "relacionadas",
     "snapshot_date",
+    "sociedades_anonimas",
     "tamanho",
     "usuarios_apnic",
     "visibilidade_bgp"
@@ -1294,13 +1350,21 @@
   },
   "rota_prefixo": {
    "chaves": [
+    "alocacao_registro_br",
     "country",
+    "escopo",
     "geo_confidence",
     "geo_org",
     "geo_source",
     "ip_version",
+    "observed_origin_asn",
+    "observed_origin_fonte",
+    "observed_origin_nome",
     "origin_asn",
     "prefix",
+    "registro_asn",
+    "registro_asn_nome",
+    "rpki_observado",
     "snapshot_date",
     "uf"
    ],
@@ -1484,7 +1548,8 @@
    "parametros": [
     "asn",
     "date",
-    "ixp"
+    "ixp",
+    "visao"
    ]
   },
   "asn_radar": {
@@ -1613,6 +1678,16 @@
     "limit",
     "lon",
     "raio_km"
+   ]
+  },
+  "ixp_area_influencia": {
+   "obrigatorios": [],
+   "parametros": [
+    "code",
+    "date",
+    "ibge",
+    "limit",
+    "visao"
    ]
   },
   "ixp_assinantes": {
@@ -1892,6 +1967,7 @@
     "aggregate",
     "collection",
     "date",
+    "de",
     "filter",
     "group_by",
     "limit",
@@ -1952,6 +2028,7 @@
    "parametros": [
     "blocos",
     "date",
+    "include",
     "uf"
    ]
   },

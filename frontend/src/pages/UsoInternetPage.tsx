@@ -4,8 +4,9 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { fetchDemandaOferta, fetchCeticEstimativas, fetchCeticIndicadores, fetchCeticTabelas } from '../services/api'
 import type { CeticLinha } from '../types/api'
 import { BarrasRecorte, recortesDaColuna } from '../features/cetic/BarrasRecorte'
@@ -14,6 +15,11 @@ import { CLASSES, inteiro as inteiroDO, intervaloRazao, razao } from '../feature
 import { SITE } from '../lib/site'
 import { useOrdenacao } from '../lib/ordenacao'
 import { ThOrdenavel } from '../components/ui/ThOrdenavel'
+import { EstadoDados, ehErroDeAcessoOuFalha } from '../components/ui/EstadoDados'
+import { TEXTO_ZERO_REGISTRADO, estadoMargem } from '../features/cetic/margem'
+import { ApresentacaoRecolhida } from '../components/ui/FontesEDatas'
+import { SinteseCetic } from '../features/cetic/BlocoSinteseCetic'
+import { useActiveDate } from '../hooks/useSnapshot'
 
 const PESQUISAS = [
   { id: 'domicilios', rotulo: 'TIC Domicílios', descricao: 'Uso de internet e equipamentos nos domicílios brasileiros' },
@@ -29,7 +35,7 @@ function pivo(linhas: CeticLinha[]) {
   const recortes: string[] = []
   const celulas = new Map<string, CeticLinha>()
   for (const l of linhas) {
-    const col = l.item ? `${l.item} — ${l.resposta}` : l.resposta
+    const col = l.item ? `${l.item}: ${l.resposta}` : l.resposta
     const rec = `${l.dimensao}|${l.recorte}`
     if (!colunas.includes(col)) colunas.push(col)
     if (!recortes.includes(rec)) recortes.push(rec)
@@ -40,7 +46,8 @@ function pivo(linhas: CeticLinha[]) {
 
 /** Estimativas por UF: do Arandurapé, sobre os microdados da TIC Domicílios, com a margem de erro; rotuladas como derivadas. */
 function EstimativasUf() {
-  const q = useQuery({ queryKey: ['cetic-estimativas'], queryFn: () => fetchCeticEstimativas(), staleTime: 10 * 60 * 1000, retry: false })
+  const date = useActiveDate() ?? undefined
+  const q = useQuery({ queryKey: ['cetic-estimativas', date], queryFn: () => fetchCeticEstimativas({ date }), staleTime: 10 * 60 * 1000, retry: false })
   const [indicador, setIndicador] = useState('internet')
   // Linhas com a estimativa do indicador escolhido: a lista muda com o indicador e a ordem por coluna é refeita sobre ela.
   const linhas = useMemo(() => (q.data?.items ?? []).map((g) => ({ g, e: g.indicadores[indicador] ?? {} })), [q.data, indicador])
@@ -48,7 +55,7 @@ function EstimativasUf() {
     grupo: (l) => l.g.grupo, proporcao: (l) => (l.e.suprimido ? null : l.e.proporcao), margem: (l) => (l.e.suprimido ? null : l.e.margem),
     total: (l) => l.e.total, n: (l) => l.g.n,
   })
-  if (!q.data) return null
+  if (!q.data) return q.isError && ehErroDeAcessoOuFalha(q.error) ? <EstadoDados erro={q.error} oQue="as estimativas por UF" /> : null
   const c = q.data
   const grupos = c.items
   return (
@@ -62,12 +69,18 @@ function EstimativasUf() {
           {Object.entries(c.indicadores).map(([id, i]) => <option key={id} value={id}>{i.rotulo}</option>)}
         </select>
       </label>
+      {c.indicadores[indicador]?.definicao && (
+        <p className="text-xs text-gray-600" data-testid="definicao-indicador">
+          {c.indicadores[indicador].definicao}{indicador === 'banda_larga_fixa' && ' Não é o mesmo denominador da tabela A5 do Cetic.br (domicílios com Internet): a mesma ideia, com outra base, dá outro percentual.'}
+        </p>
+      )}
       <CartogramaIndicador
         indicadores={[{ id: indicador, rotulo: c.indicadores[indicador]?.rotulo ?? indicador, maximo: 100, texto: (v) => `${Math.round(v)}%`,
           valor: (uf) => { const e = grupos.find((g) => g.tipo === 'uf' && g.grupo === uf)?.indicadores[indicador]; return e && !e.suprimido ? e.proporcao ?? null : null } }]}
         verDados={
       <div className="overflow-x-auto">
         <table className="text-xs min-w-full">
+          <caption className="sr-only">Estimativa por grupo</caption>
           <thead className="text-gray-500"><tr><ThOrdenavel {...props('grupo')} className="text-left px-2 py-1">Grupo</ThOrdenavel><ThOrdenavel {...props('proporcao')} alinhar="right" className="text-right px-2 py-1">%</ThOrdenavel><ThOrdenavel {...props('margem')} alinhar="right" className="text-right px-2 py-1">Margem (95%)</ThOrdenavel><ThOrdenavel {...props('total')} alinhar="right" className="text-right px-2 py-1">Domicílios estimados</ThOrdenavel><ThOrdenavel {...props('n')} alinhar="right" className="text-right px-2 py-1">Entrevistados</ThOrdenavel></tr></thead>
           <tbody>
             {ordenados.map(({ g, e }) => {
@@ -99,7 +112,8 @@ function EstimativasUf() {
 
 /** Demanda × oferta de banda larga fixa por UF: estimativa do Arandurapé, com intervalo de 95% e a leitura (classe). */
 function DemandaOfertaUfs() {
-  const q = useQuery({ queryKey: ['demanda-oferta'], queryFn: () => fetchDemandaOferta(), staleTime: 10 * 60 * 1000, retry: false })
+  const date = useActiveDate() ?? undefined
+  const q = useQuery({ queryKey: ['demanda-oferta', date], queryFn: () => fetchDemandaOferta(date), staleTime: 10 * 60 * 1000, retry: false })
   const grupos = useMemo(() => {
     const d = q.data
     return d ? [{ id: 'Brasil', tipo: 'brasil', l: d.brasil }, ...Object.entries(d.regioes).map(([id, l]) => ({ id, tipo: 'regiao', l })), ...Object.entries(d.ufs).map(([id, l]) => ({ id, tipo: 'uf', l }))] : []
@@ -108,7 +122,7 @@ function DemandaOfertaUfs() {
     grupo: (g) => g.id, demanda: (g) => g.l.demanda_domicilios, oferta: (g) => g.l.oferta_acessos_pf, razao: (g) => g.l.razao,
     intervalo: (g) => g.l.razao_min, nao_visto: (g) => g.l.nao_visto, leitura: (g) => CLASSES[g.l.classe].rotulo,
   })
-  if (!q.data) return null
+  if (!q.data) return q.isError && ehErroDeAcessoOuFalha(q.error) ? <EstadoDados erro={q.error} oQue="a demanda e a oferta por UF" /> : null
   const d = q.data
   return (
     <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
@@ -123,6 +137,7 @@ function DemandaOfertaUfs() {
         verDados={
       <div className="overflow-x-auto">
         <table className="text-xs min-w-full">
+          <caption className="sr-only">Demanda e oferta por grupo</caption>
           <thead className="text-gray-500"><tr><ThOrdenavel {...props('grupo')} className="text-left px-2 py-1">Grupo</ThOrdenavel><ThOrdenavel {...props('demanda')} alinhar="right" className="text-right px-2 py-1">Demanda (domicílios)</ThOrdenavel><ThOrdenavel {...props('oferta')} alinhar="right" className="text-right px-2 py-1">Oferta (acessos PF)</ThOrdenavel><ThOrdenavel {...props('razao')} alinhar="right" className="text-right px-2 py-1">Razão</ThOrdenavel><ThOrdenavel {...props('intervalo')} alinhar="right" className="text-right px-2 py-1">Intervalo (95%)</ThOrdenavel><ThOrdenavel {...props('nao_visto')} alinhar="right" className="text-right px-2 py-1">Não visto</ThOrdenavel><ThOrdenavel {...props('leitura')} className="text-left px-2 py-1">Leitura</ThOrdenavel></tr></thead>
           <tbody>
             {ordenados.map(({ id, tipo, l }) => (
@@ -151,24 +166,29 @@ function DemandaOfertaUfs() {
  * São estimativas amostrais: a margem de erro aparece junto de cada valor, e a edição (ano) e a citação ficam sempre visíveis. O recorte mais fino é a grande região.
  */
 export function UsoInternetPage() {
-  const [pesquisa, setPesquisa] = useState('domicilios')
+  const date = useActiveDate() ?? undefined
+  // a pesquisa é uma aba na URL (`?aba=domicilios|provedores`): o link guarda a escolha e recarregar não a perde
+  const [sp, setSp] = useSearchParams()
+  const pesquisa = PESQUISAS.find((p) => p.id === sp.get('aba'))?.id ?? 'domicilios'
+  const setPesquisa = (id: string) => setSp((prev) => { const q = new URLSearchParams(prev); q.set('aba', id); return q }, { replace: true })
   const [tabela, setTabela] = useState('')
   const [medida, setMedida] = useState<'proporcao' | 'total'>('proporcao')
   const [coluna, setColuna] = useState('')
   // a tabela larga abre sozinha no desktop e fica recolhida no celular, onde o gráfico por recorte é a leitura principal
   const [tabelaAberta, setTabelaAberta] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || window.matchMedia('(min-width: 768px)').matches)
-  const tabelas = useQuery({ queryKey: ['cetic-tabelas', pesquisa], queryFn: () => fetchCeticTabelas({ pesquisa }), staleTime: 10 * 60 * 1000, retry: false })
+  const tabelas = useQuery({ queryKey: ['cetic-tabelas', date, pesquisa], queryFn: () => fetchCeticTabelas({ date, pesquisa }), staleTime: 10 * 60 * 1000, retry: false })
   const itens = tabelas.data?.items ?? []
   const escolhida = itens.find((t) => t.tabela === tabela) ?? itens[0]
   const dados = useQuery({
-    queryKey: ['cetic-indicadores', pesquisa, escolhida?.tabela], enabled: !!escolhida,
-    queryFn: () => fetchCeticIndicadores({ pesquisa, tabela: escolhida!.tabela }), staleTime: 10 * 60 * 1000, retry: false,
+    queryKey: ['cetic-indicadores', date, pesquisa, escolhida?.tabela], enabled: !!escolhida,
+    queryFn: () => fetchCeticIndicadores({ date, pesquisa, tabela: escolhida!.tabela }), staleTime: 10 * 60 * 1000, retry: false,
   })
   const meta = tabelas.data
   const { colunas, recortes, celulas } = pivo(dados.data?.items ?? [])
   const colunaEf = colunas.includes(coluna) ? coluna : colunas[0] ?? ''
 
   return (
+    <ApresentacaoRecolhida>
     <div className="space-y-5">
       <div>
         <h1 className="text-titulo-1 text-gray-900">Uso da Internet</h1>
@@ -178,18 +198,23 @@ export function UsoInternetPage() {
         </p>
       </div>
 
+      <SinteseCetic aoAbrirTabela={(p, t) => { setPesquisa(p); setTabela(t) }} />
+
       <div className="flex flex-wrap gap-3 items-end">
         <div role="group" aria-label="Pesquisa" className="flex gap-1">
           {PESQUISAS.map((p) => (
-            <button key={p.id} type="button" onClick={() => { setPesquisa(p.id); setTabela('') }} title={p.descricao}
+            <button key={p.id} type="button" aria-pressed={pesquisa === p.id} aria-describedby={pesquisa === p.id ? 'pesquisa-descricao' : undefined}
+              onClick={() => { setPesquisa(p.id); setTabela('') }} title={p.descricao}
               className={`px-3 py-1.5 text-sm rounded border ${pesquisa === p.id ? 'bg-primario-600 text-white border-primario-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}>
               {p.rotulo}
             </button>
           ))}
         </div>
+        {/* a descrição da pesquisa ficava só no title dos botões */}
+        <p id="pesquisa-descricao" className="basis-full text-xs text-gray-600">{PESQUISAS.find((p) => p.id === pesquisa)?.descricao}</p>
         <label className="text-sm text-gray-600 flex flex-col">Tabela
           <select value={escolhida?.tabela ?? ''} onChange={(e) => setTabela(e.target.value)} className="border border-gray-300 rounded px-2 py-1.5 text-sm max-w-xl">
-            {itens.map((t) => <option key={t.tabela} value={t.tabela}>{t.codigo} — {t.titulo}</option>)}
+            {itens.map((t) => <option key={t.tabela} value={t.tabela}>{t.codigo}: {t.titulo}</option>)}
           </select>
         </label>
         <label className="text-sm text-gray-600 flex flex-col">Mostrar
@@ -200,11 +225,11 @@ export function UsoInternetPage() {
         </label>
       </div>
 
-      {tabelas.isError && <p className="text-sm text-gray-600">As tabelas do Cetic.br não estão publicadas neste snapshot.</p>}
+      {tabelas.isError && <EstadoDados erro={tabelas.error} oQue="as tabelas do Cetic.br" mensagem="As tabelas do Cetic.br não estão publicadas neste snapshot." aoTentarDeNovo={() => void tabelas.refetch()} />}
       {escolhida && (
         <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">{escolhida.codigo} — {escolhida.titulo}</h2>
+            <h2 className="text-base font-semibold text-gray-900">{escolhida.codigo}: {escolhida.titulo}</h2>
             <p className="text-xs text-gray-500">Universo: {escolhida.universo || '—'} · {meta?.pesquisa} {meta?.edicao}</p>
           </div>
           {dados.isLoading && <p className="text-sm text-gray-500">Carregando…</p>}
@@ -223,22 +248,28 @@ export function UsoInternetPage() {
               <summary className="cursor-pointer text-sm text-primario-600 hover:underline">Tabela completa ({recortes.length} recortes × {colunas.length} colunas)</summary>
             <div className="overflow-x-auto mt-2">
               <table className="text-xs min-w-full">
+                <caption className="sr-only">{`${escolhida.codigo}: ${escolhida.titulo}`}</caption>
                 <thead className="text-gray-500">
-                  <tr><th className="text-left px-2 py-1">Recorte</th>{colunas.map((c) => <th key={c} className="text-right px-2 py-1 font-medium">{c}</th>)}</tr>
+                  <tr><th scope="col" className="text-left px-2 py-1">Recorte</th>{colunas.map((c) => <th key={c} scope="col" className="text-right px-2 py-1 font-medium">{c}</th>)}</tr>
                 </thead>
                 <tbody>
                   {recortes.map((r) => {
                     const [dim, rec] = r.split('|')
                     return (
                       <tr key={r} className="border-t border-gray-100">
-                        <td className="px-2 py-1 whitespace-nowrap"><span className="text-gray-400">{dim === 'Total' ? '' : `${dim}: `}</span>{rec}</td>
+                        <th scope="row" className="px-2 py-1 whitespace-nowrap text-left font-normal"><span className="text-gray-500">{dim === 'Total' ? '' : `${dim}: `}</span>{rec}</th>
                         {colunas.map((c) => {
                           const l = celulas.get(`${r}||${c}`)
                           const v = medida === 'proporcao' ? l?.proporcao ?? null : l?.total ?? null
                           const m = medida === 'proporcao' ? l?.margem_proporcao ?? null : l?.margem_total ?? null
+                          const estado = estadoMargem(v, m, medida)
                           return (
                             <td key={c} className="px-2 py-1 text-right tabular-nums whitespace-nowrap">
-                              {medida === 'proporcao' ? pct(v) : inteiro(v)}{v != null && m != null && <span className="text-gray-400"> ±{medida === 'proporcao' ? pct(m) : inteiro(m)}</span>}
+                              {medida === 'proporcao' ? pct(v) : inteiro(v)}
+                              {estado === 'zero_registrado'
+                                ? <span className="text-gray-500" title={TEXTO_ZERO_REGISTRADO}> ±{'—'}<span className="sr-only"> ({TEXTO_ZERO_REGISTRADO})</span></span>
+                                : v != null && m != null && <span className="text-gray-500"> ±{medida === 'proporcao' ? pct(m) : inteiro(m)}</span>}
+                              {estado === 'precisao_baixa' && <span className="text-aviso-900"> · precisão baixa</span>}
                             </td>
                           )
                         })}
@@ -248,6 +279,18 @@ export function UsoInternetPage() {
                 </tbody>
               </table>
             </div>
+            {(() => {
+              const zeradas = recortes.reduce((n, r) => n + colunas.filter((c) => {
+                const l = celulas.get(`${r}||${c}`)
+                return medida === 'proporcao' && estadoMargem(l?.proporcao, l?.margem_proporcao, 'proporcao') === 'zero_registrado'
+              }).length, 0)
+              return zeradas > 0 && (
+                <p className="text-xs text-gray-600 mt-1" data-testid="nota-margem-zero">
+                  {zeradas.toLocaleString('pt-BR')} {zeradas === 1 ? 'célula tem' : 'células têm'} {TEXTO_ZERO_REGISTRADO}, com proporção entre 0% e
+                  100%; numa pesquisa amostral isso não é precisão perfeita, e a margem aparece como "±{'—'}".
+                </p>
+              )
+            })()}
             </details>
           )}
           {escolhida.notas.length > 0 && (
@@ -266,5 +309,6 @@ export function UsoInternetPage() {
         </p>
       )}
     </div>
+    </ApresentacaoRecolhida>
   )
 }

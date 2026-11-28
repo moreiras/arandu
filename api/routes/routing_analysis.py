@@ -7,8 +7,8 @@
 Endpoint de análise de roteamento BGP — GET /bgp/routing-analysis.
 
 Serve o resultado da análise da tabela BGP global com foco nos ASNs e
-prefixos brasileiros: cobertura de espaço alocado, MOAS, prefixos too-specific,
-composição de AS_PATHs e comunidades BGP relevantes.
+prefixos brasileiros: cobertura de espaço alocado, prefixos too-specific,
+origem múltipla (MOAS), composição de AS_PATHs e comunidades BGP relevantes.
 """
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ import yaml
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from api.store import Store
+from core import moas
 
 router = APIRouter()
 
@@ -75,9 +76,14 @@ def _enrich_top_communities(data: dict) -> None:
     summary="Análise BGP global — prefixos brasileiros",
     description="""
 Retorna análise completa da tabela de roteamento global com foco em ASNs e
-prefixos brasileiros (P_BR). Inclui composição de P_BR, histograma de
+prefixos brasileiros (P_BR). Rota brasileira = prefixo contido em bloco alocado pelo Registro.br; a origem não define. Em
+`pbr_composition`, `strict_br` + `prefix_only_br` = `total`; `asn_br_fora_de_bloco` (alias `origin_only_br`, com `fora_do_total`)
+conta à parte as rotas de ASN da lista de origens do Registro.br em espaço de outro RIR. Inclui composição de P_BR, histograma de
 prefix length, more specifics, potencial de agregação, cobertura Registro.br,
-MOAS e prefixos potencialmente filtráveis.
+prefixos potencialmente filtráveis e origem múltipla (MOAS). `moas` lista os prefixos brasileiros com mais de um AS de origem
+observado, com cada origem e o número de coletores que a viram; `moas_resumo` traz a contagem por família (global e brasileira), os
+coletores, a definição, o "como ler" e os limites. Lista vazia com `moas_resumo` é nenhum MOAS brasileiro observado. Em snapshot cuja
+coleta guardou uma origem por prefixo, `moas` e `moas_resumo` vêm nulos, com o motivo em `moas_indisponivel`.
 
 Quando `has_path_data` é `true`, o campo `as_path_stats` é preenchido com
 estatísticas de AS_PATH, prepending, upstream aparente, higiene e communities.
@@ -100,4 +106,4 @@ def get_routing_analysis(
             "Execute: python -m products.routing_analysis.build --date " + date_str,
         )
     _enrich_top_communities(data)
-    return data
+    return moas.analise_publicada(data)              # sem `moas_resumo` (coleta antiga, que trazia `moas: []`) sai nulo com o motivo

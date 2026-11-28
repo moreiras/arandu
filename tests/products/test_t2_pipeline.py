@@ -40,7 +40,7 @@ def test_dataset_e_deterministico(tmp_path):
 def test_pipeline_publica_o_esperado(pipeline):
     base, res = pipeline
     r = res[T1]
-    assert r["ixps_indexed"] == 3 and r["asns_indexed"] == 60
+    assert r["ixps_indexed"] == 3 and r["asns_indexed"] == 61                  # 37 BR (com o AS da filial do cenário 10) + 24 de fora
     for name in ("summary.json", "manifest.json", "asns/index.json", "ixps/index.json", "hilbert_v4.json", "hilbert_v6.json"):
         assert (base / "published" / T1 / name).exists(), name
 
@@ -62,7 +62,7 @@ def test_cenario_5_ptt_com_coleta_parcial(pipeline):
     s = load(base, T1, "summary.json")
     assert (s["ixps_ok"], s["ixps_partial"], s["ixps_missing"]) == (2, 1, 0)
     zc = next(e for e in load(base, T1, "ixps", "index.json") if e["code"] == "zc")
-    assert zc["status"] == "partial" and zc["v6"] == {"status": "missing"} and zc["v4"]["unique_prefixes"] > 0
+    assert zc["status"] == "partial" and zc["v6"] == {"status": "missing", "coleta": "missing"} and zc["v4"]["unique_prefixes"] > 0
 
 
 def test_cenario_1_moas_e_roa_invalido(pipeline):
@@ -103,7 +103,7 @@ def test_novo_membro_em_t1(pipeline):
 def test_totais_do_summary(pipeline):
     base, _ = pipeline
     s = load(base, T1, "summary.json")
-    assert s["total_asns_global"] == 60 and s["total_asns_br"] == 36
+    assert s["total_asns_global"] == 61 and s["total_asns_br"] == 37
     assert s["fulltable_v4_status"] == "ok" and s["registro_br_status"] == "ok"
     assert s["pipeline_version"]                                           # vem do arquivo VERSION
 
@@ -114,7 +114,7 @@ import gzip
 
 GOLDEN_T1_MERCADO = ["scm.json.gz", "smp.json.gz", "stfc.json.gz", "seac.json.gz", "sici.json.gz", "sici_municipios.json.gz",
                      "sici_movel.json.gz", "grupos_societarios.json.gz", "asns/64504.json", "asns/64505.json", "asns/64510.json",
-                     "asns/64500.json", "asns/64501.json", "empresas/cadastro.json.gz", "financiamento/operadoras.json.gz", "radar/asns.json.gz", "contratos/operadoras.json.gz", "contratos/municipios.json.gz", "contratos/resumo.json.gz", "exposicao/asns.json.gz"]
+                     "asns/64500.json", "asns/64501.json", "empresas/cadastro.json.gz", "financiamento/operadoras.json.gz", "radar/asns.json.gz", "contratos/operadoras.json.gz", "contratos/municipios.json.gz", "contratos/resumo.json.gz", "exposicao/asns.json.gz", "territorio/area_influencia_ptt.json.gz"]
 
 
 def load_gz(base, date, name):
@@ -131,8 +131,8 @@ def test_publica_os_artefatos_de_mercado(pipeline):
     r = res[T1]
     assert r["scm_total"] == 43 and r["scm_matched_asns"] == 35      # 35 CNPJs com ASN + 8 sem ASN
     assert r["sici_cnpjs"] == 42 and r["sici_mes_referencia"] == "2026-08"
-    assert (r["smp_total"], r["stfc_total"], r["seac_total"]) == (3, 3, 6)
-    assert r["sici_movel_cnpjs"] == 3 and r["grupos_societarios_total"] == 3
+    assert (r["smp_total"], r["stfc_total"], r["seac_total"]) == (4, 3, 6)          # 3 outorgas SMP + o registro de credenciada de rede virtual (PT-05)
+    assert r["sici_movel_cnpjs"] == 3 and r["grupos_societarios_total"] == 4
 
 
 def test_cenario_2_outorga_scm_sem_sici_mas_com_usuarios_apnic(pipeline):
@@ -178,7 +178,7 @@ def test_cenario_4_grupos_total_e_parcial(pipeline):
     assert by[asn_cnpj[64508]]["holdings_externas"][0]["cnpj_basico"] == "55500001"
     # controle exclusivo
     assert by[asn_cnpj[65536]]["mesmo_grupo"][0]["tipo_relacao"] == "controle_exclusivo_recebido"
-    assert g["total_grupos"] == 3
+    assert g["total_grupos"] == 4                                  # 3 do cenário 4 + a Ltda SemASN1 com a S.A. SemASN2 sócia (cenário 12, P8)
 
 
 def test_cenario_7_nada_de_contato_peeringdb_nos_artefatos_publicados(pipeline):
@@ -208,7 +208,7 @@ def test_camadas_de_infraestrutura_publicadas(pipeline):
     r = pipeline[1][T1]
     assert (r["itu_links"], r["submarine_cables"], r["submarine_landing_points"],
             r["power_transmission_lines"], r["ibge_rodovias"]) == (3, 1, 1, 1, 1)
-    assert r["external_ixps"] == 1 and r["geo_global_prefixes"] > 50 and r["geo_asns"] == 60   # 36 BR + 24 internacionais
+    assert r["external_ixps"] == 1 and r["geo_global_prefixes"] > 50 and r["geo_asns"] == 61   # 37 BR (com o AS da filial do cenário 10) + 24 internacionais
 
 
 def test_ixp_externo_cruza_membros_br_com_o_ixbr(pipeline):
@@ -216,7 +216,17 @@ def test_ixp_externo_cruza_membros_br_com_o_ixbr(pipeline):
     zx = load(base, T1, "external-ixps", "zx.json")
     assert zx["code"] == "zx" and zx["member_count"] == 5
     br = [m for m in zx["members"] if m.get("is_br")]
-    assert len(br) == 3
+    assert len(br) == 4                                                   # 3 redes BR, uma com duas portas
+
+
+def test_ixp_externo_conta_redes_distintas_e_portas_a_parte(pipeline):
+    """IXE-E1: uma rede com duas portas conta uma vez; `member_count`/`br_member_count` são alias de `redes`/`redes_br`."""
+    base, _ = pipeline
+    zx = load(base, T1, "external-ixps", "zx.json")
+    assert (zx["redes"], zx["redes_br"], zx["portas"]) == (5, 3, 6)
+    assert (zx["member_count"], zx["br_member_count"]) == (zx["redes"], zx["redes_br"])
+    idx = next(i for i in load(base, T1, "external-ixps", "index.json")["ixps"] if i["code"] == "zx")
+    assert (idx["redes"], idx["redes_br"], idx["portas"], idx["member_count"], idx["br_member_count"]) == (5, 3, 6, 5, 3)
 
 
 def test_sem_vazamento_de_arquivos_inesperados(pipeline):
@@ -226,7 +236,7 @@ def test_sem_vazamento_de_arquivos_inesperados(pipeline):
     topo = {n.split("/")[0] for n in nomes}
     assert topo == {"asns", "cdns.json", "external-ixps", "grupos_societarios.json.gz", "hilbert_v4.json", "hilbert_v6.json",
                     "ixps", "manifest.json", "maps", "rpki", "scm.json.gz", "seac.json.gz", "sici.json.gz", "snapshot_detail.json",
-                    "sici_indicadores.json.gz", "sici_serie_municipio.json.gz", "mercado_grupos.json.gz", "omissao_sici.json.gz", "territorio", "seguranca", "prontidao", "manrs", "route_servers", "as2org", "rs_policy", "qualidade", "consumidor", "empresas", "financiamento", "bloqueios", "radar", "contratos", "exposicao", "instalacoes", "abuso_agregado", "cetic", "mercado", "erbs", "regulatorio", "ipv4", "sici_movel.json.gz", "sici_movel_municipios.json.gz", "sici_municipios.json.gz", "smp.json.gz",
+                    "sici_indicadores.json.gz", "sici_serie_municipio.json.gz", "mercado_grupos.json.gz", "sem_declaracao_sici.json.gz", "territorio", "seguranca", "prontidao", "manrs", "route_servers", "as2org", "rs_policy", "qualidade", "consumidor", "empresas", "financiamento", "bloqueios", "radar", "contratos", "exposicao", "instalacoes", "prefixos_ptt", "abuso_agregado", "cetic", "mercado", "erbs", "regulatorio", "ipv4", "sici_movel.json.gz", "sici_movel_municipios.json.gz", "sici_municipios.json.gz", "smp.json.gz",
                     "stfc.json.gz", "summary.json"}
     assert not any("peeringdb_contacts" in n for n in nomes)                # contatos nunca vão para published/ (AUP)
 

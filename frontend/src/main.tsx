@@ -57,10 +57,13 @@ const Mapa           = lazy(() => import('./pages/Mapa').then(m => ({ default: m
 const Privacidade    = lazy(() => import('./pages/Privacidade').then(m => ({ default: m.Privacidade })))
 const RelatorioPage = lazy(() => import('./pages/RelatorioPage').then(m => ({ default: m.RelatorioPage })))
 const GrupoPage      = lazy(() => import('./pages/GrupoPage').then(m => ({ default: m.GrupoPage })))
+const PaginaNaoEncontrada = lazy(() => import('./pages/PaginaNaoEncontrada').then(m => ({ default: m.PaginaNaoEncontrada })))
 const MunicipiosPage = lazy(() => import('./pages/MunicipiosPage').then(m => ({ default: m.MunicipiosPage })))
 const Perfil         = lazy(() => import('./pages/Perfil').then(m => ({ default: m.Perfil })))
+const Autorizar      = lazy(() => import('./pages/Autorizar').then(m => ({ default: m.Autorizar })))
 const UsoAceitavel   = lazy(() => import('./pages/UsoAceitavel').then(m => ({ default: m.UsoAceitavel })))
 const MapaDoSite     = lazy(() => import('./pages/MapaDoSite').then(m => ({ default: m.MapaDoSite })))
+const Glossario      = lazy(() => import('./pages/Glossario').then(m => ({ default: m.Glossario })))
 const Acessibilidade = lazy(() => import('./pages/Acessibilidade').then(m => ({ default: m.Acessibilidade })))
 const GruposPage     = lazy(() => import('./pages/GruposPage').then(m => ({ default: m.GruposPage })))
 const OperadoraPage  = lazy(() => import('./pages/OperadoraPage').then(m => ({ default: m.OperadoraPage })))
@@ -105,7 +108,9 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="uso-aceitavel" element={<UsoAceitavel />} />
                 <Route path="acessibilidade" element={<Acessibilidade />} />
                 <Route path="mapa-do-site" element={<MapaDoSite />} />
+                <Route path="glossario" element={<Glossario />} />
                 <Route path="perfil" element={<Perfil />} />
+                <Route path="autorizar" element={<Autorizar />} />
                 <Route path="municipios" element={<P><MunicipiosPage /></P>} />
                 <Route path="grupo/:id" element={<P><GrupoPage /></P>} />
                 <Route path="relatorio/:tipo/:id" element={<P><RelatorioPage /></P>} />
@@ -149,12 +154,7 @@ createRoot(document.getElementById('root')!).render(
 
                 <Route
                   path="*"
-                  element={
-                    <div className="text-center py-24">
-                      <div className="text-4xl mb-3">404</div>
-                      <p className="text-gray-500 text-sm">Página não encontrada.</p>
-                    </div>
-                  }
+                  element={<PaginaNaoEncontrada />}
                 />
               </Route>
             </Routes>

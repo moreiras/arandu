@@ -15,7 +15,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
   { id: 'rede', rotulo: 'Rede', itens: [
     { rotulo: 'Panorama técnico', to: '/panorama/tecnico', descricao: 'A rede brasileira em números: IPv6, IPv4, interconexão, CDNs e segurança (RPKI, ROV, DNSSEC)', ativoEm: ['/visao-geral', '/panorama/ipv6'] },
     { rotulo: 'ASes', to: '/ases', descricao: 'Redes autônomas do Brasil, com prefixos, ROAs e relações', ativoEm: ['/asn/'] },
-    { rotulo: 'Tabela BGP', to: '/bgp', descricao: 'Análises da tabela global: agregação, MOAS e estabilidade' },
+    { rotulo: 'Tabela BGP', to: '/bgp', descricao: 'Análises da tabela global: agregação, cobertura e estabilidade' },
     { rotulo: 'Segurança de roteamento', to: '/seguranca-de-roteamento', descricao: 'Prontidão, RPKI e ROV por UF e porte, MANRS e metodologia' },
     { rotulo: 'Mercado IPv4', to: '/mercado-ipv4', descricao: 'Mercado secundário: transferências, espaço sem uso e uso por terceiros' },
   ] },
@@ -44,23 +44,36 @@ export const GRUPOS_MENU: GrupoMenu[] = [
     { rotulo: 'Uso da Internet', to: '/uso-da-internet', descricao: 'Indicadores de uso da Internet no Brasil' },
   ] },
   { id: 'dados', rotulo: 'Dados', itens: [
-    { rotulo: 'O que mudou', to: '/mudancas', descricao: 'Diferenças entre dois snapshots' },
     { rotulo: 'Explorar dados', to: '/explorar', descricao: 'Filtre e cruze os conjuntos de dados' },
+    { rotulo: 'O que mudou', to: '/mudancas', descricao: 'Diferenças entre dois snapshots' },
+    { rotulo: 'Sobre', to: '/sobre', descricao: 'O projeto, a licença e os créditos' },
     { rotulo: 'API e MCP', to: '/dados', descricao: 'Acesso programático e para assistentes de IA' },
     { rotulo: 'Fontes e metodologia', to: '/fontes', descricao: 'De onde vem cada dado, com data e frescor' },
-    { rotulo: 'Snapshots', to: '/snapshots', descricao: 'Versões datadas e imutáveis dos dados' },
-    { rotulo: 'Sobre', to: '/sobre', descricao: 'O projeto, a licença e os créditos' },
+    { rotulo: 'Snapshots', to: '/snapshots', descricao: 'Versões datadas dos dados' },
     { rotulo: 'Mapa do site', to: '/mapa-do-site', descricao: 'Todas as páginas, por tema' },
+    { rotulo: 'Glossário', to: '/glossario', descricao: 'Termos de Internet, mercado e regulação, e o sentido de cada expressão no site' },
   ] },
 ]
 
 /**
  * Ferramentas transversais, fora dos grupos temáticos: o comparador serve a PTTs, ASes, operadoras, municípios e datas, e por isso não pertence
- * a Interconexão. Aparecem como botão avulso depois dos grupos no menu e na gaveta do celular. O E2E (`tests/e2e/menu.js`) lê esta lista pelo marcador abaixo.
+ * a Interconexão. Aparecem como botão avulso depois dos grupos temáticos e antes de Dados (`entradasMenu`) no menu e na gaveta do celular. O E2E (`tests/e2e/menu.js`) lê esta lista pelo marcador abaixo.
  */
 export const ITENS_AVULSOS: ItemMenu[] = [
   { rotulo: 'Comparar', to: '/comparar', descricao: 'PTTs, ASes, operadoras, municípios ou datas lado a lado' },
 ]
+
+export type EntradaMenu = { tipo: 'grupo'; grupo: GrupoMenu } | { tipo: 'avulso'; item: ItemMenu }
+
+/** Ordem de exibição: os grupos temáticos, depois os avulsos (Comparar) e, por último, o grupo Dados (de apoio, não temático). */
+export function entradasMenu(grupos: GrupoMenu[] = GRUPOS_MENU, avulsos: ItemMenu[] = ITENS_AVULSOS): EntradaMenu[] {
+  const apoio = grupos.filter((g) => g.id === 'dados')
+  return [
+    ...grupos.filter((g) => g.id !== 'dados').map((grupo) => ({ tipo: 'grupo' as const, grupo })),
+    ...avulsos.map((item) => ({ tipo: 'avulso' as const, item })),
+    ...apoio.map((grupo) => ({ tipo: 'grupo' as const, grupo })),
+  ]
+}
 
 /** `to` pode trazer query (`/operadoras?servico=smp`): nesse caso o parâmetro também precisa bater (sem `servico`, vale SCM, o padrão da página). */
 export function itemAtivo(item: ItemMenu, pathname: string, search = ''): boolean {

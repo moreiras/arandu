@@ -6,6 +6,7 @@
 """
 Penetração de banda larga fixa e mercado não visto.
 
+  * `GET /territorio/resumo` — agregados do país (ou de uma UF) por distância ao PTT, para a síntese de `/municipios`.
   * `GET /territorio/ranking` — municípios por penetração, mercado não visto, população, domicílios, acessos ou distância ao PTT mais próximo;
     `sem_ptt_proximo=true` lista as cidades a mais de 100 km de um PTT.
 
@@ -28,13 +29,13 @@ router = APIRouter()
     summary="Municípios por penetração, mercado não visto ou distância ao PTT",
     description=f"""
 Municípios ordenados por `campo` ({', '.join(t.CAMPOS)}). `uf` restringe; `sem_ptt_proximo=true` mantém só os a mais de 100 km de um PTT (linha reta do
-centróide); `min_domicilios` evita o ruído de municípios muito pequenos. Cada linha traz população, domicílios, acessos, penetração, o não visto estimado e o PTT mais próximo.
+centróide); `sem_sessao_ptt=true` mantém só os municípios em que nenhum ASN com sede tem sessão direta em PTT do IX.br (inferido pela sede do CNPJ; inclui os sem ASN com sede, que o campo `redes_sede.asns` distingue; `false`, os que têm ao menos uma rede com sessão; snapshot sem o produto de redes por município não tem como responder e devolve lista vazia com o filtro); `min_domicilios` evita o ruído de municípios muito pequenos. Cada linha traz população, domicílios, acessos, penetração, o não visto estimado e o PTT mais próximo (`ptt_proximo`, `ptt_proximo_nome`) com o PIX, o local de interconexão, mais próximo (`pix_proximo`).
 O `nao_visto` é max(0, domicílios projetados × taxa de internet da UF − acessos de pessoa física): estimativa que inclui quem usa só o celular (PNAD). Fórmulas e limites vêm na resposta.
 """,
 )
 def territorio_ranking(
     request: Request, date: Optional[str] = Query(None), campo: str = Query("penetracao"), uf: Optional[str] = Query(None),
-    asc: bool = Query(False), sem_ptt_proximo: Optional[bool] = Query(None), min_domicilios: int = Query(0, ge=0),
+    asc: bool = Query(False), sem_ptt_proximo: Optional[bool] = Query(None), sem_sessao_ptt: Optional[bool] = Query(None), min_domicilios: int = Query(0, ge=0),
     limit: int = Query(25, ge=1, le=500), page: int = Query(1, ge=1),
 ) -> dict:
     store = request.app.state.store
@@ -45,7 +46,31 @@ def territorio_ranking(
     if not doc:
         raise HTTPException(404, f"Penetração não publicada no snapshot {d}.")
     try:
-        return t.ranking(doc, store.territorio_linhas(d), campo, uf, asc, sem_ptt_proximo, min_domicilios, limit, (page - 1) * limit)
+        return t.ranking(doc, store.territorio_linhas(d), campo, uf, asc, sem_ptt_proximo, min_domicilios, limit, (page - 1) * limit, sem_sessao_ptt)
+    except t.TerritorioErro as e:
+        raise HTTPException(e.status, e.mensagem)
+
+
+@router.get(
+    "/territorio/resumo",
+    summary="Agregados por distância ao PTT mais próximo, para o país ou uma UF",
+    description="""
+Para o país (ou `uf`): quantos municípios, habitantes estimados, domicílios projetados e acessos fixos declarados ficam a mais de 100 km em linha reta de um PTT do IX.br e quantos ficam
+até 100 km, com a razão de acessos por domicílio projetado de cada grupo e as contagens de municípios com penetração calculada, abaixo do porte mínimo e com mais acessos que domicílios.
+É comparação de médias entre grupos, sem causa: renda, urbanização e densidade explicam parte da diferença. A distância é do centróide, não o trajeto de fibra. Mesmas datas e limites das
+demais rotas de território.
+""",
+)
+def territorio_resumo(request: Request, date: Optional[str] = Query(None), uf: Optional[str] = Query(None)) -> dict:
+    store = request.app.state.store
+    d = store.resolve_date(date)
+    if d is None:
+        raise HTTPException(404, "Nenhum snapshot disponível")
+    doc = store.territorio_doc(d)
+    if not doc:
+        raise HTTPException(404, f"Território não publicado no snapshot {d}.")
+    try:
+        return t.resumo(doc, store.territorio_linhas(d), uf)
     except t.TerritorioErro as e:
         raise HTTPException(e.status, e.mensagem)
 
@@ -124,3 +149,32 @@ def territorio_rede(request: Request, date: Optional[str] = Query(None)) -> dict
         raise HTTPException(404, f"Rede no território não publicada no snapshot {d}.")
     from api.services.rede_territorio import resumo
     return resumo(doc)
+
+
+@router.get(
+    "/territorio/infra-proximos",
+    summary="Infraestrutura física e instalações do PeeringDB num raio em torno de um ponto",
+    description="""
+Para o ponto `lat`/`lon`: quantas feições das camadas leves do mapa passam a até `raio_km` (cabos submarinos, pontos de aterrissagem, enlaces terrestres da UIT e linhas de transmissão
+de energia) e as `limit` mais próximas de cada uma, com a distância em km, a fonte e, nos enlaces, a contagem por `status` (por exemplo operacional ou planejado). Traz também as instalações
+cadastradas no PeeringDB a até `raio_instalacoes_km`. Distância em linha reta até a geometria, com projeção local; as geometrias são aproximadas, não informam capacidade disponível nem
+quem opera, e a instalação é cadastro autodeclarado. Proximidade de uma linha de energia ou de um cabo não indica que as redes locais a usam. Sem GeoJSON; rodovias ficam de fora (arquivo grande).
+Mesma regra do `infra_proximos` do MCP.
+""",
+)
+def territorio_infra_proximos(
+    request: Request, lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180), date: Optional[str] = Query(None),
+    raio_km: float = Query(50.0, ge=1, le=500), raio_instalacoes_km: float = Query(150.0, ge=1, le=500), limit: int = Query(3, ge=1, le=10),
+) -> dict:
+    from api.services import infra
+
+    store = request.app.state.store
+    d = store.resolve_date(date)
+    if d is None:
+        raise HTTPException(404, "Nenhum snapshot disponível")
+    r = infra.resumo_infra(store, d, lat, lon, raio_km, list(infra.PADRAO), limit)
+    for nome, item in r["camadas"].items():
+        item["fonte"] = infra.FONTES[nome]
+    instalacoes = infra.instalacoes_proximas(store.query_table(d, "facilities"), lat, lon, raio_instalacoes_km, limit)
+    return {"snapshot_date": d, "ponto": {"lat": lat, "lon": lon}, "raio_km": raio_km, **r,
+            "instalacoes": {**instalacoes, "fonte": "PeeringDB (cadastro autodeclarado)"}}

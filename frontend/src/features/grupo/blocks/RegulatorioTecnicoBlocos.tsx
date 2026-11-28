@@ -3,7 +3,7 @@
 // Este arquivo faz parte do Arandurapé.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { Link } from 'react-router-dom'
+import { Link } from '../../../components/layout/LinkDatado'
 import { Kpi } from '../../../components/ui'
 import { useGrupoBloco } from '../../../hooks/entidades/entidades'
 import type { BlocoProps } from '../../entidade/registry'
@@ -11,6 +11,7 @@ import type { GrupoCtx } from '../contexto'
 import type { GrupoRegulatorio, GrupoTecnico } from '../../../types/api'
 import { useOrdenacao } from '../../../lib/ordenacao'
 import { ThOrdenavel } from '../../../components/ui/ThOrdenavel'
+import { palavra } from '../../../lib/sintese'
 
 const n = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('pt-BR'))
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`)
@@ -48,17 +49,17 @@ export function OutorgasMultasBloco({ dados }: BlocoProps<GrupoCtx>) {
   return <Carrega<GrupoRegulatorio> id={dados.grupo.grupo_id} bloco="regulatorio" vazio="Não foi possível ler o regulatório deste grupo no snapshot.">{(r) => (
     <div className="space-y-3" data-testid="grupo-outorgas-multas">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {Object.entries(r.outorgas).map(([s, v]) => <Kpi key={s} rotulo={`Empresas com outorga ${s}`} valor={`${n(v)} de ${n(r.empresas)}`} />)}
+        {Object.entries(r.outorgas).map(([s, v]) => <Kpi key={s} rotulo={`Empresas com outorga ${s}`} valor={`${n(v)} de ${n(r.empresas)}`} selo="inferido" fonte="Anatel (outorgas), empresas do grupo" dataRef={dados.grupo.snapshot_date} />)}
       </div>
       <h3 className="text-sm font-medium text-gray-700">Multas constituídas pela Anatel</h3>
       {r.multas.empresas_com_registro === 0 ? <p className="text-sm text-gray-600">Nenhuma empresa do grupo aparece no arquivo de multas constituídas (ausência não é prova de que nunca houve multa).</p> : (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Kpi rotulo="Multas constituídas" valor={n(r.multas.multas)} /><Kpi rotulo="Valor original" valor={reais(r.multas.original)} />
-            <Kpi rotulo="Valor pago" valor={reais(r.multas.pago)} /><Kpi rotulo="Saldo (com atualização)" valor={reais(r.multas.saldo)} />
+            <Kpi rotulo="Multas constituídas" valor={n(r.multas.multas)} selo="inferido" fonte="Anatel (multas), empresas do grupo" dataRef={dados.grupo.snapshot_date} /><Kpi rotulo="Valor original" valor={reais(r.multas.original)} selo="inferido" fonte="Anatel (multas), empresas do grupo" dataRef={dados.grupo.snapshot_date} />
+            <Kpi rotulo="Valor pago" valor={reais(r.multas.pago)} selo="inferido" fonte="Anatel (multas), empresas do grupo" dataRef={dados.grupo.snapshot_date} /><Kpi rotulo="Saldo (com atualização)" valor={reais(r.multas.saldo)} selo="inferido" fonte="Anatel (multas), empresas do grupo" dataRef={dados.grupo.snapshot_date} />
           </div>
           <div className="overflow-x-auto"><table className="text-sm min-w-full" aria-label="Multas por empresa do grupo" data-tabela="grade">
-            <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200"><th className="py-1 pr-3">Empresa (ordem alfabética)</th><th className="pr-3 text-right">Multas</th><th className="pr-3 text-right">Original</th><th className="text-right">Saldo</th></tr></thead>
+            <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200"><th scope="col" className="py-1 pr-3">Empresa (ordem alfabética)</th><th scope="col" className="pr-3 text-right">Multas</th><th scope="col" className="pr-3 text-right">Original</th><th scope="col" className="text-right">Saldo</th></tr></thead>
             <tbody>{r.multas.por_empresa.map((e) => <tr key={e.raiz} className="border-b border-gray-100"><td className="py-1 pr-3">{e.empresa ?? e.raiz}</td><td className="pr-3 text-right tabular-nums">{n(e.multas)}</td><td className="pr-3 text-right tabular-nums">{reais(e.original)}</td><td className="text-right tabular-nums">{reais(e.saldo)}</td></tr>)}</tbody></table></div>
         </>
       )}
@@ -84,7 +85,7 @@ export function QualidadeReclamacoesBloco({ dados }: BlocoProps<GrupoCtx>) {
         <h3 className="text-sm font-medium text-gray-700">Consumidor.gov.br{r.consumidor.janela ? ` (${r.consumidor.janela.de} a ${r.consumidor.janela.ate})` : ''}</h3>
         {r.consumidor.marcas.length === 0 ? <p className="text-sm text-gray-600">Nenhuma empresa do Consumidor.gov.br ligada a este grupo.</p> : (
           <div className="overflow-x-auto"><table className="text-sm min-w-full" aria-label="Empresas do Consumidor.gov.br ligadas ao grupo" data-tabela="grade">
-            <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200"><th className="py-1 pr-3">Empresa (ordem alfabética)</th><th className="pr-3 text-right">Finalizadas</th><th className="pr-3 text-right">% respondidas</th><th className="pr-3 text-right">Índice de solução</th><th className="text-right">Nota</th></tr></thead>
+            <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200"><th scope="col" className="py-1 pr-3">Empresa (ordem alfabética)</th><th scope="col" className="pr-3 text-right">Finalizadas</th><th scope="col" className="pr-3 text-right">% respondidas</th><th scope="col" className="pr-3 text-right">Índice de solução</th><th scope="col" className="text-right">Nota</th></tr></thead>
             <tbody>{r.consumidor.marcas.map((m) => <tr key={m.marca} className="border-b border-gray-100"><td className="py-1 pr-3">{m.marca}</td><td className="pr-3 text-right tabular-nums">{n(m.n)}</td><td className="pr-3 text-right tabular-nums">{pct(m.pct_respondidas)}</td><td className="pr-3 text-right tabular-nums">{pct(m.indice_solucao)}</td><td className="text-right tabular-nums">{m.nota_media == null ? '—' : m.nota_media.toLocaleString('pt-BR')}</td></tr>)}</tbody></table></div>
         )}
         <p className="text-xs text-gray-500">Reclamação finalizada não é prova de falha da empresa e depende do tamanho da base; a ligação marca → CNPJ é curada ou por nome fantasia único. Índice de solução, tempo e nota só com 30 ou mais casos. {r.limites}</p>
@@ -98,14 +99,14 @@ export function AsesTecnicoBloco({ dados }: BlocoProps<GrupoCtx>) {
   return <Carrega<GrupoTecnico> id={dados.grupo.grupo_id} bloco="tecnico" vazio="Nenhum AS do grupo tem dado técnico neste snapshot.">{(t) => (
     <div className="space-y-3" data-testid="grupo-tecnico">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi rotulo="ASes do grupo" valor={`${n(t.asns_com_dado)} de ${n(t.asns_total)}`} />
-        <Kpi rotulo="Prefixos na tabela BGP (IPv6 / IPv4)" valor={`${n(t.prefixos.v6)} / ${n(t.prefixos.v4)}`} />
-        <Kpi rotulo="Usuários com IPv6 (estimativa APNIC)" valor={pct(t.ipv6.pct_v6)} />
-        <Kpi rotulo="Prefixos com ROA válido" valor={pct(t.rpki.valido_pct)} />
+        <Kpi rotulo="ASes do grupo" valor={`${n(t.asns_com_dado)} de ${n(t.asns_total)}`} selo="inferido" fonte="Registro.br (CNPJ e raiz do CNPJ)" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Prefixos na tabela BGP (IPv6 / IPv4)" valor={`${n(t.prefixos.v6)} / ${n(t.prefixos.v4)}`} selo="inferido" fonte="tabela global (RouteViews), ASes do grupo" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Usuários com IPv6 (estimativa APNIC)" valor={pct(t.ipv6.pct_v6)} selo="estimado" fonte="APNIC Labs, ASes do grupo" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Prefixos com ROA válido" valor={pct(t.rpki.valido_pct)} selo="inferido" fonte="RPKI (Routinator), ASes do grupo" dataRef={dados.grupo.snapshot_date} />
       </div>
       {t.asns_omitidos > 0 && <p className="text-sm text-aviso-700" role="status">Mostrando os {n(t.asns_detalhados)} maiores ASes por usuários estimados; {n(t.asns_omitidos)} ficaram de fora do detalhe.</p>}
       <TabelaAses t={t} />
-      <p className="text-xs text-gray-500">{t.rpki.invalido > 0 ? `${n(t.rpki.invalido)} prefixo(s) com ROA inválido e ` : ''}{n(t.rpki.sem_roa)} sem ROA, de {n(t.rpki.validados)} validados. {t.limites}</p>
+      <p className="text-xs text-gray-500">{t.rpki.invalido > 0 ? `${n(t.rpki.invalido)} ${palavra(t.rpki.invalido, 'prefixo', 'prefixos')} com ROA inválido e ` : ''}{n(t.rpki.sem_roa)} sem ROA, de {n(t.rpki.validados)} validados. {t.limites}</p>
     </div>
   )}</Carrega>
 }
@@ -115,7 +116,7 @@ export function PttsTransitoBloco({ dados }: BlocoProps<GrupoCtx>) {
   return <Carrega<GrupoTecnico> id={dados.grupo.grupo_id} bloco="tecnico" vazio="Nenhum AS do grupo tem dado técnico neste snapshot.">{(t) => (
     <div className="space-y-3" data-testid="grupo-ptts">
       <p className="text-sm text-gray-700">{n(t.ptts.length)} {t.ptts.length === 1 ? 'PTT' : 'PTTs'} com sessão direta de algum AS do grupo; {n(t.transito.asns_multihomed)} dos {n(t.asns_detalhados)} ASes têm mais de um provedor de trânsito observado.</p>
-      {t.ptts.length > 0 && <div className="flex flex-wrap gap-2">{t.ptts.map((p) => <Link key={p.ixp} to={`/ixp/${p.ixp}`} title={`ASes: ${p.asns.map((a) => 'AS' + a).join(', ')}`} className="px-2.5 py-1 rounded border border-primario-200 bg-primario-50 text-primario-700 text-xs hover:bg-primario-100">{p.ixp.toUpperCase()} <span className="text-primario-500">({p.asns.length})</span></Link>)}</div>}
+      {t.ptts.length > 0 && <div className="flex flex-wrap gap-2">{t.ptts.map((p) => <Link key={p.ixp} to={`/ixp/${p.ixp}`} title={`ASes: ${p.asns.map((a) => 'AS' + a).join(', ')}`} className="px-2.5 py-1 rounded border border-primario-200 bg-primario-50 text-primario-700 text-xs hover:bg-primario-100">{p.ixp.toUpperCase()} <span className="text-primario-700">({p.asns.length})</span><span className="sr-only">{`, ASes: ${p.asns.map((a) => 'AS' + a).join(', ')}`}</span></Link>)}</div>}
       {t.transito.provedores.length > 0 && (
         <p className="text-sm text-gray-700">Provedores vistos acima dos ASes do grupo (ordem de AS usado por mais ASes do grupo): {t.transito.provedores.map((p, i) => <span key={p.asn}>{i > 0 && ', '}<Link to={`/asn/${p.asn}`} className="text-primario-600 hover:underline">AS{p.asn}</Link> ({p.asns_do_grupo})</span>)}.</p>
       )}

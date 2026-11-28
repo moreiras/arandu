@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Perfil da conta: dados mínimos, uso, chave de MCP, "sair de todos os dispositivos" e pedido de exclusão (30 dias).
+"""Perfil da conta: dados mínimos, uso, chave de MCP, aplicativos conectados (OAuth), "sair de todos os dispositivos" e pedido de exclusão (30 dias).
 
 Fica em `/auth/perfil` (fora de `/api/v1` e do OpenAPI público). Exige a sessão de uma conta (cookie `auth_token`): IP da allowlist não tem conta. Os
 verbos que mudam estado exigem o cabeçalho `X-Arandu-Acao` (um cabeçalho próprio força preflight de CORS e barra formulário de outro site).
@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from api import uso_conta
-from api.auth import chaves_mcp, contas, sessao
+from api.auth import chaves_mcp, contas, oauth, oauth_config, sessao
 from api.auth.config import get_auth_config
 from api.ratelimit import limiter
 
@@ -51,6 +51,7 @@ def perfil(request: Request) -> JSONResponse:
     return JSONResponse({
         "email": c.email, "nome": c.nome, "provedor": c.provedor, "criada_em": c.criada_em[:10], "ultimo_acesso": c.ultimo_acesso[:10],
         "chave_mcp": {"disponivel": chaves_mcp.ativa(), "ativa": chaves_mcp.da_conta(cfg.data_dir, c.conta_id) if chaves_mcp.ativa() else None},
+        "aplicativos": {"disponivel": oauth_config.ativo(), "lista": oauth.concessoes_da_conta(cfg.data_dir, c.conta_id) if oauth_config.ativo() else []},
         "uso": uso_conta.resumo_dias(cfg.data_dir, c.conta_id, 30),
     }, headers=_SEM_CACHE)
 
@@ -77,11 +78,22 @@ def revogar_chave(request: Request) -> JSONResponse:
     return JSONResponse({"revogada": chaves_mcp.revogar(cfg.data_dir, user["conta_id"])}, headers=_SEM_CACHE)
 
 
+@router.delete("/aplicativos/{concessao}")
+def revogar_aplicativo(request: Request, concessao: str) -> JSONResponse:
+    """Desconecta um aplicativo (OAuth): a concessão e todos os tokens dela deixam de valer na hora (o MCP guarda a verificação por até 30 s)."""
+    _acao(request)
+    cfg, user = _conta(request)
+    if len(concessao) > 64:
+        raise HTTPException(404, "Aplicativo não encontrado.")
+    return JSONResponse({"revogada": oauth.revogar_concessao(cfg.data_dir, user["conta_id"], concessao)}, headers=_SEM_CACHE)
+
+
 @router.post("/sair-de-todos")
 def sair_de_todos(request: Request) -> JSONResponse:
     _acao(request)
     cfg, user = _conta(request)
     contas.sair_de_todos(cfg.data_dir, user["conta_id"])
+    oauth.revogar_da_conta(cfg.data_dir, user["conta_id"])     # decisão do mantenedor: os aplicativos conectados também saem
     sessao.limpar_cache()
     return _sair(JSONResponse({"ok": True}, headers=_SEM_CACHE))
 
@@ -93,6 +105,7 @@ def solicitar_exclusao(request: Request) -> JSONResponse:
     _acao(request)
     cfg, user = _conta(request)
     chaves_mcp.revogar(cfg.data_dir, user["conta_id"])
+    oauth.revogar_da_conta(cfg.data_dir, user["conta_id"])
     c = contas.solicitar_exclusao(cfg.data_dir, user["conta_id"])
     sessao.limpar_cache()
     return _sair(JSONResponse({"exclusao_efetiva_em": c.exclusao_efetiva_em(), "prazo_dias": contas.PRAZO_EXCLUSAO_DIAS}, headers=_SEM_CACHE))

@@ -27,7 +27,7 @@ DESCRICOES: dict[str, str] = {
         'Só contagens; não prova vulnerabilidade. Args: asn OU uf.'
     ),
     'asn_interconexao': (
-        'Onde UM AS origina prefixos sem ser membro direto, sessões ausentes ou de uma só família nos route servers e rotas '
+        'Onde UM AS origina prefixos sem sessão no route server, sessões ausentes ou de uma só família e rotas '
         'rejeitadas. Fatos observados; peering bilateral não é visível. Args: asn.'
     ),
     'asn_lista': (
@@ -43,8 +43,8 @@ DESCRICOES: dict[str, str] = {
         'externos. Autodeclarado. Datacenters do AS: facility_lista(asn=). Args: asn.'
     ),
     'asn_politica': (
-        'Rotas de UM AS rejeitadas pelos route servers do IX.br (por motivo) e as communities de exportação que ele usa, por '
-        'PTT. Só quem foi coletado. Para um PTT inteiro use ixp_rejeicoes. Args: asn, ixp.'
+        'Rotas de UM AS (só coletados) rejeitadas pelos route servers do IX.br, por motivo, e as communities de exportação, por '
+        'PTT. PTT inteiro: ixp_rejeicoes. visao="prefixos": prefixos do AS por PTT. Args: asn, ixp, visao.'
     ),
     'asn_radar': (
         'Cloudflare Radar de UM AS: % IPv6 das requisições, tráfego (só AS de topo) e papel em eventos BGP. Por UF: uf_radar.'
@@ -52,7 +52,7 @@ DESCRICOES: dict[str, str] = {
     ),
     'asn_rede': (
         'Como um AS aparece nos PTTs: visao="caminhos" = cadeias AS_PATH onde ele só origina; visao="ixp_peers" = '
-        'estatísticas onde é membro direto. Args: asn, visao.'
+        'estatísticas onde tem sessão no RS. Args: asn, visao.'
     ),
     'cdn_presenca': (
         'Em quais PTTs (IX.br e externos) cada CDN/CAP (Google, Cloudflare, Netflix…) está presente, com seus ASNs. Sem '
@@ -103,6 +103,9 @@ DESCRICOES: dict[str, str] = {
         'Assinantes de banda larga fixa (SICI, Anatel) alcançáveis via os peers de um PTT, diretos e dos clientes deles. '
         'Args: code, limit.'
     ),
+    'ixp_area_influencia': (
+        'Até onde atuam as operadoras de um PTT (inferido, não é cobertura): P50/P80/P90 por acessos SICI, em duas visões e, por PTT, duas de alcance sem disputa entre PTTs. Args: code, visao, ibge.'
+    ),
     'ixp_communities': (
         'Communities dos route servers do IX.br: significado e quem usa. community exata (ex.: "65535:666") ou busca q '
         '(trecho, rótulo ou ASN-alvo de "não exportar para"). Args: community, q, ixp, classe.'
@@ -116,7 +119,7 @@ DESCRICOES: dict[str, str] = {
         'os membros com nome e velocidade, com br_only. Args: code, country, br_only.'
     ),
     'ixp_lista': (
-        'Os 40 PTTs do IX.br com métricas-resumo; filtra por uf ou status de coleta (ok, partial, missing). Args: uf, status.'
+        'Os PTTs do IX.br com métricas-resumo; filtra por uf ou status de coleta (ok, partial, missing). Args: uf, status.'
     ),
     'ixp_participantes': (
         'Quem participa de UM PTT: visao="membros" = listas de ASNs diretos e originadores; visao="peers" = estatística por '
@@ -127,12 +130,12 @@ DESCRICOES: dict[str, str] = {
         ' Args: code.'
     ),
     'ixp_potencial': (
-        'Indicadores de potencial de um PTT: ASes a ≤ 80 km que não participam, prefixos e usuários do potencial. Raio livre:'
+        'Indicadores de potencial de um PTT: ASes a ≤ raio_km (único e nacional) que não participam, prefixos e usuários do potencial. Raio livre:'
         ' ixp_proximos. Args: code.'
     ),
     'ixp_proximos': (
-        'ASes com prefixos a até radius_km de um PTT, com status direct (membro), origin (só originador) ou absent (não '
-        'participa), e o resumo por status em "summary". Args: code, radius_km, limit.'
+        'ASes a até radius_km de um PTT, com cadastro e sessao_rs (booleanos), status (sessao_rs>cadastro>origin>absent) e "summary". '
+        'Args: code, radius_km, limit.'
     ),
     'ixp_rejeicoes': (
         'Rotas rejeitadas pelo route server de UM PTT, por motivo e por AS. Para um AS: asn_politica. Args: code, motivo, '
@@ -179,12 +182,13 @@ DESCRICOES: dict[str, str] = {
     ),
     'operadora_grupo': (
         'Grupo econômico de uma empresa (cnpj) ou de um grupo_id: CNPJs membros (cnpjs_total), assinantes somados, empresas '
-        'ligadas por sócios (só a contagem de sócios em comum). Grupo inferido do quadro societário. Args: cnpj, grupo_id, '
-        'limit.'
+        'ligadas por sócios (só a contagem de sócios em comum). Inferido do quadro societário; S.A.: `grupo_inferivel`=false. '
+        'Args: cnpj, grupo_id, limit.'
     ),
     'operadora_ranking': (
         'Ranking das operadoras por acessos (ou capacidade, municípios): nacional, por UF da sede ou dentro de um município '
-        '(ibge); com_asn=false para quem não tem AS. servico="movel" para móvel. Cada item traz cnpj, empresa e asns. Args: '
+        '(ibge); com_asn=false para quem não tem AS brasileiro vinculado (CNPJ, raiz ou marca). servico="movel" para móvel. '
+        'Cada item traz cnpj, empresa, asns (mesmo CNPJ) e asn_vinculo (cnpj, raiz, marca, estrangeiro, nenhum). Args: '
         'uf, ibge, com_asn, min_acessos, metric, limit, servico.'
     ),
     'operadora_resolver': (
@@ -207,14 +211,14 @@ DESCRICOES: dict[str, str] = {
     ),
     'query': (
         'Lista, filtra, ordena, conta, soma e agrupa linhas de uma collection; use para rankings, contagens e cruzamentos de '
-        'condições. Não use para o perfil de UMA entidade (use asn_detalhe, ixp_detalhe…). Collections e sintaxe nas '
-        'instruções; campos em describe_schema(collection). Ex.: {"collection":"asns","filter":{"and":[{"field":"ixps_direct"'
+        'condições. Não serve ao perfil de UMA entidade (asn_detalhe, ixp_detalhe…). Collections e sintaxe nas '
+        'instruções; campos em describe_schema(collection). Ex.: {"collection":"asns","filter":{"and":[{"field":"ixps_sessao_rs"'
         ',"op":"contains","value":"ce"},{"field":"uf","op":"eq","value":"CE"}]}, '
         '"sort":[{"field":"apnic_users","dir":"desc"}],"limit":10}. Contagem: use "total" da resposta. Agregação: group_by + '
         'aggregate [{"fn":"count"},{"fn":"sum","field":"apnic_users"}].'
     ),
     'rota_analise': (
-        'Análise da tabela global para prefixos brasileiros: tamanhos de prefixo, more specifics, agregação, MOAS, AS_PATH. '
+        'Análise da tabela global para prefixos brasileiros: tamanhos de prefixo, more specifics, agregação, MOAS (moas e moas_resumo; nulos em snapshot sem a coleta de todas as origens), AS_PATH. '
         'Sem secao devolve o índice das seções; depois peça a seção. Args: secao, limit, offset.'
     ),
     'rota_estabilidade': (
@@ -222,16 +226,16 @@ DESCRICOES: dict[str, str] = {
         '"visao_geral"; "historico"; "carga" = ASes com mais updates em weeks semanas, por família. Args: asn, modo, weeks, limit.'
     ),
     'rota_prefixo': (
-        'UM prefixo BR: AS originador e UF. Com ip (sem máscara) acha o prefixo mais específico que contém o endereço. Args: '
-        'prefix OU ip.'
+        'UM prefixo (qualquer grafia CIDR): detentor no Registro.br, origem observada (tabela global ou route servers), RPKI do '
+        'anúncio e UF. Com ip (sem máscara) acha a alocação mais específica que contém o endereço. Args: prefix OU ip.'
     ),
     'rota_prefixos': (
         'Lista prefixos BR do Registro.br com filtro simples (origin_asn, uf, ip_version 4|6). Contagem ou agrupamento: '
         'query(collection="prefixes"). Args: origin_asn, uf, ip_version, limit.'
     ),
     'rota_rpki': (
-        'RPKI: sem prefix, a adoção de ROA/ASPA nos AS brasileiros; com prefix (e asn), a validade ROA desse anúncio. Args: '
-        'prefix, asn.'
+        'RPKI: sem prefix, a adoção de ROA/ASPA nos AS brasileiros; com prefix, a validade ROA da origem observada (ou do asn '
+        'informado), com motivo e ROAs que cobrem. Args: prefix, asn.'
     ),
     'uf_detalhe': (
         'Perfil de uma UF (totais, PTTs, municípios com distância ao PTT, maiores operadoras); sem uf, uma linha por UF (bom '

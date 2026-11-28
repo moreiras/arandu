@@ -5,7 +5,7 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { describe, expect, it } from 'vitest'
 import {
-  converterValor, deUrl, estadoDeReceita, estadoInicial, familia, formatarCelula, linkDoCampo, montarCorpo, operadoresDoCampo, paraUrl,
+  chavesDeOrdemNaAgregacao, converterValor, deUrl, estadoDeReceita, estadoInicial, familia, formatarCelula, linkDoCampo, montarCorpo, operadoresDoCampo, paraUrl,
   type SchemaConsulta,
 } from './consulta'
 
@@ -81,6 +81,32 @@ describe('montarCorpo', () => {
     expect(c).not.toHaveProperty('select')
     expect(c).not.toHaveProperty('page')
   })
+  it('agregação: ordena por campo de group_by ou por cálculo (PT-19); campo da coleção fora disso não vai ao servidor', () => {
+    const e = estadoInicial('operadoras')
+    e.modo = 'agregar'; e.agrupar = ['meio']; e.agregados = [{ fn: 'sum', campo: 'acessos' }]; e.limite = 10
+    expect(chavesDeOrdemNaAgregacao(e)).toEqual(['meio', 'sum_acessos'])
+    e.ordem = { campo: 'sum_acessos', dir: 'desc' }
+    expect(montarCorpo(e, schema)).toMatchObject({ sort: [{ field: 'sum_acessos', dir: 'desc' }], limit: 10 })
+    e.ordem = { campo: 'acessos', dir: 'desc' }
+    expect(montarCorpo(e, schema)).not.toHaveProperty('sort')
+  })
+})
+
+describe('histórico (EXP-E4)', () => {
+  it('"a partir de" vai ao corpo só nas coleções de histórico e sobrevive à URL', () => {
+    const e = estadoInicial('eventos')
+    e.de = '2026-11-15'
+    expect(montarCorpo(e, schema)).toMatchObject({ de: '2026-11-15' })
+    expect(deUrl(paraUrl(e), { ...schema, collections: { ...schema.collections, eventos: { description: '', key: '', fields: [] } } })?.de).toBe('2026-11-15')
+    const o = estadoInicial('operadoras')
+    o.de = '2026-11-15'
+    expect(montarCorpo(o, schema)).not.toHaveProperty('de')
+  })
+  it('data malformada é recusada em vez de ir ao servidor', () => {
+    const e = estadoInicial('eventos')
+    e.de = '15/11/2026'
+    expect(() => montarCorpo(e, schema)).toThrow(/AAAA-MM-DD/)
+  })
 })
 
 describe('URL', () => {
@@ -147,5 +173,35 @@ describe('resultado', () => {
     expect(formatarCelula(null)).toBe('—'); expect(formatarCelula(true)).toBe('sim'); expect(formatarCelula(12345)).toBe('12.345')
     expect(formatarCelula(1.2345)).toBe('1,23'); expect(formatarCelula([1, 2, 3])).toBe('1, 2, 3')
     expect(formatarCelula([1, 2, 3, 4, 5, 6, 7, 8])).toBe('1, 2, 3, 4, 5, 6 … (+2)')
+  })
+})
+
+describe('float, array sem tipo interno e list (EXP-E1, EXP-E2)', () => {
+  const f = (name: string, type: string, extra: Record<string, unknown> = {}) => ({ name, type, ...extra })
+  it('float é número: operadores de comparação e valor numérico (receita 20: penetracao lt 0.5)', () => {
+    expect(familia('float')).toBe('numero')
+    expect(operadoresDoCampo(f('penetracao', 'float'))).toContain('lt')
+    expect(converterValor(f('penetracao', 'float'), 'lt', '0.5')).toBe(0.5)
+    expect(converterValor(f('rov_validates_pct', 'float'), 'gt', '90')).toBe(90)
+  })
+  it('bordas do float: vírgula decimal, lista `in` com números, valor vazio e texto inválido', () => {
+    expect(converterValor(f('penetracao', 'float'), 'lt', '0,5')).toBe(0.5)
+    expect(converterValor(f('penetracao', 'float'), 'in', '0.5, 1')).toEqual([0.5, 1])
+    expect(() => converterValor(f('penetracao', 'float'), 'lt', '')).toThrow(/informe um valor/)
+    expect(() => converterValor(f('penetracao', 'float'), 'lt', 'abc')).toThrow(/não é um número/)
+  })
+  it('array sem tipo interno: inteiro vira número (sem_declaracao_sici.asns contém 28198), o resto fica texto', () => {
+    expect(converterValor(f('asns', 'array'), 'contains', '28198')).toBe(28198)
+    expect(converterValor(f('sinais', 'array'), 'contains', 'S1')).toBe('S1')
+    expect(converterValor(f('asns', 'array[int]'), 'contains', '28198')).toBe(28198)
+    expect(converterValor(f('raizes', 'array[string]'), 'contains', '01234567')).toBe('01234567')
+  })
+  it('o exemplo do catálogo dá o tipo interno de um array sem tipo', () => {
+    expect(converterValor(f('raizes', 'array', { example: ['01234567'] }), 'contains', '01234567')).toBe('01234567')
+    expect(converterValor(f('asns', 'array', { example: [64500] }), 'contains', '64501')).toBe(64501)
+  })
+  it('list é lista: `contém` disponível', () => {
+    expect(familia('list')).toBe('lista')
+    expect(operadoresDoCampo(f('prefixos_amostra', 'list'))).toEqual(['contains', 'ncontains', 'exists'])
   })
 })

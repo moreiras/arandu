@@ -4,8 +4,7 @@
 
 Expõe os snapshots publicados a assistentes de IA (Streamable HTTP, porta 8001, `/mcp`). Usa o mesmo `Store` e os mesmos serviços
 da API (`api/`): não há lógica de dados própria aqui, só a forma das tools. Sem chave o MCP entrega a mesma prévia que o site sem
-login; com a chave da conta (`Authorization: Bearer <esquema>_mcp_…`), o nível de usuário. Contatos e dados de pessoa física nunca
-saem pelo MCP.
+login; com a chave da conta (`Authorization: Bearer <esquema>_mcp_…`), o nível de usuário. Dados de pessoa física nunca saem pelo MCP; contatos só com chave de conta, pelas tools `asn_contatos` e `operadora_contatos` (cobradas pela API, na cota de contatos da conta).
 
 ## Arquivos
 
@@ -13,7 +12,8 @@ saem pelo MCP.
 |---|---|
 | `app.py` | Aplicação: monta o servidor, registra as tools, resources e prompts e aplica as descrições curtas de `descricoes.py`. |
 | `contexto.py` | Contexto comum: o objeto `mcp` (toda tool anotada como só leitura, `SO_LEITURA`), o `Store` do processo, a resolução de data e os auxiliares das tools de visualização. |
-| `chave.py` | Autenticação por chave de MCP (nível *user*), verificada pela API. |
+| `chave.py` | Autenticação por chave de MCP ou token OAuth (nível *user*), verificada pela API; 401 com `resource_metadata` (RFC 9728). |
+| `esquemas_auth.py` | Com OAuth ligado: `_meta.securitySchemes` por tool e o desafio `mcp/www_authenticate` nas tools que exigem conta. |
 | `previa.py` | Prévia sem chave, equivalente à do site sem login. |
 | `entrada.py` | Entrada e saída das tools: aceita as formas que os modelos mandam de fato (texto "null", listas como texto, UF no nome) e nunca falha em silêncio. |
 | `nomes.py` | Nomes das tools por domínio (`asn_`, `ixp_`, `rota_`, `operadora_`…) e aliases ocultos dos nomes antigos. |

@@ -1,11 +1,12 @@
 import { useState, useRef, useLayoutEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { fetchHealth, fetchIXPs, fetchHilbertV4, fetchHilbertV6, fetchSnapshot, fetchOutorgasStats } from '../services/api'
 import { useActiveDate } from '../hooks/useSnapshot'
 import { HomeMap } from '../components/maps/HomeMap'
 import { HilbertMap16, LAYER_META } from '../components/hilbert/HilbertMap16'
 import type { LayerKey } from '../components/hilbert/HilbertMap16'
+import { corLegivel } from '../lib/contraste'
 import { HilbertMapV6 } from '../components/hilbert/HilbertMapV6'
 import { SummaryTable } from '../components/tables/SummaryTable'
 import { HeroKpis } from '../features/dashboard/Hero'
@@ -73,20 +74,10 @@ export function Dashboard() {
   if (noData) {
     return (
       <div className="max-w-xl mx-auto mt-16 text-center">
-        <div className="text-4xl mb-4">📭</div>
         <h1 className="text-xl font-semibold text-gray-800 mb-2">Nenhum snapshot disponível</h1>
         <p className="text-gray-500 text-sm mb-6">
-          O pipeline ainda não publicou nenhum snapshot. Execute os módulos de coleta e análise.
+          Ainda não há snapshot publicado neste site.
         </p>
-        <div className="bg-gray-50 rounded-lg p-4 text-left font-mono text-xs text-gray-600 space-y-0.5">
-          <div className="text-gray-400 mb-1"># Pipeline completo:</div>
-          <div>docker compose run --rm worker python -m collector.lg_ixbr</div>
-          <div>docker compose run --rm worker python -m collector.fulltable</div>
-          <div>docker compose run --rm worker python -m collector.registro_br</div>
-          <div>docker compose run --rm worker python -m analysis.bgp_parser</div>
-          <div>docker compose run --rm worker python -m analysis.metrics</div>
-          <div>docker compose run --rm worker python -m publish.snapshot_builder</div>
-        </div>
         <Link to="/sobre" className="mt-4 inline-block text-sm text-primario-600 hover:underline">
           Ver documentação →
         </Link>
@@ -126,7 +117,7 @@ export function Dashboard() {
       {/* Mapa de ASNs BR */}
       <HomeMap
         date={date ?? undefined}
-        title="ASNs Brasileiros — Visibilidade na Tabela Global"
+        title="ASNs brasileiros: visibilidade na tabela global"
         ixpIndex={ixpData?.ixps}
         brAsnsInFt={summary?.global_table?.br_asns_in_ft}
       />
@@ -137,7 +128,7 @@ export function Dashboard() {
       {/* Espaço IPv6 — 6 blocos RIR */}
       <div>
         <h2 className="text-base font-semibold text-gray-800 mb-2">
-          Espaço IPv6 — Curva de Hilbert (resolução /32)
+          Espaço IPv6: curva de Hilbert (resolução /32)
         </h2>
         {loadingHilbertV6 ? (
           <div className="h-48 bg-gray-100 rounded-lg animate-pulse" />
@@ -149,7 +140,7 @@ export function Dashboard() {
       {/* Espaço IPv4 — Curva de Hilbert */}
       <div>
         <h2 className="text-base font-semibold text-gray-800 mb-2">
-          Espaço IPv4 — Curva de Hilbert (resolução /16)
+          Espaço IPv4: curva de Hilbert (resolução /16)
         </h2>
 
         {/* Layer selector */}
@@ -160,13 +151,15 @@ export function Dashboard() {
             return (
               <button
                 key={key}
+                type="button"
+                aria-pressed={active}
                 onClick={() => setActiveLayer(key)}
                 className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
                   active
                     ? 'text-white border-transparent'
                     : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
                 }`}
-                style={active ? { backgroundColor: meta.color, borderColor: meta.color } : undefined}
+                style={active ? { backgroundColor: corLegivel(meta.color), borderColor: corLegivel(meta.color) } : undefined}
                 title={meta.description}
               >
                 {meta.label}
@@ -197,7 +190,7 @@ export function Dashboard() {
         </div>
 
         <p className="text-xs text-gray-400 mt-1.5">
-          Cada célula = bloco /16. Intensidade proporcional ao número de /24s presentes.
+          Cada célula = bloco /16. A intensidade cresce com o número de /24 presentes; todo bloco com dado aparece, mesmo com um só /24.
           Clique em um bloco /8 destacado para ampliar.
         </p>
       </div>
@@ -208,6 +201,7 @@ export function Dashboard() {
           globalTable={summary.global_table}
           ixpAggregate={summary.ixp_aggregate}
           totalBrASNs={summary.total_asns_br}
+          totalIxps={summary.ixps_ok + summary.ixps_partial + summary.ixps_missing}
         />
       )}
 

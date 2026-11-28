@@ -5,6 +5,7 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import type { ASNDocument, PerfilMunicipio, PerfilOperadora } from '../../types/api'
 import type { Selo } from '../../components/entidade'
+import { provedoresTransitoV4 } from '../asn/sintese'
 
 /** Tipos que o comparador genérico entende; `ixp` é o comparador de PTTs, a aba padrão de `/comparar`. */
 export type TipoComparacao = 'ixp' | 'asn' | 'operadora' | 'municipio' | 'grupo'
@@ -71,11 +72,18 @@ export function compararAs(docs: ASNDocument[]): Comparacao {
       linha('ptts', 'PTTs com sessão direta', (d) => n(d.ixps_direct?.length)),
       linha('usuarios', 'Usuários estimados (APNIC)', (d) => n(d.apnic_users), 'estimado', 'estimativa da APNIC; um AS pode compartilhar usuários com outros da mesma operadora'),
       linha('v6usuarios', 'Usuários com IPv6', (d) => d1(d.apnic_v6_pct_as, '%'), 'estimado'),
-      linha('transito', 'Provedores de trânsito IPv4 (inferido)', (d) => n(d.upstreams_v4?.length), 'inferido', 'relações provedor–cliente inferidas pelas rotas observadas; não é contrato'),
+      linha('transito', 'Provedores de trânsito IPv4 (ARC, nível provável ou superior)', (d) => { const t = provedoresTransitoV4(d); return t.semRelacoes ? null : n(t.fortes.length) }, 'inferido',
+        'relações inferidas do AS_PATH visto em poucos coletores, sem o próprio AS nem irmãos; não provam contrato'),
       linha('rpki', 'ROAs cadastrados', (d) => n(d.roa_list?.length)),
       linha('aspa', 'Provedores declarados em ASPA', (d) => n(d.aspa_providers?.length)),
     ].filter(comDado),
   }
+}
+
+/** Nota da linha de acessos com o mês do SICI na própria linha (REL-E5), um só quando todas as colunas são do mesmo mês. */
+function notaMes(meses: Array<string | null | undefined>): string {
+  const m = [...new Set(meses.filter((x): x is string => !!x))]
+  return m.length ? `declarado ao SICI, mês de referência ${m.join(' e ')}` : 'declarado ao SICI'
 }
 
 export function compararOperadoras(perfis: PerfilOperadora[]): Comparacao {
@@ -84,14 +92,15 @@ export function compararOperadoras(perfis: PerfilOperadora[]): Comparacao {
   return {
     colunas: perfis.map((p) => ({ id: p.cnpj, nome: nome(p), detalhe: p.cnpj, to: `/operadora/${p.cnpj}` })),
     linhas: [
-      linha('acessos', 'Acessos fixos declarados', (p) => n(p.indicadores?.acessos), 'fato', 'declarado ao SICI; mês de referência na página da operadora'),
+      linha('acessos', 'Acessos fixos declarados', (p) => n(p.indicadores?.acessos), 'fato', notaMes(perfis.map((p) => p.indicadores?.mes_referencia))),
       linha('share', 'Parcela dos acessos do país', (p) => d1(p.indicadores?.share_br, '%')),
       linha('posicao', 'Posição por acessos', (p) => (p.indicadores?.posicao_br ? `${n(p.indicadores.posicao_br)}º` : null)),
       linha('var', 'Variação em 12 meses', (p) => sinal(p.indicadores?.var_aa?.pct)),
       linha('municipios', 'Municípios com acessos', (p) => n(p.scm?.municipios)),
       linha('asns', 'ASNs', (p) => n(p.scm?.asns?.length ?? p.smp?.asns?.length), 'fato', 'ASNs ligados ao CNPJ pelo Registro.br'),
       linha('porte', 'Porte', (p) => p.scm?.porte ?? p.smp?.porte ?? null),
-      linha('grupo', 'Grupo', (p) => p.scm?.grupo ?? p.smp?.grupo ?? null, 'inferido', 'grupo por quadro societário em comum'),
+      // o valor é a coluna "Grupo Econômico" que a prestadora declara ao SICI, não o grupo societário inferido do QSA (REL-E4)
+      linha('grupo', 'Grupo econômico (declarado ao SICI)', (p) => p.scm?.grupo ?? p.smp?.grupo ?? null, 'fato', 'como a prestadora o declara à Anatel; não é o grupo por quadro societário'),
     ].filter(comDado),
   }
 }
@@ -123,7 +132,7 @@ export function compararGrupos(gs: GrupoComparavel[]): Comparacao {
   return {
     colunas: gs.map((g) => ({ id: g.grupo.grupo_id, nome: g.grupo.tamanho > 1 ? `Grupo de ${nome(g)}` : nome(g), detalhe: `${g.grupo.empresas} ${g.grupo.empresas === 1 ? 'empresa' : 'empresas'}`, to: `/grupo/${g.grupo.grupo_id}` })),
     linhas: [
-      linha('composicao', 'Composição', (g) => g.grupo.classificacao, 'inferido', 'inferida do quadro societário (evidência direta, nunca transitiva)'),
+      linha('composicao', 'Composição', (g) => g.grupo.classificacao, 'inferido', 'inferida do quadro societário: ligações diretas entre pares, grupo reunido pela cadeia de ligações'),
       linha('cnpjs', 'CNPJs com acessos declarados', (g) => (g.mercado ? `${n(g.mercado.cnpjs_com_acessos)} de ${n(g.mercado.cnpjs_total)}` : null)),
       linha('acessos', 'Acessos fixos declarados', (g) => n(g.grupo.assinantes), 'fato', 'soma das empresas do grupo; SICI, banda larga fixa'),
       linha('parcela', 'Parcela dos acessos fixos do país', (g) => d1(g.mercado?.serie[g.mercado.serie.length - 1]?.parcela, '%'), 'inferido'),

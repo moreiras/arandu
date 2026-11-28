@@ -60,7 +60,10 @@ arquivos e os serviços guardam em memória, por data, o que cada assunto precis
 | `perfil.py` | Perfil da conta: dados mínimos, uso, chave de MCP, "sair de todos os dispositivos" e pedido de exclusão (30 dias). |
 | `chaves_mcp.py` | Chave de MCP (`<esquema>_mcp_<id>_<segredo>`, esquema de `SITE_MCP_ESQUEMA`, 256 bits), guardada só como HMAC-SHA-256 com pepper do ambiente. |
 | `tentativas.py` | Limite de tentativas inválidas de chave de MCP, em memória. |
-| `internas.py` | Rotas internas, só para o contêiner do MCP: verificar a chave e enviar eventos de uso por conta. |
+| `internas.py` | Rotas internas, só para o contêiner do MCP: verificar a chave ou o token OAuth e enviar eventos de uso por conta. |
+| `oauth.py` | Armazém do OAuth 2.1 do MCP (`auth/oauth.db`): clientes, pedidos de consentimento, códigos, concessões e tokens, só como HMAC com pepper. |
+| `oauth_config.py` | Configuração do OAuth (`OAUTH_*` do `.env`, emissor, recursos, lista branca de `redirect_uri` em `config/oauth.yaml`). |
+| `oauth_router.py` | Servidor de autorização: metadados (RFC 8414, RFC 9728), registro dinâmico, authorize com PKCE e `iss`, token, revogação. |
 | `manutencao.py` | Manutenção diária (`python -m api.auth.manutencao`): apaga contas com exclusão pedida há 30 dias ou mais e aplica a retenção do uso por conta. |
 | `deps.py` | Dependências FastAPI que protegem rotas sensíveis (ex.: contatos). |
 | `jwt_utils.py` | Geração e validação de tokens JWT. |

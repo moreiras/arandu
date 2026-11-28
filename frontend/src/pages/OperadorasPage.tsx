@@ -4,17 +4,22 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { useState } from 'react'
-import { useNavigate, Link, Navigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, Navigate, useSearchParams } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useActiveDate } from '../hooks/useSnapshot'
 import { useAuth } from '../auth/AuthContext'
+import { PREVIEW_LIMIT } from '../auth/accessPolicy'
+import { PreviaLista } from '../components/ui/PreviaLista'
 import { fmtNum, UF_LIST } from '../features/operadoras/formato'
 import { MapaAcessos } from '../features/operadoras/MapaAcessos'
 import { MapaSede } from '../features/operadoras/MapaSede'
 import { RankingsSici } from './RankingsPage'
 import { DICAS_COLUNA, ORDEM_SERVICOS, SERVICOS, servicoDe, type Servico, type ServicoId } from '../features/operadoras/servicos'
 import { Dica } from '../components/ui/Dica'
+import { SeloMarca } from '../components/ui/SeloMarca'
 import type { ServicoOutorga } from '../services/api'
+import type { EmOperacaoScm } from '../types/api'
 import { BarraDeAbas } from '../features/entidade/EntityPage'
 
 const TODOS_SERVICOS: ServicoOutorga[] = ['SCM', 'SMP', 'STFC', 'SeAC']
@@ -30,11 +35,11 @@ function MapaServico({ servico, date, uf, comAsn }: { servico: Servico; date?: s
   const [modo, setModo] = useState<'sede' | 'sici'>('sici')
   if (!servico.temSici) return <MapaSede servico={servico} date={date} uf={uf} comAsn={comAsn} moldura />
   const botao = (m: 'sede' | 'sici', texto: string) => (
-    <button onClick={() => setModo(m)} className={`px-3 py-1.5 font-medium transition-colors ${modo === m ? 'bg-gray-700 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>{texto}</button>
+    <button type="button" aria-pressed={modo === m} onClick={() => setModo(m)} className={`px-3 py-1.5 font-medium transition-colors ${modo === m ? 'bg-gray-700 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>{texto}</button>
   )
   return (
     <div className="relative rounded-lg border border-gray-200 overflow-hidden" style={{ height: 420 }}>
-      <div className="absolute top-3 left-3 z-10 flex text-xs bg-white/95 backdrop-blur rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+      <div role="group" aria-label="Camada do mapa" className="absolute top-3 left-3 z-10 flex text-xs bg-white/95 backdrop-blur rounded-lg shadow-sm border border-gray-200 overflow-hidden">
         {botao('sede', 'Sede')}
         {botao('sici', 'Acessos (SICI)')}
       </div>
@@ -46,7 +51,7 @@ function MapaServico({ servico, date, uf, comAsn }: { servico: Servico; date?: s
 /** Lista de um serviço: estatísticas, mapa, filtros (na URL, para compartilhar) e tabela. Recriada a cada troca de serviço (ordenação e página recomeçam). */
 function ListaServico({ servico }: { servico: Servico }) {
   const date = useActiveDate()
-  const { requireLogin } = useAuth()
+  const { requireLogin, user } = useAuth()
   const [params, setParams] = useSearchParams()
   const uf = params.get('uf') ?? ''
   const q = params.get('q') ?? ''
@@ -61,7 +66,8 @@ function ListaServico({ servico }: { servico: Servico }) {
   const [page, setPage] = useState(1)
   const [sortBy, setSortBy] = useState(servico.ordenacaoPadrao.campo)
   const [sortDesc, setSortDesc] = useState(servico.ordenacaoPadrao.desc)
-  const limit = 50
+  // Sem login: a prévia (as 100 primeiras linhas pela ordem escolhida, D9); com login, páginas de 50.
+  const limit = user ? 50 : PREVIEW_LIMIT
 
   /** Grava um filtro na URL (sem empilhar histórico); valor igual ao padrão sai da URL. */
   function definir(chave: string, valor: string | null) {
@@ -107,17 +113,30 @@ function ListaServico({ servico }: { servico: Servico }) {
         <p className="text-sm text-gray-500 mt-1">{servico.descricao}</p>
       </div>
 
+
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Outorgas', value: stats.total.toLocaleString('pt-BR') },
-            { label: 'CNPJs únicos', value: stats.unique_cnpjs.toLocaleString('pt-BR') },
-            { label: 'Geolocalizadas', value: stats.geolocated.toLocaleString('pt-BR') },
+            { label: 'Registros de outorga', value: stats.total.toLocaleString('pt-BR') },
+            { label: 'CNPJs com outorga', value: stats.unique_cnpjs.toLocaleString('pt-BR') },
+            // SCM: "Em operação" no lugar de "Geolocalizadas", pela regra única do backend (a mesma do filtro "Apenas em operação")
+            stats.em_operacao
+              ? { label: 'Em operação', value: stats.em_operacao.total.toLocaleString('pt-BR'), emOperacao: stats.em_operacao }
+              : { label: 'Geolocalizadas', value: stats.geolocated.toLocaleString('pt-BR') },
             { label: 'CNPJs com ASN', value: stats.cnpjs_with_asn.toLocaleString('pt-BR') },
           ].map((s) => (
             <div key={s.label} className="bg-white rounded-lg border border-gray-200 px-4 py-3">
-              <div className="text-xs text-gray-500">{s.label}</div>
+              <div className="text-xs text-gray-500">
+                {s.label}
+                {s.emOperacao && <Dica texto={textoEmOperacao(s.emOperacao)} rotulo={s.label} />}
+              </div>
               <div className="text-xl font-semibold text-gray-900 mt-0.5">{s.value}</div>
+              {s.emOperacao && (
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-gray-500" data-testid="em-operacao-recorte">
+                  <SeloMarca selo="inferido" legivel />
+                  <span>{fmtNum(s.emOperacao.so_sici)} só SICI, {fmtNum(s.emOperacao.so_apnic)} só APNIC, {fmtNum(s.emOperacao.ambos)} por ambos</span>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -168,11 +187,15 @@ function ListaServico({ servico }: { servico: Servico }) {
           </>
         )}
         {(servico.temSici || servico.id === 'todas') && (
-          <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none" title={servico.dicaOperacao}>
-            <input type="checkbox" checked={soAtivos} className="rounded"
-              onChange={(e) => definir('ativo', e.target.checked === servico.soAtivosPadrao ? null : e.target.checked ? '1' : '0')} />
-            Apenas em operação
-          </label>
+          <span className="flex items-center gap-1">
+            <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none">
+              <input type="checkbox" checked={soAtivos} className="rounded"
+                onChange={(e) => definir('ativo', e.target.checked === servico.soAtivosPadrao ? null : e.target.checked ? '1' : '0')} />
+              Apenas em operação
+            </label>
+            {/* a explicação ficava só no title do rótulo (teclado e toque não alcançam) */}
+            {servico.dicaOperacao && <Dica texto={servico.dicaOperacao} rotulo="Apenas em operação" />}
+          </span>
         )}
         {data && (
           <span className="text-xs text-gray-400 ml-auto">
@@ -218,7 +241,8 @@ function ListaServico({ servico }: { servico: Servico }) {
           </table>
         </div>
 
-        {data && data.pages > 1 && (
+        {!user && data && <PreviaLista mostradas={data.items.length} total={data.total} aoEntrar={() => requireLogin('lista-expandida')} />}
+        {user && data && data.pages > 1 && (
           <div className="flex items-center justify-between mt-3 text-sm">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
@@ -237,32 +261,47 @@ function ListaServico({ servico }: { servico: Servico }) {
   )
 }
 
-/** Ranking do SICI e omissão de declaração (`rdap`: vieram de Rankings): visões da página de operadoras, ao lado das listas por serviço. */
-function VisaoSici({ visao }: { visao: 'ranking' | 'omissao' }) {
-  const aba = (v: string, rot: string, ativa: boolean) => <Link to={v === 'lista' ? '/operadoras' : `/operadoras?visao=${v}`} aria-current={ativa ? 'page' : undefined} className={`px-4 py-2 text-sm -mb-px border-b-2 transition-colors ${ativa ? 'border-primario-600 text-primario-700 font-medium' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>{rot}</Link>
+/** Como ler o cartão "Em operação" (SCM): os dois critérios, o recorte e a fonte de cada um, em texto simples. */
+function textoEmOperacao(e: EmOperacaoScm): string {
+  return `${e.criterios} Entre os ${fmtNum(e.base)} CNPJs com outorga SCM: ${fmtNum(e.so_sici)} só pelo SICI, ${fmtNum(e.so_apnic)} só pelo APNIC e ${fmtNum(e.ambos)} pelos dois critérios; ${fmtNum(e.fora)} ficam fora. Fontes: ${e.fontes.join(', ')}.`
+}
+
+/** Barra de visões da página de operadoras: listas por serviço, ranking do SICI e sem declaração. Aparece nas três (OPERADORAS-E18). */
+function BarraVisoes({ ativa }: { ativa: 'lista' | 'ranking' | 'sem-declaracao' }) {
+  const aba = (v: string, rot: string) => <Link to={v === 'lista' ? '/operadoras' : `/operadoras?visao=${v}`} aria-current={ativa === v ? 'page' : undefined} className={`px-4 py-2 text-sm -mb-px border-b-2 transition-colors ${ativa === v ? 'border-primario-600 text-primario-700 font-medium' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>{rot}</Link>
+  return (
+    <nav aria-label="Visão das operadoras" className="flex gap-1 border-b border-gray-200">
+      {aba('lista', 'Listas por serviço')}{aba('ranking', 'Ranking do SICI')}{aba('sem-declaracao', 'Sem declaração ao SICI')}
+    </nav>
+  )
+}
+
+function VisaoSici({ visao }: { visao: 'ranking' | 'sem-declaracao' }) {
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-      <nav aria-label="Visão das operadoras" className="flex gap-1 border-b border-gray-200">
-        {aba('lista', 'Listas por serviço', false)}{aba('ranking', 'Ranking do SICI', visao === 'ranking')}{aba('omissao', 'Sem declaração ao SICI', visao === 'omissao')}
-      </nav>
+      <BarraVisoes ativa={visao} />
       <h1 className="text-titulo-1 text-gray-900">{visao === 'ranking' ? 'Operadoras por acessos declarados (SICI)' : 'Outorgas sem declaração ao SICI'}</h1>
-      <RankingsSici abaFixa={visao === 'ranking' ? 'operadoras' : 'omissao'} />
+      <RankingsSici abaFixa={visao === 'ranking' ? 'operadoras' : 'sem-declaracao'} />
     </div>
   )
 }
 
 /** `/operadoras?servico=scm|smp|stfc|seac`: as quatro páginas de outorga numa só, com abas por serviço. */
 export function OperadorasPage() {
+  // todos os hooks antes de qualquer `return`: a rota não remonta quando só a query muda (OPERADORAS-E3)
   const [params] = useSearchParams()
-  const visao = params.get('visao')
-  if (visao === 'ranking' || visao === 'omissao') return <VisaoSici visao={visao} />
-  const servico = servicoDe(params.get('servico'))
-  const outros = new URLSearchParams(params)
-  outros.delete('servico')
-  const aba = (id: ServicoId) => `/operadoras?servico=${id}`
   const navigate = useNavigate()
+  const visao = params.get('visao')
+  if (visao === 'omissao') {                         // nome antigo da visão (D12): o link guardado redireciona
+    const q = new URLSearchParams(params); q.set('visao', 'sem-declaracao')
+    return <Navigate to={`/operadoras?${q.toString()}`} replace />
+  }
+  if (visao === 'ranking' || visao === 'sem-declaracao') return <VisaoSici visao={visao} />
+  const servico = servicoDe(params.get('servico'))
+  const aba = (id: ServicoId) => `/operadoras?servico=${id}`
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <BarraVisoes ativa="lista" />
       {/* a barra de abas única do site (setas do teclado); trocar de aba troca a URL. */}
       <BarraDeAbas abas={ORDEM_SERVICOS.map((id) => ({ id, rotulo: SERVICOS[id].rotulo }))} ativa={servico.id} aoEscolher={(id) => navigate(aba(id as ServicoId))} rotulo="Serviço outorgado" />
       <div role="tabpanel" id={`painel-${servico.id}`} aria-labelledby={`aba-${servico.id}`} className="space-y-6">

@@ -1,4 +1,6 @@
+import type { AreaInfluenciaNacional, AreaInfluenciaPtt, VisaoArea } from '../types/areaInfluencia'
 import type { BrasilIndicadores,
+  Limites,
   HealthResponse,
   SnapshotListResponse,
   SnapshotDetails,
@@ -54,6 +56,7 @@ import type { BrasilIndicadores,
   FacilitiesPtt,
   PortasIxp,
   RouteServersIxp,
+  ParticipantesPtt,
   RankingRouteServers,
   PoliticaAsn,
   RejeicoesIxp,
@@ -90,14 +93,16 @@ import type { BrasilIndicadores,
   Ipv4Subasignacoes,
   SegurancaResumo,
   RankingTerritorio,
+  ResumoTerritorio,
+  InfraProximos,
   RankingMunicipios,
-  OmissaoSici,
+  SemDeclaracaoSici,
   PerfilOperadora,
   PerfilUf,
   RadarAsn,
   RadarUf,
   ExposicaoAsn,
-  ResumoUf,
+  RespostaUfs,
   MunicipiosSemelhantes,
   SiciMunicipioDetalhe,
   SiciMunicipiosMapaResponse,
@@ -124,7 +129,7 @@ import type { BrasilIndicadores,
   EmpresasRelacionadasResponse,
 } from '../types/api'
 import type { RoutingAnalysis } from '../types/routingAnalysis'
-import { getFingerprint } from '../auth/fingerprint'
+import { getFingerprint, getFingerprintEstavel } from '../auth/fingerprint'
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 
@@ -133,6 +138,7 @@ const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 // sinaliza, em qualquer resposta, que o limite de navegação anônima foi
 // atingido (ver api/main.py::anon_session_guard).
 const FINGERPRINT_HEADER = 'X-Device-Fingerprint'
+const FINGERPRINT_ESTAVEL_HEADER = 'X-Device-Fingerprint-Estavel'
 const ANON_LIMIT_HEADER = 'X-Anon-Limit-Reached'
 const AREA_HEADER = 'X-Arandu-Area'
 
@@ -166,15 +172,34 @@ export function onLoginRequired(cb: LoginRequiredListener): () => void {
 }
 
 /** Erro de acesso (login exigido ou orçamento esgotado) — as telas distinguem
- * de falha de rede para mostrar um aviso em vez de "erro ao carregar". */
+ * de falha de rede para mostrar um aviso em vez de "erro ao carregar" (`components/ui/EstadoDados`). */
 export class AccessError extends Error {
-  /** `taxa`: 429 do orçamento por cliente ou da cota de contatos (a mensagem da API diz qual limite e quanto esperar). */
+  /** `taxa`: 429 do orçamento por cliente ou da cota de contatos (a mensagem da API diz qual limite e quanto esperar).
+   *  `limit`: orçamento anônimo das páginas avançadas esgotado (403 `anon_limit_reached` ou o 429 equivalente). */
   kind: 'login' | 'limit' | 'taxa'
-  constructor(kind: 'login' | 'limit' | 'taxa', message: string) {
+  /** Segundos até poder tentar de novo, quando a API manda `Retry-After`. */
+  retryAfter: number | null
+  /** Motivo do 401 (`lista-expandida`, `historico`, `contatos`…), quando a API informa. */
+  reason: string | null
+  constructor(kind: 'login' | 'limit' | 'taxa', message: string, opts: { retryAfter?: number | null; reason?: string | null } = {}) {
     super(message)
     this.name = 'AccessError'
     this.kind = kind
+    this.retryAfter = opts.retryAfter ?? null
+    this.reason = opts.reason ?? null
   }
+}
+
+/** `Retry-After` em segundos (número ou data HTTP); sem cabeçalho, o `retry_after` do corpo do limitador. */
+function segundosParaTentar(res: Response, body: { retry_after?: unknown } | null): number | null {
+  const h = res.headers.get('Retry-After')
+  if (h) {
+    const n = Number(h)
+    if (Number.isFinite(n) && n >= 0) return Math.ceil(n)
+    const quando = Date.parse(h)
+    if (Number.isFinite(quando)) return Math.max(0, Math.ceil((quando - Date.now()) / 1000))
+  }
+  return typeof body?.retry_after === 'number' && body.retry_after >= 0 ? Math.ceil(body.retry_after) : null
 }
 
 function checkAnonLimitHeader(res: Response): void {
@@ -184,13 +209,17 @@ function checkAnonLimitHeader(res: Response): void {
 }
 
 function baseHeaders(): Record<string, string> {
-  return { [FINGERPRINT_HEADER]: getFingerprint(), [AREA_HEADER]: currentArea }
+  return {
+    [FINGERPRINT_HEADER]: getFingerprint(),
+    [FINGERPRINT_ESTAVEL_HEADER]: getFingerprintEstavel(),
+    [AREA_HEADER]: currentArea,
+  }
 }
 
 /** Converte respostas 401/403 de política em AccessError e notifica ouvintes. */
 async function failure(res: Response): Promise<never> {
   const text = await res.text().catch(() => '')
-  let body: { login_required?: boolean; anon_limit_reached?: boolean; reason?: string; detail?: unknown } | null = null
+  let body: { login_required?: boolean; anon_limit_reached?: boolean; reason?: string; detail?: unknown; retry_after?: unknown } | null = null
   try {
     body = text ? JSON.parse(text) : null
   } catch {
@@ -201,15 +230,18 @@ async function failure(res: Response): Promise<never> {
   if (res.status === 401) {
     const reason = body?.reason ?? (res.url.endsWith('/contacts') ? 'contatos' : null)
     loginRequiredListeners.forEach((cb) => cb(reason))
-    throw new AccessError('login', 'Esta ação exige login. Entre para continuar.')
+    throw new AccessError('login', 'Esta ação exige login. Entre para continuar.', { reason })
+  }
+  // O orçamento anônimo esgotado pode vir como 403 ou como 429 com Retry-After: as duas formas são o mesmo estado para a tela.
+  const orcamentoEsgotado = !!body?.anon_limit_reached || res.headers.get(ANON_LIMIT_HEADER) === 'true'
+  if ((res.status === 403 || res.status === 429) && orcamentoEsgotado) {
+    anonLimitListeners.forEach((cb) => cb())
+    throw new AccessError('limit', 'O tempo de uso das páginas avançadas sem login acabou. Entre gratuitamente para continuar.',
+      { retryAfter: segundosParaTentar(res, body) })
   }
   if (res.status === 429) {
     const msg = typeof body?.detail === 'string' ? body.detail : 'Muitas consultas em pouco tempo. Tente novamente em instantes.'
-    throw new AccessError('taxa', msg)
-  }
-  if (res.status === 403 && body?.anon_limit_reached) {
-    anonLimitListeners.forEach((cb) => cb())
-    throw new AccessError('limit', 'O tempo de uso das páginas avançadas sem login acabou. Entre para continuar.')
+    throw new AccessError('taxa', msg, { retryAfter: segundosParaTentar(res, body) })
   }
   throw new Error(`HTTP ${res.status}${text ? ': ' + text : ''}`)
 }
@@ -282,20 +314,56 @@ export function fetchHealth(): Promise<HealthResponse> {
   return get('/health')
 }
 
-export function fetchSnapshots(): Promise<SnapshotListResponse> {
-  return get('/api/v1/snapshots')
+/** Datas dos snapshots. Sem login (`completo` falso) vêm só as atuais, de `/brasil/snapshots` (entrada, aberta); com login, a lista inteira de
+ *  `/snapshots`, que é da classe `login` (D9). Outra URL por quem pede, nunca a mesma resposta para níveis diferentes (cache por URL). */
+export function fetchSnapshots(completo = false): Promise<SnapshotListResponse> {
+  return get(completo ? '/api/v1/snapshots' : '/api/v1/brasil/snapshots')
 }
 
-export function fetchSnapshot(date: string): Promise<SnapshotDetails> {
-  return get(`/api/v1/snapshots/${date}`)
+/** Limites de uso em vigor (aberta, igual para todos): o quadro de /dados e o Sobre se montam daqui. */
+export function fetchLimites(): Promise<Limites> {
+  return get('/api/v1/limites')
 }
+
+/** Resumo e manifesto de um snapshot: aberto para as datas atuais, `login` para as anteriores (como `?date=` nas demais rotas). */
+export function fetchSnapshot(date: string): Promise<SnapshotDetails> {
+  return get(`/api/v1/brasil/snapshots/${date}`, { esquema: ESQUEMA_SNAPSHOT })
+}
+/** `esquema` 2: `sources[]` do manifesto ganhou `verificado_em`, `limite_dias` e `ativa` (PT-16). `esquema` 3: `provedores_fixos_ativos` e `provedores_moveis_ativos`
+ *  do resumo foram recalculados (regra de "em operação"); o `?date=` imutável servia a série antiga. */
+const ESQUEMA_SNAPSHOT = 3
+
+/** Totais dos destaques da home e "O que mudou" na janela dos snapshots atuais: rota fixa e aberta (não gasta o orçamento anônimo). */
+export interface DestaquesHome {
+  snapshot_date: string
+  destaques: Record<string, { total: number }>
+  o_que_mudou: {
+    total: number; de: string; mais_recente: string | null
+    /** Fim da janela (a data do snapshot). */
+    ate?: string
+    /** Eventos entre `de` e `ate` por tipo e estado (PT-22 / HOME 5.4). */
+    por_tipo?: Record<string, { confirmado: number; pendente: number; revertido: number }>
+    datas_atipicas?: Record<string, { motivo: string; tipos: string[] }>
+  }
+}
+/** `esquema` 2: `o_que_mudou` ganhou `ate`, `por_tipo` e `datas_atipicas` (PT-22 / HOME 5.4). O mesmo `?date=` servia a versão antiga do cache imutável.
+ * 3: o destaque `sem-rpki` deu lugar a `ases-v6-maioria` (ASes com mais de 50% dos usuários com IPv6). */
+const ESQUEMA_DESTAQUES = 3
+export function fetchDestaquesHome(date?: string): Promise<DestaquesHome> {
+  return get('/api/v1/brasil/destaques', { date, esquema: ESQUEMA_DESTAQUES })
+}
+
+// `coleta` por família (ok, vazia, missing) e `status: partial` com a tabela vazia: a resposta de snapshot publicado mudou e o `?date=` é
+// imutável no cache, então a URL muda junto.
+/** `esquema` 3: a cobertura dos route servers em `rejeicoes` ganhou os campos do rodízio (PT-16). `esquema` 4: `/ixps` ganhou `route_servers`, `cdns_curados` e `interligacao` (PT-24). `esquema` 5: o `potencial` do perfil usa o raio único nacional (`raio_km`, `raio_origem`) em vez de 80 km fixos. */
+const ESQUEMA_IXPS = 5
 
 export function fetchIXPs(date?: string, status?: string, uf?: string): Promise<IXPListResponse> {
-  return get('/api/v1/ixps', { date, status, uf })
+  return get('/api/v1/ixps', { date, status, uf, esquema: ESQUEMA_IXPS })
 }
 
 export function fetchIXP(code: string, date?: string): Promise<IXPDocument> {
-  return get(`/api/v1/ixps/${code}`, { date })
+  return get(`/api/v1/ixps/${code}`, { date, esquema: ESQUEMA_IXPS })
 }
 
 /** Perfil consolidado do PTT: o documento mais membros (com nomes), usuários estimados, potencial, assinantes, a linha do índice e os totais do snapshot. */
@@ -317,9 +385,16 @@ export type IxpPerfil = IXPDocument & {
  * exige login (a API responde 401 ao anônimo). A resposta depende só da URL, então os caches por URL (nginx, API) não misturam os dois.
  */
 export const blocoHistorico = (completo: boolean) => (completo ? 'historico_completo' : 'historico')
+/**
+ * `esquema` do bloco `historico` dos perfis (ASN, PTT, operadora, UF): 2 (PT-28) ganhou `metricas` (comparabilidade de cada série), `regra` e `atipico` nos
+ * eventos. O `?date=` do perfil sai `immutable` por um ano, então a URL tem de mudar. Vai como sufixo do `esquema` de cada perfil (`6.h2`), e não como
+ * novo número: assim as outras rotas que dividem a mesma constante (lista de PTTs, instalações, grupos) não perdem o cache sem motivo.
+ */
+const ESQUEMA_HISTORICO = 2
+const esquemaPerfil = (base: number) => `${base}.h${ESQUEMA_HISTORICO}`
 
 export function fetchIXPPerfil(code: string, date?: string, historicoCompleto = false): Promise<IxpPerfil> {
-  return get(`/api/v1/ixps/${code}`, { date, include: `membros,usuarios_estimados,potencial,assinantes,indice,totais,${blocoHistorico(historicoCompleto)},route_servers,rejeicoes,facilities,portas`, opcional: true })
+  return get(`/api/v1/ixps/${code}`, { date, esquema: esquemaPerfil(ESQUEMA_IXPS), include: `membros,usuarios_estimados,potencial,assinantes,indice,totais,${blocoHistorico(historicoCompleto)},route_servers,rejeicoes,facilities,portas`, opcional: true })
 }
 
 /** Um acerto da busca universal. `url` é o caminho da página no site. */
@@ -357,7 +432,7 @@ export function fetchASNsLote(asns: Array<number | string>, opts: { date?: strin
   return get('/api/v1/asns', { ...opts, asns: asns.join(',') })
 }
 
-/** Presença da CDN no Brasil: por PTT e família de IP (`ixp_peers`) e a série de PTTs com peering direto (`historico`), por ASN. */
+/** Presença da CDN no Brasil: por PTT e família de IP (`ixp_peers`) e a série de PTTs com sessão no route server (`historico`), por ASN. */
 export interface AsnCdnBrasil {
   asn: number
   ixp_peers?: Record<string, { v4?: { total_prefixes: number; own_prefixes: number }; v6?: { total_prefixes: number; own_prefixes: number } }>
@@ -390,9 +465,12 @@ export type AsnPerfil = ASNDocument & {
   exposicao?: ExposicaoAsn | null
   facilities?: FacilitiesAsn | null
   peering?: PeeringAsn | null
+  cadastro?: import('../types/api').AsnCadastro | null
+  recuperacao?: import('../types/api').AsnRecuperacao | null
+  prefixos_ptt?: import('../types/api').PrefixosPttAsn | null
 }
 export function fetchASNPerfil(asn: number | string, date?: string, historicoCompleto = false): Promise<AsnPerfil> {
-  return get(`/api/v1/asns/${asn}`, { date, include: `paths,ixp_peers,estabilidade,${blocoHistorico(historicoCompleto)},seguranca,prontidao,route_servers,politica_rs,organizacao,abuso,bloqueios,radar,exposicao,facilities,peering,transito,referencias`, opcional: true })
+  return get(`/api/v1/asns/${asn}`, { date, include: `paths,ixp_peers,estabilidade,${blocoHistorico(historicoCompleto)},seguranca,prontidao,route_servers,politica_rs,organizacao,abuso,bloqueios,radar,exposicao,facilities,peering,transito,referencias,cadastro,recuperacao,prefixos_ptt`, opcional: true, esquema: `${esquemaPerfil(ESQUEMA_INSTALACOES)}.p1` })
 }
 
 export function fetchASNContacts(asn: number | string, date?: string): Promise<ASNContactsResponse> {
@@ -435,6 +513,9 @@ export function fetchIXPEstimatedUsers(code: string, date?: string): Promise<IXP
 export interface IXPPotential {
   snapshot_date: string
   ixp: string
+  /** Raio único (km) do potencial e como foi definido: `mediana_operadora_alcance_diretos` ou `padrao_80km` (sem área de influência na data). */
+  raio_km: number
+  raio_origem: 'mediana_operadora_alcance_diretos' | 'padrao_80km'
   nearby_asn_count: number
   v4_prefixes_24: number
   v6_prefixes_48: number
@@ -442,7 +523,7 @@ export interface IXPPotential {
 }
 
 export function fetchIXPPotential(code: string, date?: string): Promise<IXPPotential> {
-  return get(`/api/v1/ixps/${code}/potential`, { date })
+  return get(`/api/v1/ixps/${code}/potential`, { date, esquema: ESQUEMA_IXPS })
 }
 
 export interface IXPAssinantesAsn {
@@ -531,8 +612,10 @@ export function fetchIXPCompareMembers(ixps: string[], date?: string): Promise<I
   return get('/api/v1/ixp-compare/members', { ixps: ixps.join(','), date })
 }
 
+/** `esquema` 2: cada CDN ganhou `ixbr_rs`, `ixbr_sem_rs`, `ixbr_origem` e `ixbr_sem_coleta` (PT-24). */
+const ESQUEMA_CDNS = 2
 export function fetchCDNPresence(date?: string): Promise<CDNPresenceResponse> {
-  return get('/api/v1/cdns/presence', { date })
+  return get('/api/v1/cdns/presence', { date, esquema: ESQUEMA_CDNS })
 }
 
 /** Nomes só dos ASNs pedidos (até 500 por chamada; o hook `useAsnNomes` divide em lotes). */
@@ -553,7 +636,7 @@ export type IXPGeoLayer =
 
 export interface IXPGeoFeature {
   type: 'Feature'
-  geometry: { type: 'Point'; coordinates: [number, number] }
+  geometry: { type: 'Point'; coordinates: [number, number] } | null
   properties: {
     // camadas de ASN
     asn?: number
@@ -591,7 +674,7 @@ export type ASNGeoLayer = 'fulltable_v4' | 'fulltable_v6' | 'ixp_v4' | 'ixp_v6'
 
 export interface ASNGeoFeature {
   type: 'Feature'
-  geometry: { type: 'Point'; coordinates: [number, number] }
+  geometry: { type: 'Point'; coordinates: [number, number] } | null
   properties: {
     role: 'own' | 'downstream'
     direct?: boolean
@@ -616,7 +699,7 @@ export interface ASNGeoResponse {
 
 export interface HomeMapFeature {
   type: 'Feature'
-  geometry: { type: 'Point'; coordinates: [number, number] }
+  geometry: { type: 'Point'; coordinates: [number, number] } | null
   properties: {
     role: 'asn' | 'pix'
     // ASN fields
@@ -676,7 +759,7 @@ export interface MapQueryBody {
 
 export interface MapQueryFeature {
   type: 'Feature'
-  geometry: { type: 'Point'; coordinates: [number, number] }
+  geometry: { type: 'Point'; coordinates: [number, number] } | null
   properties: {
     layer: string
     // asns_geo / asns_ix_*
@@ -726,7 +809,10 @@ export interface MapQueryResponse {
   snapshot_date: string
   // null quando nenhuma camada pedida depende do recorte de ASes
   matched_asns: number | null
+  /** Só com a camada `pix`: locais do cadastro com coordenadas e PTTs sem nenhum local no mapa (texto gerado do dado). */
+  pix_cobertura?: PixCobertura
 }
+export interface PixCobertura { locais_no_cadastro: number; locais_com_coordenadas: number; ptts_sem_local: string[]; fonte: string; data_cadastro: string | null; snapshot_date: string }
 
 /** GET de um caminho da API com parâmetros (cartões da página inicial). Mesmo tratamento de login e limite das demais chamadas. */
 export function fetchCaminho<T = unknown>(caminho: string, params?: Record<string, string | number | boolean | undefined>): Promise<T> {
@@ -736,6 +822,10 @@ export function fetchCaminho<T = unknown>(caminho: string, params?: Record<strin
 /** Corpo maior que isto (codificado na URL) vai pelo POST: o nginx aceita linhas de requisição de ~8 KB, e a API aceita no GET até
  * 5.120 caracteres de corpo (`_MAX_CORPO_GET`, api/routes/query.py). Codificado ≤ 5.000 garante decodificado ≤ 5.000. */
 export const MAX_CORPO_NA_URL = 5000
+
+/** `esquema` 2: a agregação respeita `sort`, `limit` e `page` e traz `total_grupos`; `mes_referencia` em `municipios` e `acessos_municipio`
+ * (PT-19). A URL com `date` sai `immutable` por um ano: sem o parâmetro novo, o navegador e o nginx serviriam a resposta antiga. */
+const ESQUEMA_QUERY = 2
 
 /**
  * Consulta genérica de uma collection (mesmo motor do MCP): filtro, agregação, ordenação e paginação — ver `GET /api/v1/schema`.
@@ -748,15 +838,18 @@ export function queryColecao<T = unknown>(collection: string, body: Record<strin
   if (encodeURIComponent(corpo).length > MAX_CORPO_NA_URL) {
     return post(`/api/v1/query/${collection}`, body, date ? { date } : undefined, signal)
   }
-  return get(`/api/v1/query/${collection}`, { corpo, date }, signal)
+  return get(`/api/v1/query/${collection}`, { corpo, date, esquema: ESQUEMA_QUERY }, signal)
 }
 
 export function fetchMapQuery(body: MapQueryBody, date?: string, signal?: AbortSignal): Promise<MapQueryResponse> {
   return post('/api/v1/map/query', body, date ? { date } : undefined, signal)
 }
 
-export function fetchAsnsPorOrganizacao(date?: string, limit = 30): Promise<AsnsPorOrganizacaoResponse> {
-  return get('/api/v1/asns/by-organization', { date, limit })
+/** `esquema` 2: a resposta ganhou `chave` e o modo por raiz de CNPJ (PT-09, D5). */
+const ESQUEMA_ORGANIZACOES = 2
+
+export function fetchAsnsPorOrganizacao(date?: string, limit = 30, chave: 'cnpj' | 'raiz' = 'cnpj'): Promise<AsnsPorOrganizacaoResponse> {
+  return get('/api/v1/asns/by-organization', { date, limit, chave, esquema: ESQUEMA_ORGANIZACOES })
 }
 
 export function fetchASNGeo(
@@ -803,7 +896,7 @@ export function fetchOutorgas(opts: {
   sort_desc?: boolean
 }): Promise<PaginatedOutorgas> {
   const { servico, todos, ...resto } = opts
-  return get('/api/v1/outorgas', { ...resto, ...(servico?.length ? { servico: servico.join(',') } : {}), ...(todos ? { todos: true } : {}) })
+  return get('/api/v1/outorgas', { ...resto, ...(servico?.length ? { servico: servico.join(',') } : {}), ...(todos ? { todos: true } : {}), esquema: ESQUEMA_VINCULO_ASN })
 }
 
 /** Totais e quebras de um serviço (`GET /outorgas/stats?servico=`); o corpo de cada serviço tem o seu tipo. */
@@ -821,9 +914,18 @@ export function fetchAcessosStats(date?: string, top = 20): Promise<SiciStats> {
   return get('/api/v1/acessos/stats', { date, top })
 }
 
+/** `esquema` 2: respostas com o vínculo ASN ↔ CNPJ da decisão D5 (`asn_vinculo`, `asns_vinculados`, rede e grupos pela raiz do CNPJ, `com_asn`
+ *  pela raiz e pela marca). O mesmo `?date=` servia a versão antiga do cache imutável. */
+const ESQUEMA_VINCULO_ASN = 2
+
+/** `esquema` 3 nas rotas de grupo: o grupo só se forma por sócio com participação, tem `nome` por regra visível, `grupo_id` estável (menor CNPJ básico; id antigo
+ *  redireciona) e `grupo_societario` na resposta de `/grupos/empresa`. `esquema` 4 (P8): S.A. com `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler`
+ *  (o quadro da Receita de S.A. não traz acionistas). `esquema` 5 (PT-26): `indicadores.eventos` no município (sem declaração desde, primeira declaração). `esquema` 6 (PT-23): `municipios_detalhe` da operadora ganhou `municipio_acessos`, `share`, `municipio_operadores`, `municipio_hhi` e `avisos_hhi`. O mesmo `?date=` servia a versão antiga do cache imutável. */
+const ESQUEMA_GRUPOS = 6
+
 /** Perfil consolidado da operadora (SCM, SMP, STFC e SeAC, ASNs e rede) numa chamada; 204 = CNPJ sem informação. */
 export function fetchOperadoraPerfil(cnpj: string, date?: string, historicoCompleto = false): Promise<PerfilOperadora | null> {
-  return get(`/api/v1/operadoras/${cnpj}`, { date, include: `${blocoHistorico(historicoCompleto)},indicadores,erbs,multas,prontidao,qualidade,reclamacoes,consumidor,mercado_grupos`, opcional: true })
+  return get(`/api/v1/operadoras/${cnpj}`, { date, include: `${blocoHistorico(historicoCompleto)},indicadores,erbs,multas,prontidao,qualidade,reclamacoes,consumidor,mercado_grupos`, opcional: true, esquema: esquemaPerfil(ESQUEMA_GRUPOS) })
 }
 
 export function fetchOperadoraContacts(cnpj: string, date?: string): Promise<OperadoraContactsResponse> {
@@ -831,16 +933,16 @@ export function fetchOperadoraContacts(cnpj: string, date?: string): Promise<Ope
 }
 
 export function fetchGruposSocietarios(date?: string): Promise<GrupoSocietarioListResponse> {
-  return get('/api/v1/grupos', { date })
+  return get('/api/v1/grupos', { date, esquema: ESQUEMA_GRUPOS })
 }
 
 export function fetchEmpresasRelacionadas(cnpj: string, date?: string): Promise<EmpresasRelacionadasResponse> {
-  return get(`/api/v1/grupos/empresa/${cnpj}`, { date })
+  return get(`/api/v1/grupos/empresa/${cnpj}`, { date, esquema: ESQUEMA_GRUPOS })
 }
 
 export interface GrupoPrefixoGeoFeature {
   type: 'Feature'
-  geometry: { type: 'Point'; coordinates: [number, number] }
+  geometry: { type: 'Point'; coordinates: [number, number] } | null
   properties: { afi: 'v4' | 'v6'; city?: string; uf?: string; block_count?: number }
 }
 
@@ -852,19 +954,24 @@ export interface GrupoPrefixosGeoResponse {
 }
 
 export function fetchGrupo(grupoId: string, date?: string): Promise<GrupoDetalhe> {
-  return get(`/api/v1/grupos/${encodeURIComponent(grupoId)}`, { date, opcional: true })
+  return get(`/api/v1/grupos/${encodeURIComponent(grupoId)}`, { date, opcional: true, esquema: ESQUEMA_GRUPOS })
+}
+
+/** Onde o grupo atua (PT-23): municípios com parcela, declarantes e HHI local, com filtro, ordem e paginação no servidor (prévia de 100 linhas; além disso, login). */
+export function fetchGrupoMunicipios(grupoId: string, opts: { date?: string; uf?: string; q?: string; ordem?: import('../types/api').OrdemGrupoMunicipios; desc?: boolean; limit?: number; page?: number } = {}): Promise<import('../types/api').GrupoMunicipios> {
+  return get(`/api/v1/grupos/${encodeURIComponent(grupoId)}/municipios`, { ...opts, esquema: ESQUEMA_GRUPOS })
 }
 
 /** Um bloco extra do grupo: `mercado` → `mercado_fixo`, `regulatorio`, `tecnico`. Cada aba busca o seu quando abre. */
 export async function fetchGrupoBloco<T>(grupoId: string, include: 'mercado' | 'regulatorio' | 'tecnico' | 'relacoes', date?: string): Promise<T | null> {
-  const r = await get<Record<string, unknown>>(`/api/v1/grupos/${encodeURIComponent(grupoId)}`, { date, include })
+  const r = await get<Record<string, unknown>>(`/api/v1/grupos/${encodeURIComponent(grupoId)}`, { date, include, esquema: ESQUEMA_GRUPOS })
   return (r[include === 'mercado' ? 'mercado_fixo' : include] as T | null | undefined) ?? null
 }
 
 /** O grupo com mercado, regulatório e técnico numa chamada só, para o comparador. */
 export async function fetchGrupoComparavel(grupoId: string, date?: string): Promise<import('../features/comparar/entidades').GrupoComparavel> {
   const r = await get<GrupoDetalhe & { mercado_fixo?: import('../types/api').GrupoMercadoFixo | null; regulatorio?: import('../types/api').GrupoRegulatorio | null; tecnico?: import('../types/api').GrupoTecnico | null }>(
-    `/api/v1/grupos/${encodeURIComponent(grupoId)}`, { date, include: 'mercado,regulatorio,tecnico' })
+    `/api/v1/grupos/${encodeURIComponent(grupoId)}`, { date, include: 'mercado,regulatorio,tecnico', esquema: ESQUEMA_GRUPOS })
   const { mercado_fixo, regulatorio, tecnico, ...grupo } = r
   return { grupo: grupo as GrupoDetalhe, mercado: mercado_fixo ?? null, regulatorio: regulatorio ?? null, tecnico: tecnico ?? null }
 }
@@ -872,7 +979,7 @@ export async function fetchGrupoComparavel(grupoId: string, date?: string): Prom
 export const fetchGrupoMercado = (grupoId: string, date?: string) => fetchGrupoBloco<import('../types/api').GrupoMercadoFixo>(grupoId, 'mercado', date)
 
 export function fetchGrupoPrefixosGeo(grupoId: string, date?: string): Promise<GrupoPrefixosGeoResponse> {
-  return get(`/api/v1/grupos/${grupoId}/prefixos-geo`, { date })
+  return get(`/api/v1/grupos/${grupoId}/prefixos-geo`, { date, esquema: ESQUEMA_GRUPOS })
 }
 
 export function fetchMunicipioAcessos(
@@ -881,9 +988,12 @@ export function fetchMunicipioAcessos(
   return get(`/api/v1/acessos/municipio/${ibge}`, { date, opcional: true })
 }
 
+// o ?date= é imutável: `fixo_grupos` (esquema 8), ganho e perda com marca somada, `mudancas_cnpj` e a série com quem liderou na janela só chegam com o esquema novo
+const ESQUEMA_MUNICIPIO = 8
+
 /** Perfil consolidado do município (fixo, móvel, centróide e PTTs mais próximos) numa chamada. */
 export function fetchMunicipioPerfil(ibge: string, date?: string): Promise<PerfilMunicipio> {
-  return get(`/api/v1/municipios/${ibge}`, { date, include: 'indicadores,territorio,erbs,fust,qualidade,reclamacoes,consumidor,serie_mercado,mercado_grupos,rede_territorio', opcional: true })
+  return get(`/api/v1/municipios/${ibge}`, { date, include: 'indicadores,territorio,erbs,fust,qualidade,reclamacoes,consumidor,serie_mercado,mercado_grupos,fixo_grupos,rede_territorio', opcional: true, esquema: ESQUEMA_MUNICIPIO })
 }
 
 /** ASNs de um conjunto de municípios: provedores, participação nos PTTs, trânsito e carregadores. Até 50 códigos IBGE. */
@@ -922,17 +1032,33 @@ export interface TerritorioMapa {
   snapshot_date: string; mes_referencia_sici: string; censo_ano: string; pnad_ano: string; indicador: string; rotulo: string; normalizacao: string; total: number
   limites: string; fonte: string; valores: Record<string, number>
 }
+// Área de influência observada dos PTTs: rotas abertas e leves, lidas do artefato publicado (snapshot sem o arquivo: `opcional` = 204, que `get` trata como "HTTP 404").
+const ESQUEMA_AREA_INFLUENCIA = 2
+export function fetchAreaInfluenciaPtt(code: string, date?: string): Promise<AreaInfluenciaPtt> {
+  return get(`/api/v1/ixps/${code}/area-influencia`, { date, esquema: ESQUEMA_AREA_INFLUENCIA, opcional: true })
+}
+export function fetchAreaInfluenciaNacional(visao: VisaoArea, date?: string): Promise<AreaInfluenciaNacional> {
+  return get('/api/v1/ixps/area-influencia', { date, visao, esquema: ESQUEMA_AREA_INFLUENCIA, opcional: true })
+}
+
 export function fetchTerritorioMapa(indicador: string, date?: string): Promise<TerritorioMapa> {
   return get('/api/v1/territorio/mapa', { indicador, date })
 }
 
-export function fetchUfs(date?: string): Promise<{ snapshot_date: string; mes_referencia?: string | null; total: number; items: ResumoUf[] }> {
-  return get('/api/v1/ufs', { date })
+// `ptts` passou a contar os PTTs do snapshot com ou sem coleta (+ `ptts_com_coleta`) e acessos/municípios sem SICI saem `null`; o `?date=`
+// é imutável no cache: subir quando a resposta de `/ufs` ou `/ufs/{uf}` mudar para um snapshot já publicado.
+// 3: `asns_sem_sessao_ptt` e `include=rede,territorio` (camada de rede e mercado não visto por UF, estados 5.4).
+const ESQUEMA_UFS = 3
+
+export function fetchUfs(date?: string): Promise<RespostaUfs> {
+  return get('/api/v1/ufs', { date, include: 'rede,territorio', esquema: ESQUEMA_UFS })
 }
 
 /** Perfil consolidado da UF numa chamada. */
+/** Sobe quando o corpo de `/ufs/{uf}` muda (2: `operadoras_presentes`, UF-E2; 3: `indicadores` com as contagens sem declaração, PT-26; 4: `totais.asns_sem_sessao_ptt`): a URL com `date` é imutável no cache. */
+const ESQUEMA_UF = 4
 export function fetchUfPerfil(uf: string, date?: string, historicoCompleto = false): Promise<PerfilUf> {
-  return get(`/api/v1/ufs/${uf}`, { date, include: `${blocoHistorico(historicoCompleto)},territorio,cetic,erbs,fust,prontidao,qualidade,reclamacoes,consumidor,transito,radar,exposicao,mercado_grupos,rede_territorio` })
+  return get(`/api/v1/ufs/${uf}`, { date, esquema: esquemaPerfil(ESQUEMA_UF), include: `${blocoHistorico(historicoCompleto)},indicadores,territorio,cetic,erbs,fust,prontidao,qualidade,reclamacoes,consumidor,transito,radar,exposicao,mercado_grupos,rede_territorio` })
 }
 
 export function fetchAcessosMunicipios(opts: {
@@ -1029,7 +1155,7 @@ export interface GeoJSONFeatureCollection {
   type: 'FeatureCollection'
   features: Array<{
     type: 'Feature'
-    geometry: { type: string; coordinates: unknown }
+    geometry: { type: string; coordinates: unknown } | null
     properties: Record<string, unknown>
   }>
   snapshot_date?: string
@@ -1043,10 +1169,35 @@ export function fetchMapPrefixes(date?: string): Promise<GeoJSONFeatureCollectio
   return get('/api/v1/map/prefixes', { date })
 }
 
+/** Um ROA (VRP) que cobre o prefixo, de qualquer AS; `autoriza_origem` nulo quando não há origem observada. */
+export interface RoaQueCobre { prefix: string; asn: number; maxLength: number; ta: string; autoriza_origem: boolean | null }
+
+/** Validação de origem (RFC 6811) do par prefixo × origem observada; `nao_avaliado` quando o prefixo não é anunciado. */
+export interface RpkiObservado {
+  estado: 'valid' | 'invalid' | 'not_found' | 'nao_avaliado'
+  motivo: 'origem_diferente' | 'maxlength_excedido' | 'sem_roa' | 'sem_anuncio' | null
+  asn: number | null
+  roas_que_cobrem: RoaQueCobre[]
+}
+
 export interface PrefixoInfo {
   prefix: string
+  /** A grafia pedida, quando difere da canônica. */
+  prefixo_informado?: string
   ip_version: 4 | 6
+  /** Depreciado: é o AS do Registro.br (= `registro_asn`), não a origem observada. */
   origin_asn: number | null
+  escopo?: 'alocacao_registro_br' | 'rota_dentro_de_alocacao' | 'fora_do_registro_br' | 'registro_br_indisponivel'
+  /** Alocação do Registro.br igual ao prefixo ou que o contém. */
+  alocacao_registro_br?: string | null
+  /** Detentor: AS a que o Registro.br associa a alocação. */
+  registro_asn?: number | null
+  registro_asn_nome?: string | null
+  /** Último AS do caminho na tabela global coletada (ou nos route servers do IX.br); nulo sem anúncio. */
+  observed_origin_asn?: number | null
+  observed_origin_nome?: string | null
+  observed_origin_fonte?: 'tabela_global' | 'route_servers_ixbr' | null
+  rpki_observado?: RpkiObservado | null
   uf?: string | null
   country?: string | null
   geo_confidence?: string | null
@@ -1055,13 +1206,13 @@ export interface PrefixoInfo {
   geo_org: { name?: string; cnpj?: string; city?: string; uf?: string; municipio?: string; geo_confidence?: string; geo_source?: string } | null
 }
 
-/** Um prefixo geolocalizado (`GET /prefixes/{prefix}`); 404 se não consta do Registro.br neste snapshot. A barra do CIDR fica no caminho. */
+/** Um prefixo (`GET /prefixes/{prefix}`): alocação do Registro.br ou rota observada; 404 se não é nenhum dos dois neste snapshot, 422 se a grafia não é CIDR. A barra do CIDR fica no caminho. */
 export function fetchPrefix(prefix: string, date?: string): Promise<PrefixoInfo> {
   return get(`/api/v1/prefixes/${prefix}`, { date })
 }
 
 /** Resultado de `GET /prefixes/lookup`: consulta de roteamento, sem posição nenhuma. */
-export interface PrefixoDoIp { prefix: string; ip_version: 4 | 6; origin_asn: number | null; snapshot_date: string; consulta: string }
+export interface PrefixoDoIp { prefix: string; ip_version: 4 | 6; origin_asn: number | null; registro_asn?: number | null; observed_origin_asn?: number | null; snapshot_date: string; consulta: string }
 
 /** Prefixo mais específico que contém o IP (`GET /prefixes/lookup`); 404 se nenhum prefixo conhecido o contém. */
 export function fetchPrefixDoIp(ip: string, date?: string): Promise<PrefixoDoIp> {
@@ -1084,9 +1235,14 @@ export function fetchIXPresence(date?: string): Promise<IXPresenceResponse> {
 export interface ResolvePlaceResult {
   snapshot_date: string
   place: string
-  lat: number
-  lon: number
+  /** Nulos quando o nome existe em mais de uma UF e nenhuma foi dada (`ambiguo`). */
+  lat: number | null
+  lon: number | null
   n: number
+  uf?: string
+  /** Homônimos sem UF (LOC-E4): `ufs` = organizações por UF; informe "Nome/UF". */
+  ambiguo?: boolean
+  ufs?: Record<string, number>
 }
 
 export function fetchResolvePlace(q: string, date?: string): Promise<ResolvePlaceResult> {
@@ -1101,6 +1257,8 @@ export interface AnonInfo {
   activeSeconds: number
   limitSeconds: number
   limitReached: boolean
+  /** O bloqueio vem do teto da rede (soma das sessões), não do orçamento individual; a mensagem é a mesma de `limitReached`. */
+  bloqueioRede?: boolean
   heartbeatIntervalSeconds: number
   inactivityTimeoutSeconds: number
 }
@@ -1109,6 +1267,7 @@ function anonInfoFromApi(raw: {
   active_seconds: number
   limit_seconds: number
   limit_reached: boolean
+  bloqueio_rede?: boolean
   heartbeat_interval_seconds: number
   inactivity_timeout_seconds: number
 } | null | undefined): AnonInfo | null {
@@ -1117,6 +1276,7 @@ function anonInfoFromApi(raw: {
     activeSeconds: raw.active_seconds,
     limitSeconds: raw.limit_seconds,
     limitReached: raw.limit_reached,
+    bloqueioRede: raw.bloqueio_rede ?? false,
     heartbeatIntervalSeconds: raw.heartbeat_interval_seconds,
     inactivityTimeoutSeconds: raw.inactivity_timeout_seconds,
   }
@@ -1175,8 +1335,11 @@ export async function postHeartbeat(): Promise<AnonInfo | null> {
 /**
  * Muda a URL quando a resposta muda sem a data mudar. 2: as listas de AS_PATH (prepending e upstreams) passaram a trazer o topo de cada
  * coluna ordenável (2.0.28), inclusive no snapshot de 2026-11-15, corrigido no lugar; a URL antiga fica `immutable` no navegador e na borda.
+ * 3: `moas` passou a vir nulo, com `moas_indisponivel`, em todas as datas (a coleta guarda uma origem por prefixo).
+ * 4: rota brasileira só por prefixo em bloco do Registro.br; `pbr_composition` com `total` e `asn_br_fora_de_bloco` (D4).
+ * 5: `moas` volta como lista (prefixos brasileiros com origens e coletores) e `moas_resumo`, nos snapshots com `origins-multi`.
  */
-const ESQUEMA_ROUTING_ANALYSIS = 2
+const ESQUEMA_ROUTING_ANALYSIS = 5
 
 export function fetchRoutingAnalysis(date?: string): Promise<RoutingAnalysis> {
   return get('/api/v1/routing-analysis', { date, esquema: ESQUEMA_ROUTING_ANALYSIS })
@@ -1236,7 +1399,7 @@ export interface MudancasResposta {
   items: Array<HistoricoEvento & { asn?: number; uf?: string; natureza: 'observado' | 'inferido'; confirmado_em?: string }>
 }
 /** `GET /changes`: eventos entre snapshots (padrão: confirmados). `from` é obrigatório para quem não tem login (o servidor limita a série). */
-export function fetchMudancas(opts: { from?: string; tipo?: string; uf?: string; ixp?: string; estado?: string; limit?: number; offset?: number }): Promise<MudancasResposta> {
+export function fetchMudancas(opts: { from?: string; to?: string; tipo?: string; uf?: string; ixp?: string; estado?: string; limit?: number; offset?: number }): Promise<MudancasResposta> {
   return get('/api/v1/changes', opts)
 }
 export interface MudancasResumo {
@@ -1244,33 +1407,86 @@ export interface MudancasResumo {
   por_tipo: Record<string, { confirmado: number; pendente: number; revertido: number }>
   por_data: Record<string, number>
   snapshots_com_historico: number
+  /** Datas atípicas marcadas (D7, PT-28) com os tipos de evento afetados: a contagem não é alterada, só marcada. */
+  datas_atipicas?: Record<string, { motivo: string; tipos: string[] }>
 }
 export function fetchMudancasResumo(from?: string): Promise<MudancasResumo> {
   return get('/api/v1/changes/summary', { from })
 }
+/** Motivo pelo qual dois pontos não são comparáveis (regra única em `core/comparabilidade.py`; o texto vem da API). */
+export interface MotivoIncomparavel { codigo: string; texto: string; detalhe?: string }
 export interface DiffSnapshots {
   a: string
   b: string
-  totais: Record<string, { a: number; b: number; variacao: number }>
-  eventos: { entre: [string, string]; total: number; por_tipo: Record<string, { confirmado: number; pendente: number; revertido: number }> }
+  /** `variacao` é null (e `comparavel` falso) quando os dois pontos não são comparáveis; nunca um zero no lugar. */
+  totais: Record<string, { a: number; b: number; variacao: number | null; comparavel: boolean; motivos?: MotivoIncomparavel[] }>
+  /** Razões na mesma base: percentual de usuários com IPv6 e sua variação em pontos percentuais. */
+  razoes?: Record<string, { a: number; b: number; variacao_pp: number | null; comparavel: boolean; base: string }>
+  eventos: { entre: [string, string]; total: number; por_tipo: Record<string, { confirmado: number; pendente: number; revertido: number }>
+    datas_atipicas?: Record<string, { datas: string[]; motivo: string }> }
+  comparabilidade?: { versao: number; texto: string[]; avisos: MotivoIncomparavel[] }
   nota: string
 }
-export function fetchDiffSnapshots(a: string, b: string): Promise<DiffSnapshots> {
-  return get('/api/v1/snapshots/diff', { a, b })
+
+/** Série nacional com a regra de comparabilidade (`GET /history/brasil/series`, PT-28). */
+export interface PontoSerie {
+  date: string; valor: number | null; comparavel_com_anterior: boolean | null; motivos: string[]
+  detalhes?: MotivoIncomparavel[]; avisos: string[]; meta?: { base?: string; metodo?: string; cobertura?: Record<string, number>; as_of?: string }
+}
+export interface MetricaSerie {
+  id: string; rotulo: string; unidade: string; selo: 'fato' | 'estimado' | 'inferido'; fonte: string
+  desenhar_linha: boolean; segmentos: number[][]; nota?: string; pontos: PontoSerie[]
+  variacao?: { de: string; para: string; calculada: boolean; absoluta: number | null; unidade: string | null; motivos: string[] }
+}
+export interface SerieNacional {
+  familia: 'roteamento' | 'seguranca'; total: number; snapshots: string[]; metricas: MetricaSerie[]
+  regra: { versao: number; texto: string[]; min_pontos_linha: number; limiar_cobertura: number; motivos: Record<string, string> }
+}
+/** `GET /cdns/mudancas`: diferença do cadastro de membros dos PTTs entre duas datas, com o catálogo e a cobertura à parte (PT-28). */
+export interface CdnMudancas {
+  a: string; b: string
+  entradas: { cdn: string; ptt: string }[]; saidas: { cdn: string; ptt: string }[]
+  nao_comparaveis: { cdn: string; ptt: string; motivos: string[]; detalhes: MotivoIncomparavel[]; estava: boolean; esta: boolean }[]
+  catalogo: { cdns_incluidas: string[]; cdns_retiradas: string[]; asns_alterados: { cdn: string; asns_incluidos: number[]; asns_retirados: number[] }[] }
+  totais: { cdns_a: number; cdns_b: number; entradas: number; saidas: number; nao_comparaveis: number }
+  comparabilidade: { versao: number; texto: string[]; avisos: MotivoIncomparavel[] }
+  limites: string; fonte: string; selo: 'fato' | 'estimado' | 'inferido'
+}
+export function fetchCdnMudancas(a: string, b: string): Promise<CdnMudancas> {
+  return get('/api/v1/cdns/mudancas', { a, b })
+}
+/** `opcional` (bloco acessório, como a variação dos KPIs do panorama): sem snapshot no período a API responde 204, sem erro no console. */
+export function fetchSerieNacional(familia: 'roteamento' | 'seguranca', from?: string, opts: { opcional?: boolean; to?: string } = {}): Promise<SerieNacional> {
+  return get('/api/v1/history/brasil/series', { familia, from, ...(opts.to ? { to: opts.to } : {}), ...(opts.opcional ? { opcional: true } : {}) })
+}
+/** `opcional` (bloco acessório, como a variação do panorama): sem histórico nas duas datas a API responde 204, sem erro no console. */
+export function fetchDiffSnapshots(a: string, b: string, opts: { opcional?: boolean } = {}): Promise<DiffSnapshots> {
+  return get('/api/v1/snapshots/diff', { a, b, ...(opts.opcional ? { opcional: true } : {}) })
 }
 
-/** Rankings do SICI e omissão de declaração. A prévia (limit ≤ 100, página 1) é aberta na área avançada; ampliar exige login. */
+/** `esquema` 2 (PT-17, D6): `ranking/operadoras` ganhou `base_aa` e `base_pequena` e as listas deixam de esconder quem não tem percentual (vão para o fim); `multas/empresas` tem a ordem padrão alfabética. */
+const ESQUEMA_RANKINGS = 2
+/** Rankings do SICI e outorgas sem declaração. A prévia (limit ≤ 100, página 1) é aberta na área avançada; ampliar exige login. */
 export function fetchRankingOperadoras(opts: { uf?: string; ordem?: string; asc?: boolean; limit?: number; page?: number }): Promise<RankingOperadoras> {
-  return get('/api/v1/ranking/operadoras', opts)
+  return get('/api/v1/ranking/operadoras', { ...opts, esquema: ESQUEMA_RANKINGS })
 }
-export function fetchRankingMunicipios(opts: { uf?: string; ordem?: string; asc?: boolean; limit?: number; page?: number }): Promise<RankingMunicipios> {
-  return get('/api/v1/ranking/municipios', opts)
+export function fetchRankingMunicipios(opts: { date?: string; uf?: string; ordem?: string; asc?: boolean; limit?: number; page?: number }): Promise<RankingMunicipios> {
+  return get('/api/v1/ranking/municipios', { ...opts, esquema: ESQUEMA_RANKINGS })
 }
-export function fetchOmissaoSici(opts: { tipo?: string; uf?: string; classe?: string; grupo_declara?: boolean; limit?: number; page?: number }): Promise<OmissaoSici> {
-  return get('/api/v1/omissao-sici', opts)
+export function fetchSemDeclaracaoSici(opts: { tipo?: string; uf?: string; classe?: string; grupo_declara?: boolean; limit?: number; page?: number }): Promise<SemDeclaracaoSici> {
+  return get('/api/v1/sem-declaracao-sici', opts)
 }
-export function fetchTerritorioRanking(opts: { campo?: string; uf?: string; asc?: boolean; sem_ptt_proximo?: boolean; min_domicilios?: number; limit?: number; page?: number }): Promise<RankingTerritorio> {
-  return get('/api/v1/territorio/ranking', opts)
+/** `esquema` 2: cada linha ganhou `ptt_proximo_nome` e `pix_proximo`, o PIX mais próximo (PT-25). */
+const ESQUEMA_TERRITORIO = 2
+export function fetchTerritorioRanking(opts: { date?: string; campo?: string; uf?: string; asc?: boolean; sem_ptt_proximo?: boolean; sem_sessao_ptt?: boolean; min_domicilios?: number; limit?: number; page?: number }): Promise<RankingTerritorio> {
+  return get('/api/v1/territorio/ranking', { ...opts, esquema: ESQUEMA_TERRITORIO })
+}
+/** Infraestrutura física e instalações do PeeringDB num raio (PT-25). `metered`; pedir só quando o leitor abre o bloco. */
+export function fetchInfraProximos(opts: { lat: number; lon: number; raio_km: number; date?: string; raio_instalacoes_km?: number; limit?: number }): Promise<InfraProximos> {
+  return get('/api/v1/territorio/infra-proximos', opts)
+}
+export function fetchTerritorioResumo(opts: { date?: string; uf?: string } = {}): Promise<ResumoTerritorio> {
+  return get('/api/v1/territorio/resumo', opts)
 }
 export function fetchMunicipiosSemelhantes(ibge: string, date?: string): Promise<MunicipiosSemelhantes | null> {
   return get(`/api/v1/territorio/municipio/${ibge}/semelhantes`, { date, opcional: true })
@@ -1279,27 +1495,45 @@ export function fetchRankingRouteServers(opts: { date?: string; criterio?: strin
   return get('/api/v1/ranking/route-servers', opts)
 }
 
-/** Explorador de communities dos route servers do IX.br: o que cada uma significa e quem a usa, só das rotas recebidas coletadas. */
-export function fetchCommunities(opts: { date?: string; q?: string; ixp?: string; classe?: string; limit?: number; page?: number }): Promise<CommunitiesResp> {
-  return get('/api/v1/communities', opts)
+/** `esquema` 3: a linha ganhou `empresa`, `politica_peering`, `usuarios_apnic`, `usuarios_ptt`, `prefixos`, `peeringdb` e `sici_alcancado`, e `fontes` ganhou `apnic`, `peeringdb` e `prefixos` (fusão com os blocos de peers, PT-24). O 2 trouxe `sici`. */
+const ESQUEMA_PARTICIPANTES = 3
+
+/** Tabela única de participantes do PTT, paginada no servidor (a 1ª página, até 100 linhas, é medida; ampliar exige login). */
+export function fetchIxpParticipantes(code: string, opts: { date?: string; q?: string; uf?: string; filtro?: string; ordem?: string; desc?: boolean; limit?: number; page?: number }): Promise<ParticipantesPtt> {
+  return get(`/api/v1/ixps/${code}/participantes`, { ...opts, esquema: ESQUEMA_PARTICIPANTES })
 }
 
-export function fetchCeticTabelas(opts: { pesquisa: string }): Promise<CeticTabelas> {
+/** `esquema` 2: a resposta ganhou a cobertura do rodízio (`cobertura_total_nivel3`, `rs_pulados`; PT-16). */
+const ESQUEMA_COMMUNITIES = 2
+
+/** Explorador de communities dos route servers do IX.br: o que cada uma significa e quem a usa, só das rotas recebidas coletadas. */
+export function fetchCommunities(opts: { date?: string; q?: string; ixp?: string; classe?: string; limit?: number; page?: number }): Promise<CommunitiesResp> {
+  return get('/api/v1/communities', { ...opts, esquema: ESQUEMA_COMMUNITIES })
+}
+
+export function fetchCeticTabelas(opts: { date?: string; pesquisa: string }): Promise<CeticTabelas> {
   return get('/api/v1/cetic/tabelas', opts)
 }
-export function fetchCeticEstimativas(opts: { tipo?: string } = {}): Promise<CeticEstimativas> {
+export function fetchCeticEstimativas(opts: { date?: string; tipo?: string } = {}): Promise<CeticEstimativas> {
   return get('/api/v1/cetic/estimativas', opts)
 }
-export function fetchCeticIndicadores(opts: { pesquisa: string; tabela: string; limit?: number }): Promise<CeticIndicadores> {
+export function fetchCeticIndicadores(opts: { date?: string; pesquisa: string; tabela: string; limit?: number }): Promise<CeticIndicadores> {
   return get('/api/v1/cetic/indicadores', { limit: 1000, ...opts })
 }
 
 /**
  * Versão do formato de `/brasil/indicadores` que esta interface espera. A resposta com `?date=` de snapshot publicado sai `immutable`
  * por um ano (api/main.py), no navegador e no cache do nginx: quando a rota ganha campo (ex.: bloco `rpki`), a URL tem de mudar,
- * senão quem já abriu a página continua com a resposta antiga. A API ignora o parâmetro.
+ * senão quem já abriu a página continua com a resposta antiga. A API ignora o parâmetro. 3: `rpki.rotas.saude.moas` nulo em todas as datas.
+ * 4: `rpki.rotas.rotas_br.{afi}.asn_br_fora_de_bloco` e rota brasileira só por prefixo (D4).
+ * 5: `rpki.rotas.saude.moas` por família ({prefixos, prefixos_br, coletores}) nos snapshots com MOAS medido.
+ * 6: `por_regiao`, o retrato por macro-região da sede do AS (PT-22 / PANORAMA TÉCNICO 5.2).
+ * 7: `ixbr` (ASNs brasileiros diretos e indiretos no IX.br) e `mercado` (HHI nacional por CNPJ), para o resumo da Home.
+ * 8: `por_regiao` ganhou `sede_exterior` (identificador que não é CNPJ) e `uf_inferida` (ASNs com a UF vinda do SICI e dos prefixos no DB-IP).
+ * 9: `ipv6.asns_maioria_ipv6`, ASes brasileiros com mais de 50% dos usuários com IPv6.
+ * 10: `mercado.hhi_grupo` (HHI nacional por grupo econômico inferido), `faixa_cnpj`, `faixa_grupo` e `n_grupos`.
  */
-const ESQUEMA_BRASIL_INDICADORES = 2
+const ESQUEMA_BRASIL_INDICADORES = 10
 
 /** Agregados do país para a home e o Panorama técnico: IPv6 do APNIC, DNSSEC, ROV, prontidão e RPKI. Rota aberta. */
 export function fetchBrasilIndicadores(date?: string): Promise<BrasilIndicadores> {
@@ -1314,27 +1548,27 @@ export function fetchSegurancaResumo(opts: { date?: string; uf?: string }): Prom
   return get('/api/v1/seguranca/resumo', opts)
 }
 
-export function fetchDemandaOferta(): Promise<DemandaOferta> {
-  return get('/api/v1/mercado/demanda-oferta', {})
+export function fetchDemandaOferta(date?: string): Promise<DemandaOferta> {
+  return get('/api/v1/mercado/demanda-oferta', { date })
 }
 
-export function fetchFustResumo(): Promise<FustResumo> {
-  return get('/api/v1/fust/resumo')
+export function fetchFustResumo(date?: string): Promise<FustResumo> {
+  return get('/api/v1/fust/resumo', { date })
 }
 
-export function fetchMultasResumo(): Promise<MultasResumo> {
-  return get('/api/v1/multas/resumo')
+export function fetchMultasResumo(date?: string): Promise<MultasResumo> {
+  return get('/api/v1/multas/resumo', { date })
 }
 
-export function fetchMultasEmpresas(opts: { grupo?: string; q?: string; ordem?: string; limit?: number; page?: number } = {}): Promise<MultasEmpresas> {
-  return get('/api/v1/multas/empresas', opts)
+export function fetchMultasEmpresas(opts: { date?: string; grupo?: string; q?: string; ordem?: string; visao?: 'servico' | 'raiz'; limit?: number; page?: number } = {}): Promise<MultasEmpresas> {
+  return get('/api/v1/multas/empresas', { ...opts, esquema: ESQUEMA_RANKINGS })
 }
 
-export function fetchQualidadeResumo(): Promise<QualidadeResumo> {
-  return get('/api/v1/qualidade/resumo')
+export function fetchQualidadeResumo(date?: string): Promise<QualidadeResumo> {
+  return get('/api/v1/qualidade/resumo', { date })
 }
 
-export function fetchQualidadePrestadoras(opts: { servico: string; indicador: string; uf?: string }): Promise<QualidadePrestadoras> {
+export function fetchQualidadePrestadoras(opts: { date?: string; servico: string; indicador: string; uf?: string }): Promise<QualidadePrestadoras> {
   return get('/api/v1/qualidade/prestadoras', opts)
 }
 
@@ -1347,43 +1581,45 @@ export interface QualidadeMapa {
 export function fetchQualidadeMapa(opts: { servico: string; indicador: string; date?: string }): Promise<QualidadeMapa> {
   return get('/api/v1/qualidade/mapa', opts)
 }
-export function fetchQualidadeSerie(opts: { servico: string; indicador: string; prestadora?: string; uf?: string }): Promise<QualidadeSerie> {
+export function fetchQualidadeSerie(opts: { date?: string; servico: string; indicador: string; prestadora?: string; uf?: string }): Promise<QualidadeSerie> {
   return get('/api/v1/qualidade/serie', opts)
 }
 
-export function fetchReclamacoesResumo(): Promise<ReclamacoesResumo> {
-  return get('/api/v1/reclamacoes/resumo')
+export function fetchReclamacoesResumo(date?: string): Promise<ReclamacoesResumo> {
+  return get('/api/v1/reclamacoes/resumo', { date })
 }
 
-export function fetchReclamacoesMarcas(opts: { servico?: string; ano?: number; q?: string; com_cnpj?: boolean; limit?: number; page?: number } = {}): Promise<ReclamacoesMarcas> {
+export function fetchReclamacoesMarcas(opts: { date?: string; servico?: string; ano?: number; q?: string; com_cnpj?: boolean; limit?: number; page?: number } = {}): Promise<ReclamacoesMarcas> {
   return get('/api/v1/reclamacoes/marcas', opts)
 }
 
-export function fetchConsumidorResumo(): Promise<ConsumidorResumo> {
-  return get('/api/v1/consumidor/resumo')
+export function fetchConsumidorResumo(date?: string): Promise<ConsumidorResumo> {
+  return get('/api/v1/consumidor/resumo', { date })
 }
 
-export function fetchConsumidorMarcas(opts: { uf?: string; q?: string; com_cnpj?: boolean; limit?: number; page?: number } = {}): Promise<ConsumidorMarcas> {
+export function fetchConsumidorMarcas(opts: { date?: string; uf?: string; q?: string; com_cnpj?: boolean; limit?: number; page?: number } = {}): Promise<ConsumidorMarcas> {
   return get('/api/v1/consumidor/marcas', opts)
 }
 
-export function fetchEspectroResumo(): Promise<EspectroResumo> {
-  return get('/api/v1/espectro/resumo')
+export function fetchEspectroResumo(date?: string): Promise<EspectroResumo> {
+  return get('/api/v1/espectro/resumo', { date })
 }
 
-export function fetchEspectroFaixas(opts: { de?: number; ate?: number; servico?: string; carater?: string; limit?: number; page?: number } = {}): Promise<EspectroFaixas> {
+export function fetchEspectroFaixas(opts: { date?: string; de?: number; ate?: number; servico?: string; carater?: string; limit?: number; page?: number } = {}): Promise<EspectroFaixas> {
   return get('/api/v1/espectro/faixas', opts)
 }
 
-export function fetchSatelitesResumo(): Promise<SatelitesResumo> {
-  return get('/api/v1/satelites/resumo')
+/** Sobe quando o corpo de `/satelites/resumo` muda (2: `ngeo_sistemas`, REGULATORIO-E1): troca a URL guardada em cache. */
+const ESQUEMA_SATELITES = 2
+export function fetchSatelitesResumo(date?: string): Promise<SatelitesResumo> {
+  return get('/api/v1/satelites/resumo', { date, esquema: ESQUEMA_SATELITES })
 }
 
-export function fetchSatelitesDireitos(opts: { operadora?: string; tipo?: string; status?: string; limit?: number; page?: number } = {}): Promise<SatelitesDireitos> {
+export function fetchSatelitesDireitos(opts: { date?: string; operadora?: string; tipo?: string; status?: string; limit?: number; page?: number } = {}): Promise<SatelitesDireitos> {
   return get('/api/v1/satelites/direitos', opts)
 }
 
-export function fetchFustMunicipios(opts: { uf?: string; programa?: string; ordem?: string; limit?: number } = {}): Promise<FustMunicipios> {
+export function fetchFustMunicipios(opts: { date?: string; uf?: string; programa?: string; ordem?: string; limit?: number } = {}): Promise<FustMunicipios> {
   return get('/api/v1/fust/municipios', opts)
 }
 
@@ -1391,57 +1627,66 @@ export function fetchErbsMunicipios(opts: { uf?: string; geracao?: string; ordem
   return get('/api/v1/erbs/municipios', opts)
 }
 
-export function fetchIpv4Transferencias(opts: { ano?: string; direcao?: string; q?: string; asn?: number; limit?: number; page?: number } = {}): Promise<Ipv4Transferencias> {
+export function fetchIpv4Transferencias(opts: { date?: string; ano?: string; direcao?: string; q?: string; asn?: number; limit?: number; page?: number } = {}): Promise<Ipv4Transferencias> {
   return get('/api/v1/ipv4/transferencias', opts)
 }
-export function fetchIpv4Mercado(): Promise<Ipv4Mercado> {
-  return get('/api/v1/ipv4/transferencias/resumo', {})
+export function fetchIpv4Mercado(date?: string): Promise<Ipv4Mercado> {
+  return get('/api/v1/ipv4/transferencias/resumo', { date })
 }
-export function fetchIpv4Recuperacao(): Promise<Ipv4Recuperacao> {
-  return get('/api/v1/ipv4/recuperacao', {})
+export function fetchIpv4Recuperacao(date?: string): Promise<Ipv4Recuperacao> {
+  return get('/api/v1/ipv4/recuperacao', { date })
 }
 /** Ciclo de vida de um bloco IPv4; 204 = nenhum registro do Brasil para o bloco. */
 export function fetchIpv4CicloDeVida(bloco: string, date?: string): Promise<Ipv4CicloDeVida | null> {
   return get(`/api/v1/ipv4/blocos/${bloco}/ciclo-de-vida`, { date, opcional: true })
 }
 
-export function fetchIpv4Espaco(opts: { classe?: string; asn?: number; cnpj?: string; uf?: string; limit?: number; page?: number } = {}): Promise<Ipv4Espaco> {
+export function fetchIpv4Espaco(opts: { date?: string; classe?: string; asn?: number; cnpj?: string; uf?: string; limit?: number; page?: number } = {}): Promise<Ipv4Espaco> {
   return get('/api/v1/ipv4/espaco', opts)
 }
-export function fetchIpv4UsoPorTerceiros(opts: { sinal?: string; confianca?: string; asn?: number; cnpj?: string; limit?: number; page?: number } = {}): Promise<Ipv4Uso> {
+export function fetchIpv4UsoPorTerceiros(opts: { date?: string; sinal?: string; confianca?: string; asn?: number; cnpj?: string; limit?: number; page?: number } = {}): Promise<Ipv4Uso> {
   return get('/api/v1/ipv4/uso-por-terceiros', opts)
 }
 /** Recursos IPv4 de um ASN; 204 = nenhum bloco, bloco fora da plena divulgação ou sinal para o ASN. */
-export function fetchIpv4Asn(asn: number | string): Promise<Ipv4RecursosAsn | null> {
-  return get(`/api/v1/ipv4/asns/${asn}`, { opcional: true })
+export function fetchIpv4Asn(asn: number | string, date?: string): Promise<Ipv4RecursosAsn | null> {
+  return get(`/api/v1/ipv4/asns/${asn}`, { date, opcional: true })
 }
 
-export function fetchIpv4Subasignacoes(opts: { asn?: number; conforme?: boolean; limit?: number; page?: number } = {}): Promise<Ipv4Subasignacoes> {
+export function fetchIpv4Subasignacoes(opts: { date?: string; asn?: number; conforme?: boolean; limit?: number; page?: number } = {}): Promise<Ipv4Subasignacoes> {
   return get('/api/v1/ipv4/subasignacoes', opts)
 }
 
+/** `esquema` 2: o selo de cadastro das instalações traz as datas de registro e de vínculo e ignora a data de lote (PT-16); vale também onde as instalações vêm embutidas (perfil do ASN).
+ *  `esquema` 3: a lista traz `ptts` por instalação e a cobertura nomeada (PT-24); o perfil do ASN ganhou `cadastro` e `recuperacao` (PT-26).
+ *  `esquema` 4: os dois pacotes subiram para 3 em paralelo; 4 garante URL nova para quem já guardou alguma das versões 3. */
+const ESQUEMA_INSTALACOES = 4
+
 /** Instalações do PeeringDB: lista filtrada (a 1ª página, até 100, é aberta; ampliar exige login), uma instalação, as de um PTT e as portas de um PTT externo. */
 export function fetchFacilities(opts: { date?: string; pais?: string; uf?: string; q?: string; ptt?: string; cadastro?: string; com_ptt?: boolean; com_carrier?: boolean; ordem?: string; limit?: number; page?: number }): Promise<FacilitiesLista> {
-  return get('/api/v1/facilities', opts)
+  return get('/api/v1/facilities', { ...opts, esquema: ESQUEMA_INSTALACOES })
 }
-export function fetchFacility(id: number | string, date?: string): Promise<FacilityDetalhe> {
-  return get(`/api/v1/facilities/${id}`, { date, opcional: true })
+export function fetchFacility(id: number | string, date?: string, include?: string): Promise<FacilityDetalhe> {
+  return get(`/api/v1/facilities/${id}`, { date, include, opcional: true, esquema: ESQUEMA_INSTALACOES })
 }
 export function fetchIxpFacilities(code: string, date?: string): Promise<FacilitiesPtt> {
-  return get(`/api/v1/ixps/${code}/facilities`, { date, opcional: true })
+  return get(`/api/v1/ixps/${code}/facilities`, { date, opcional: true, esquema: ESQUEMA_INSTALACOES })
 }
 export function fetchIxpPortas(code: string, date?: string): Promise<PortasIxp> {
   return get(`/api/v1/ixps/${code}/portas`, { date, opcional: true })
 }
 
+/** `esquema` 2 (PT-23): o resumo ganhou os municípios por faixa de HHI local (país e UF) e o HHI nacional por CNPJ. 3: `brasil.hhi_grupo` e as faixas nacionais. */
+const ESQUEMA_MERCADO_GRUPOS = 3
 /** Resumo do cruzamento de mercado por grupo: faixas, municípios que mudam de faixa e HHI por UF. */
 export function fetchMercadoGrupos(date?: string): Promise<import('../types/api').ResumoMercadoGrupos> {
-  return get('/api/v1/mercado/grupos', { date })
+  return get('/api/v1/mercado/grupos', { date, esquema: ESQUEMA_MERCADO_GRUPOS })
 }
 
-/** Maiores do mercado fixo: posição mês a mês das maiores operadoras e treemap por empresa ou grupo. */
+/** `esquema` 2: a resposta ganhou `por_grupo` (posição mês a mês por grupo econômico inferido). */
+const ESQUEMA_MERCADO_MAIORES = 2
+/** Maiores do mercado fixo: posição mês a mês das maiores operadoras (por CNPJ e por grupo) e treemap por empresa ou grupo. */
 export function fetchMercadoMaiores(opts: { date?: string; n?: number; meses?: number } = {}): Promise<import('../types/api').MercadoMaiores> {
-  return get('/api/v1/mercado/maiores', opts)
+  return get('/api/v1/mercado/maiores', { ...opts, esquema: ESQUEMA_MERCADO_MAIORES })
 }
 
 /** Resumo da rede no território: IPv6 estimado, usuários atrás de ROV e trânsito único, por UF e país. */
@@ -1450,6 +1695,10 @@ export function fetchRedeTerritorio(date?: string): Promise<import('../types/api
 }
 
 /** Interconexão mensurável do AS: originação sem sessão direta, sessões nos route servers e rejeições. */
+/** Lista de prefixos do AS num PTT, 100 por página; da 2ª página em diante a API pede login (lista expandida). */
+export function fetchPrefixosPttLista(asn: number | string, ptt: string, page = 1, date?: string): Promise<import('../types/api').PrefixosPttLista> {
+  return get(`/api/v1/asns/${asn}/prefixos-ptt`, { date, ptt, page: page > 1 ? page : undefined, opcional: true })
+}
 export function fetchInterconexaoAsn(asn: number | string, date?: string): Promise<import('../types/api').InterconexaoAsn> {
   return get(`/api/v1/asns/${asn}/interconexao`, { date })
 }

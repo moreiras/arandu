@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { Outlet, NavLink, useSearchParams, useLocation } from 'react-router-dom'
+import { Outlet, NavLink, useSearchParams, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchHealth } from '../../services/api'
 import { useAppStore } from '../../store/app'
+import { useSnapshots } from '../../hooks/useSnapshot'
+import { isHistoricalDate } from '../../auth/accessPolicy'
+import { DATA_DE_SNAPSHOT, SnapshotHistoricoAviso } from '../SnapshotHistoricoAviso'
 import { usePageTracker } from '../../auth/usePageTracker'
 import { useAuth } from '../../auth/AuthContext'
 import { SearchBar } from './SearchBar'
@@ -15,6 +18,11 @@ import { tituloDaRota } from './tituloRota'
 import { useTabelasResponsivas } from './useTabelasResponsivas'
 import { SITE } from '../../lib/site'
 import { LeituraConfortavel } from './LeituraConfortavel'
+import { LegendaSelos } from '../ui/LegendaSelos'
+import { comData } from '../../lib/dataAtiva'
+
+/** Páginas de entidade da SPA (os links para elas em HTML cru são interceptados para manter a data do snapshot). */
+const ROTA_DE_ENTIDADE = /^\/(asn|ixp|ixp-externo|operadora|instalacao|municipio|uf|grupo|cdncap|relatorio)\//
 
 export function AppLayout() {
   usePageTracker()
@@ -22,9 +30,12 @@ export function AppLayout() {
   const { user, loading: authLoading } = useAuth()
   const [params] = useSearchParams()
   const location = useLocation()
+  const navigate = useNavigate()
+  const tipoNavegacao = useNavigationType()
   const isMapPage = location.pathname === '/mapa'
   const setActiveDate = useAppStore((s) => s.setActiveDate)
   const setLatestSnapshot = useAppStore((s) => s.setLatestSnapshot)
+  const setSnapshotsAtuais = useAppStore((s) => s.setSnapshotsAtuais)
   const latestSnapshot = useAppStore((s) => s.latestSnapshot)
 
   const { data: health, isError: healthError } = useQuery({
@@ -34,8 +45,8 @@ export function AppLayout() {
   })
 
   // Data resolvida: ?date na URL ou o latest da store (preenchido via /health).
-  // Amarramos o gating ao `latestSnapshot` da store — que é exatamente o que
-  // useActiveDate lê — para que o conteúdo só renderize quando as páginas puderem
+  // Amarramos o gating ao `latestSnapshot` da store, que é exatamente o que
+  // useActiveDate lê, para que o conteúdo só renderize quando as páginas puderem
   // disparar requisições JÁ DATADAS (nunca resolvendo "latest" no servidor); assim
   // o snapshot mais recente é cacheável por 7 dias e evitamos um fetch sem data.
   const resolvedDate = params.get('date') ?? latestSnapshot
@@ -59,11 +70,55 @@ export function AppLayout() {
   useTabelasResponsivas(conteudo)
   useEffect(() => { document.title = tituloDaRota(location.pathname) }, [location.pathname])
 
-  // Sincroniza ?date → activeDate no Zustand
+  // Os snapshots atuais (os dois mais recentes): o "Citar" avisa até quando o link abre sem login e o aviso de snapshot histórico os cita.
+  const snaps = useSnapshots()
+  const snapshotsDaLista = snaps.data?.snapshots
+  useEffect(() => {
+    if (snapshotsDaLista?.length) setSnapshotsAtuais([...snapshotsDaLista].sort().slice(-2))
+  }, [snapshotsDaLista, setSnapshotsAtuais])
+  // Link com a data de um snapshot anterior aos atuais, aberto sem login: o aviso vem antes de qualquer chamada à API (que responderia 401 e abriria
+  // o modal sem explicação). Enquanto a lista não chega o conteúdo espera, pelo mesmo motivo.
+  const dataPedida = params.get('date')
+  const temData = !!dataPedida && DATA_DE_SNAPSHOT.test(dataPedida)
+  const historicoSemLogin = temData && !authLoading && !user && !!snapshotsDaLista && isHistoricalDate(dataPedida, snapshotsDaLista)
+  const aguardaLista = temData && (authLoading || (!user && !snapshotsDaLista && !snaps.isError))
+
+  // Sincroniza ?date → activeDate no Zustand. A data escolhida acompanha a navegação: ir a um endereço sem `date` (menu, `navigate`, busca)
+  // a partir de uma página datada devolve a data à URL, em vez de cair no snapshot mais recente sem aviso. Só saem dela o seletor de
+  // snapshot (estado `semData`), o Voltar do navegador (POP: a URL do histórico manda) e uma URL digitada (recarrega a SPA).
+  const dataEscolhida = useRef<string | null>(null)
   useEffect(() => {
     const dateParam = params.get('date')
-    setActiveDate(dateParam)
-  }, [params, setActiveDate])
+    if (dateParam) {
+      dataEscolhida.current = dateParam
+      setActiveDate(dateParam)
+      return
+    }
+    const saiDaData = (location.state as { semData?: boolean } | null)?.semData
+    if (dataEscolhida.current && tipoNavegacao !== 'POP' && !saiDaData) {
+      navigate(comData(location.pathname + location.search + location.hash, dataEscolhida.current), { replace: true, state: location.state })
+      return
+    }
+    dataEscolhida.current = null
+    setActiveDate(null)
+  }, [params, location, tipoNavegacao, navigate, setActiveDate])
+
+  // Links de entidade em HTML cru (balões dos mapas: `setHTML` do MapLibre) recarregariam a SPA e perderiam `?date=`: o clique vira
+  // navegação do roteador com a data. Escuta no `document`, depois do React: o `Link` já chamou `preventDefault` e fica de fora.
+  const dataNaUrl = useRef<string | null>(null)
+  dataNaUrl.current = params.get('date')
+  useEffect(() => {
+    const aoClicar = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download') || a.origin !== window.location.origin) return
+      if (!ROTA_DE_ENTIDADE.test(a.pathname)) return
+      e.preventDefault()
+      navigate(comData(a.pathname + a.search + a.hash, dataNaUrl.current))
+    }
+    document.addEventListener('click', aoClicar)
+    return () => document.removeEventListener('click', aoClicar)
+  }, [navigate])
 
   // Quando a API responde, registra o snapshot mais recente
   useEffect(() => {
@@ -141,13 +196,15 @@ export function AppLayout() {
       {/* Status bar quando API está offline ou sem dados */}
       {health && health.snapshots_available === 0 && (
         <div className="bg-aviso-50 border-b border-aviso-200 px-4 py-2 text-xs text-aviso-700 text-center">
-          Nenhum snapshot publicado disponível. Execute o pipeline completo para gerar dados.
+          Nenhum snapshot publicado disponível no momento.
         </div>
       )}
 
-      {/* Conteúdo da página — só renderiza com data resolvida (chamadas sempre datadas) */}
+      {/* Conteúdo da página: só renderiza com data resolvida (chamadas sempre datadas) */}
       <main ref={conteudo} id="conteudo" tabIndex={-1} className={`outline-none ${isMapPage ? 'flex-1 overflow-hidden relative' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 xl:px-16 py-6'}`}>
-        {canRender ? (
+        {historicoSemLogin ? (
+          <SnapshotHistoricoAviso data={dataPedida!} atuais={[...snapshotsDaLista!].sort().slice(-2)} />
+        ) : canRender && !aguardaLista ? (
           <Outlet />
         ) : (
           <div role="status" className="flex items-center justify-center py-20 text-sm text-gray-500">
@@ -161,8 +218,10 @@ export function AppLayout() {
       </main>
 
       {!isMapPage && (
-        <footer className="border-t border-gray-200 mt-12 py-4 text-center text-xs text-gray-400 print:hidden">
-          {SITE.nome} — {SITE.nomeExtenso}.{' '}
+        <footer className="border-t border-gray-200 mt-12 space-y-3 py-4 text-center text-xs text-gray-400 print:hidden">
+          <LegendaSelos />
+          <p>
+          {SITE.nome}: {SITE.nomeExtenso}.{' '}
           <a href="/sobre" className="underline hover:text-gray-600">
             Metodologia e fontes
           </a>
@@ -180,6 +239,7 @@ export function AppLayout() {
           </a>
           {' · '}
           <span title="Versão do sistema">v{__APP_VERSION__}</span>
+          </p>
         </footer>
       )}
     </div>

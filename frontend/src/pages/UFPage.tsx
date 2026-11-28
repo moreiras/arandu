@@ -5,12 +5,15 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { Migalhas } from '../components/layout/Migalhas'
 import { useMemo } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { EntityHeader } from '../components/entidade'
 import { EntityPage } from '../features/entidade/EntityPage'
+import { EstadoDados } from '../components/ui/EstadoDados'
 import type { MunicipioUf, UfCtx } from '../features/uf/contexto'
 import '../features/uf'
 import { useCadastroMercadoUf, useFontes, useUfPerfil } from '../hooks/entidades'
+import { ApresentacaoRecolhida } from '../components/ui/FontesEDatas'
 import { useActiveDate } from '../hooks/useSnapshot'
 import { UFS, nomeUf } from '../lib/ufs'
 
@@ -42,6 +45,11 @@ export function UFPage() {
     )
   }
   if (perfilQ.isLoading) return <div className="text-sm text-gray-400">Carregando…</div>
+  // Sem perfil não há painel: os totais de reserva abaixo virariam "0" na tela.
+  if (perfilQ.isError) {
+    return <EstadoDados variante="pagina" erro={perfilQ.error} oQue={`o perfil de ${nomeUf(uf)}`} snapshot={date}
+      mensagem={`O perfil de ${nomeUf(uf)} não está publicado neste snapshot.`} aoTentarDeNovo={() => void perfilQ.refetch()} />
+  }
 
   const ctx: UfCtx = {
     uf,
@@ -53,9 +61,12 @@ export function UFPage() {
     asns: perfil ? { quantidade: perfil.totais.asns, usuarios: perfil.totais.usuarios } : undefined,
     operadoras: perfil?.operadoras?.items ?? [],
     operadorasTotal: perfil?.operadoras?.total ?? 0,
+    operadorasPresentes: perfil?.operadoras_presentes?.items ?? [],
+    operadorasPresentesTotal: perfil?.operadoras_presentes?.total ?? 0,
     mesReferencia: perfil?.mes_referencia ?? undefined,
     historico: perfil?.historico,
     territorio: perfil?.territorio,
+    indicadores: perfil?.indicadores,
     mercadoGrupos: perfil?.mercado_grupos,
     redeTerritorio: perfil?.rede_territorio,
     cetic: perfil?.cetic,
@@ -72,6 +83,7 @@ export function UFPage() {
   }
   const snapshot = perfil?.snapshot_date ?? date ?? null
   return (
+    <ApresentacaoRecolhida>
     <div className="space-y-5">
       <EntityHeader
         trilha={<Migalhas grupo="territorio" itens={[{ rotulo: 'Estados', to: '/estados' }, { rotulo: uf }]} />}
@@ -84,5 +96,6 @@ export function UFPage() {
       </EntityHeader>
       <EntityPage entidade="uf" rotulo={nomeUf(uf)} dados={ctx} snapshot={snapshot} fontes={fontes} espacamento="space-y-5" />
     </div>
+    </ApresentacaoRecolhida>
   )
 }

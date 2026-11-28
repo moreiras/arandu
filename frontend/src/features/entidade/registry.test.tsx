@@ -40,9 +40,9 @@ describe('blocos de ASN', () => {
   const ctxMin = { doc: fixtures.asnDetail as any, date: '2026-09-20', ixpPaths: {}, pathNodeMeta: {}, ixpMemberCodes: [], carregandoCaminhos: false }
   const aplicaveis = (doc: any) => blocosDe('asn').filter((b) => !b.aplicavel || b.aplicavel({ ...ctxMin, doc })).map((b) => b.id)
 
-  it('fixa os 30 blocos e a ordem de exibição (a ordem da página de antes)', () => {
+  it('fixa os 34 blocos e a ordem de exibição (a ordem da página de antes)', () => {
     expect(blocosDe('asn').map((b) => b.id)).toEqual([
-      'metricas', 'usuarios', 'linha-do-tempo', 'alertas', 'seguranca', 'prontidao', 'recursos-ipv4', 'route-servers', 'organizacao', 'bloqueios', 'radar', 'exposicao', 'politica-rs', 'instalacoes', 'estabilidade', 'diagnostico', 'prefixos-rir', 'roa', 'aspa', 'tabela-global', 'presenca',
+      'metricas', 'usuarios', 'linha-do-tempo', 'alertas', 'seguranca', 'prontidao', 'route-servers', 'organizacao', 'bloqueios', 'radar', 'exposicao', 'politica-rs', 'prefixos-ptt', 'instalacoes', 'estabilidade', 'diagnostico', 'prefixos-rir', 'hilbert-ipv6', 'hilbert-ipv4', 'recursos-ipv4', 'roa', 'aspa', 'tabela-global', 'presenca',
       'interconexao-mensuravel', 'acessos', 'mapa', 'ixps-externos', 'peeringdb', 'outorga-scm', 'outorga-smp', 'outorga-stfc', 'outorga-seac', 'relacoes',
     ])
   })
@@ -62,20 +62,27 @@ describe('blocos de ASN', () => {
 })
 
 describe('blocos de PTT', () => {
-  const ctx = (v4: unknown, v6: unknown, sem: number[]) => ({ v4, v6, membersWithoutDirect: sem }) as any
+  const ctx = (v4: unknown, v6: unknown) => ({ v4, v6 }) as any
 
-  it('fixa os 18 blocos e a ordem de exibição', () => {
+  it('fixa os 19 blocos e a ordem de exibição (a área de influência observada entra antes do mapa de prefixos; os indicadores em destaque e depois o resumo em texto, a posição entre os PTTs e o território, PT-22 e PT-30; a tabela única de participantes substitui "Participantes e filtros", "Membros sem peering direto" e as tabelas de ASNs por família, PT-24)', () => {
     expect(blocosDe('ixp').map((b) => b.id)).toEqual([
-      'destaque', 'indicadores-as', 'indicadores-v6', 'indicadores-v4', 'potencial', 'route-servers', 'rejeicoes', 'instalacoes', 'mapa', 'hilbert-v6', 'hilbert-v4',
-      'linha-do-tempo', 'participantes-filtrados', 'entrou-saiu', 'membros-sem-direto', 'conteudo', 'peers-v6', 'peers-v4',
+      'destaque', 'sintese', 'posicao', 'territorio', 'indicadores-as', 'indicadores-v6', 'indicadores-v4', 'potencial', 'route-servers', 'rejeicoes', 'instalacoes', 'area-influencia', 'mapa', 'hilbert-v6', 'hilbert-v4',
+      'linha-do-tempo', 'participantes', 'entrou-saiu', 'conteudo',
     ])
   })
 
-  it('Hilbert e membros sem peering só aparecem com dado (regras da página de antes)', () => {
+  it('os blocos peers-v6 e peers-v4 saíram: a tabela única de participantes cobre empresa, política, usuários, prefixos e o destaque no Hilbert (PT-24)', () => {
+    const ids = blocosDe('ixp').map((b) => b.id)
+    expect(ids).not.toContain('peers-v6')
+    expect(ids).not.toContain('peers-v4')
+    expect(ids.filter((i) => /peers|membros-sem|participantes-filtrados/.test(i))).toEqual([])
+  })
+
+  it('Hilbert só aparece com dado e a tabela de participantes aparece sempre (regras da página de antes)', () => {
     const ap = (c: any) => blocosDe('ixp').filter((b) => !b.aplicavel || b.aplicavel(c)).map((b) => b.id)
-    expect(ap(ctx(null, null, []))).not.toEqual(expect.arrayContaining(['hilbert-v6']))
-    expect(ap(ctx(null, null, []))).not.toContain('membros-sem-direto')
-    expect(ap(ctx({}, {}, [64496]))).toEqual(expect.arrayContaining(['hilbert-v6', 'hilbert-v4', 'membros-sem-direto']))
+    expect(ap(ctx(null, null))).not.toEqual(expect.arrayContaining(['hilbert-v6']))
+    expect(ap(ctx(null, null))).toContain('participantes')
+    expect(ap(ctx({}, {}))).toEqual(expect.arrayContaining(['hilbert-v6', 'hilbert-v4', 'participantes']))
   })
 })
 
@@ -87,7 +94,10 @@ describe('blocos de operadora', () => {
   })
 
   it('cada bloco só aparece se a fonte correspondente existir (CNPJ só com SMP não mostra SCM)', () => {
-    expect(ap({ dataMovel: {}, hasStfc: false, hasSeac: false })).toEqual(['empresas-relacionadas', 'smp'])
+    expect(ap({ dataMovel: {}, servicos: [{ sigla: 'SMP', tipo: 'outorga', desde: null, registros: 1 }], hasStfc: false, hasSeac: false })).toEqual(['empresas-relacionadas', 'smp'])
+    // OPERADORA-E8: o documento móvel existe só porque o CNPJ tem ASN; sem outorga, credenciamento nem acesso não há bloco SMP
+    expect(ap({ dataMovel: { asns: [64500], outorgas_smp: [] }, servicos: [], hasStfc: false, hasSeac: false })).toEqual(['empresas-relacionadas'])
+    expect(ap({ dataMovel: { asns: [], outorgas_smp: [], acessos: 10 }, servicos: [], hasStfc: false, hasSeac: false })).toEqual(['empresas-relacionadas', 'smp'])
     expect(ap({ data: {}, rede: {}, hasStfc: true, hasSeac: true })).toEqual(['rede', 'empresas-relacionadas', 'scm', 'stfc', 'seac'])
   })
 
@@ -146,8 +156,8 @@ describe('abas por lente', () => {
     }
   })
 
-  it('o AS tem as seis lentes da decisão 3 do portão 1, na ordem', () => {
-    expect(abasDe('asn').map((a) => a.id)).toEqual(['resumo', 'roteamento', 'seguranca', 'interconexao', 'mercado', 'historico'])
+  it('o AS tem as lentes da decisão 3 do portão 1 mais Numeração (logo após Resumo), na ordem', () => {
+    expect(abasDe('asn').map((a) => a.id)).toEqual(['resumo', 'numeracao', 'roteamento', 'seguranca', 'interconexao', 'mercado', 'historico'])
   })
 
   it('blocos recolhidos têm título próprio e os "Como ler" não ficam vazios', () => {
@@ -240,19 +250,20 @@ describe('EntityPage com abas', () => {
 describe('correspondência do AS: nenhum bloco ficou fora das abas', () => {
   const ESPERADO: Record<string, string[]> = {
     resumo: ['metricas', 'usuarios', 'alertas'],
-    roteamento: ['recursos-ipv4', 'radar', 'estabilidade', 'diagnostico', 'prefixos-rir', 'tabela-global', 'mapa', 'relacoes'],
+    numeracao: ['prefixos-rir', 'hilbert-ipv6', 'hilbert-ipv4', 'recursos-ipv4'],
+    roteamento: ['radar', 'estabilidade', 'diagnostico', 'tabela-global', 'mapa', 'relacoes'],
     seguranca: ['seguranca', 'prontidao', 'bloqueios', 'exposicao', 'roa', 'aspa'],
-    interconexao: ['route-servers', 'politica-rs', 'instalacoes', 'presenca', 'interconexao-mensuravel', 'ixps-externos', 'peeringdb'],
+    interconexao: ['route-servers', 'politica-rs', 'prefixos-ptt', 'instalacoes', 'presenca', 'interconexao-mensuravel', 'ixps-externos', 'peeringdb'],
     mercado: ['organizacao', 'acessos', 'outorga-scm', 'outorga-smp', 'outorga-stfc', 'outorga-seac'],
     historico: ['linha-do-tempo'],
   }
 
-  it('cada um dos 31 blocos registrados está em exatamente uma aba, na ordem esperada', () => {
+  it('cada um dos 34 blocos registrados está em exatamente uma aba, na ordem esperada', () => {
     const porAba: Record<string, string[]> = {}
     for (const b of blocosDe('asn')) (porAba[b.aba!] ??= []).push(b.id)
     expect(Object.fromEntries(Object.entries(porAba).map(([k, v]) => [k, [...v].sort()]))).toEqual(Object.fromEntries(Object.entries(ESPERADO).map(([k, v]) => [k, [...v].sort()])))
     expect(Object.values(porAba).flat()).toHaveLength(blocosDe('asn').length)
-    expect(blocosDe('asn')).toHaveLength(31)
+    expect(blocosDe('asn')).toHaveLength(34)
   })
 
   it('com todos os dados presentes, a união das abas é a página de antes (nenhum bloco some)', () => {

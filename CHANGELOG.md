@@ -1,5 +1,525 @@
 # Notas de versão
 
+## v2.2.83 (correções OBINT, 2026-11-28)
+
+Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
+parênteses remetem à análise.
+
+- **`ixp_proximos` e `/ixps/{code}/nearby`: cadastro e sessão com o route server separados.** O `status: "direct"` desta rota era o cadastro de
+  participantes do IX.br, enquanto no resto do site "direto" é a sessão com o route server (`ixps_sessao_rs`); há membro cadastrado sem
+  sessão. Cada AS passa a trazer `cadastro` (consta do cadastro do PTT) e `sessao_rs` (tem sessão com o route server, mesma regra de
+  `ixps_sessao_rs`), e `status` passa a valer `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` ou `absent`, nessa precedência. O
+  `summary` ganha `sessao_rs`, `cadastro`, `origin`, `absent` e `with_gap`. **Obsoletos, mantidos por compatibilidade**: `status_legado`
+  (o antigo `direct`/`origin`/`absent`, em que `direct` era o cadastro) e `summary.direct` (= cadastro).
+- **Prefixos nos PTTs, na página do AS.** Produto novo `prefixos_ptt` (etapa depois do `rs_policy`; artefato `prefixos_ptt/meta.json` e
+  `prefixos_ptt/asns/{asn}.json.gz`, esquema T3 `prefixos_ptt_asn`): dos prefixos que o AS origina na tabela global, como cada um aparece no
+  route server de cada PTT do IX.br, por família (direto, direto e via terceiros, só via terceiros com os vizinhos, coberto por agregado,
+  rejeitado na amostra, ausente; família sem leitura do looking glass é "sem dado"), com as rotas filtradas por sessão e o perfil por
+  communities (inferido) do `rs_policy`. API: `GET /asns/{asn}/prefixos-ptt` (resumo; `?ptt=` traz a lista paginada, 100 por página, e da
+  2ª página em diante pede login) e `include=prefixos_ptt` no perfil do AS; MCP: `asn_politica(visao="prefixos")`. Na página, bloco
+  "Prefixos nos PTTs" na aba Interconexão, com uma linha por PTT que expande para a lista, e uma frase no resumo em texto (regras
+  `sintese-as-5`). Snapshots já publicados: `python -m products.prefixos_ptt.build --date AAAA-MM-DD`. Communities por prefixo não são
+  coletadas (o Alice só dá a contagem por vizinho).
+
+- **Glossário (`/glossario`), no menu Dados logo depois do Mapa do site.** Verbetes de Internet e roteamento, segurança, interconexão, mercado e regulação, e os termos próprios do site (ASN brasileiro, Origens do Registro.br, em operação, área de influência, alcance, potencial, prontidão, selos, sem dado e zero), escritos para leigos e jornalistas. Busca sem acento e filtro por categoria no cliente, índice de letras e âncora estável por verbete (`/glossario#rov`); fonte única em `frontend/src/features/glossario/verbetes.ts` e componente `<Termo id>` para outras páginas ligarem um termo. Página aberta (`open`), no sitemap e no mapa de rotas do nginx.
+- **Frase do mantenedor configurável (`SITE_MANTENEDOR`).** A frase do Sobre sobre quem mantém o site e em que condições vem inteira do `.env`; sem a variável, o Sobre não mostra a frase (outra instância pode não ser gratuita).
+- **"Origens do Registro.br" no lugar de "lista/alocações do Registro.br".** O arquivo `nicbr-asn-blk` lista todos os ASes aptos a originar prefixos brasileiros, inclusive estrangeiros que receberam prefixos brasileiros; por isso tem mais ASNs que a delegação do LACNIC ao Brasil, que o Registro.br aloca. Só textos (Sobre, rótulos, descrições da API e do MCP, catálogo e glossário).
+- **Comparar sem aviso falso de "sem dado".** O aviso só aparece para quem já respondeu sem dado; antes piscava enquanto as consultas carregavam.
+- **OAuth 2.1 no MCP, ao lado da chave.** O ChatGPT, o claude.ai e outros clientes MCP conectam a conta do site sem copiar chave: a API passa
+  a ser servidor de autorização (`/.well-known/oauth-authorization-server`, RFC 8414; `/oauth/register`, registro dinâmico RFC 7591 só para
+  clientes públicos e `redirect_uri` da lista branca em `config/oauth.yaml`, limitado por rede; `/oauth/authorize` com PKCE S256 obrigatório,
+  `resource` (RFC 8707) e `iss` em toda resposta (RFC 9207); `/oauth/token` com rotação do refresh; `/oauth/revoke`, RFC 7009). O login é
+  o federado que já existe; a tela de consentimento é `/autorizar`. O MCP publica `/.well-known/oauth-protected-resource[/mcp]` (RFC 9728),
+  aceita `Bearer <esquema>_oat_…` pela rota interna `/internal/oauth/verificar` e responde 401 com `resource_metadata`. O token resolve
+  para o mesmo `conta_id` e nível *user* da chave: mesma cota diária, orçamento e cota de contatos; sem token, a prévia anônima continua.
+  Com OAuth ligado, cada tool declara `_meta.securitySchemes` e `asn_contatos`/`operadora_contatos` sem conta devolvem `isError` com
+  `_meta["mcp/www_authenticate"]` (Apps SDK da OpenAI). Tokens e códigos guardados só como HMAC com pepper (`data/auth/oauth.db`);
+  acesso vale 1 h, refresh `OAUTH_REFRESH_DIAS` (padrão 30), código 60 s. O perfil lista os aplicativos conectados e desconecta; o pedido
+  de exclusão revoga tudo e a manutenção diária apaga as concessões da conta e limpa o que venceu. Desligado por padrão: `OAUTH_ATIVO=1` e
+  `OAUTH_PEPPER` (32+ caracteres) na API, `OAUTH_ATIVO=1` no MCP. CIMD fica para depois.
+  Com a chave de MCP desligada (`MCP_KEY_ATIVA=0`), um `Authorization: Bearer` que não seja `_oat_` continua ignorado (anônimo), como
+  antes; com a chave ligada, bearer inválido segue 401, agora com `resource_metadata` quando o OAuth está ligado.
+
+- **Tabela "Por PTT" de /cdns desagrupa ao ordenar.** Ao ordenar por uma coluna, a tabela vira uma lista única de todos os PTTs, com a UF em
+  todas as linhas, e o botão "Voltar ao agrupamento por região" restaura a ordem inicial (região, UF e código do PTT).
+- **Provedores ativos do resumo do snapshot pela regra de "em operação".** `provedores_fixos_ativos` passa a ser o total da regra única do SCM
+  (`core/em_operacao.py`: SICI fixo ou usuários APNIC num ASN da mesma raiz de CNPJ), igual ao cartão de `/operadoras`; antes contava
+  CNPJ com ASN ou com declaração. `provedores_moveis_ativos` conta só os CNPJs com acessos móveis declarados ao SICI: o APNIC não
+  separa o serviço por ASN e atribuiria à outorga SMP o acesso fixo do mesmo CNPJ. Os rótulos de `StatsOverview` mudam para "em operação"
+  e `esquema` de `/brasil/snapshots/{data}` sobe para 3. **A série foi recalculada:** os números antigos de cada data mudam; regravar
+  `snapshot_detail.json` com `python -m publish.snapshot_builder --date AAAA-MM-DD --detail-only` (aditivo).
+- **HHI nacional por grupo econômico.** O Panorama de mercado e a síntese da home passam a trazer o HHI nacional da banda larga fixa por
+  grupo econômico inferido (CNPJs do mesmo grupo, pelo quadro societário, contam como um; mesma regra do `hhi_grupo` por UF e município),
+  ao lado do por CNPJ, que segue declarado. É calculado **na leitura**, a partir dos acessos nacionais por CNPJ e dos grupos societários,
+  e por isso vale também para snapshots já publicados; sem `grupos_societarios` no snapshot o campo não existe e a interface cai para o
+  por CNPJ, dizendo qual é. **Campos novos:** `GET /mercado/grupos` (`esquema` 3) traz em `brasil` `hhi_grupo`, `faixa_cnpj`,
+  `faixa_grupo`, `n_grupos`, `lider_grupo_share` e `avisos_grupo`; `GET /brasil/indicadores` (`esquema` 10) traz em `mercado`
+  `hhi_grupo`, `faixa_cnpj`, `faixa_grupo` e `n_grupos`. Nenhum arquivo publicado muda. A frase de mercado da home deixa de dizer "sem agrupar
+  grupos econômicos" quando há o valor por grupo e leva o selo Inferido; o cartão por CNPJ passa a Fato. HHI e faixas foram para
+  `core/hhi.py` (o produto reexporta os nomes antigos).
+
+- **UF da sede sem "sem região" à toa.** No snapshot de 2026-11-22, 77 ASNs brasileiros ficavam sem UF: 53 por um
+  `brasilapi_not_found` que o cache de CNPJ guardava para sempre (a BrasilAPI também falha de forma transitória) e 24 (Internet
+  Systems Consortium) porque o campo cnpj traz um identificador de 8 dígitos, que não é CNPJ. A etapa `cnpj_geo` agora: reconsulta o
+  `brasilapi_not_found` depois de 30 dias (`enrichment.cnpj_geo.nao_encontrado_ttl_days` em `config/settings.yaml`; o sucesso do
+  cache não expira) e espera 1 s entre requisições à BrasilAPI; sem UF pelo cadastro, usa a UF de mais acessos declarados ao SICI pelo CNPJ (ou
+  pela raiz), no detalhe por município (nunca o campo `uf` do CNPJ, que é o da primeira linha do CSV), e, depois, a UF da maioria dos prefixos alocados ao ASN no DB-IP, rotulada como inferida (empate entre UFs não infere);
+  identificador com dígitos verificadores inválidos (aceita o CNPJ alfanumérico) não vai à BrasilAPI e vira sede fora do Brasil, sem
+  UF. A etapa passa a depender de `anatel_sici`, `registro_br` e `prefix_geo` e roda depois de `prefix_geo` (`ordem_etapas.json`
+  regravado). **Campos novos:** `geo_orgs.json.gz` (`orgs[asn]`) ganha `uf_fonte` (`brasilapi`, `sici`, `dbip_prefixos` ou nulo),
+  `uf_evidencia` (`{prefixos, na_uf}` em `dbip_prefixos`; `{acessos, na_uf}` em `sici`) e `sede_exterior`, mais `uf_por_fonte` e `sede_exterior` no resumo do
+  arquivo; o campo `asns` do `query` ganha `uf_fonte` e `sede_exterior`; `GET /asns` traz `uf_fonte`; `/brasil/indicadores`
+  (`esquema` 8) traz em `por_regiao` a linha `sede_exterior`, separada de `sem_regiao`, e `uf_inferida` (`sici`, `dbip_prefixos`). O
+  retrato regional mostra "Sede fora do Brasil" e diz de onde vem a UF onde não é o cadastro. Coordenadas já existentes não mudam; o
+  SICI e o DB-IP só dão UF. Regerar o snapshot: `cnpj_geo` e as etapas que leem `geo_orgs` (ver `arandu plan`).
+
+- **Potencial dos PTTs com raio único nacional.** O "Potencial" de `/ixp/<id>` deixa de usar 80 km fixos em volta dos PIX e passa a usar um
+  raio único para todos os PTTs: a mediana, entre os PTTs do IX.br, do campo `mediana_operadora_km` da visão `alcance_diretos` da área de influência (distância
+  mediana das operadoras diretamente conectadas, sem ponderar por acessos, em todos os municípios onde atuam e sem descontar PTTs mais próximos). O mesmo raio
+  vale para ASes perto, /48, /24 e usuários, e torna os PTTs comparáveis. Sem o produto `area_influencia_ptt` na data, o raio fica em 80 km e
+  a página diz isso. `GET /ixps/{code}/potential` (e `include=potencial`) ganha `raio_km` e `raio_origem` (`mediana_operadora_alcance_diretos` ou
+  `padrao_80km`); rótulos, dicas e "Como ler" mostram o raio usado. O potencial é calculado na API, sobre o artefato publicado
+  (sem etapa nova nem mudança de snapshot), mas depende de `area_influencia_ptt` da data. `esquema` do perfil do PTT sobe para 5 (cache
+  imutável). `ixp_proximos` e `/ixps/{code}/nearby` seguem com `radius_km` padrão de 80 km, e as regras de 100 km de outros lugares não mudam.
+
+- **Alcance dos PTTs, sem disputa entre PTTs.** O mapa da área de influência na página de cada PTT ganha duas visões: o alcance dos
+  diretamente conectados e o de todos que anunciam, com todos os municípios onde essas operadoras declaram acessos, sem descontar PTTs
+  mais próximos (faixas P50, P80 e restantes sobre esse alcance). `/ixps/{code}/area-influencia` aceita `alcance_diretos` e
+  `alcance_todos`; o produto precisa ser regerado nos snapshots.
+- **Como ler e fontes num só recolhido por seção.** O "Como ler" e o "Fontes e datas" das seções de cartões viram um único recolhido,
+  fechado e em caixa ("Como ler e de onde vêm estes números"); em `/municipios`, o "Como ler" que abria aberto acima da tabela e as
+  notas soltas abaixo dela passam a esse recolhido. O "Em resumo" da home fica com até cinco frases curtas.
+- **ROA, ROV e ASPA no mapa.** O "Colorir por" das sedes dos ASes passa a ter "ROA (RPKI)" (antes "RPKI"), "ASPA (RPKI)" (publicação do
+  objeto; a verificação de ASPA ainda não é medida) e o novo "ROV (RPKI)", por faixas da medição do APNIC com mínimo de amostras
+  (`color_by=rov` em `/map/query`). Essas opções e o % de usuários IPv6 deixam o verde e o vermelho por tons de um mesmo azul.
+  **Aviso:** no CSV das sedes, a coluna `tem_rpki` passou a se chamar `tem_roa`.
+- **Orçamento sem login resistente a janela privada.** Safari e Firefox zeravam o orçamento numa janela privada nova (cookie novo e
+  fingerprint alterado no canvas e no WebGL). O front passa a mandar também um fingerprint estável (família do navegador e sistema,
+  idioma, fuso, tela e núcleos), procurado depois do cookie e do fingerprint completo, e o tempo somado das sessões da mesma rede no dia
+  (IPv4 inteiro ou /64, por hash diário) tem teto de 3 vezes o orçamento individual (`ANON_REDE_LIMIT_MULTIPLIER`, 0 desliga), publicado
+  em `/api/v1/limites`. A seção 2.1 de `/privacidade` diz o que passa a ser guardado (texto aprovado pelo mantenedor). As mensagens de
+  uso esgotado dizem que entrar é gratuito.
+- **Área de influência observada dos PTTs.** Produto `area_influencia_ptt`: os acessos SICI de cada operadora em cada município vão ao
+  PTT mais próximo entre os que ela enxerga, em duas visões (diretamente conectados; todos que anunciam no PTT), com P50, P80 e P90 por
+  acessos e a mediana por operadora. Rotas abertas `/ixps/area-influencia` e `/ixps/{code}/area-influencia`, tool `ixp_area_influencia`,
+  mapa de contorno de municípios na página do PTT e mapa de `/ixps` em três abas (influência total, só diretos, Voronoi). Os 100 km
+  fixos do restante do site não mudam. Snapshots já publicados precisam gerar o produto (`python -m products.area_influencia_ptt.build`).
+- **Provedores da região por operadora e mapa por contorno no município.** Uma linha por CNPJ, com os ASNs na linha e os acessos uma
+  vez (`/regiao` traz `cnpj` por provedor, omitido para pessoa natural); os blocos da região avisam quando o raio passa dos 50 municípios
+  mais próximos; o mapa do raio desenha os contornos da malha municipal do IBGE.
+- **Resumos em texto: um bloco só e linguagem revista.** Cada resumo tem um único recolhido, "Como este resumo é gerado e de onde
+  vêm os dados", com o método e as fontes das frases. As frases foram reescritas sem fórmulas de contraste nem coloquialismos ("não
+  entra nessa conta", "É uma estimativa, não um censo"), e um teste barra essas fórmulas nos geradores. A nota solta "Por que há
+  vários totais" saiu das páginas; a explicação fica em `/sobre#contagens`.
+- **Resumo da home ampliado.** Parágrafos de rede, IX.br (ASNs brasileiros diretos e indiretos, espaço IPv6 e IPv4 coberto), segurança
+  (DNSSEC, ROA, ROV, ASPA), mercado (CNPJs que declararam, HHI nacional, três maiores) e usuários (alcançados pelos PTTs, cada ASN uma
+  vez). `/brasil/indicadores` ganhou `ixbr` e `mercado`; `esquema` 7.
+- **Rede e mercado não visto por UF em /estados (Estados 5.4).** `GET /ufs?include=rede,territorio` traz IPv6, ROV e provedor único de
+  trânsito estimados, HHI do trânsito e mediana da prontidão (com n) e mercado não visto por 100 domicílios; o cartograma ganha esses
+  botões, em escala de um tom, com o aviso visível de que prontidão e HHI não são veredito nem ranking. `get_uf` no MCP acompanha.
+- **Síntese da UF (UF 5.5).** Frases das três maiores operadoras por acessos fixos declarados (regra e mês na frase, link para o
+  ranking), dos CNPJs sem declaração e dos ASNs com sede na UF sem sessão direta em PTT (agregado novo `asns_sem_sessao_ptt`); o
+  cartão de usuários APNIC passa à aba Rede.
+- **Quem atende e como se conecta (município 5.2).** Bloco de abertura da aba Rede: uma linha por operadora com acessos fixos locais,
+  ASN, PTTs diretos e só indiretos, e três indicadores inferidos.
+- **CSV do mapa (MAPA 5.4).** Sem a coluna `situacao`, vazia, e com as colunas do SICI da camada SCM.
+- **Tabela única de participantes do PTT completa (PT-24 / IXP 5.5).** A tabela passa a ter a empresa (com link para a operadora,
+  nunca o CNPJ no lugar do nome), a política de peering declarada no PeeringDB, duas colunas de usuários (os usuários APNIC do AS e,
+  estimados, os que ficam atrás dos prefixos do AS vistos no PTT, pela fração do espaço IPv4) e a linha aberta com prefixos próprios e
+  de terceiros, porta e o botão que destaca o AS na curva de Hilbert. A soma da coluna mais a dos ASNs que anunciam no PTT sem ser
+  participantes é o total de usuários do PTT, e a tela diz as duas parcelas. Os blocos de peers IPv6 e IPv4 saem da página (a rota
+  `/ixps/{code}/peers` continua). `GET /ixps/{code}/participantes` ganhou `empresa`, `politica_peering`, `usuarios_apnic`,
+  `usuarios_ptt`, `prefixos`, `usuarios_ptt_resumo` e as ordens `usuarios_apnic` e `usuarios_ptt`; o `esquema` da chamada passou a 3.
+- **Página /ixps quebrada por feição sem geometria.** A regra de pessoa natural tira o ponto de um empresário individual ou MEI cujo
+  município não tem centróide (`geometry: null`, válido pela RFC 7946); o mapa de áreas dos PTTs lia as coordenadas sem conferir e a
+  página inteira caía. Os mapas passam a ignorar a feição sem ponto (o AS continua contado na UF), e o teste de console visita
+  `/ixps`, `/ases`, `/cdns`, `/municipios`, `/grupos` e operadoras SMP.
+- **CDNs e CAPs no bloco "Por PTT".** O bloco dizia "provedores do catálogo"; agora diz CDNs e CAPs, como o resto da página, e
+  explicita que essas colunas contam empresas (uma entrada do catálogo pode ter vários ASNs), não ASNs como a de participantes.
+- **Empresário individual e MEI em multas e ERBs.** O nome do titular nas multas da Anatel e nas estações rádio base fica no campo
+  `entidade`, que a regra de pessoa natural não alcançava. `entidade` passa a contar como nome só em registros de multa ou de ERB
+  (reconhecidos por `cnpjs`, `cnpj_matriz` ou `marca` ao lado dele), sem mudar o formato; nos eventos do histórico, onde `entidade` é o
+  tipo, nada muda. A busca `q` de `/multas/empresas` passa a comparar com o nome já mascarado: buscar o nome civil de um titular não
+  devolve mais a linha.
+- **Curvas de Hilbert: célula IPv6 isolada e zoom pelo teclado.** Prefixo IPv6 pequeno demais para aparecer como ponto e sem vizinhos
+  ganha um anel cinza ao redor, sem mudar o tamanho da célula (dito na legenda). O zoom de quadrante, antes só por clique, abre também
+  pelo teclado: cada mapa tem um grupo de quadrantes com uma só parada de Tab, setas, Home e End, e Enter ou Espaço abre o zoom; o
+  nome acessível traz o prefixo do quadrante na forma da RFC 5952 ("Ampliar quadrante 2800::/20"), e o foco volta ao quadrante ao
+  fechar.
+- **CSV da tabela de participantes do PTT (PT-24 / IXP 5.5).** O botão "Baixar CSV" da tabela baixa o PTT inteiro com o filtro, a UF, a
+  busca e a ordem da tela, e todas as colunas (cadastro, direto e originador por família com IPv6 antes de IPv4, sessões e rotas
+  filtradas ÷ recebidas do route server, rejeição por motivo com a idade da coleta, acessos fixos do SICI com o mês de referência, CDNs e a
+  data do snapshot). Família sem coleta vem em branco, nunca como "não". Como toda exportação, exige conta: o navegador pede o login e a
+  rota já trata mais de 100 linhas como `login` (nenhuma rota nova, nenhuma classe nova). Sem contatos.
+- **Acessos fixos do SICI por participante do PTT (PT-24 / IXP 5.5).** A tabela de participantes ganha a coluna "Acessos fixos (SICI)",
+  ordenável: os acessos de banda larga fixa que o CNPJ do ASN declarou à Anatel no mês de referência (outra data que a do snapshot, dita
+  na fonte da tabela). Traço quando não há CNPJ vinculado ao ASN ou o CNPJ não declarou; "compartilhado" quando o CNPJ tem mais de um
+  ASN e o mesmo total vale em cada um (não se soma). O registro traz o ASN, então a regra de empresário individual e MEI alcança a
+  linha. `GET /ixps/{code}/participantes` ganhou `sici` em cada linha, `fontes.sici` e `ordem=assinantes`; o `esquema` da chamada do
+  frontend passou a 2, para o navegador não servir a resposta antiga de um `?date=`. O filtro "No cadastro, sem sessão no RS" (membro
+  sem sessão com o route server, com o aviso de que pode haver peering bilateral) já existia desde a integração da PT-24.
+- **Estado do dado do SICI no município, grupo e outorga em "pararam de declarar", multas por empresa, camada SCM por declaração e colunas do
+  raio (PT-26, itens que ficaram parciais).** Município: a série de participação passa a incluir quem esteve entre as quatro maiores
+  em algum mês da janela (até seis linhas), com marcas e coluna "Evento" nos meses em que um CNPJ deixa de declarar ou volta; o maior
+  ganho e a maior perda somam CNPJs de mesmo nome fantasia com movimento oposto que se compensa em 80% ou mais ("mudança de CNPJ
+  provável", inferido, sem afirmar sucessão); a síntese avisa "com declaração incompleta" quando há CNPJ sem declaração no mês e o bloco
+  de municípios do mesmo porte marca o município. Rankings: "pararam de declarar" traz o último nome declarado ao SICI (cadastro SCM como
+  alternativa, `empresa_fonte`), a leitura de grupo em três valores com link, e "Outorga SCM no snapshot" (`scm_vigente`); o filtro
+  `grupo_declara` da API vale também para essa lista. Regulatório: lista de multas "Por empresa" (`visao=raiz` em `/multas/empresas`,
+  serviços somados, nome mais frequente) ao lado de "Por serviço", gráfico anual empilhado por serviço com o ano parcial marcado e
+  tabela equivalente. Mapa: "Colorir por" ASN ou declaração ao SICI nas outorgas SCM (dois tons de azul) e resumo por UF do recorte.
+  Localizador: colunas de tecnologia declarada pela empresa (nacional), ASNs e outorga SCM na tabela de banda larga fixa no raio.
+  `esquema`: perfil de município 7. Rotas: `visao` em `/multas/empresas`, `parou_de_declarar` com mais campos, `raizes` em
+  `/multas/resumo`; classes de acesso inalteradas.
+- **Lente "Sem PTT a 100 km" sem rede com sessão e cobertura do cadastro de PIX no mapa (PT-25).** `/territorio/ranking` aceita
+  `sem_sessao_ptt` (nenhum ASN com sede no município tem sessão direta em PTT, inferido pela sede do CNPJ; sem o produto de redes na
+  data o filtro não afirma nada) e a lista tem a caixa correspondente. O painel do mapa mostra "N de M locais do cadastro com
+  coordenadas" e os PTTs sem nenhum local, gerados do cadastro (`config/pix.yaml`, que ganhou `data_cadastro`) e entregues em
+  `pix_cobertura` na camada `pix` de `/map/query`, com fonte e data.
+- **Variação nos KPIs de segurança do panorama e Linha do tempo com comparabilidade (PT-28 / PANT 5.1).** No Panorama técnico, as rotas
+  brasileiras RPKI-válidas (IPv6 e IPv4) ganham a variação em pontos percentuais desde o snapshot anterior, e um cartão novo traz as
+  rotas RPKI-inválidas com a mesma variação, sempre pela regra de comparabilidade das séries nacionais (sem variação quando a medida
+  falta ou a base, o método ou a cobertura mudou; nunca zero; sem cor de melhora ou de piora). "ASNs com ROA" continua sem variação:
+  não há série nacional dessa contagem na mesma base. Os blocos "Linha do tempo" de AS, PTT, operadora e UF passam a usar a mesma regra
+  em cada métrica: a linha só liga pontos comparáveis (mínimo de 4 seguidos), o corte aparece com o motivo, a variação só existe entre
+  pontos comparáveis, os eventos da data atípica (2026-07-05, D7) são marcados e há "Como ler" e tabela com os mesmos números.
+  O bloco `historico` dos perfis ganhou `metricas`, `regra` e `atipico` nos eventos; a regra de acesso não mudou (2 datas recentes
+  em `include=historico`; a série inteira só em `include=historico_completo`, com login). Para quem implanta: o `esquema` dos quatro
+  perfis passou a ter o sufixo `.h2` (cache imutável de `?date=`).
+- **Índice fonte para páginas (PT-20 / FONT 5.5).** `/fontes` ganha "Onde cada fonte aparece": para cada fonte do catálogo, os blocos
+  das páginas de AS, PTT, operadora, grupo, UF, município e prefixo que a declaram, montado do registro de blocos (sem lista à mão),
+  com a ressalva de que cada bloco combina várias fontes. As fontes que nenhum bloco declara são listadas à parte. Teste garante
+  que toda fonte declarada por um bloco está no índice.
+
+- **Estado de erro e de acesso (PT-01).** Quando o tempo de uso sem login acaba, quando é preciso entrar, quando há consultas demais
+  ou quando a API ou a rede falha, as páginas passam a dizer a causa e o que fazer ("Entrar", "Tentar de novo", "volte em N"). Antes,
+  essas situações apareciam como "não encontrado", "sem dado neste snapshot", zeros ou seções que sumiam, em mais de 20 páginas
+  (entidades, listas, comparador, mudanças, panorama, mercado de IPv4, território). "Não encontrado" e "sem dado publicado" ficam
+  só para o 404 real. O front aceita o orçamento anônimo esgotado como 403 ou como 429 com `Retry-After`. Componente
+  `components/ui/EstadoDados.tsx`; `AccessError` guarda `retryAfter` e o motivo do 401 (TRANSV-E1, ASN-E9, OPERADORA-E1,
+  IPV4-E1, MUN-E11, UF-E1, EST-E5, MUNS-E7, LOC-E5, USO-E4, MAPA-E6).
+- **Data do snapshot preservada (PT-02).** Com `?date=` na URL, todas as páginas pedem os dados daquela data (municípios, uso da
+  Internet, qualidade, regulatório, mercado IPv4, communities, "Quem entrou e quem saiu" do PTT, blocos de IPv4 e FUST), e a data
+  acompanha a navegação: links de entidade, abas, lentes, comparador, relatório, menu e busca. Só se sai dela pelo seletor (opção
+  atual) ou pelo Voltar. Link copiado do explorar ou de uma entidade reabre o mesmo snapshot. O aviso de data antiga traz "Ir para o
+  snapshot atual" e diz que navegar em datas antigas é possível com o login gratuito (TRANSV-E2, MUNS-E1, MUNS-E2, QUALIDADE-E1,
+  REL-E6, IXP-E9, IPV4-E2, IXE-E10, USO-E14).
+- **Glossário de contagens (V3).** `docs/glossario-contagens.md` descreve cada universo que aparece com o mesmo nome (ASNs
+  brasileiros pela LACNIC ou pelo Registro.br, PTTs, participantes por sessão, cadastro ou originação, declarantes do SICI,
+  municípios, usuários APNIC por AS, por UF, união ou soma por PTT), com origem no código e valor medido. É a base dos rótulos únicos
+  da tela (PT-15).
+- **Textos e rótulos que diziam outra coisa (PT-03).** O histórico mostra a data real do primeiro snapshot, lida da lista de
+  snapshots, e /mudancas diz a janela de confirmação de cada tipo de evento (sete tipos entram com um snapshot só). O mercado de IPv4
+  cita o início real da coleta das listas (2026-11-01, era "junho de 2026"). O panorama de mercado descreve o cruzamento de outorgas
+  com ASN como coincidência de CNPJ, e as abas STFC e SeAC deixam de prometer acessos. Presença de CDN descrita como adesão à lista de
+  membros do IX.br; grupos societários como ligações diretas e grupo por cadeia, sem "quem controla quem"; localizador como
+  originação vista no route server; PTT externo com "Snapshot" no lugar de "Atualizado em"; contagens de /snapshots conforme o campo;
+  legenda única dos cartogramas; "Data no cadastro" das outorgas; dica de "Dir. IX.br" como sessão com o route server; telas
+  públicas sem instruções de operação (TRANSV-E7, MUD-E1, IPV4-E4, PANORAMA-E3, PANORAMA-E4, CDN-E2, CDNS-E1, GRUPO-E4, LOC-E2,
+  IXE-E3, SNAP-E1, SNAP-E2, TRANSV-E15, HOME-E10, EST-E3, OPERADORAS-E6, ASES-E2).
+- **Acessibilidade e 404 real (PT-29).** Endereço inexistente passa a responder 404 de verdade, com página e título próprios
+  (antes toda URL respondia 200). O nginx do frontend lista as rotas da SPA (`map $rota_spa`); rota nova precisa entrar nele, e
+  `components/layout/rotas.test.ts` confere (guia do desenvolvedor, seção Frontend). Quem usa leitor de tela ou só o teclado lê o
+  estado de filtros e botões (`aria-pressed`, `aria-expanded`), expande linhas e seleciona grupos, e tem em tabela ("Ver dados") os
+  números de mapas e cartogramas que antes só existiam como cor ou dica. Tabelas com `caption` e `scope`; o selo do relatório (fato,
+  inferido, estimado) aparece escrito, também impresso; a contagem animada do PTT respeita movimento reduzido; selo SCM do
+  localizador e erro do login passam de 4,5:1 de contraste (INST-E2, INST-E3, LOC-E8, INST-E10, IXP-E11, REL-E9, CDNS-E7, SEG-E1,
+  EST-E7, OPERADORA-E3, OPERADORA-E4, OPERADORA-E5, GRUPO-E1, GRUPOS-E2, ASES-E8, USO-E13).
+- **Cálculos de rede corrigidos (PT-04).** Números publicados que mudam:
+  - interconexão do ASN (REST e MCP `asn_interconexao`): o carregador é o AS vizinho ao PTT (último do caminho gravado), e caminhos
+    de um AS contam; antes se tomava o primeiro elemento de um caminho invertido e se atribuía entrega a AS sem sessão no PTT;
+  - MOAS deixa de ser publicado como número (`moas: null` com `moas_indisponivel`) em `/routing-analysis`, `/brasil/indicadores`,
+    MCP e telas, inclusive para snapshots antigos: a coleta da tabela global guarda uma origem por prefixo e não permitia detectar
+    MOAS, então o 0 publicado era limite da coleta, não ausência de eventos (MOAS é raro, mas existe); a medição volta quando a coleta
+    guardar todas as origens por prefixo e por coletor; a categoria da cobertura passa a "Várias origens, sem agregado";
+  - profundidade de mais-específicos pelo pai imediato (era sempre 1); a lista de filtráveis mostra tudo por padrão;
+  - originadores por PTT são a união IPv6 ∪ IPv4 (era o maior dos dois) em `ixps/index.json`, `ixp_lista`, `query(ixps)` e na série;
+  - PTTs externos contam redes distintas (`redes`, `redes_br`, `portas`; `member_count` e `br_member_count` viram alias): decix-rj
+    passa de 16 a 14 membros;
+  - communities dos route servers contam ASNs distintos (`asns_total`; a soma por PTT fica em `asns_soma_ptts`): `65000:6939` passa
+    de 1.382 a 769;
+  - mapeamento PeeringDB dos PTTs: `ria` → 1847 e `rao` → 4862 (estavam trocados), sem `santa-maria`, e `cpv` → 603, `cac` → 2822,
+    `cas` → 415 (estavam permutados); com a próxima coleta as instalações vão para os PTTs certos (38 de 40);
+  - trânsito do AS pela inferência de relações (regra `sintese-as-2`, sem o próprio AS, irmãos e ASNs do mesmo CNPJ), com campo
+    novo `n_provedores_provavel` (`n_provedores` segue contando confirmado ou acima); bloco PeeringDB do ASN e da CDN lê os campos
+    que a API envia; presença de CDN nos PTTs em três critérios (membro, sessão, só por terceiros).
+  Parâmetro `esquema` de `routing-analysis` e `brasil/indicadores` passa a 3 (ASN-E1, ASN-E2, ASN-E4, CMP-E5, BGP-E2, PFX-E3,
+  BGP-E5, BGP-E4, BGP-E8, IXP-E3, IXPS-E1, IXE-E1, IXE-E2, COMM-E1, INST-E2, IXPS-E2, PANT-E1, IXPS-E3, CDN-E1).
+- **Cálculos de mercado e território (PT-05).** Serviços da operadora só pelas outorgas: SMP só com outorga SMP; credenciamento
+  de rede virtual tem rótulo próprio (acessos do credenciado são declarados pela prestadora de origem, RGST, Res. Anatel 777/2025);
+  `has_smp` deixa de valer para credenciada sem outorga própria; relatório sem `b2cPct: 0` fixo nem outorga afirmada sem registro.
+  `/operadoras`: aba SMP mostra o universo com o filtro desligado (eram 17 de 256), e `ativo` vale por serviço (aba SCM: 9.917
+  declarantes, eram 9.919 por contar acesso móvel). `/omissao-sici`: `grupo_declara` exato (`true`, `false`, `desconhecido`) e filtro
+  de UF para quem parou de declarar. UF ganha `operadoras_presentes` (quem tem acesso na UF, com acessos na UF; antes só as sediadas).
+  Município: nome de quem não declarou no mês e `None` em vez de 0 na série; penetração sem arredondar a zero. Regulatório: um sistema
+  NGEO por linha, sem as cópias por ano de agenda (`ngeo_sistemas`). Panorama móvel: barras de geração e modalidade com a base de
+  todas as linhas, série nacional sem área "B2C" igual ao total, sem a razão de declarantes sobre licenciados. Home: destaque de
+  divergências com a regra do panorama. Explorar: `float` e listas com tipo, receitas 24 e de macro-região corrigidas. Localizador:
+  conta ASNs no raio e `/resolve/place` aceita UF (homônimo sem UF devolve `ambiguo`). MCP: `historico_mudancas(resumo=true)` aplica
+  `uf`, `tipo` e `asn`; `uf_detalhe` ganha `operadoras_presentes`; `list_outorgas` muda a semântica de `ativo`. `esquema` de
+  `/ufs/{uf}` e `/satelites/resumo` passa a 2 (OPERADORA-E8, OPERADORA-E9, REL-E1 a REL-E5, OPERADORAS-E2, OPERADORAS-E3,
+  OPERADORAS-E8, OPERADORAS-E12, RANKINGS-E2, RANKINGS-E4, PANORAMA-E1, PANORAMA-E2, PANORAMA-E5, REGULATORIO-E1, MUN-E1, MUN-E2,
+  MUN-E8, UF-E2, UF-E7, HOME-E3, EXP-E1, EXP-E2, EXP-E5, EXP-E7, LOC-E3, LOC-E4).
+- **Pipeline, coleta e estado do dado (PT-06).**
+  - "ASN brasileiro" é o ASN delegado pela LACNIC/Registro.br com país BR (`is_br`), regra única em todo o site, inclusive na
+    análise de rotas e em `/brasil/indicadores`, que usavam a lista de ASNs do Registro.br: 21 ASNs saem do conjunto brasileiro
+    (9.150 → 9.129 em 2026-11-22). "Rota brasileira" é a de prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio
+    não define. A categoria "apenas origem BR" deixa de compor o total (as categorias somam o total), e rotas de ASN brasileiro em
+    espaço de outro RIR ficam numa contagem de apoio, fora do total (D4).
+  - PTT com tabela de rotas vazia numa família aparece como coleta parcial ("tabela vazia"), nunca "ok" com 0%: é o caso do IPv6
+    de ap, fec e rao desde 2026-10-31, quando o looking glass passou a responder sem rotas com os route servers ativos (a causa do
+    lado da coleta é hipótese). Vale também para snapshots já publicados (a marcação é feita na leitura).
+  - Eventos de ROA, ASPA e RPKI só são gerados quando o campo de origem estava coberto nos dois snapshots comparados; campo ausente
+    não vira zero. A regra é versionada (`eventos_regra = 2`); a camada de eventos publicada será regenerada com nota de revisão
+    datada (D7), corrigindo o pico de 2026-07-05.
+  - 33 PIX ganham coordenada com fonte registrada (facility do PeeringDB consultada em 2026-11-24, ou a página do PTT no IX.br);
+    16 seguem sem, listados com o motivo. CEP de Lajeado corrigido. cxj, igu e laj voltam ao mapa e às distâncias.
+  - `/ufs`: contagem de PTTs e distância usam a mesma lista; em snapshot sem SICI, acessos e municípios saem nulos, não zero.
+  - Cetic: caixa de frase preserva "Internet", "IX.br" e "IPv6"; margem registrada como zero não vira "±0,0", e precisão baixa
+    é avisada. Feed Atom: título conta eventos (não ASes), `updated` na data de confirmação e links por entidade. A API de
+    snapshot repassa `manifest.comparado_com`.
+  `esquema` de `/ufs`, `/ixps`, `/routing-analysis` e `/brasil/indicadores` sobe (BGP-E3, IXP-E1, IXP-E2, IXPS-E4, TRANSV-E8,
+  MAPA-E1, EST-E1, EST-E2, USO-E1, USO-E2, TRANSV-E18, HOME-E1).
+- **Nota de revisão: eventos de ROA, ASPA e RPKI (D7), 2026-11-25.** A camada de eventos de todos os snapshots (2026-06-28 a
+  2026-11-22) foi regenerada com a regra 2 (`eventos_regra = 2`), que só gera evento de ROA, ASPA ou RPKI quando o campo de origem
+  estava coberto nos dois snapshots comparados (campo presente ou documento que passou pela etapa de saúde). Causa: campo ausente era
+  contado como zero; o `roa_list` de ASNs estrangeiros foi publicado só em 2026-06-28 e deixou de ser em 2026-07-05, e a perda do
+  campo virou perda de ROA. Contagens antes → depois, em 2026-07-05: `roa_perdido` 50.127 → 63 (os 63 de ASN brasileiro),
+  `aspa_perdido` 1.827 → 2, `rpki_invalido_resolvido` 1.815 → 14. No total das 20 datas: `roa_perdido` 50.919 → 834, `aspa_perdido`
+  1.864 → 38, `rpki_invalido_resolvido` 2.069 → 267, `roa_ganho` 1.140 → 1.135; `aspa_ganho`, `rpki_invalido_novo` e todos os demais
+  tipos não mudam. Nas datas recentes saem também eventos de ASNs que deixaram o snapshot (o `asn_sumido` deles continua). Relatório
+  por data e tipo gerado por `python -m products.history.regenerar_eventos`; a troca da camada servida é feita na implantação.
+  A nota aparece também em /mudancas (quando o filtro inclui eventos de ROA, ASPA ou RPKI) e em /snapshots (PT-06c).
+- **Nota de revisão: grupos societários (D5), 2026-11-25.** Só sócio com participação societária, nas duas empresas, liga empresas num
+  grupo; administrador, diretor e presidente sem participação deixam de ligar (tabela de qualificações conferida no arquivo oficial de
+  Qualificações dos dados abertos de CNPJ da Receita, 2026-11). Medido com dado real (snapshot 2026-11-22, etapa `socios_grupos` rodada
+  em diretório de teste): grupos 1.420 → 1.336; CNPJs básicos em grupo 3.667 → 3.385; 460 pares ligados só por cargo sem participação
+  deixam de ligar; 151 grupos se desfazem ou encolhem. Exemplos: TIM (raiz 02421421) e a raiz 40166794 deixam de formar grupo (eram
+  ligadas só por diretores); BRISANET (04601397) e 44250088 idem. O nome do grupo passa a seguir regra visível (marca curada, senão o
+  CNPJ com mais acessos) e o `grupo_id` passa a ser `grp_` + menor raiz do grupo, com tabela de equivalência e redirecionamento dos links
+  antigos; séries históricas por grupo de snapshots anteriores usam os ids antigos. "Mercado consolidado" passa a selo inferido.
+  Operadora mostra "Grupo no SICI (declarado à Anatel)" e "Grupo societário (inferido do quadro societário da Receita)". Sociedade
+  anônima (naturezas 204-6 e 205-4 da Receita) não tem grupo inferido pelo próprio quadro, que traz diretoria e conselho e não os
+  acionistas: aparece como "grupo não inferível pelo quadro societário (S.A.)", com o grupo declarado ao SICI ao lado; a ligação que
+  vem do quadro de uma Ltda da qual a S.A. é sócia continua (decisão de 2026-11-25). No dado real, 161 S.A. ficam assim marcadas, e os
+  totais acima não mudam (o quadro delas só trazia gestão) (GRUPOS-E1, GRUPO-E4, GRUPO-E12, GRUPO-E14, MUN-E4, OPERADORA-E10).
+- **Datas por fonte e estado da coleta (PT-16).** /snapshots mostra cada indicador com valor, selo, fonte e data de referência, e um
+  cartão de coleta (PTTs coletados de configurados, versão do processamento, verificações). /fontes mostra a licença e o uso comercial
+  em rótulos legíveis, o aviso de itens do cadastro ainda não conferidos, o frescor ("atrasada (limite N dias)") e estados distintos
+  (desativada, sem versão para o snapshot, curadoria, coleta manual); snapshot sem `manifest.sources` diz isso, sem data inventada.
+  Route servers: a cobertura do rodízio chega ao produto e à tela ("N de M vizinhos lidos nesta rodada, K mantidos, S sem leitura,
+  leitura mais antiga com D dias"). Instalações: o selo de cadastro mostra as datas do PeeringDB como vêm (registro e último vínculo),
+  sem inferir a razão delas (decisão de 2026-11-25). Id `rpki` do bloco de grupo corrigido para `rpki_collector` (SNAP 5.1, SNAP 5.3,
+  TRANSV-E9, FONT-E1 a FONT-E5, IXP-E4, COMM-E4, INS-E1, INST-E3).
+- **Política editorial (PT-17; D6, D12).** "Omissão" sai do site, da API, do MCP e da documentação: o termo é "sem declaração ao SICI
+  em AAAA-MM". A collection `omissao_sici` passa a `sem_declaracao_sici`, a rota `/omissao-sici` a `/sem-declaracao-sici` e
+  `?visao=omissao` a `?visao=sem-declaracao`; os nomes antigos seguem como alias, com aviso de depreciação. Rankings não escondem
+  linhas: a variação em 12 meses mostra a base (com "base pequena" abaixo de 1.000 acessos), pode ser ordenada pela variação absoluta, e
+  quem não tem percentual vai para o fim. /ases e as páginas de PTT e BGP usam paleta neutra, sem verde e vermelho de juízo; %IPv6 com
+  menos de 1.000 usuários estimados leva o selo "amostra pequena". Agregados por UF e município (prontidão, ROV, MANRS, HHI) mostram o
+  número de casos e o peso do maior, com aviso em vez de supressão. Listas nominais em ordem neutra (route servers por PTT e ASN; multas
+  em ordem alfabética, com "Multa constituída não é condenação definitiva"). O alerta de PTT próximo deixa de trazer recomendação de
+  negócio, e o diagnóstico de BGP deixa de presumir causa (IXP-E10, ASES-E9, ASES-E10, BGP-E9, RANKINGS-E6, ASN-E6, IPV4-E15, SEG-E5,
+  SEG-E11, OPERADORA-E12, OPERADORAS-E18).
+- **Imutabilidade (PT-18, D8).** Snapshots e Sobre deixam de prometer imutabilidade absoluta: "Snapshots publicados não mudam,
+  salvo correção registrada no CHANGELOG do projeto; quando a correção altera um número publicado, as páginas afetadas trazem uma nota
+  datada." O Sobre passa a dizer que os dados são publicados semanalmente e que cada fonte é coletada no seu próprio calendário. Sem
+  registro estruturado de correções: elas ficam neste CHANGELOG (TRANSV-E16).
+- **Selo, fonte e data visíveis (PT-14).** Os KPIs do panorama (66) e da Home mostram, em texto e não só em dica, a natureza do
+  número (fato, estimado ou inferido), a fonte e a data de referência ("Estimado · APNIC Labs · ref. 2026-11-15"), legíveis por leitor
+  de tela. O /sobre explica os três selos, com o texto da mesma fonte usada nos KPIs e no relatório (TRANSV-E3, INST 5.4).
+- **Motor de consulta (PT-19).** Na consulta genérica (`/query/<coleção>` e a tool `query` do MCP), a agregação passa a respeitar
+  `sort` (por campo de `group_by` ou pelo nome do agregado), `limit` e `page`, e a resposta traz `total_grupos`. Mudanças de
+  comportamento: `count` com `field` conta os valores não nulos do campo (antes contava linhas; sem `field` continua contando linhas), e
+  `sort` por campo que não é grupo nem agregado responde 400 com as opções válidas (antes era ignorado). As coleções `municipios` e
+  `acessos_municipio` ganham `mes_referencia` (mês do SICI). O explorador ganha o campo "A partir de" em eventos e séries (TRANSV-E10,
+  TRANSV-E11, EXP-E4).
+- **Universos de contagem e glossário (PT-15).** Cada total traz o rótulo do seu universo (cadastro do PTT, sessão com route server,
+  origem), com a nota "Por que há vários totais" e a seção `/sobre#contagens`. Na consulta genérica, `ixps_membro` (cadastro) e
+  `ixps_sessao_rs` (sessão com route server) substituem `ixps_direct`, que continua como alias com o valor do cadastro e devolve
+  `aviso_obsoleta`. Usuários alcançáveis por PTT passam a ser apresentados como não aditivos; médias do panorama e da Home trazem
+  mediana e faixas; selo, fonte e data chegam às páginas de entidade (TRANSV-E3 a E6, ASES-E2, IXPS-E5, IXP-E6, UF-E3, UF-E4, USO-E5;
+  MUNS-E3 e HOME-E4 parciais, só texto).
+- **Metadados por collection (PT-20).** `/schema` e `describe_schema` informam, por collection, as fontes (com licença e uso
+  comercial), o selo (fato, inferido, estimado) e o uso comercial efetivo (pior caso), lidos do catálogo; o índice ganha
+  `fonte_e_selo` e resumos que preservam o aviso do mês de referência do SICI. Saem contagens fixas de PTTs em textos do MCP e do
+  schema; `ferramenta_detalhe` de `faixas_espectro` e `satelites_direitos` deixa de apontar para `historico_snapshots` (TRANSV-E12,
+  TRANSV-E17).
+  Onde a collection mistura naturezas, o selo vale como padrão e os campos de outra natureza trazem `selos_campo` (ex.: em `asns`,
+  `apnic_users`, `apnic_v6_users` e `pct_v6` são estimados).
+- **Limites publicados (PT-21).** Novo `GET /api/v1/limites` (aberto) publica os tetos em vigor, lidos do código e da configuração:
+  orçamento diário e custo por chamada sem conta, janelas da API e do MCP, cota da chave de MCP, tetos de contatos por conta. O quadro
+  "Escolha o seu acesso" de `/dados` é gerado dessa rota e, sem a chave de MCP ligada, a página não a promete. O exemplo de consulta
+  passa a usar `acessos_municipio` por UF com `mes_referencia`, em vez de `operadoras` por `uf_sede`; o `llms.txt` descreve os limites
+  reais (TRANSV-E13, DADOS-E1, DADOS-E2).
+- **Acessibilidade.** As fatias dos gráficos de rosca do panorama têm nome acessível (PT-29).
+- **Participantes por PTT (PT-24).** Nova tabela única de participantes em cada PTT (`GET /ixps/{code}/participantes`, classe
+  `metered`, prévia de 100 linhas): membro do cadastro, sessão com route server por família, originador, sessões no route server,
+  rotas filtradas sobre recebidas, idade da coleta e CDNs da lista curada; família sem coleta aparece como "sem coleta". A lista de
+  PTTs ganha o grupo "Interligação" (sessões up/down por família e CDNs) e a coluna "dos quais brasileiros". Instalações mostram a
+  situação de cada rede do prédio no PTT local (`/facilities/{id}?include=redes_perfil`) e a cobertura de PTT nomeada; a matriz de
+  CDNs separa membro com sessão, membro sem sessão e presença só via outro AS; `/ases` separa "membro" de "sessão RS"
+  (`ixps_membro_count`). Esquemas do front: `/ixps` 4, `/cdns/presence` 2, `/facilities` 3 (IXP 5.5, IXPS 5.1 e 5.4, CDNS 5.1,
+  INSTALACAO 5.1, INSTALACOES 5.1, ASES 5.1).
+- **Conformidade com regra de referência (PT-26, D11, D12).** Faixas de HHI aparecem como "método do projeto" (abaixo de 1.500,
+  1.500 a 2.499, 2.500 ou mais), sem cor de juízo, citando o Guia H do CADE (2016); HHI por município e UF é cálculo do projeto. A
+  coleta de acessos cita o sistema Coleta de Dados da Anatel (Res. 774/2025); o rótulo "SICI" permanece. Município ganha faixa de
+  fatos de declaração e a UF um bloco de contagens "sem declaração"; as listas mostram o grupo e a causa "credenciada de rede virtual"
+  só onde há contrato (RGST, Res. 777/2025). A página do AS mostra situação cadastral do CNPJ quando não ativa, ASN em recuperação e o
+  texto do selo "sem outorga"; multas têm síntese com situação, ano parcial marcado e a regra de atualização (Selic, 0,33% ao dia até
+  20%). Mapa e Localizador mostram a declaração das outorgas SCM com o mês. A camada `maps/scms.geojson` traz o mês de referência
+  também para outorgas sem declaração (snapshots novos). `esquema`: perfis de município 5, UF 3, ASN 3; instalações 4.
+- **Séries e comparabilidade (PT-28).** Regra única (`core/comparabilidade.py`): a variação não é calculada quando muda a base, o
+  método ou a cobertura da coleta (25% ou mais, limiar do projeto), nem atravessa a data atípica de 2026-07-05 (D7); a tela mostra o
+  corte, o motivo e o "Como ler". Novas séries com tabela, selo e fonte: estado RPKI das rotas brasileiras e prontidão, ROV e
+  DNSSEC. Panorama técnico: variação em p.p. dos usuários com IPv6 desde o snapshot anterior. `/snapshots/diff` ganha `razoes` e
+  `comparabilidade` (`variacao` pode ser nula); novas `GET /history/brasil/series` e `GET /cdns/mudancas` ("Mudanças entre
+  snapshots" em /cdns).
+- **Acessibilidade.** Alvo de 24 px nos links de PTT de /instalacoes e links sublinhados no quadro de /dados (PT-29).
+- **Onde atua (PT-23).** Operadora: resumo por UF e tabela de todos os municípios com parcela no município, número de declarantes
+  e HHI local, sempre com o mês de referência do SICI; `municipios_detalhe` ganha `share`, `municipio_acessos`,
+  `municipio_operadores`, `municipio_hhi` e `avisos_hhi`, o que também corrige o mapa de parcela, que recebia `share` nulo. Grupo:
+  `GET /grupos/{id}/municipios` e bloco "Onde o conjunto atua", com HHI local por grupo (inferido) e por CNPJ; prévia de 100 linhas.
+  Panorama de mercado: municípios por faixa de HHI local (por CNPJ e por grupo) no país e por UF, e o HHI nacional por CNPJ.
+  `esquema` de grupos 6 e de `/mercado/grupos` 2.
+- **Síntese e portas (PT-22, PT-27).** Home, Panorama técnico e de mercado, UF, Municípios, PTT, IXPs, CDNs, Uso da Internet e
+  Localizador ganham um bloco "Em resumo" com 2 a 4 frases geradas dos números da própria página, cada uma com selo, fonte e data
+  (no Localizador, anunciado a leitores de tela). A Home passa a ter cinco portas por lente (técnico, regulação, jornalismo, política
+  pública, empresa). Nova `GET /territorio/resumo` (agregados por distância ao PTT mais próximo), usada em `/municipios`.
+- **Panorama técnico.** A variação do IPv6 pede `/snapshots/diff` com `opcional`: sem histórico, 204 em vez de erro no console.
+- **Território (PT-25).** Localizador: bloco "Interconexão no IX.br das redes do raio" com o PTT onde as redes do raio mais participam
+  e o mais próximo em linha reta, ambos com distância e "N de M redes" (inferido); o CSV ganha as colunas do PTT de referência. Nova
+  `GET /territorio/infra-proximos` (cabos, enlaces da UIT, linhas de transmissão e instalações do PeeringDB num raio), usada no
+  Localizador e na ficha do município, que ganha também a tabela de PTT efetivo (onde operadoras com 5% ou mais do fixo local têm
+  sessão direta). Municípios: a distância ao PTT mostra o PIX mais próximo e a coluna "Redes com sede" (inferido); `/territorio/ranking`
+  ganha `ptt_proximo_nome`, `pix_proximo` e `redes_sede` (`esquema` 2). A tool `infra_proximos` do MCP devolve também `por_status`.
+  Parcial: municipio 5.2, estados 5.4 e o filtro de redes sem sessão na lente "Sem PTT a 100 km" ficam para depois.
+- **Instalações do AS (P17).** A coluna passa a "PTTs no prédio" e a nota diz que não é o ponto em que a rede se conecta ao PTT (o
+  IX.br não divulga em que PIX cada participante se conecta; o cruzamento é rede→prédio e prédio→PTT, ambos do PeeringDB).
+- **Replay de paridade.** `scripts/replay.py` recompõe o fragmento `relacoes` dos documentos de ASN (cópia do build ou, se limpo, a
+  partir do publicado); replay de 2026-11-22: 0 diferenças novas.
+- **Decisões de fechamento do mantenedor (2026-11-25).** A série nacional (`/history/brasil/series`) abre sem login, com a série
+  inteira, por conter só totais do Brasil; séries por ASN, PTT, UF e operadora seguem a regra de histórico. O corpo do 429 só sugere a
+  chave de MCP quando ela está ligada. `/uso-aceitavel` lê de `/api/v1/limites` o orçamento e o custo por chamada e traz o e-mail de
+  contato. Os overlays de produção e sem nginx repassam `MCP_KEY_ATIVA` e `MCP_COTA_DIARIA` à API.
+- **Segurança: X-Forwarded-For.** O nginx do frontend só aceita o X-Forwarded-For dos IPs da borda declarados em `NGINX_REAL_IP_FROM`
+  (lista de IPv6 e IPv4 separados por espaço ou vírgula; vazio = ninguém); as faixas privadas do Docker deixam de ser confiadas.
+  **Quem implanta atrás de borda precisa declarar o IP dela**, senão todos os clientes aparecem com o IP da borda e dividem o
+  orçamento; valor mal formado impede a subida do frontend. A imagem do frontend precisa ser reconstruída (BuildKit).
+- **Textos.** O total de PTTs na tabela-resumo de `/ixps` e do painel vem do snapshot (ok + parcial + ausente); o número fixo sai do
+  Sobre, das descrições de `ixp_lista`, dos recursos do MCP e da descrição da fonte `peeringdb_ixps`. Continuação do PT-15:
+  `ixp_proximos` e a rota `nearby` descrevem `direct` como membro do cadastro, e as descrições de presença, `ixp-peers` e peers por PTT
+  passam a dizer "sessão com o route server" (só texto; nenhum campo ou valor mudou).
+- **Pós-implantação.** `scripts/post_deploy_check.py` confere `/ases`, rota real do SPA, em vez de `/asns`.
+- **Rótulos de relação com o PTT.** No frontend, "peering direto", "peer direto" e "par direto" em legendas, mapa, tabelas, histórico e
+  textos passam a dizer "sessão com o route server" (dado `asn_direct` do looking glass), distinto de "membro do cadastro"; rótulos em
+  `RELACAO_PTT` (`lib/universos.ts`) e termo antigo vetado nos testes. As descrições da API e do MCP (`asn_interconexao`, `asn_rede`,
+  histórico, catálogo da consulta, glossário "direto vs. originador") também passam a dizer "sessão com o route server"; só texto.
+- **Operação.** `arandu run --force` repassa `--force` às etapas que declaram `aceita_force` no catálogo (55 etapas), em vez de só
+  afetar `--retomar`: antes a `saude_asn` relatava "ok" com os alertas antigos. Sem `--only`, isso refaz coletas caras (`receita_cnpj`,
+  `cnpj_geo`, `*_geo`, `irr_route_objects`); use `--only`. `anatel_sici` e `anatel_sici_movel` ainda não aceitam (`--force-full` tem
+  outro efeito). `restart-safe.sh` marca o ponto de rollback e constrói com o nome de imagem declarado no compose, em vez de
+  `arandurape-*` fixo: a instância com outro nome ficava sem rollback.
+- **Privacidade da sede (PT-08).** Logradouro, número, complemento, bairro, CEP e coordenada exata da sede deixam de sair para
+  qualquer titular no MCP (`asn_detalhe`, `asn_lote`, `outorga_*`, `operadora_detalhe`, `query`, resources de ASN, operadora e UF) e
+  nas rotas REST de ASN, outorgas e operadoras; ficam município e UF. No `query`, a posição só serve ao filtro `near` e não volta na
+  resposta; selecionar ou filtrar por esses campos dá erro. `geo_localizar` e `/resolve/place` passam ao centroide IBGE do município
+  (campo `posicao`). A receita de `asns` deixa de sugerir telefone, e-mail e endereço. A máscara de CPF passa a valer também na lista de
+  blocos IPv4 por organização (ASN-E5, ASES-E15, IPV4-E14).
+- **Vínculo ASN ↔ CNPJ (PT-09, D5).** Índice único `asn_vinculo` (`cnpj`, `raiz`, `marca`, `estrangeiro`, `nenhum`; só `cnpj` é
+  fato, os demais inferidos) usado por operadora, grupo, grupos, /ases, Home e MCP. ASN em filial (mesma raiz) passa a contar para a
+  operadora e o grupo, sem duplicar ASN nas somas; marca curada e AS estrangeiro são listados, não somados. O destaque "sem ASN
+  próprio" da Home deixa de listar Oi, Hughes e Sky (a raiz da Zaaz no Ne entra na marca SKY pelo grupo "SKY/ZAAZ" declarado ao SICI,
+  selo inferido, decisão de 2026-11-25); Starlink aparece como AS estrangeiro (GRUPO-E2, GRUPO-E7, HOME-E2).
+- **Página de prefixo (PT-07).** Detentor no Registro.br e origem observada (tabela global ou route servers) vêm separados, cada um
+  com fonte; o estado RPKI é o do anúncio observado (`nao_avaliado` sem anúncio), com os ROAs que cobrem o prefixo; o CIDR é
+  normalizado e qualquer rota observada abre, mesmo fora das alocações do Registro.br; a ausência é explicada. `origin_asn` fica como
+  alias deprecado de `registro_asn`; grafia inválida responde 422 (PFX-E1, PFX-E2, PFX-E4, PFX-E5).
+- **MOAS medido (PT-04b).** A coleta da tabela global passa a guardar todas as origens observadas por prefixo e por coletor
+  (`origins-multi-{afi}`), e o MOAS volta a ser publicado como fato observado, sem rotular causa: contagem por família, global e de
+  prefixos brasileiros, lista com as origens e os coletores que viram cada uma; "nenhum MOAS observado" quando a contagem é zero.
+  Snapshots anteriores continuam sem número, com o motivo. Cartão, aba e tabela de /bgp e o bloco do prefixo voltam. A primeira
+  execução depois disto coleta a tabela global de novo (BGP-E2, PFX-E3).
+- **Registro do aceite (PT-13, D10).** A conta passa a guardar a versão da política aceita e a data do aceite, gravadas no login
+  (contas antigas ficam "não registrada" até o próximo login). A tabela de retenção é gerada das constantes do código, com teste;
+  a página de privacidade passa a exibi-la (PT-13b). A política (versão 2026-11-25, aprovada pelo mantenedor) declara: o log do servidor
+  web, com IP, URL e horário, mantido por tempo indeterminado; os registros de uso sem IP; o registro de páginas visitadas por quem tem
+  conta, com IP, por 3 meses; as contagens por dia, conta, origem e classe de rota por até 12 meses, com o identificador da conta
+  retirado só na exclusão; os tetos do MCP por minuto, hora e dia; e o armazenamento local do navegador. Nenhuma prática de registro
+  mudou. Quem já tinha conta grava a versão vigente no próximo login.
+- **Acesso, lista nominal e citação (PT-12; D2, D3, D9).** Lista nominal de prontidão pública com salvaguardas (pilar sem dado é "não
+  medido", ordem neutra, aviso de método). "Citar" passa a trazer os valores, a data do snapshot e as fontes, e avisa que o link abre
+  sem login enquanto a data estiver entre as recentes; quem abre data antiga sem login vê o aviso de snapshot histórico. `/snapshots`
+  passa a exigir login (as páginas abertas usam `/brasil/snapshots`); o detalhe de PTT externo continua sem login (D9 revista pelo
+  mantenedor em 2026-11-25); as chamadas das páginas de entrada
+  ficam abertas (`/brasil/destaques`, `/cdns/presence`, `/rpki/summary`, `/prontidao/resumo`, `/changes/summary` recente). Orçamento
+  anônimo esgotado responde 429 com `Retry-After` até a meia-noite UTC e corpo explicando o limite. Listas mostram ao anônimo uma
+  prévia de 100 linhas. As 11 fontes de exposição aberta declaram a decisão e a atribuição no catálogo e em /fontes (SEG-E2, INST-E1,
+  REL-E7, TRANSV-E19, IXE-E4, TRANSV-E20, DADOS-E1, EXP-E4, OPERADORAS-E1).
+  Atribuições: "Fonte: PeeringDB" nas fontes do PeeringDB e "Fonte: Anatel" nas camadas geo de outorgas, com a geocodificação do
+  OpenStreetMap (ODbL) onde ela entra. `/uso-aceitavel` publica os tetos de uso sem login (600 s por dia, 3 s por chamada, 429 com
+  `Retry-After` até a meia-noite UTC, rede = IPv4 inteiro ou IPv6 /64).
+- **Pessoa natural (PT-11, D1).** Empresário individual e MEI (natureza jurídica da Receita) aparecem pelo nome fantasia ou como
+  "Empresário individual" com ASN e CNPJ mascarado, em tela, REST, MCP e CSV, inclusive no nome de ASN e na razão social do
+  cadastro; o ponto do mapa vai ao centróide do município e o endereço sai. A regra vale na publicação, na leitura, no motor de
+  consulta, na busca e na saída de todas as respostas, inclusive de snapshots já publicados. Buscas por proximidade de sedes exigem
+  raio de pelo menos 2 km. Nas transferências IPv4, nome estrangeiro sem marcador de empresa é tratado como pessoa provável e omitido
+  (MAPA-E3, INS-E3, GRUPO-E16, TRANSV-E14, OPERADORA-E16, BGP-E18, MUN-E19, IPV4-E14).
+- **Correção de manifesto dos snapshots antigos (P10), 2026-11-25.** Nos snapshots cujos documentos de ASN foram compactados em
+  `asns.zip` depois do fechamento (2026-06-28 a 2026-08-23), o `manifest.json` listava os `asns/<n>.json` soltos, que já não existiam,
+  e não listava o `asns.zip`. O script `scripts/mascarar_pessoa_natural_publicados.py --corrigir-manifesto` reconcilia a lista com o
+  disco: tira as entradas absorvidas pelo zip (só as que estão dentro dele), acrescenta o `asns.zip` com o checksum atual e confere
+  todos os checksums ao fim; nenhum documento é alterado. A regra de pessoa natural deixa de regravar documento já tratado (antes ele
+  era reserializado com outra formatação, mudando bytes e checksum sem mudar o dado).
+- **Apresentação e linguagem (PT-30), forma aprovada pelo mantenedor em 2026-11-26.** Home, AS e operadora mostram os cartões
+  primeiro e o resumo em texto depois (`ResumoEmTexto`), com fontes e datas recolhidas (`FontesEDatas`, `ApresentacaoRecolhida`). Os
+  selos de natureza do dado ficam só com símbolo e cor (círculo, triângulo, losango), com nome acessível e dica de fonte e data que
+  abre por mouse, foco de teclado e toque; a legenda fica no rodapé. As caixas de destaque seguem o tom do selo (`lib/paletaSelos.ts`),
+  com contraste AA e sem cor de juízo (vermelho, verde de variação). Os textos visíveis deixam de usar travessão como pontuação e
+  "(s)": o plural segue o número (`palavra()` em `lib/sintese.ts`); "—" sozinho como valor ausente continua. Um teste
+  (`src/test/semTravessao.test.ts`) barra travessão novo em texto; a única exceção é `Privacidade.tsx`, cuja redação é do mantenedor.
+  "Sessão no route server" substitui "sessão direta" nos cartões do AS (`RELACAO_PTT`), o denominador de ROA no resumo é o conjunto
+  anunciado, o alerta de upstream único diz a classificação do provedor sem a pontuação do método, e a página Sobre deixa de citar
+  contagem fixa de CNPJs de STFC e SeAC.
+  A mesma forma vale em PTT, UF, panorama técnico e de mercado, `/ixps`, CDNs, municípios, uso da Internet e localizador: resumo
+  em texto, fontes e datas recolhidas e, onde há cartões, cartões antes do resumo; em `/ixps` a faixa colorida virou cartões com
+  número neutro e selo. `SinteseTopo` fica sem uso (mantido) e um teste reprova uso novo.
+- **Aba Numeração no AS (curvas de Hilbert por AS).** A página de AS ganha a aba "Numeração", logo após "Resumo", com a lista de prefixos
+  alocados pelo Registro.br (agora aberta, não recolhida) e as curvas de Hilbert IPv6 e IPv4 do AS, que tinham saído da página. Cada curva
+  tem três camadas ligáveis (alocado pelo Registro.br, visto só na tabela global, visto num PTT à escolha), quadrantes filtráveis (/8 no
+  IPv4, /20 no IPv6) e a lista de prefixos como alternativa em texto. Só mostra onde os prefixos estão, não uso nem tráfego.
+  O bloco "Recursos IPv4" (blocos delegados e se aparecem anunciados) também passa para Numeração, depois das curvas.
+  As curvas passam a usar os mesmos mapas do panorama técnico (seletor e legenda de camada, dica ao passar o mouse, ampliação do /8 ou
+  do /20), com as camadas do AS (alocado pelo Registro.br, visto na tabela global, alocado e visível, visto em PTT do IX.br) e a lista
+  de prefixos da camada escolhida embaixo; o desenho próprio em canvas sai. O panorama técnico não muda: os componentes só ganham
+  props opcionais, com o padrão de antes.
+- **Curvas de Hilbert: decisões do mantenedor, 2026-11-27.** A curva IPv6 do AS passa a mostrar os seis blocos de RIR, como o panorama
+  técnico, com os prefixos do AS coloridos (antes só os blocos onde o AS tinha prefixo: no AS22548, só o Legado). A camada "alocado e
+  visível" é ciano (`COR_ALOCADO_VISIVEL`) no panorama, IPv4 e IPv6, e na curva do AS; o vermelho que a representava (e o que marca,
+  nas outras camadas, o espaço alocado) sai. Três problemas herdados, no panorama e no AS: o zoom concorda o plural ("1 bloco /16",
+  "2 blocos /32"); célula com dado tem opacidade mínima de 0,5 (antes 0,18 para 1 /24, quase invisível), crescente até 0,88, sem
+  mudar a ordem; e o modal de zoom vira diálogo acessível (`ui/ModalAcessivel`: `role="dialog"`, foco preso, Esc fecha, foco volta).
+  Os textos de selo da API não mudam.
+- **Decisões de forma do mantenedor (PT-30), 2026-11-26.** Legenda dos selos com nova redação ("Fato: declarado pela fonte ou medido
+  diretamente", "Inferido: deduzido de outros dados por uma regra pública; pode não corresponder à realidade", "Estimado: valor
+  aproximado, obtido por amostragem ou modelo"). Faixas de distância ao PTT no painel da UF numa escala de um só tom, sem vermelho. Em
+  `/privacidade`, seção 4, parênteses no lugar dos travessões, só pontuação; com isso o teste de travessão não tem mais exceção. O
+  componente `SinteseTopo`, sem uso desde a replicação, sai. O AGENTS.md ganha o item "Apresentação" com as regras do PT-30.
+- **Seções 5 restantes do PT-22 (decisão do mantenedor, 2026-11-27).** Além do resumo em texto, que não muda de lugar, cada página ganha o
+  que a análise propunha e ainda faltava. Home: "O que mudou" passa a contar por tipo de evento (ASes novos e que sumiram, entradas e saídas
+  de PTT, outorgas, RPKI inválido, ROA), com o período dito, os ainda em confirmação à parte e cada contagem ligada a `/mudancas` com o tipo
+  já escolhido (`/brasil/destaques` ganha `o_que_mudou.por_tipo`, `ate` e `datas_atipicas`; parâmetro `esquema` 2 no front). Panorama técnico:
+  tabela "Por região (sede da organização do AS)" com ASNs, usuários estimados e a parte deles com IPv6, em ASNs com ROA e em ASNs com sessão
+  em route server, com a nota de que a região é a da sede (`/brasil/indicadores` ganha `por_regiao`, que fecha o total nacional; `esquema` 6).
+  Panorama de mercado: cartões de banda larga fixa e móvel, cada serviço com o seu mês e nunca somados (acessos e variação em 12 meses, três
+  maiores por CNPJ e por empresa ou grupo inferido, HHI nacional e municípios com HHI local de 2.500 ou mais, linhas móveis sem M2M). UF: "Brasil: X e posição
+  N de 27 UFs" em cada cartão do painel, mais os cartões "Acessos por 100 domicílios" e "ASNs com sede na UF". PTT: "Este PTT entre os PTTs do IX.br"
+  (medida, mediana e posição, IPv6 antes de IPv4), a UF como link com os outros PTTs da UF e o parágrafo "O que é um PTT". IXPs: o cartão de
+  PTTs conta só o IX.br, o PeeringDB aparece à parte e dividido em "No Brasil" e "No exterior", a tabela agregada ganha título e há "Como citar esta
+  página". CDNs: tabela "Por PTT" agrupada por região e UF, com as UFs sem provedor do catálogo. Uso da Internet: cinco cartões com valor, margem,
+  universo, pesquisa e edição, cada um levando à tabela, e a pesquisa passa a ser a aba `?aba=` da URL. Localizador: ponto por latitude e longitude
+  digitadas, diálogo das entidades com nome, foco e Escape, e tabela do raio em texto, paginada. `/mudancas` aceita `?tipo=`. Sem rota nova.
+
 ## v2.1.3
 
 O software ganha logotipo, em `marca/`: globo ortográfico com o sul para cima, centrado no Brasil (Natural Earth 1:110m), com uma rota

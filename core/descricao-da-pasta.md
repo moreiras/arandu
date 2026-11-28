@@ -18,11 +18,14 @@ regras de camada estão em `.importlinter` e a ligação por referência entre c
 | `compose.py` | Fragmentos e montagem (`compose`) do documento de ASN: um bloco novo exige só um produto novo. |
 | `chaves_registro.py` | Nomes das contagens do Registro.br no resumo, no manifesto e no detalhe do snapshot: `registro_br_*` e, ao lado, `m3_*` (nome mantido por compatibilidade); a API completa o par que faltar. |
 | `jsonio.py` | Leitura tolerante de JSON dos artefatos de build (ausente ou ilegível devolve o padrão). |
+| `rov_faixas.py` | Faixas do ROV medido pelo APNIC por ASN e mínimo de amostras: regra única do produto `seguranca` e do Mapa Explorer. |
 | `colunar.py` | Tabela colunar de um arquivo só, lida por `mmap`, para coleções grandes (`maps/global_prefixes.col`). |
+| `ixp_coleta.py` | Estado da coleta de um PTT por família (`ok`, `vazia`: o looking glass respondeu com a tabela vazia, `missing`) e `status` do PTT, comum ao índice publicado, à API e ao MCP. |
 | `ixp_geo.py` | Camada de prefixos de um PTT no mapa (rotas do LG geolocalizadas e agregadas por cidade): calculada pelo pipeline em `maps/ixp_prefixes/` e lida pela API, que só calcula na hora se o arquivo faltar. |
 | `plugins.py` | Ligação por referência entre camadas: a camada de serviço não importa `products`. |
 | `capacidades.py` | Capacidades declaradas em `serve/capabilities/<entidade>.yaml`: o que cada entidade oferece, escrito uma vez. |
 | `cobertura.py` | Matriz de cobertura API × MCP × interface: toda rota de dados existe, ou tem justificativa, no MCP e na interface (`docs/cobertura.md`). |
+| `em_operacao.py` | Regra única de "em operação" da outorga SCM (SICI fixo ou usuários APNIC na raiz do CNPJ): classificação e contagem. |
 | `consulta_outorgas.py` | Consulta às outorgas, comum à REST e ao MCP gerados das capacidades. |
 | `rodizio.py` | Peças comuns da coleta em rodízio: fontes que não cabem numa execução e cobrem o universo ao longo dos dias. |
 | `vigia_diretorios.py` | Vigia dos diretórios do Registro.br e do LACNIC: arquivo novo, padrão de nome novo e mudança de cabeçalho. |
@@ -30,6 +33,7 @@ regras de camada estão em `.importlinter` e a ligação por referência entre c
 | `geo.py` | Funções geográficas (distância haversine e afins), usadas pelo `Store`, pela consulta e pelos alertas. |
 | `geoip.py` | Leitura da base de geolocalização por IP (DB-IP City Lite). |
 | `cpf.py` | Máscara do CPF embutido em nomes empresariais e remoção de sócios pessoa física. |
+| `pessoa_natural.py` | Pessoa natural (EI e MEI, D1): critério pela natureza jurídica, nome fantasia ou rótulo no lugar do nome civil, ponto no centróide do município; índice do snapshot e percurso aplicado na publicação, na leitura e na saída. |
 | `universo_telecom.py` | Universo de CNPJs (raiz de 8 dígitos) de telecom: outorgas, SICI e recorte da Receita. |
 | `outorgas.py` | Registro dos serviços de outorga da Anatel (SCM, SMP, STFC, SeAC): a única lista, da qual coleta, publicação, API e manifesto derivam. |
 | `marcas.py` | Ligação marca → raiz do CNPJ (`config/curada_marcas_operadoras.yaml`). |
@@ -55,6 +59,7 @@ Formato de arquivo e recorte de cada fonte, compartilhados pelo coletor (`source
 | `irr.py` | Dumps de IRR (RPSL): `route`/`route6` e `aut-num` dos ASNs brasileiros, em fluxo. |
 | `ixbr_communities.py` | Communities do IX.br pelo dicionário do Alice-LG. |
 | `manrs.py` | Participantes do MANRS. |
+| `moas.py` | MOAS: definição, "como ler", limites e o motivo quando não medido; o que a API e o MCP servem da análise de roteamento e do resumo em cada snapshot. |
 | `ooni.py` | Medições do OONI: classificação e agregação por ASN. |
 | `radar.py` | Cloudflare Radar (formatos da API v4). |
 | `shodan.py` | Shodan: constantes e classes de risco. |

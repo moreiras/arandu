@@ -10,17 +10,17 @@ import type { Predicate, PredicateKind } from './tipos'
 
 export const KIND_OPTIONS: Array<{ group: string; options: Array<{ value: PredicateKind; label: string }> }> = [
   { group: 'Base', options: [
-    { value: 'is_br', label: 'Registro.br' },
+    { value: 'is_br', label: 'ASN brasileiro (LACNIC)' },
   ]},
   { group: 'IXPs', options: [
-    { value: 'ixps_direct_in',  label: 'Direto em PTT' },
-    { value: 'ixps_direct_nin', label: 'Não direto em PTT' },
+    { value: 'ixps_direct_in',  label: 'Membro do cadastro do PTT' },
+    { value: 'ixps_direct_nin', label: 'Fora do cadastro do PTT' },
     { value: 'ixps_origin_in',  label: 'Origina em PTT' },
     { value: 'ixps_origin_nin', label: 'Não origina em PTT' },
   ]},
   { group: 'Segurança', options: [
-    { value: 'has_rpki', label: 'Tem RPKI' },
-    { value: 'no_rpki',  label: 'Sem RPKI' },
+    { value: 'has_rpki', label: 'Com ROA' },
+    { value: 'no_rpki',  label: 'Sem ROA' },
     { value: 'has_aspa', label: 'Tem ASPA' },
     { value: 'no_aspa',  label: 'Sem ASPA' },
   ]},
@@ -41,7 +41,7 @@ export const KIND_OPTIONS: Array<{ group: string; options: Array<{ value: Predic
 export function predicatePlaceholder(kind: PredicateKind): string {
   if (kind === 'ixps_direct_in' || kind === 'ixps_direct_nin' ||
       kind === 'ixps_origin_in' || kind === 'ixps_origin_nin') return 'ex: sp'
-  if (kind === 'pct_v6_gte') return '0–100'
+  if (kind === 'pct_v6_gte') return '0 a 100'
   return ''
 }
 

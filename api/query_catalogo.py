@@ -45,10 +45,36 @@ _AGG_FNS = {"count", "sum", "avg", "min", "max", "distinct"}
 
 COLLECTIONS = ("asns", "ixps", "external_ixps", "cdns", "prefixes",
                "global_prefixes", "scms", "operadoras", "acessos_municipio",
-               "smps", "operadoras_movel", "acessos_movel_municipio", "socios", "stfcs", "seacs", "eventos", "series_asn", "indicadores_operadora", "omissao_sici", "municipios", "seguranca_asn", "rs_sessoes", "rs_communities", "rs_filtradas", "cetic_indicadores", "cetic_estimativas_uf", "demanda_oferta", "erbs_municipio", "fust_municipio", "prontidao_agregado", "prontidao_asn", "multas_empresa", "faixas_espectro", "satelites_direitos", "transferencias_ipv4", "recuperacao_ipv4", "eventos_bloco", "espaco_ipv4", "uso_por_terceiros_ipv4", "subasignacoes_ipv4", "organizacoes_asn", "qualidade_uf", "reclamacoes_marca", "consumidor_marca", "bloqueios_asn")
+               "smps", "operadoras_movel", "acessos_movel_municipio", "socios", "stfcs", "seacs", "eventos", "series_asn", "indicadores_operadora", "sem_declaracao_sici", "municipios", "seguranca_asn", "rs_sessoes", "rs_communities", "rs_filtradas", "cetic_indicadores", "cetic_estimativas_uf", "demanda_oferta", "erbs_municipio", "fust_municipio", "prontidao_agregado", "prontidao_asn", "multas_empresa", "faixas_espectro", "satelites_direitos", "transferencias_ipv4", "recuperacao_ipv4", "eventos_bloco", "espaco_ipv4", "uso_por_terceiros_ipv4", "subasignacoes_ipv4", "organizacoes_asn", "qualidade_uf", "reclamacoes_marca", "consumidor_marca", "bloqueios_asn")
 
 COLLECTIONS += ("transito_uf", "transito_asn")      # trânsito por UF e cone de clientes
 COLLECTIONS += ("facilities", "facilidades_rede", "redes_peering")      # instalações do PeeringDB e atributos de peering
+
+#: nomes antigos de collection (D12) → nome atual. A consulta por um nome antigo roda na collection nova e a resposta traz `aviso_obsoleta`.
+COLECOES_ALIAS = {"omissao_sici": "sem_declaracao_sici"}
+
+
+#: nomes antigos de campo, por collection → (nome atual, o que o campo é de fato). O antigo segue na linha com o mesmo valor, e a consulta
+#: que o cita recebe `aviso_obsoleta`. `ixps_direct` da collection `asns` vinha do cadastro de participantes do IX.br e não da sessão com o
+#: route server (3.792 contra 3.134 ASNs em 2026-11-22): o nome dizia peering direto e a regra era outra.
+CAMPOS_ALIAS: dict[str, dict[str, tuple[str, str]]] = {
+    "asns": {"ixps_direct": ("ixps_membro", "o cadastro de participantes do IX.br (com ou sem sessão com o route server); a sessão com o route server é `ixps_sessao_rs`")},
+}
+
+
+def aviso_colecao_obsoleta(antigo: str) -> str:
+    return (f"A collection `{antigo}` foi renomeada para `{COLECOES_ALIAS[antigo]}` (D12); o nome antigo segue como alias por um período e será "
+            f"removido depois de duas versões. Use `{COLECOES_ALIAS[antigo]}`.")
+
+
+# Frase do índice do `describe_schema` quando a primeira frase da descrição, cortada em 140 caracteres, perderia o aviso do mês de
+# referência do SICI (TRANSV-E17). Cada uma cabe em 140 e repete o aviso que a descrição completa traz.
+RESUMO_INDICE = {
+    "operadoras": "Operadoras de banda larga por CNPJ (outorga SCM, acessos SICI, ASNs). Acessos do mês de referência do SICI, NÃO da data do snapshot",
+    "operadoras_movel": "Operadoras móveis por CNPJ (outorga SMP, acessos SICI, ASNs). Acessos do mês de referência do SICI, NÃO da data do snapshot",
+    "indicadores_operadora": "Indicadores do SICI fixo por CNPJ: share, posição, variação, meses de queda. Mês de referência do SICI, NÃO a data do snapshot",
+    "municipios": "Uma linha por município do IBGE: população, domicílios, acessos SICI, penetração, PTT próximo. Acessos do mês de referência do SICI",
+}
 
 # Sentinela para distinguir "sem exemplo" de "exemplo é None/false".
 _MISSING_SENTINEL = object()
@@ -72,7 +98,7 @@ def _f(name: str, type_: str, desc: str, *, enum: Optional[list] = None,
 SCHEMA: dict[str, dict] = {
     "asns": {
         "key": "asn",
-        "description": "Sistemas Autônomos (índice compacto + geo + membership em IXPs).",
+        "description": "Sistemas Autônomos (índice compacto + geo + membership em IXPs). Endereço e posição da sede não são servidos; o filtro `near` usa a posição por dentro.",
         "fields": [
             _f("asn", "int", "Número do AS", example=28604),
             _f("name", "string", "Nome do AS", example="Globo Comunicacao"),
@@ -84,7 +110,7 @@ SCHEMA: dict[str, dict] = {
             _f("rir_prefixes_v6_count", "int", "Prefixos IPv6 atribuídos pelo RIR"),
             _f("global_prefixes_v4_count", "int", "Prefixos IPv4 na full table global"),
             _f("global_prefixes_v6_count", "int", "Prefixos IPv6 na full table global"),
-            _f("ixps_direct_count", "int", "Nº de IXPs IX.br onde faz peering direto"),
+            _f("ixps_direct_count", "int", "Nº de PTTs do IX.br onde o AS tem sessão com o route server (= tamanho de `ixps_sessao_rs`; não é o cadastro)"),
             _f("ixps_origin_count", "int", "Nº de IXPs onde origina prefixos"),
             _f("ixps_origin_v4_count", "int", "Idem, IPv4"),
             _f("ixps_origin_v6_count", "int", "Idem, IPv6"),
@@ -95,6 +121,9 @@ SCHEMA: dict[str, dict] = {
             _f("space_v4", "int", "Espaço IPv4 (endereços) global"),
             _f("space_v6", "int", "Espaço IPv6 (/64s) global"),
             _f("uf", "string", "UF da organização (via CNPJ→geo), ou null. Sigla de 2 letras MAIÚSCULAS", example="SP"),
+            _f("uf_fonte", "string", "Origem da UF: brasilapi (cadastro do CNPJ), sici (UF declarada à Anatel) ou dbip_prefixos (inferida pela localização dos prefixos do ASN), ou null",
+               enum=["brasilapi", "sici", "dbip_prefixos"]),
+            _f("sede_exterior", "bool", "true quando o campo cnpj do ASN não é um CNPJ válido: sede fora do Brasil, sem UF"),
             _f("city", "string", "Município da organização, ou null. Compare com `contains` (case-insensitive)", example="Vitória"),
             _f("region", "string", "Macro-região (IBGE), ou null", enum=_REGIONS),
             _f("cnpj", "string", "CNPJ do responsável (ASNs BR), ou null"),
@@ -105,16 +134,16 @@ SCHEMA: dict[str, dict] = {
             _f("cnae_code", "int", "Código CNAE principal", example=6190601),
             _f("porte", "string", "Porte da empresa (CNPJ). Domínio fechado", enum=_PORTES),
             _f("natureza_juridica", "string", "Natureza jurídica (CNPJ)", example="Sociedade Empresária Limitada"),
-            _f("lat", "number", "Latitude da organização, ou null"),
-            _f("lon", "number", "Longitude da organização, ou null"),
-            _f("ixps_direct", "array[string]", "Códigos dos IXPs IX.br onde é membro direto. Teste pertinência com `contains`/`ncontains` (ex.: contains \"sp\")", example=["sp", "rj"]),
+            _f("ixps_membro", "array[string]", "Códigos dos PTTs do IX.br em cujo cadastro de participantes o AS consta, com ou sem sessão com o route server (`ixps_membro` ⊇ `ixps_sessao_rs`). Teste com `contains`/`ncontains` (ex.: contains \"sp\")", example=["sp", "rj"]),
+            _f("ixps_sessao_rs", "array[string]", "Códigos dos PTTs do IX.br onde o AS tem sessão BGP com o route server (a regra de `ixps_direct_count`). Teste com `contains`/`ncontains`", example=["sp"]),
+            _f("ixps_direct", "array[string]", "[obsoleto, use `ixps_membro`] Nome antigo de `ixps_membro`: é o cadastro de participantes do IX.br, não a sessão com o route server (esta é `ixps_sessao_rs`); mesmo valor", example=["sp", "rj"]),
             _f("ixps_origin", "array[string]", "Códigos dos IXPs onde origina prefixos BR. Teste com `contains`/`ncontains`", example=["sp"]),
         ],
         "geo": {"lat": "lat", "lon": "lon"},
     },
     "ixps": {
         "key": "code",
-        "description": "IXPs do IX.br (39). Métricas por AFI acessíveis por dot-path: v4.*, v6.*",
+        "description": "PTTs do IX.br (os de config/ixps.yaml). Métricas por AFI acessíveis por dot-path: v4.*, v6.*",
         "fields": [
             _f("code", "string", "Código do IXP (minúsculo). Manaus=mao, Palmas=to, Vitória=vix, SP=sp, RJ=rj", example="sp"),
             _f("name", "string", "Nome/cidade do IXP"),
@@ -122,7 +151,7 @@ SCHEMA: dict[str, dict] = {
             _f("status", "string", "Status de coleta", enum=["ok", "partial", "missing"]),
             _f("ixbr_members_count", "int", "Membros oficiais IX.br"),
             _f("asn_direct_union_count", "int", "ASes diretos (união v4∪v6)"),
-            _f("asn_origin_union_count", "int", "ASes originadores (união)"),
+            _f("asn_origin_union_count", "int", "ASes originadores, todos os países (união IPv6 ∪ IPv4; até 2026-11 era o maior dos dois)"),
             _f("br_asns_direct_union_count", "int", "ASes BR diretos (união)"),
             _f("br_asns_origin_union_count", "int", "ASes BR originadores (união)"),
             _f("v4.unique_prefixes", "int", "Prefixos IPv4 únicos anunciados"),
@@ -140,8 +169,11 @@ SCHEMA: dict[str, dict] = {
             _f("name", "string", "Nome"),
             _f("city", "string", "Cidade"),
             _f("country", "string", "País (ISO 3166-1 alfa-2)", example="BR"),
-            _f("member_count", "int", "Total de membros"),
-            _f("br_member_count", "int", "Membros brasileiros"),
+            _f("redes", "int", "Redes (ASNs distintos) declaradas no PTT pelo PeeringDB"),
+            _f("redes_br", "int", "Redes brasileiras (ASNs is_br, delegação LACNIC) declaradas no PTT"),
+            _f("portas", "int", "Portas declaradas (linhas netixlan do PeeringDB); uma rede pode ter várias"),
+            _f("member_count", "int", "Alias de `redes` (ASNs distintos; até 2026-11 contava portas)"),
+            _f("br_member_count", "int", "Alias de `redes_br` (até 2026-11 contava portas)"),
             _f("pdb_ix_id", "int", "ID no PeeringDB"),
             _f("rs_sessoes_up", "int", "DE-CIX (decix-sp, decix-rj): sessões BGP up nos route servers (Alice-LG); nulo nos demais PTTs"),
             _f("rs_asn_direct_count", "int", "DE-CIX: ASNs com sessão up no route server (multilateral); nulo nos demais"),
@@ -164,9 +196,10 @@ SCHEMA: dict[str, dict] = {
         "key": "prefix",
         "description": "Prefixos BR (Registro.br) com UF e país. Latitude, longitude e cidade por prefixo não são servidas.",
         "fields": [
-            _f("prefix", "string", "CIDR", example="177.75.0.0/16"),
+            _f("prefix", "string", "CIDR", example="177.75.0.0/20"),
             _f("ip_version", "int", "Versão IP", enum=[4, 6]),
-            _f("origin_asn", "int", "ASN originador", example=28604),
+            _f("origin_asn", "int", "AS a que o Registro.br associa o prefixo (detentor; não é a origem observada, que está em "
+               "global_prefixes e em rota_prefixo)", example=28178),
             _f("uf", "string", "UF"),
             _f("country", "string", "País"),
             _f("geo_confidence", "string", "Confiança da geolocalização"),
@@ -199,27 +232,22 @@ SCHEMA: dict[str, dict] = {
         "key": "cnpj",
         "description": (
             "Outorgas do Serviço de Comunicação Multimídia (SCM) da Anatel, "
-            "geolocalizadas e cruzadas com ASNs do Registro.br por CNPJ."
+            "geolocalizadas e cruzadas com ASNs do Registro.br por CNPJ. Endereço e posição da sede não são servidos "
+            "(ficam município e UF); o filtro `near` usa a posição por dentro."
         ),
         "fields": [
             _f("cnpj", "string", "CNPJ da operadora (14 dígitos)", example="12345678000190"),
             _f("razao_social", "string", "Razão social"),
             _f("nome_fantasia", "string", "Nome fantasia, ou vazio"),
             _f("data_outorga", "string", "Data de outorga (formato ANATEL, ex: 2010-05-15)"),
-            _f("logradouro", "string", "Logradouro (endereço)"),
-            _f("numero", "string", "Número do endereço"),
-            _f("bairro", "string", "Bairro"),
             _f("municipio", "string", "Município", example="São Paulo"),
             _f("uf", "string", "UF (sigla de 2 letras MAIÚSCULAS)", example="SP"),
-            _f("cep", "string", "CEP (8 dígitos sem formatação)"),
             _f("codigo_ibge", "string", "Código do município no IBGE"),
             _f("situacao", "string", "Situação da outorga (ex: ATI=ativa, EXT=extinta)",
                enum=["ATI", "EXT", "SUS", "REV", "CAN"]),
             _f("asns", "array[int]",
                "ASNs do Registro.br com mesmo CNPJ. Use contains/ncontains para filtragem.",
                example=[12345]),
-            _f("lat", "number", "Latitude (Nominatim)"),
-            _f("lon", "number", "Longitude (Nominatim)"),
             _f("geo_confidence", "string", "Confiança da geolocalização",
                enum=["exact_address", "cep_centroid", "city_centroid", "unknown"]),
         ],
@@ -233,7 +261,7 @@ SCHEMA: dict[str, dict] = {
             "ASNs do Registro.br. Diferente de `scms`, que tem uma linha por OUTORGA. "
             "Inclui licenciados que não declaram operação (ativo=false) — metade da "
             "base. Os números são do mês de referência do SICI, que NÃO é a data do "
-            "snapshot: cite as duas."
+            "snapshot: cite as duas. A posição da sede não é servida; o filtro `near` usa a posição por dentro."
         ),
         "fields": [
             _f("cnpj", "string", "CNPJ da operadora (14 dígitos)", example="04573288000144"),
@@ -266,16 +294,21 @@ SCHEMA: dict[str, dict] = {
             _f("meio", "string", "Meio de acesso predominante",
                enum=["Fibra", "Cabo Coaxial", "Rádio", "Satélite", "Cabo Metálico"]),
             _f("asns", "array[int]",
-               "ASNs do Registro.br com o mesmo CNPJ. Use contains/ncontains.",
+               "ASNs do Registro.br com o mesmo CNPJ (fato). Os ligados pela raiz ou pela marca estão em asns_vinculados. Use contains/ncontains.",
                example=[265394]),
-            _f("com_asn", "bool", "Tem ao menos um ASN"),
+            _f("asn_vinculo", "string",
+               "Vínculo mais forte do CNPJ com algum ASN (decisão D5): cnpj = ASN registrado no Registro.br com o mesmo CNPJ (fato); "
+               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); marca = com a raiz de outra empresa da "
+               "mesma marca na tabela curada (inferido); estrangeiro = AS de fora do Brasil ligado pela marca (inferido, ex.: Starlink); "
+               "nenhum.", enum=["cnpj", "raiz", "marca", "estrangeiro", "nenhum"]),
+            _f("asns_vinculados", "array[int]",
+               "Todos os ASNs ligados ao CNPJ por qualquer vínculo de asn_vinculo (inclui os de `asns`). Use contains/ncontains."),
+            _f("com_asn", "bool", "Tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz ou marca (estrangeiro e nenhum = falso)"),
             _f("acessos_compartilhados", "bool",
                "CNPJ com mais de um ASN: o total é atribuído integralmente a CADA um. "
                "NUNCA some ASes do mesmo CNPJ — conta o mesmo assinante várias vezes."),
             _f("outorgas", "int", "Número de outorgas SCM do CNPJ"),
             _f("mes_referencia", "string", "Mês da declaração ao SICI", example="2026-07"),
-            _f("lat", "number", "Latitude da sede"),
-            _f("lon", "number", "Longitude da sede"),
         ],
         "geo": {"lat": "lat", "lon": "lon"},
     },
@@ -296,12 +329,20 @@ SCHEMA: dict[str, dict] = {
             _f("acessos", "int", "Acessos DESTA operadora NESTE município"),
             _f("share", "number", "Participação da operadora no município (%)"),
             _f("asns", "array[int]", "ASNs da operadora. Use contains/ncontains."),
-            _f("com_asn", "bool", "A operadora tem ASN próprio"),
+            _f("asn_vinculo", "string",
+               "Vínculo mais forte do CNPJ com algum ASN (decisão D5): cnpj = ASN registrado no Registro.br com o mesmo CNPJ (fato); "
+               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); marca = com a raiz de outra empresa da "
+               "mesma marca na tabela curada (inferido); estrangeiro = AS de fora do Brasil ligado pela marca (inferido, ex.: Starlink); "
+               "nenhum.", enum=["cnpj", "raiz", "marca", "estrangeiro", "nenhum"]),
+            _f("asns_vinculados", "array[int]",
+               "Todos os ASNs ligados ao CNPJ por qualquer vínculo de asn_vinculo (inclui os de `asns`). Use contains/ncontains."),
+            _f("com_asn", "bool", "A operadora tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz ou marca"),
+            _f("mes_referencia", "string", "Mês da declaração ao SICI (AAAA-MM) de que vêm os acessos", example="2026-09"),
             _f("municipio_acessos", "int", "Total de acessos do município (todas)"),
             _f("municipio_operadores", "int", "Quantas operadoras atendem o município"),
             _f("municipio_hhi", "int",
-               "Concentração do município (HHI): 10000 = monopólio, <1500 = "
-               "competitivo. Atenção: operadoras de satélite atendem todos os 5.570 "
+               "Concentração do município (HHI): 10000 = monopólio; faixas do "
+               "projeto: <1500, 1500 a 2499, 2500 ou mais. Atenção: operadoras de satélite atendem todos os 5.570 "
                "municípios, então nenhum tem operador único."),
         ],
     },
@@ -310,7 +351,7 @@ SCHEMA: dict[str, dict] = {
         "description": (
             "Outorgas do Serviço Móvel Pessoal (SMP) da Anatel, geolocalizadas e "
             "cruzadas com ASNs do Registro.br por CNPJ. Universo pequeno (~30 CNPJs): "
-            "as grandes operadoras móveis e MVNOs/M2M. Mesmo formato de `scms`."
+            "as grandes operadoras móveis e MVNOs/M2M. Mesmo formato de `scms` (sem endereço nem posição da sede)."
         ),
         "fields": [
             _f("cnpj", "string", "CNPJ da operadora (14 dígitos)", example="02558157000162"),
@@ -319,14 +360,11 @@ SCHEMA: dict[str, dict] = {
             _f("data_outorga", "string", "Data de outorga"),
             _f("municipio", "string", "Município (sede da outorga)", example="São Paulo"),
             _f("uf", "string", "UF (sigla de 2 letras MAIÚSCULAS)", example="SP"),
-            _f("cep", "string", "CEP (8 dígitos sem formatação)"),
             _f("codigo_ibge", "string", "Código do município no IBGE"),
             _f("situacao", "string", "Situação da outorga"),
             _f("asns", "array[int]",
                "ASNs do Registro.br com mesmo CNPJ. Use contains/ncontains.",
                example=[26599]),
-            _f("lat", "number", "Latitude (Nominatim)"),
-            _f("lon", "number", "Longitude (Nominatim)"),
             _f("geo_confidence", "string", "Confiança da geolocalização",
                enum=["exact_address", "cep_centroid", "city_centroid", "unknown"]),
         ],
@@ -361,14 +399,19 @@ SCHEMA: dict[str, dict] = {
                enum=["2G", "3G", "4G", "5G"]),
             _f("asns", "array[int]", "ASNs do Registro.br com o mesmo CNPJ.",
                example=[27699]),
-            _f("com_asn", "bool", "Tem ao menos um ASN"),
+            _f("asn_vinculo", "string",
+               "Vínculo mais forte do CNPJ com algum ASN (decisão D5): cnpj = ASN registrado no Registro.br com o mesmo CNPJ (fato); "
+               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); marca = com a raiz de outra empresa da "
+               "mesma marca na tabela curada (inferido); estrangeiro = AS de fora do Brasil ligado pela marca (inferido, ex.: Starlink); "
+               "nenhum.", enum=["cnpj", "raiz", "marca", "estrangeiro", "nenhum"]),
+            _f("asns_vinculados", "array[int]",
+               "Todos os ASNs ligados ao CNPJ por qualquer vínculo de asn_vinculo (inclui os de `asns`). Use contains/ncontains."),
+            _f("com_asn", "bool", "Tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz ou marca (estrangeiro e nenhum = falso)"),
             _f("acessos_compartilhados", "bool",
                "CNPJ com mais de um ASN: o total é atribuído integralmente a CADA um. "
                "NUNCA some ASes do mesmo CNPJ."),
             _f("outorgas", "int", "Número de outorgas SMP do CNPJ"),
             _f("mes_referencia", "string", "Mês da declaração ao SICI", example="2026-07"),
-            _f("lat", "number", "Latitude da sede"),
-            _f("lon", "number", "Longitude da sede"),
         ],
         "geo": {"lat": "lat", "lon": "lon"},
     },
@@ -388,7 +431,14 @@ SCHEMA: dict[str, dict] = {
             _f("acessos", "int", "Acessos móveis DESTA operadora NESTE município"),
             _f("share", "number", "Participação da operadora no município (%)"),
             _f("asns", "array[int]", "ASNs da operadora. Use contains/ncontains."),
-            _f("com_asn", "bool", "A operadora tem ASN próprio"),
+            _f("asn_vinculo", "string",
+               "Vínculo mais forte do CNPJ com algum ASN (decisão D5): cnpj = ASN registrado no Registro.br com o mesmo CNPJ (fato); "
+               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); marca = com a raiz de outra empresa da "
+               "mesma marca na tabela curada (inferido); estrangeiro = AS de fora do Brasil ligado pela marca (inferido, ex.: Starlink); "
+               "nenhum.", enum=["cnpj", "raiz", "marca", "estrangeiro", "nenhum"]),
+            _f("asns_vinculados", "array[int]",
+               "Todos os ASNs ligados ao CNPJ por qualquer vínculo de asn_vinculo (inclui os de `asns`). Use contains/ncontains."),
+            _f("com_asn", "bool", "A operadora tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz ou marca"),
             _f("municipio_acessos", "int", "Total de acessos móveis do município (todas)"),
             _f("municipio_operadores", "int", "Quantas operadoras atendem o município"),
             _f("municipio_hhi", "int", "Concentração do município (HHI)."),
@@ -401,7 +451,10 @@ SCHEMA: dict[str, dict] = {
             "a partir do arquivo de Sócios dos dados abertos de CNPJ da Receita "
             "Federal. Uma linha por CNPJ que tem ALGUMA relação societária "
             "detectada com outra operadora da base — CNPJs sem sócio em comum ou "
-            "propriedade cruzada não aparecem aqui. NÃO inclui percentual de "
+            "propriedade cruzada não aparecem aqui. SÓ sócio com participação "
+            "societária liga empresas: administrador, diretor e presidente sem "
+            "participação (qualificações 05, 10, 16 e equivalentes) não ligam; cada "
+            "relação traz `classes_qualificacao` (sem nomes). NÃO inclui percentual de "
             "participação societária (a Receita não divulga isso publicamente): "
             "toda relação é binária (é sócio ou não é), nunca proporcional. "
             "O CPF de sócio pessoa física vem parcialmente mascarado pela Receita "
@@ -413,12 +466,17 @@ SCHEMA: dict[str, dict] = {
         "fields": [
             _f("cnpj", "string", "CNPJ da operadora (14 dígitos)"),
             _f("grupo_id", "string",
-               "Identificador do grupo societário amplo (componente conectado "
+               "Identificador do grupo societário amplo, estável entre snapshots: "
+               "`grp_` + o menor CNPJ básico do componente (componente conectado "
                "no grafo de sócios — soma relações TOTAIS e PARCIAIS, "
                "transitivamente). Mesmo grupo_id = conectados por alguma "
                "cadeia de relações, não necessariamente quadro idêntico entre "
                "todos os membros — para isso, ver `mesmo_grupo`."),
-            _f("tamanho_grupo", "int", "Quantos CNPJs (empresas) fazem parte do grupo_id"),
+            _f("tamanho_grupo", "int", "Quantas empresas (raízes de CNPJ de 8 dígitos) fazem parte do grupo_id; matriz e filiais contam uma vez"),
+            _f("grupo_inferivel", "bool",
+               "`false` só nas sociedades anônimas (natureza jurídica 2046 e 2054 da Receita): o quadro da S.A. traz diretoria e conselho, não acionistas, e por isso não gera ligação "
+               "(`motivo` = `sa_quadro_sem_acionistas`). A ligação que nasce do quadro de outra empresa em que a S.A. é sócia com participação continua. Ausente nas demais empresas."),
+            _f("motivo", "string", "Por que o grupo não é inferível pelo quadro desta empresa (`sa_quadro_sem_acionistas`); presente só com `grupo_inferivel = false`"),
             _f("socios", "array[object]",
                "Sócios do CNPJ conforme a Receita: {tipo (fisica|juridica|"
                "estrangeiro), qualificacao; nome e documento (CNPJ básico) só para "
@@ -427,7 +485,7 @@ SCHEMA: dict[str, dict] = {
                "Operadoras com relação DIRETA e TOTAL com este CNPJ (nunca por "
                "transitividade): quadro de sócios EXATAMENTE idêntico, ou uma "
                "controla a outra com exclusividade (nenhum outro sócio junto). "
-               "{cnpj, tipo_relacao}, onde tipo_relacao é um de: "
+               "{cnpj, tipo_relacao, classes_qualificacao}, onde tipo_relacao é um de: "
                "'quadro_identico' (mesmo conjunto de sócios); "
                "'controle_exclusivo_exercido' (este CNPJ é o ÚNICO sócio do "
                "outro); 'controle_exclusivo_recebido' (o outro CNPJ é o ÚNICO "
@@ -436,7 +494,7 @@ SCHEMA: dict[str, dict] = {
                "Operadoras com relação DIRETA mas PARCIAL: só alguns sócios em "
                "comum (não o quadro inteiro), ou propriedade não exclusiva "
                "(a controladora é uma entre vários sócios da controlada). "
-               "{cnpj, tipo_relacao, socios_em_comum (int) e nomes_em_comum "
+               "{cnpj, tipo_relacao, classes_qualificacao, socios_em_comum (int) e nomes_em_comum "
                "(nomes dos sócios PJ em comum; pessoa física só conta) — só presentes para tipo_relacao "
                "'socios_em_comum'; total_socios_da_controlada (int) — só "
                "presente para os tipos de controle}. tipo_relacao é um de: "
@@ -454,12 +512,12 @@ SCHEMA: dict[str, dict] = {
                "dígitos finais do CNPJ do sócio, só o básico), razao_social, "
                "nome_fantasia, situacao_cadastral, natureza_juridica, porte, "
                "capital_social, data_inicio_atividade, cnae_fiscal_descricao, "
-               "logradouro, numero, complemento, bairro, municipio, uf, cep}. "
+               "municipio, uf} (sem endereço: logradouro, número, complemento, bairro e CEP não são servidos). "
                "Campos ficam vazios se a matriz não existir/não for encontrada."),
             _f("endereco_sede", "object",
-               "Endereço registrado na outorga Anatel (mesma fonte de "
-               "`scms`/`smps`/`stfcs`/`seacs`): {logradouro, numero, "
-               "complemento, bairro, municipio, uf, cep, codigo_ibge}. "
+               "Local da sede registrado na outorga Anatel (mesma fonte de "
+               "`scms`/`smps`/`stfcs`/`seacs`): {municipio, uf, codigo_ibge}; "
+               "logradouro, número, complemento, bairro e CEP não são servidos. "
                "Null se o CNPJ não tiver outorga com endereço cadastrado."),
             _f("receita_dump_reference", "string",
                "Mês de referência do dump de CNPJ da Receita usado neste "
@@ -473,7 +531,7 @@ SCHEMA: dict[str, dict] = {
 SCHEMA["eventos"] = {
     "key": "id",
     "description": (
-        "O que mudou entre snapshots (camada de histórico): uma linha por evento, de TODAS as datas com histórico (não depende de `date`). Cada evento é uma "
+        "O que mudou entre snapshots (camada de histórico): uma linha por evento, de TODAS as datas com histórico (não depende de `date`; `de` no corpo da consulta, AAAA-MM-DD, limita o início). Sem login ou chave de MCP `de` é obrigatório e não pode ser anterior ao snapshot atual mais antigo. Cada evento é uma "
         "diferença OBSERVADA entre dois snapshots, sem causa nem intenção; leve só a chave (ASN, PTT, CNPJ, prefixo), sem nome de empresa. `estado` é a janela de "
         "confirmação: confirmado, pendente ou revertido (para 'o que mudou' use estado=confirmado). `natureza=inferido` (provedor_novo, provedor_perdido) vem do "
         "ARC v1: trate como provável e variável entre snapshots."
@@ -505,7 +563,7 @@ SCHEMA["eventos"] = {
 SCHEMA["series_asn"] = {
     "key": "asn",
     "description": (
-        "Série por ASN brasileiro: uma linha por (ASN, snapshot com histórico), só das 8 datas mais recentes. Para a série longa de um ASN use "
+        "Série por ASN brasileiro: uma linha por (ASN, snapshot com histórico), só das 8 datas mais recentes (`de` no corpo, AAAA-MM-DD, limita o início; sem login ou chave de MCP é obrigatório). Para a série longa de um ASN use "
         "historico_serie(escopo=\"asn:N\"). Coluna ausente = sem dado naquele snapshot (n_provedores antes do bloco de relações), nunca zero. "
         "`users` é estimativa da APNIC e oscila entre medições."
     ),
@@ -518,7 +576,7 @@ SCHEMA["series_asn"] = {
         _f("v6users", "int", "Usuários IPv6 estimados (APNIC)"),
         _f("p4", "int", "Prefixos IPv4 na tabela global"),
         _f("p6", "int", "Prefixos IPv6 na tabela global"),
-        _f("n_ixd", "int", "PTTs onde é par direto"),
+        _f("n_ixd", "int", "PTTs onde tem sessão com o route server"),
         _f("n_ixm", "int", "PTTs onde é membro cadastrado"),
         _f("n_provedores", "int", "Provedores confirmado+ (ARC v1, inferência)"),
         _f("n_roa", "int", "ROAs do AS"),
@@ -547,17 +605,19 @@ SCHEMA["indicadores_operadora"] = {
         _f("var_mm_abs", "int", "Variação absoluta contra o mês anterior"),
         _f("var_mm_pct", "float", "Variação percentual contra o mês anterior"),
         _f("var_aa_abs", "int", "Variação absoluta contra o mesmo mês do ano anterior"),
-        _f("var_aa_pct", "float", "Variação percentual contra o mesmo mês do ano anterior"),
+        _f("var_aa_pct", "float", "Variação percentual contra o mesmo mês do ano anterior; nula sem base de comparação (base 0)"),
+        _f("base_aa", "int", "Base da variação em 12 meses: acessos declarados no mesmo mês do ano anterior (0 = não declarou). Abaixo de 1.000 acessos a base é rotulada "
+                             "\"base pequena\" (só rótulo, nenhuma linha sai): poucos acessos mudam muito o percentual, então leia junto com `var_aa_abs`"),
         _f("meses_declinio", "int", "Meses seguidos de queda até o mês de referência"),
         _f("em_declinio", "bool", "meses_declinio >= 6"),
         _f("mes_referencia", "string", "Mês de referência da declaração (AAAA-MM)", example="2026-08"),
     ],
 }
 
-SCHEMA["omissao_sici"] = {
+SCHEMA["sem_declaracao_sici"] = {
     "key": "cnpj",
     "description": (
-        "Outorgas SCM sem acessos declarados ao SICI no mês de referência: uma linha por CNPJ. É um FATO sobre a declaração (sem causa nem intenção). "
+        "Outorgas SCM sem declaração ao SICI no mês de referência (`mes_referencia`): uma linha por CNPJ. É um FATO sobre a declaração (sem causa nem intenção). "
         "`usuarios_apnic` soma a estimativa da APNIC dos ASNs do CNPJ (medição estatística, não contagem). `classe`: com_usuarios_apnic (>= 100), "
         "sem_usuarios, nao_comparavel (CNPJ sem ASN). `grupo_declara`: outro CNPJ do mesmo grupo societário declarou no mês."
     ),
@@ -567,11 +627,12 @@ SCHEMA["omissao_sici"] = {
         _f("uf", "string", "UF do cadastro (2 letras MAIÚSCULAS)", example="MG"),
         _f("n_outorgas", "int", "Outorgas SCM do CNPJ"),
         _f("desde", "string", "Mês da outorga mais antiga (AAAA-MM)"),
-        _f("asns", "array", "ASNs do CNPJ"),
+        _f("asns", "array[int]", "ASNs do CNPJ"),
         _f("usuarios_apnic", "int", "Usuários estimados (APNIC) somados nos ASNs do CNPJ"),
         _f("classe", "string", "Classe pelos usuários estimados", enum=["com_usuarios_apnic", "sem_usuarios", "nao_comparavel"]),
         _f("grupo_id", "string", "Grupo societário (identificador)"),
         _f("grupo_declara", "bool", "Outro CNPJ do grupo declarou no mês"),
+        _f("rede_virtual_origem", "string", "CNPJ da prestadora de origem, se o CNPJ é credenciado de rede virtual no SMP (a origem declara os acessos dele)"),
         _f("mes_referencia", "string", "Mês de referência (AAAA-MM)", example="2026-08"),
     ],
 }
@@ -594,6 +655,7 @@ SCHEMA["municipios"] = {
         _f("domicilios_projetados", "int", "Domicílios do Censo × crescimento de domicílios da UF na PNAD (estimativa; base da penetração)"),
         _f("fator_projecao_uf", "float", "Crescimento de domicílios da UF entre o Censo e o ano mais recente da PNAD"),
         _f("penetracao_censo", "float", "acessos ÷ domicílios do Censo (sem projeção; superestima a penetração atual)"),
+        _f("mes_referencia", "string", "Mês da declaração ao SICI (AAAA-MM) de que vêm `acessos`, `acessos_pf` e a penetração", example="2026-09"),
         _f("acessos", "int", "Acessos fixos declarados ao SICI (0 se o município não tem declaração)"),
         _f("acessos_pf", "int", "Acessos fixos de pessoa física"),
         _f("sem_declaracao_sici", "bool", "Nenhuma operadora declarou acessos no município"),
@@ -705,7 +767,7 @@ SCHEMA["rs_filtradas"] = {
         _f("classe", "string", "rejeicao ou blackhole", enum=["rejeicao", "blackhole"]),
         _f("rotas", "int", "Rotas rejeitadas com esse motivo (exato)"),
         _f("rotas_rejeitadas_do_asn", "int", "Total de rotas rejeitadas do ASN no PTT"),
-        _f("prefixos_amostra", "list", "Até 5 prefixos de exemplo (amostra)"),
+        _f("prefixos_amostra", "array[string]", "Até 5 prefixos de exemplo (amostra)"),
     ],
 }
 
@@ -753,8 +815,8 @@ SCHEMA["transito_uf"] = {
     "key": "uf",
     "description": (
         "Concentração do trânsito por UF: os provedores INFERIDOS (ARC v2, nível provável ou superior) dos ASNs do Brasil com sede na UF. A UF é a da sede da organização; "
-        "a concentração mede quem os ASNs da UF têm como provedor, NÃO volume de tráfego nem contratos. `hhi_clientes` vai de 0 a 10.000 (acima de 2.500 = concentrado, convenção da "
-        "análise antitruste, aqui só uma régua). Cite a data do snapshot e que é inferência (describe de /transito/ufs)."
+        "a concentração mede quem os ASNs da UF têm como provedor, NÃO volume de tráfego nem contratos. `hhi_clientes` vai de 0 a 10.000 (faixas do projeto: <1.500, 1.500 a 2.499, 2.500 ou mais; mesmos limiares do "
+        "Guia H do CADE, 2016, aqui só uma régua). Cite a data do snapshot e que é inferência (describe de /transito/ufs)."
     ),
     "fields": [
         _f("uf", "string", "Sigla da UF", example="ES"),
@@ -988,7 +1050,7 @@ SCHEMA["fust_municipio"] = {
         _f("em_apuracao", "int", "Com situação Em apuração"),
         _f("investimento", "float", "Investimento total previsto (R$)"),
         _f("por_10mil_hab", "float", "Compromissos por 10 mil habitantes"),
-        _f("programas", "array", "Códigos dos programas com compromisso no município (ex.: 1.1, 2.6)"),
+        _f("programas", "array[string]", "Códigos dos programas com compromisso no município (ex.: 1.1, 2.6)"),
     ],
 }
 
@@ -998,7 +1060,7 @@ SCHEMA["prontidao_agregado"] = {
         "Prontidão em segurança de roteamento dos ASNs do Brasil, AGREGADA por recorte (país, UF ou faixa de porte): ASNs por classe (pronto, em progresso, atrasado, sem dados), média ponderada pelos usuários "
         "estimados do APNIC, mediana e quantos ASNs têm dado em cada pilar (filtragem, anti-spoofing, coordenação, validação global). O índice é a soma ponderada de medições de terceiros (APNIC, CAIDA, RPKI, IRR, "
         "PeeringDB) com regras públicas e versionadas (ver /prontidao/resumo); NÃO é veredito sobre empresas e não há linha por ASN nem por operadora. O índice de um ASN está em get_asn/asn_detalhe com include=prontidao. "
-        "O anti-spoofing só existe para os ASNs com testes do CAIDA Spoofer (~2% dos ASNs brasileiros). Cite a data do snapshot e a versão das regras."
+        "O anti-spoofing só existe para os ASNs com testes do CAIDA Spoofer (~2% dos ASNs brasileiros). Cite a data do snapshot."
     ),
     "fields": [
         _f("tipo", "string", "Tipo de recorte", enum=["brasil", "uf", "porte"]),
@@ -1049,16 +1111,19 @@ SCHEMA["prontidao_agregado"] = {
 SCHEMA["prontidao_asn"] = {
     "key": "asn",
     "description": (
-        "Índice de prontidão em segurança de roteamento POR ASN do Brasil (uma linha por ASN). DESLIGADA por padrão: só responde depois que o mantenedor aprovar a metodologia. É soma ponderada de medições de terceiros "
+        "Índice de prontidão em segurança de roteamento POR ASN do Brasil (uma linha por ASN, em ordem de ASN). Lista nominal pública, ligada por padrão (`PRONTIDAO_LISTA_NOMINAL=0` a desliga e a coleção responde com erro). É soma ponderada de medições de terceiros "
         "(APNIC, CAIDA Spoofer, RPKI, IRR, PeeringDB) com regras públicas e versionadas (ver /prontidao/resumo); NÃO é veredito sobre a empresa nem ranking de culpa. Cobertura desigual: o anti-spoofing só existe para ~2% dos ASNs, "
-        "o ROV vem de amostra do APNIC e objeto no IRR não prova autoria. `indice` nulo = sem dados suficientes. Cite a data do snapshot e a versão das regras."
+        "o ROV vem de amostra do APNIC e objeto no IRR não prova autoria. Pilar sem dado é \"não medido\" (nota nula): fica fora do índice e da classe, e `pilares_medidos` diz em quantos dos quatro o índice se apoia. "
+        "`indice` nulo = sem dados suficientes. Ordene por `asn` ou `usuarios` e leia o índice com `pilares_medidos` ao lado. Cite a data do snapshot."
     ),
     "fields": [
         _f("asn", "int", "Número do ASN"),
         _f("nome", "string", "Nome do ASN"),
         _f("uf", "string", "UF da sede do ASN", example="SP"),
         _f("indice", "float", "Índice de prontidão, 0 a 100 (nulo se sem dados suficientes)"),
-        _f("classe", "string", "Classe do índice", enum=["pronto", "em_progresso", "atrasado", "sem_dados"]),
+        _f("classe", "string", "Classe do índice (calculada só com os pilares medidos)", enum=["pronto", "em_progresso", "atrasado", "sem_dados"]),
+        _f("pilares_medidos", "int", "Quantos dos pilares têm dado e entraram no índice e na classe"),
+        _f("pilares_total", "int", "Total de pilares do índice (4)"),
         _f("usuarios", "int", "Usuários estimados (APNIC)"),
         _f("faixa_porte", "string", "Porte por usuários estimados", enum=["sem_usuarios", "ate_1000", "de_1000_a_10000", "de_10000_a_100000", "de_100000_a_1000000", "acima_de_1000000"]),
         _f("faixa_acessos_sici", "string", "Informação extra: faixa de acessos fixos declarados ao SICI", enum=["sem_acessos", "ate_1000", "de_1000_a_10000", "de_10000_a_100000", "acima_de_100000"]),
@@ -1066,7 +1131,7 @@ SCHEMA["prontidao_asn"] = {
         _f("pilar_anti_spoofing", "float", "Nota do pilar anti-spoofing (nulo se sem dado)"),
         _f("pilar_coordenacao", "float", "Nota do pilar coordenação (nulo se sem dado)"),
         _f("pilar_validacao_global", "float", "Nota do pilar validação global (nulo se sem dado)"),
-        _f("pilares_sem_dado", "array", "Pilares sem dado para o ASN"),
+        _f("pilares_sem_dado", "array[string]", "Pilares sem dado para o ASN"),
     ],
 }
 
@@ -1129,7 +1194,7 @@ SCHEMA["reclamacoes_marca"] = {
         _f("ano", "int", "Ano", example=2025),
         _f("reclamacoes", "int", "Reclamações (tipo Reclamação) no ano"),
         _f("municipios", "int", "Municípios com ao menos uma reclamação"),
-        _f("raizes", "array", "Raízes de CNPJ (8 dígitos) ligadas à marca"),
+        _f("raizes", "array[string]", "Raízes de CNPJ (8 dígitos) ligadas à marca"),
         _f("casamento", "string", "Como a marca foi ligada ao CNPJ", enum=["curada", "automatico"]),
     ],
 }
@@ -1153,7 +1218,7 @@ SCHEMA["consumidor_marca"] = {
         _f("indice_solucao", "float", "% resolvidas entre as avaliadas (nulo com menos de 30 avaliadas)"),
         _f("tempo_medio_dias", "float", "Tempo médio de resposta, em dias (nulo com menos de 30 respostas)"),
         _f("nota_media", "float", "Nota média do consumidor, de 1 a 5 (nulo com menos de 30 notas)"),
-        _f("raizes", "array", "Raízes de CNPJ (8 dígitos) ligadas à empresa"),
+        _f("raizes", "array[string]", "Raízes de CNPJ (8 dígitos) ligadas à empresa"),
         _f("casamento", "string", "Como a empresa foi ligada ao CNPJ", enum=["curada", "automatico"]),
     ],
 }
@@ -1168,9 +1233,9 @@ SCHEMA["faixas_espectro"] = {
         _f("ini_mhz", "float", "Início da faixa (MHz)", example=3300.0),
         _f("fim_mhz", "float", "Fim da faixa (MHz)", example=3400.0),
         _f("largura_mhz", "float", "Largura da faixa (MHz)"),
-        _f("destinacao", "array", "Serviços destinados com caráter primário"),
-        _f("destinacao_secundaria", "array", "Serviços destinados com caráter secundário"),
-        _f("atribuicao", "array", "Serviços atribuídos (primários)"),
+        _f("destinacao", "array[string]", "Serviços destinados com caráter primário"),
+        _f("destinacao_secundaria", "array[string]", "Serviços destinados com caráter secundário"),
+        _f("atribuicao", "array[string]", "Serviços atribuídos (primários)"),
     ],
 }
 
@@ -1200,7 +1265,7 @@ SCHEMA["transferencias_ipv4"] = {
     "description": (
         "Operações de transferência de IPv4 em que o Brasil é origem ou destino (listas do Registro.br e log do LACNIC). Uma operação é o mesmo dia e as mesmas partes: um lote de blocos é UMA "
         "operação (`n_blocos`, `enderecos`). É o que as listas DECLARAM, na data que declaram, sem causa nem intenção (não diga 'venda' nem 'aluguel'). Nome de pessoa física provável vem omitido "
-        "('Pessoa física'). `primeira_vez_visto` é a primeira data de snapshot em que a lista mostrou a operação; `anterior_a_coleta` = já estava na primeira lista coletada (junho de 2026), então "
+        "('Pessoa física'). `primeira_vez_visto` é a primeira data de snapshot em que a lista mostrou a operação; `anterior_a_coleta` = já estava na primeira lista coletada (a coleta começou em 2026-11-01), então "
         "a defasagem não existe. `asn_destino` é o ASN atual do bloco, quando o destino é brasileiro e o bloco é alocado a um ASN."
     ),
     "fields": [
@@ -1210,8 +1275,8 @@ SCHEMA["transferencias_ipv4"] = {
         _f("tamanho", "string", "Classe de tamanho pelo total de endereços", enum=["ate_24", "22_a_23", "20_a_21", "19_ou_maior"]),
         _f("origem_nome", "string", "Parte de origem (pessoa física omitida)"), _f("origem_pais", "string", "País da origem"), _f("origem_rir", "string", "RIR da origem"),
         _f("destino_nome", "string", "Parte de destino (pessoa física omitida)"), _f("destino_pais", "string", "País do destino"), _f("destino_rir", "string", "RIR do destino"),
-        _f("n_blocos", "int", "Blocos CIDR da operação"), _f("enderecos", "int", "Endereços IPv4 da operação"), _f("blocos", "array", "Blocos CIDR"),
-        _f("fontes", "array", "registrobr e/ou lacnic"), _f("primeira_vez_visto", "string", "Primeira data de snapshot em que apareceu"),
+        _f("n_blocos", "int", "Blocos CIDR da operação"), _f("enderecos", "int", "Endereços IPv4 da operação"), _f("blocos", "array[string]", "Blocos CIDR"),
+        _f("fontes", "array[string]", "registrobr e/ou lacnic"), _f("primeira_vez_visto", "string", "Primeira data de snapshot em que apareceu"),
         _f("anterior_a_coleta", "bool", "Já estava na primeira lista coletada"), _f("defasagem_dias", "int", "primeira_vez_visto − data (só para o que apareceu depois do início da coleta)"),
         _f("asn_destino", "int", "ASN atual do bloco de destino"), _f("org_destino", "string", "Organização do ASN (pessoa física omitida)"),
     ],
@@ -1240,9 +1305,9 @@ SCHEMA["eventos_bloco"] = {
     "fields": [
         _f("id", "string", "Identificador do evento"), _f("data", "string", "Data da foto em que a mudança apareceu"),
         _f("tipo", "string", "Tipo do evento", enum=["titularidade", "recuperacao", "liberacao", "novo", "removido", "pais"]),
-        _f("inicio", "string", "Primeiro endereço do bloco"), _f("quantidade", "int", "Endereços"), _f("blocos", "array", "Blocos CIDR"),
+        _f("inicio", "string", "Primeiro endereço do bloco"), _f("quantidade", "int", "Endereços"), _f("blocos", "array[string]", "Blocos CIDR"),
         _f("de_status", "string", "Status antes"), _f("de_cc", "string", "País antes"), _f("de_opaque", "string", "opaque-id antes"),
-        _f("para_status", "string", "Status depois"), _f("para_cc", "string", "País depois"), _f("para_opaque", "string", "opaque-id depois"), _f("visto_entre", "array", "Fotos extremas quando faltou uma"),
+        _f("para_status", "string", "Status depois"), _f("para_cc", "string", "País depois"), _f("para_opaque", "string", "opaque-id depois"), _f("visto_entre", "array[string]", "Fotos extremas quando faltou uma"),
     ],
 }
 
@@ -1258,7 +1323,7 @@ SCHEMA["espaco_ipv4"] = {
         _f("classe", "string", "Classe pela tabela de origens", enum=["nao_anunciado", "roa_sem_anuncio", "parcial", "em_recuperacao"]), _f("anunciado_pct", "float", "% de endereços anunciados"),
         _f("asn", "int", "ASN titular (blocos alocados pelo Registro.br ao ASN)"), _f("org", "string", "Organização do ASN (pessoa física omitida)"), _f("cnpj", "string", "CNPJ da organização do ASN"),
         _f("uf", "string", "UF da organização do ASN"), _f("tabelas_sem_anuncio", "int", "Tabelas de origem distintas seguidas sem anúncio (vazio se parcial)"),
-        _f("sem_anuncio_desde", "string", "Data mais antiga em que a tabela sem anúncio apareceu"), _f("ano_registro", "string", "Ano do registro no delegated"), _f("roa_asns", "array", "ASNs com ROA para o bloco"),
+        _f("sem_anuncio_desde", "string", "Data mais antiga em que a tabela sem anúncio apareceu"), _f("ano_registro", "string", "Ano do registro no delegated"), _f("roa_asns", "array[int]", "ASNs com ROA para o bloco"),
     ],
 }
 
@@ -1271,8 +1336,8 @@ SCHEMA["uso_por_terceiros_ipv4"] = {
     ),
     "fields": [
         _f("inicio", "string", "Primeiro endereço do bloco"), _f("quantidade", "int", "Endereços"), _f("classe", "string", "Classe pela tabela de origens"), _f("anunciado_pct", "float", "% anunciado"),
-        _f("asn_titular", "int", "ASN titular"), _f("org_titular", "string", "Organização do titular (pessoa física omitida)"), _f("origens", "array", "ASNs que anunciam o bloco"),
-        _f("roa_asns", "array", "ASNs com ROA"), _f("sinais", "array", "Sinais presentes (S1 a S4)"), _f("confianca", "string", "Confiança do bloco", enum=["baixa", "media", "alta"]),
+        _f("asn_titular", "int", "ASN titular"), _f("org_titular", "string", "Organização do titular (pessoa física omitida)"), _f("origens", "array[int]", "ASNs que anunciam o bloco"),
+        _f("roa_asns", "array[int]", "ASNs com ROA"), _f("sinais", "array[string]", "Sinais presentes (S1 a S4)"), _f("confianca", "string", "Confiança do bloco", enum=["baixa", "media", "alta"]),
         _f("evidencias", "array", "Evidência de cada sinal"),
     ],
 }
@@ -1285,7 +1350,7 @@ SCHEMA["subasignacoes_ipv4"] = {
     ),
     "fields": [
         _f("id", "string", "Identificador do registro"), _f("bloco", "string", "Bloco CIDR sub-asignado"), _f("receptor_asn", "int", "ASN do receptor"), _f("cedente_asn", "int", "ASN do cedente"),
-        _f("inicio", "string", "Início"), _f("fim", "string", "Fim (vazio se em aberto)"), _f("em_conformidade", "bool", "Todas as validações verdadeiras"), _f("pendentes", "array", "Validações sem dado"),
+        _f("inicio", "string", "Início"), _f("fim", "string", "Fim (vazio se em aberto)"), _f("em_conformidade", "bool", "Todas as validações verdadeiras"), _f("pendentes", "array[string]", "Validações sem dado"),
         _f("valida_receptor_origina", "bool", "O receptor origina o bloco"), _f("valida_tem_roa", "bool", "Há ROA do bloco para o receptor"), _f("valida_tamanho", "bool", "Entre /24 e /22"),
         _f("valida_receptor_ipv6", "bool", "O receptor tem IPv6"), _f("valida_prazo_3_anos", "bool", "3 anos desde a última transferência ou recuperação"), _f("valida_nao_infra_critica", "bool", "Não é infraestrutura crítica"),
     ],
@@ -1309,8 +1374,11 @@ OPS_GUIDE: dict[str, str] = {
     "gt/gte/lt/lte": "comparação numérica/ordinal. None nunca satisfaz.",
     "in/nin": "value é LISTA; pertinência do campo na lista.",
     "contains/ncontains": "substring em string (case-insensitive) OU pertinência em array. "
-                          "É o operador para campos array como ixps_direct/ixps_origin/asns.",
+                          "É o operador para campos array como ixps_sessao_rs/ixps_membro/ixps_origin/asns.",
     "exists": "value true/false — campo presente e não-nulo.",
+    "aggregate/group_by": "agregação (group_by e/ou aggregate): `count` sem field conta linhas do grupo; `count` com field conta só os valores não nulos "
+                          "daquele campo; sum/avg/min/max ignoram nulos. `sort` vale para os grupos e nomeia o alias do agregado (`count`, `sum_acessos` ou o `as`) "
+                          "ou um campo de group_by; `limit` e `page` cortam os grupos (sem eles vêm todos, até 5.000) e a resposta traz `total_grupos`.",
     "within_radius": "geo; prefira a conveniência `near` no corpo da query (não monte à mão).",
 }
 
@@ -1350,7 +1418,7 @@ RECIPES: list[dict] = [
         "args": {"escopo": "asn:28571", "metrics": "users,prefixes_v4,roa"},
     },
     {
-        "pergunta": "Operadoras com mais de 5.000 assinantes que ainda não têm ASN próprio",
+        "pergunta": "Operadoras com mais de 5.000 assinantes sem ASN brasileiro vinculado (nem pelo CNPJ, nem pela raiz, nem pela marca)",
         "ferramenta": "query",
         "args": {
             "collection": "operadoras",
@@ -1358,7 +1426,7 @@ RECIPES: list[dict] = [
                 {"field": "acessos", "op": "gte", "value": 5000},
                 {"field": "com_asn", "op": "eq", "value": False},
             ]},
-            "select": ["empresa", "cnpj", "acessos", "municipios", "uf_sede"],
+            "select": ["empresa", "cnpj", "acessos", "asn_vinculo", "municipios", "uf_sede"],
             "sort": [{"field": "acessos", "dir": "desc"}],
             "limit": 50,
         },
@@ -1438,10 +1506,13 @@ RECIPES: list[dict] = [
         },
     },
     {
-        "pergunta": "Quantos ASes por macro-região e a média de usuários finais",
+        "pergunta": "Quantos ASes brasileiros por macro-região e a média de usuários finais",
         "ferramenta": "query",
+        "nota": "Só ASNs brasileiros (`is_br`, delegação LACNIC com país BR); os sem UF conhecida ficam no grupo de região vazia ('sem região'). "
+                "Sem o filtro, os estrangeiros entram todos sem região.",
         "args": {
             "collection": "asns",
+            "filter": {"field": "is_br", "op": "eq", "value": True},
             "group_by": ["region"],
             "aggregate": [{"fn": "count"}, {"fn": "avg", "field": "apnic_users", "as": "media_usuarios"}],
         },
@@ -1457,32 +1528,32 @@ RECIPES: list[dict] = [
         },
     },
     {
-        "pergunta": "ASes diretos no PTT de SP mas NÃO no do RJ",
+        "pergunta": "ASes com sessão em route server no PTT de SP mas NÃO no do RJ",
         "ferramenta": "query",
         "nota": "Álgebra de conjuntos na mesma collection sai do filtro composto sobre o array de membership.",
         "args": {
             "collection": "asns",
             "filter": {"and": [
-                {"field": "ixps_direct", "op": "contains", "value": "sp"},
-                {"field": "ixps_direct", "op": "ncontains", "value": "rj"},
+                {"field": "ixps_sessao_rs", "op": "contains", "value": "sp"},
+                {"field": "ixps_sessao_rs", "op": "ncontains", "value": "rj"},
             ]},
         },
     },
     {
-        "pergunta": "Contatos dos ASes a ≤20 km de Vitória",
+        "pergunta": "ASes com sede a ≤20 km de Vitória",
         "ferramenta": "query",
-        "nota": "`near` resolve o lugar e aplica o raio; não chame within_radius à mão.",
+        "nota": "`near` resolve o lugar e aplica o raio; não chame within_radius à mão. Nas coleções com posição de sede (asns, scms, smps, stfcs, seacs, operadoras, operadoras_movel) o raio mínimo é de 2 km (privacidade do endereço). Contatos não saem pelo `query`: só por `asn_contatos`, com chave e cota.",
         "args": {
             "collection": "asns",
             "near": {"place": "Vitória", "radius_km": 20},
-            "select": ["asn", "name", "phone", "email", "address", "city"],
+            "select": ["asn", "name", "city", "uf", "apnic_users"],
         },
     },
     {
         "pergunta": "ASes a ≤80 km do PTT de Manaus que ainda não participam nem originam prefixos",
         "ferramenta": "ixp_proximos",
         "args": {"code": "mao", "radius_km": 80},
-        "nota": "No resultado, filtre os itens com status == 'absent' (os 'direct'/'origin' já estão presentes).",
+        "nota": "No resultado, filtre os itens com status == 'absent' (os 'direct' = membro do cadastro e 'origin' já estão presentes).",
     },
     {
         "pergunta": "Em quantos PTTs a Globo está e quantos usuários finais alcança por esse caminho",
@@ -1518,6 +1589,7 @@ RECIPES: list[dict] = [
             "filter": {"field": "ixps_seen", "op": "contains", "value": "sp"},
             "group_by": ["country"],
             "aggregate": [{"fn": "count"}],
+            "sort": [{"field": "count", "dir": "desc"}],
             "limit": 20,
         },
     },
@@ -1527,7 +1599,7 @@ RECIPES: list[dict] = [
         "nota": "Fato sobre a declaração, sem causa: diga 'sem declaração no mês X; usuários estimados (APNIC): Y'. `grupo_declara=true` = outro CNPJ do "
                 "mesmo grupo declarou no mês. Cite mes_referencia e a data do snapshot.",
         "args": {
-            "collection": "omissao_sici",
+            "collection": "sem_declaracao_sici",
             "filter": {"and": [
                 {"field": "classe", "op": "eq", "value": "com_usuarios_apnic"},
                 {"field": "uf", "op": "eq", "value": "MG"},
@@ -1560,7 +1632,7 @@ RECIPES: list[dict] = [
                 {"field": "populacao", "op": "gte", "value": 20000},
                 {"field": "penetracao", "op": "lt", "value": 0.5},
             ]},
-            "select": ["ibge", "nome", "uf", "populacao", "domicilios", "acessos", "penetracao", "km_ptt", "ptt_proximo"],
+            "select": ["ibge", "nome", "uf", "populacao", "domicilios", "acessos", "penetracao", "km_ptt", "ptt_proximo", "mes_referencia"],
             "sort": [{"field": "populacao", "dir": "desc"}],
             "limit": 25,
         },
@@ -1609,17 +1681,19 @@ RECIPES: list[dict] = [
     {
         "pergunta": "Proporção de domicílios com acesso à Internet por grande região (TIC Domicílios)",
         "ferramenta": "query",
-        "nota": "Estimativa amostral do Cetic.br|NIC.br com margem de erro; cite pesquisa, edição e margem. Veja as tabelas em /cetic/tabelas (a aba 'A1' é computador; procure a de acesso à Internet pelo título).",
+        "nota": "Estimativa amostral do Cetic.br|NIC.br com margem de erro; cite pesquisa, edição e margem e leia cada proporção como intervalo "
+                "(proporção ± margem): regiões com intervalos sobrepostos não se distinguem, por isso a lista sai por região e não em ranking. "
+                "Uma só tabela (A4, domicílios com acesso à Internet): o título 'acesso à Internet' também casa outras tabelas, que não se misturam.",
         "args": {
             "collection": "cetic_indicadores",
             "filter": {"and": [
                 {"field": "pesquisa", "op": "eq", "value": "domicilios"},
+                {"field": "tabela", "op": "eq", "value": "A4"},
                 {"field": "dimensao", "op": "eq", "value": "Região"},
-                {"field": "titulo_tabela", "op": "contains", "value": "acesso à internet"},
                 {"field": "resposta", "op": "eq", "value": "Sim"},
             ]},
-            "select": ["tabela", "recorte", "proporcao", "margem_proporcao", "total", "edicao"],
-            "sort": [{"field": "proporcao", "dir": "desc"}],
+            "select": ["tabela", "titulo_tabela", "recorte", "proporcao", "margem_proporcao", "total", "edicao"],
+            "sort": [{"field": "recorte", "dir": "asc"}],
             "limit": 10,
         },
     },

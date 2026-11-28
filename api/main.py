@@ -49,10 +49,11 @@ from api.auth.anon_session import (
     peek_limit_reached,
     COOKIE_NAME as ANON_COOKIE_NAME,
     FINGERPRINT_HEADER,
+    FINGERPRINT_ESTAVEL_HEADER,
 )
 from api.auth.config import init_auth_config
 from api.auth import access_policy as _politica
-from api.auth.access import BLOCK_LOGIN, evaluate_access, recent_dates
+from api.auth.access import BLOCK_LOGIN, evaluate_access, limite_anonimo, recent_dates
 from api.auth.jwt_utils import verify_token
 from api.auth.router import router as auth_router
 from api.concurrency import ConcurrencyLimitMiddleware
@@ -72,9 +73,11 @@ from api.store import Store
 from api.usage_log import UsageLogMiddleware
 from api.auth.perfil import router as perfil_router
 from api.auth.internas import router as internas_router
+from api.auth.oauth_router import router as oauth_router
 from api import deprecation
 from api.precompressao import PreBrotliMiddleware
 from api.routes import meta
+from api.routes import limites as limites_routes
 from api.routes import documentacao
 from api.routes import brasil as brasil_routes
 from core.site import SITE
@@ -87,6 +90,7 @@ from api.routes import bloqueios
 from api.routes import radar as radar_routes
 from api.routes import contratos as contratos_routes
 from api.routes import exposicao as exposicao_routes
+from api.routes import area_influencia as area_influencia_routes
 from core.common import app_version, data_dir
 
 _log = logging.getLogger("arandurape")
@@ -135,7 +139,7 @@ para produzir métricas de cobertura e presença em IXPs.
 Todos os endpoints aceitam `?date=YYYY-MM-DD`; sem esse parâmetro, usam o snapshot mais recente.
 
 **ASN direto vs. originador** — um AS é *direto* quando aparece no primeiro hop do AS_PATH
-(faz peering físico no IXP); é *originador* quando seus prefixos são visíveis no IXP,
+(tem sessão com o route server do PTT, vista no looking glass); é *originador* quando seus prefixos são visíveis no IXP,
 possivelmente via um upstream.
 
 **Prefixos RIR vs. global** — `rir_prefixes` vêm do Registro.br (fonte autoritativa de alocação);
@@ -240,6 +244,17 @@ app = FastAPI(
 
 from core.site import com_identidade  # noqa: E402
 
+
+def _indice_pessoa_natural():
+    """Titulares EI/MEI do `Store` do app (D1, PT-11), para a saída das respostas (`api/respostas.py`); sem `Store` ainda, nada a trocar."""
+    store = getattr(app.state, "store", None)
+    return store.pessoa_natural_indice() if store is not None and hasattr(store, "pessoa_natural_indice") else None
+
+
+from api import respostas as _respostas  # noqa: E402
+
+_respostas.provedor_de_indice = _indice_pessoa_natural
+
 _identidade_aplicada = False
 
 
@@ -303,7 +318,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_CORS_ORIGINS,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "Authorization", FINGERPRINT_HEADER, "X-Arandu-Area"],
+    allow_headers=["Content-Type", "Authorization", FINGERPRINT_HEADER, FINGERPRINT_ESTAVEL_HEADER, "X-Arandu-Area"],
     expose_headers=["X-Anon-Limit-Reached", "X-Login-Required"],
     allow_credentials=True,
 )
@@ -507,14 +522,8 @@ async def anon_session_guard(request: Request, call_next):
             status_code=401,
             headers={"X-Login-Required": "true", **_cors_headers_for(request)},
         )
-    return JSONResponse(
-        {
-            "detail": "Limite de navegação anônima atingido. Faça login para continuar.",
-            "anon_limit_reached": True,
-        },
-        status_code=403,
-        headers={"X-Anon-Limit-Reached": "true", **_cors_headers_for(request)},
-    )
+    # Orçamento esgotado: 429 com Retry-After (D9), e não 403: um script distingue "espere" de "proibido", e o corpo diz o limite e a saída.
+    return limite_anonimo(_cors_headers_for(request))
 
 
 # Log de uso: registrado DEPOIS do guard para ser o middleware mais externo
@@ -524,6 +533,7 @@ app.add_middleware(UsageLogMiddleware, data_dir=data_dir, src="api")
 app.include_router(auth_router)
 app.include_router(perfil_router)       # perfil da conta, chave de MCP, exclusão em 30 dias
 app.include_router(internas_router)     # verificação da chave e uso por conta, só para o MCP
+app.include_router(oauth_router)        # OAuth 2.1 do MCP (servidor de autorização), ao lado da chave
 app.include_router(sici_indicadores.router, prefix="/api/v1", tags=["sici_indicadores"])
 app.include_router(territorio.router, prefix="/api/v1", tags=["territorio"])
 app.include_router(regiao.router, prefix="/api/v1", tags=["territorio"])
@@ -548,6 +558,7 @@ app.include_router(exposicao_routes.router, prefix="/api/v1", tags=["exposicao"]
 app.include_router(instalacoes.router, prefix="/api/v1", tags=["instalacoes"])
 app.include_router(historico.router, prefix="/api/v1", tags=["historico"])      # antes de snapshots: /snapshots/diff não pode cair em /snapshots/{date_str}
 app.include_router(snapshots.router, prefix="/api/v1", tags=["snapshots"])
+app.include_router(area_influencia_routes.router, prefix="/api/v1", tags=["ixps"])      # antes de ixps: /ixps/area-influencia não pode cair em /ixps/{code}
 app.include_router(ixps.router, prefix="/api/v1", tags=["ixps"])
 app.include_router(ixp_geo.router, prefix="/api/v1", tags=["ixps"])
 app.include_router(external_ixps.router, prefix="/api/v1", tags=["external-ixps"])
@@ -574,6 +585,7 @@ app.include_router(perfis.router, prefix="/api/v1", tags=["perfis"])
 app.include_router(outorgas.router, prefix="/api/v1", tags=["outorgas"])
 app.include_router(sitemap.router)
 app.include_router(documentacao.router)
+app.include_router(limites_routes.router, prefix="/api/v1", tags=["limites"])
 app.include_router(brasil_routes.router, prefix="/api/v1", tags=["brasil"])
 from api.routes import busca as busca_rota  # noqa: E402
 app.include_router(busca_rota.router, prefix="/api/v1", tags=["busca"])

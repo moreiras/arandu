@@ -19,6 +19,10 @@ import {
 import { renderV6Block } from './HilbertMapV6Block'
 import { ZoomModalV6 } from './IXPHilbertZoom'
 import type { IXPHilbertV6Blocks } from '../../types/api'
+import { QuadrantesTeclado } from './QuadrantesTeclado'
+import { AneisIsoladas } from './AneisIsoladas'
+import { LEGENDA_MARCADOR, celulasIsoladas, posicaoCelulaV6, RAIO_MARCADOR_PX, TRACO_MARCADOR_PX } from './isoladas'
+import { nomeAmpliar, prefixoQuadranteV6 } from './quadrantes'
 
 // Passo de grade = /20 para todos os blocos:
 // - Legado /16 (gridSize=256): step=64 → 4×4 = 16 quadrados de /20
@@ -147,6 +151,16 @@ function IXPV6Block({ config, allCells, ownCells, thirdCells, isPeerMode, cssWid
   const gridScale = config.gridSize / config.canvasPx
   const numCols = config.gridSize / V6_STEP
 
+  const aneis = useMemo(() => {
+    const pos = posicaoCelulaV6(config.gridSize)
+    return celulasIsoladas(activeCellsForGrid, pos, config.gridSize, cssWidth).map(pos)
+  }, [activeCellsForGrid, config.gridSize, cssWidth])
+  const quadrantes = useMemo(() => [...activeSquares].map((idx) => {
+    const col = idx % numCols
+    const lin = Math.floor(idx / numCols)
+    return { col, lin, nome: nomeAmpliar(prefixoQuadranteV6(config, col, lin)), aoAbrir: () => setZoomedSquare({ gx: col, gy: lin }) }
+  }), [activeSquares, numCols, config])
+
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const scale = config.canvasPx / rect.width
@@ -222,13 +236,15 @@ function IXPV6Block({ config, allCells, ownCells, thirdCells, isPeerMode, cssWid
                 />
                 {hasData && <rect x={gx * V6_STEP} y={gy * V6_STEP}
                   width={V6_STEP} height={V6_STEP}
-                  fill="none" stroke="#ef4444"
-                  strokeWidth={isLegacy ? 2 : 8} strokeOpacity={0.30}
+                  fill="none" stroke="#1e293b"
+                  strokeWidth={isLegacy ? 2 : 8} strokeOpacity={0.55}
                 />}
               </g>
             )
           })}
+          <AneisIsoladas pontos={aneis} gridSize={gridSize} larguraCss={cssWidth} raioPx={RAIO_MARCADOR_PX} tracoPx={TRACO_MARCADOR_PX} />
         </svg>
+        <QuadrantesTeclado lado={numCols} quadrantes={quadrantes} rotulo={`Quadrantes do mapa IPv6 ${config.label}, use as setas`} />
         {/* Tooltip */}
         {tooltip !== null && hd >= 0 && (
           <div
@@ -349,7 +365,7 @@ export function IXPHilbertV6({
       ) : (
         <p className="text-xs text-gray-500">
           <span className="inline-block w-3 h-3 rounded-sm align-middle mr-1" style={{ background: COLOR_ALL }} />
-          Prefixos IPv6 anunciados neste IXP. Cada célula = bloco /32.
+          Prefixos IPv6 anunciados neste IXP. Cada célula = bloco /32. {LEGENDA_MARCADOR}
         </p>
       )}
 

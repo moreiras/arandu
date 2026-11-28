@@ -30,7 +30,15 @@ services:
       - PEERINGDB_CLIENT_SECRET=${PEERINGDB_CLIENT_SECRET:-}
       - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:-}
       - MCP_KEY_ATIVA=${MCP_KEY_ATIVA:-0}          # chave de MCP (desligada por padrão); precisa de MCP_KEY_PEPPER
+      - MCP_COTA_DIARIA=${MCP_COTA_DIARIA:-1000}   # a API só a publica em /api/v1/limites; quem aplica é o MCP (mesmo valor nos dois)
       - MCP_KEY_PEPPER=${MCP_KEY_PEPPER:-}         # 32+ caracteres, só no .env; nunca no repositório
+      # OAuth 2.1 do MCP (desligado por padrão): servidor de autorização; o pepper fica só aqui, nunca no MCP
+      - OAUTH_ATIVO=${OAUTH_ATIVO:-0}
+      - OAUTH_PEPPER=${OAUTH_PEPPER:-}
+      - OAUTH_ISSUER=${OAUTH_ISSUER:-}
+      - OAUTH_RECURSOS=${OAUTH_RECURSOS:-}
+      - OAUTH_REFRESH_DIAS=${OAUTH_REFRESH_DIAS:-}
+      - OAUTH_REGISTRO_POR_HORA=${OAUTH_REGISTRO_POR_HORA:-}
       - ALLOWED_IPS=${ALLOWED_IPS:-}
       # Identidade do site: vazio = padrão de core/site.py (Arandurapé, http://localhost)
       - SITE_NOME=${SITE_NOME:-}
@@ -55,6 +63,7 @@ services:
       - API_MEMORIA_CRITICO_PCT=${API_MEMORIA_CRITICO_PCT:-}
       - API_MEMORIA_TOTAL_PCT=${API_MEMORIA_TOTAL_PCT:-}
       - ANON_API_CLIENT_COST_SECONDS=${ANON_API_CLIENT_COST_SECONDS:-3}   # custo por pedido medido sem sessão válida, na conta do IP
+      - ANON_REDE_LIMIT_MULTIPLIER=${ANON_REDE_LIMIT_MULTIPLIER:-3}   # teto do tempo somado das sessões da rede, em múltiplos do orçamento individual; 0 = desliga
       - ACCESS_POLICY_MODE=${ACCESS_POLICY_MODE:-shadow}
       # glibc: uma arena de malloc por thread fragmenta e não devolve ao SO; com o GIL, 2 arenas não custam vazão
       - MALLOC_ARENA_MAX=${MALLOC_ARENA_MAX:-2}
@@ -111,6 +120,10 @@ services:
       - MCP_KEY_ATIVA=${MCP_KEY_ATIVA:-0}
       - MCP_COTA_DIARIA=${MCP_COTA_DIARIA:-1000}
       - MCP_API_URL=http://api:8000
+      # OAuth 2.1: o MCP só valida o token na API (sem pepper) e aponta os metadados no 401; mesmos valores da API
+      - OAUTH_ATIVO=${OAUTH_ATIVO:-0}
+      - OAUTH_ISSUER=${OAUTH_ISSUER:-}
+      - OAUTH_RECURSOS=${OAUTH_RECURSOS:-}
       # Teto de memória e pré-carga do MCP (api/memoria.py, mcp_server/precarga.py; ver .env.example)
       - MCP_MEMORIA=${MCP_MEMORIA:-}
       - MCP_DATAS_EXTRAS=${MCP_DATAS_EXTRAS:-0}
@@ -244,9 +257,14 @@ services:
         SITE_SOFTWARE: ${SITE_SOFTWARE:-}
         SITE_CONTATO: ${SITE_CONTATO:-}
         SITE_CONTATO_PRIVACIDADE: ${SITE_CONTATO_PRIVACIDADE:-}
+        SITE_MANTENEDOR: ${SITE_MANTENEDOR:-}
         SITE_CODIGO_FONTE: ${SITE_CODIGO_FONTE:-}
     image: arandurape-frontend:latest
     restart: unless-stopped
+    environment:
+      # IPs ou prefixos da borda (proxy na frente do frontend) em quem o nginx confia para o X-Forwarded-For; separados por espaço ou vírgula,
+      # IPv6 e IPv4. Vazio: não confia em ninguém e vale o endereço da conexão (ver .env.example e docker/nginx-real-ip.inc).
+      - NGINX_REAL_IP_FROM=${NGINX_REAL_IP_FROM:-}
     ports:
       - "80:8080"
     networks:
@@ -264,7 +282,7 @@ services:
       # scripts/build-basemap-tiles.sh, fora do build da imagem, pra permitir
       # atualizar o basemap sem rebuildar/redeployar o frontend inteiro.
       - ./data/tiles:/data/tiles:ro
-      # De quem aceitar o X-Forwarded-For: o padrão do repositório não confia na LAN; troque pelo IP exato da borda no .env.
+      # Cabeçalho do IP real (o padrão traz só `real_ip_header`; em quem confiar vem de NGINX_REAL_IP_FROM). NGINX_REAL_IP_INC troca o arquivo (Cloudflare).
       - ${NGINX_REAL_IP_INC:-./docker/nginx-real-ip.inc}:/etc/nginx/conf.d/real-ip.inc:ro
     tmpfs:
       - /var/run

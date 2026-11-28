@@ -32,7 +32,7 @@ beforeEach(() => {
   localStorage.clear()
   useAppStore.setState({ activeDate: null, latestSnapshot: '2026-09-20' })
   server.use(
-    http.get('*/api/v1/snapshots/:date', ({ params }) => HttpResponse.json({
+    http.get('*/api/v1/brasil/snapshots/:date', ({ params }) => HttpResponse.json({
       date: params.date, summary: params.date === '2026-09-20' ? resumo(1136, 67.2, 2) : resumo(1130, 66.9, 2),
       manifest: { comparado_com: params.date === '2026-09-20' ? '2026-09-13' : null, sources: [{ id: 'anatel_sici', as_of: '2026-08', frescor: 'ok' }] },
     })),
@@ -45,25 +45,32 @@ beforeEach(() => {
       { uf: 'SP', ptts: 3, municipios: 600, acessos: 9e6, fibra_pct: 70, asns: 900, usuarios: 3e7, municipios_sem_ptt: 30, domicilios: 1.6e7, penetracao: 0.8 },
       { uf: 'AM', ptts: 0, municipios: 60, acessos: 4e5, fibra_pct: 30, asns: 20, usuarios: 1e6, municipios_sem_ptt: 40, domicilios: 1e6, penetracao: 0.4 },
     ] })),
+    http.get('*/api/v1/brasil/destaques', () => HttpResponse.json({ snapshot_date: '2026-09-20',
+      destaques: { 'grandes-sem-asn': { total: 12 }, 'ases-v6-maioria': { total: 5 }, 'monopolio-local': { total: 8 }, divergencias: { total: 3 } },
+      o_que_mudou: { total: 37, de: '2026-09-13', mais_recente: '2026-10-31' } })),
     http.get('*/api/v1/query/:colecao', () => HttpResponse.json({ items: [{ asn: 64500, uf: 'PR', data: '2026-10-31' }], total: 37 })),
     http.get('*/api/v1/acessos/divergencias', () => HttpResponse.json({ items: [{ asn: 1 }], total: 3 })),
   )
 })
 
 describe('home nova', () => {
-  it('tem busca grande, três portas por público, números, cartograma, destaques e o que mudou', async () => {
+  it('tem busca grande, síntese, cinco portas por lente, números, cartograma, destaques e o que mudou', async () => {
     montar()
     expect(screen.getByRole('heading', { level: 1, name: SITE.nomeExtenso })).toBeInTheDocument()
     expect(screen.getAllByRole('combobox', { name: 'Buscar no site' }).length).toBeGreaterThan(0)
     expect(screen.getByText('Por exemplo:')).toBeInTheDocument()
-    expect(PORTAS).toHaveLength(3)
+    expect(PORTAS).toHaveLength(5)
     for (const p of PORTAS) expect(screen.getByTestId(`porta-${p.id}`)).toBeInTheDocument()
+    expect(await screen.findByTestId('resumo-em-texto')).toBeInTheDocument()
     // 8 de rede e mercado + 4 de IPv6 e segurança
     expect(await screen.findAllByTestId('kpi')).toHaveLength(12)
     expect(await screen.findByText('41,2%')).toBeInTheDocument()
     expect(await screen.findByTestId('cartograma')).toBeInTheDocument()
-    expect((await screen.findAllByTestId('destaque'))).toHaveLength(DESTAQUES.length)
-    await waitFor(() => expect(screen.getByTestId('o-que-mudou')).toHaveTextContent('37 ASes brasileiros novos'))
+    const destaques = await screen.findAllByTestId('destaque')
+    expect(destaques).toHaveLength(DESTAQUES.length)
+    // os totais vêm de `/brasil/destaques` (rota fixa e aberta, TRANSV-E20), um por destaque
+    await waitFor(() => expect(destaques.map((d) => d.querySelector('[aria-live]')?.textContent)).toEqual(['12', '5', '8', '3']))
+    await waitFor(() => expect(screen.getByTestId('o-que-mudou')).toHaveTextContent('37 ASes brasileiros novos confirmados na tabela de roteamento desde 13/09/2026, o mais recente em 31/10/2026'))
   })
 
   it('indicadores têm acento de cor por tipo (rede em azul, IPv6 em violeta, mercado em verde-água)', async () => {
@@ -80,9 +87,13 @@ describe('home nova', () => {
     await waitFor(() => expect(screen.getAllByTestId('kpi')[0]).toHaveTextContent('1.136'))
     const ases = screen.getAllByTestId('kpi')[0]
     expect(await within(ases).findByText(/\+6 desde o snapshot anterior/)).toBeInTheDocument()
-    expect(ases.querySelector('[title]')?.getAttribute('title')).toMatch(/Fonte: .*ref\. 20\/09\/2026/)
     await waitFor(() => expect(screen.getAllByTestId('kpi')[4]).toHaveTextContent('622 mil'))
-    expect(screen.getAllByTestId('kpi')[4].querySelector('[title]')?.getAttribute('title')).toMatch(/SICI.*ref\. 08\/2026/)
+    // PT-30: o cartão não traz a linha de fonte; fonte e data ficam na dica do selo e no bloco recolhido da seção (no DOM)
+    expect(ases.querySelector('[data-kpi-proveniencia]')).not.toBeNull()
+    expect(within(ases).getByRole('tooltip').textContent).toMatch(/Fonte: LACNIC.*Referência: 20\/09\/2026/)
+    const blocos = screen.getAllByTestId('fontes-e-datas').map((b) => b.textContent!).join(' ')
+    expect(blocos).toMatch(/LACNIC.*referência: 20\/09\/2026/)
+    expect(blocos).toMatch(/SICI.*referência: 08\/2026/)
   })
 
   it('cartograma normalizado: começa pela penetração e não oferece métricas absolutas', async () => {
@@ -113,6 +124,24 @@ describe('destaques e faixa (lógica)', () => {
       expect(c.tipo === 'query' ? c.corpo.limit : c.params.limit).toBe(1)
     }
     expect(DESTAQUES.length).toBeLessThanOrEqual(5)
+  })
+  it('cada número da home mostra selo, fonte e data de referência em texto visível (PT-14)', async () => {
+    montar()
+    await waitFor(() => expect(screen.getAllByTestId('kpi')[0]).toHaveTextContent('1.136'))
+    await waitFor(() => expect(screen.getAllByTestId('kpi')[4]).toHaveTextContent('622 mil'))
+    const kpis = screen.getAllByTestId('kpi')
+    for (const k of kpis) expect(k.querySelector('[data-kpi-selo]'), k.textContent ?? '').not.toBeNull()
+    expect(kpis[0].querySelector('[data-kpi-selo]')).toHaveAttribute('data-kpi-selo', 'fato')
+    expect(kpis[3].querySelector('[data-kpi-selo]')).toHaveAttribute('data-kpi-selo', 'estimado')
+    const itens = (await screen.findAllByTestId('fontes-e-datas')).flatMap((b) => [...b.querySelectorAll('[data-fonte-item]')].map((li) => li.textContent!))
+    expect(itens.some((t) => /Fato.*LACNIC.*referência: 20\/09\/2026/.test(t))).toBe(true)
+    expect(itens.some((t) => /Estimado.*APNIC.*referência: 20\/09\/2026/.test(t))).toBe(true)
+    expect(itens.some((t) => /Fato.*SICI, Anatel.*referência: 08\/2026/.test(t))).toBe(true)
+  })
+  it('montarKpis: todo indicador tem selo e o de usuários APNIC é estimado', () => {
+    const { rede, mercado } = montarKpis(resumo(1136, 67.2, 2) as never, null, sici as never, '2026-09-20')
+    for (const k of [...rede, ...mercado]) expect(['fato', 'estimado', 'inferido'], k.id).toContain(k.selo)
+    expect(rede.find((k) => k.id === 'usuarios')?.selo).toBe('estimado')
   })
   it('montarKpis: sem snapshot anterior não inventa variação e dado ausente vira nulo', () => {
     const k = montarKpis(resumo(1136, 67.2, 2) as never, null, null, '2026-09-20')

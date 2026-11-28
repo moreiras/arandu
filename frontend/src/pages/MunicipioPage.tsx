@@ -6,8 +6,10 @@
 import { useCallback, useMemo } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { EntityPage } from '../features/entidade/EntityPage'
+import { EstadoDados, ehErroDeAcessoOuFalha } from '../components/ui/EstadoDados'
 import { CabecalhoMunicipio } from '../features/municipio/CabecalhoMunicipio'
 import { FichaMunicipio } from '../features/municipio/FichaMunicipio'
+import { FaixaDeclaracao } from '../features/municipio/FaixaDeclaracao'
 import type { MunicipioCtx } from '../features/municipio/contexto'
 import { PainelRaio } from '../features/municipio/PainelRaio'
 import { agregarMunicipios } from '../features/municipio/agregado'
@@ -52,6 +54,10 @@ export function MunicipioPage() {
   }, [perfilCentral, vizinhos, viz.perfis])
 
   if (q.isLoading) return <div className="text-sm text-gray-400">Carregando…</div>
+  // Erro de acesso, de taxa ou de rede não é "município não encontrado".
+  if (q.isError && ehErroDeAcessoOuFalha(q.error)) {
+    return <EstadoDados variante="pagina" erro={q.error} oQue={`o perfil do município ${ibge}`} aoTentarDeNovo={() => void q.refetch()} />
+  }
   const base = d?.fixo ?? d?.movel
   if (!d || !base) {
     return (
@@ -67,9 +73,9 @@ export function MunicipioPage() {
   const somando = raioKm > 0 && !!conjunto
   const n = conjunto?.selecionados.length ?? 1
   const ctx: MunicipioCtx = {
-    ibge: base.ibge, fixo: d.fixo, movel: d.movel, centroide: d.centroide, indicadores: d.indicadores, serieMercado: d.perfil?.serie_mercado, mercadoGrupos: d.perfil?.mercado_grupos, redeTerritorio: d.perfil?.rede_territorio, territorio: d.perfil?.territorio, erbs: d.perfil?.erbs, fust: d.perfil?.fust, qualidade: d.perfil?.qualidade, reclamacoes: d.perfil?.reclamacoes, consumidor: d.perfil?.consumidor, contratos: contratos.data ?? null,
+    ibge: base.ibge, fixo: d.fixo, movel: d.movel, centroide: d.centroide, indicadores: d.indicadores, serieMercado: d.perfil?.serie_mercado, mercadoGrupos: d.perfil?.mercado_grupos, fixoGrupos: d.perfil?.fixo_grupos, redeTerritorio: d.perfil?.rede_territorio, territorio: d.perfil?.territorio, erbs: d.perfil?.erbs, fust: d.perfil?.fust, qualidade: d.perfil?.qualidade, reclamacoes: d.perfil?.reclamacoes, consumidor: d.perfil?.consumidor, contratos: contratos.data ?? null,
     proximos: d.proximos, carregandoPtts: false, regiao: regiao.data ?? null,
-    ...(somando && agregado ? { ...agregado, conjunto: { n, central: base.ibge } } : {}),
+    ...(somando && agregado ? { ...agregado, conjunto: { n, central: base.ibge, cortado: conjunto.cortado, dentroDoRaio: conjunto.dentroDoRaio, raioKm: conjunto.raioKm, raioEfetivoKm: conjunto.raioEfetivoKm } } : {}),
   }
   return (
     <div className="space-y-5">
@@ -86,7 +92,9 @@ export function MunicipioPage() {
               Os blocos abaixo somam <strong>{n.toLocaleString('pt-BR')} municípios</strong> em volta de {base.nome}. Para ver só o município, volte o raio a 0 km.
             </div>
           )}
+          {!versaoAntiga && !somando && <FaixaDeclaracao indicadores={ctx.indicadores} />}
           {!versaoAntiga && !somando && <FichaMunicipio nome={base.nome} ctx={ctx} />}
+          {regiao.isError && ehErroDeAcessoOuFalha(regiao.error) && <EstadoDados erro={regiao.error} oQue="os blocos de provedores, PTTs, trânsito e segurança da região" />}
           <EntityPage entidade="municipio" rotulo={`Município de ${base.nome}/${base.uf}`} dados={ctx} snapshot={base.snapshot_date} fontes={fontes} espacamento="space-y-5" />
         </>
       )}

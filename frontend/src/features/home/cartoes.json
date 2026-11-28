@@ -44,8 +44,8 @@
   },
   {
    "id": "grandes-sem-asn",
-   "titulo": "Grandes operadoras sem ASN próprio",
-   "pergunta": "Que operadoras com mais de 5 mil assinantes ainda não têm ASN?",
+   "titulo": "Grandes operadoras sem ASN brasileiro vinculado",
+   "pergunta": "Que operadoras com mais de 5 mil assinantes não têm ASN brasileiro ligado pelo CNPJ, pela raiz do CNPJ ou pela marca (vínculo inferido, exceto pelo CNPJ)?",
    "consulta": {
     "tipo": "query",
     "colecao": "operadoras",
@@ -67,7 +67,8 @@
      "select": [
       "empresa",
       "cnpj",
-      "acessos"
+      "acessos",
+      "asn_vinculo"
      ],
      "sort": [
       {
@@ -80,6 +81,7 @@
    },
    "linha": {
     "rotulo": "empresa",
+    "complemento": "asn_vinculo",
     "valor": "acessos",
     "unidade": "acessos",
     "link": "/operadora/{cnpj}"
@@ -94,9 +96,9 @@
    ]
   },
   {
-   "id": "sem-rpki",
-   "titulo": "ASes com IPv6 e sem RPKI em 3 ou mais PTTs",
-   "pergunta": "Quais ASes BR já estão em vários PTTs e anunciam IPv6, mas não assinaram seus prefixos?",
+   "id": "ases-v6-maioria",
+   "titulo": "ASes brasileiros com mais de 50% dos usuários com IPv6",
+   "pergunta": "Quais ASes brasileiros têm mais da metade dos usuários estimados com IPv6, na medição do APNIC Labs?",
    "consulta": {
     "tipo": "query",
     "colecao": "asns",
@@ -109,19 +111,14 @@
         "value": true
        },
        {
-        "field": "global_prefixes_v6_count",
-        "op": "gte",
-        "value": 1
+        "field": "apnic_users",
+        "op": "gt",
+        "value": 0
        },
        {
-        "field": "has_rpki",
-        "op": "eq",
-        "value": false
-       },
-       {
-        "field": "ixps_direct_count",
-        "op": "gte",
-        "value": 3
+        "field": "pct_v6",
+        "op": "gt",
+        "value": 50
        }
       ]
      },
@@ -150,9 +147,7 @@
     "rotulo": "Ver os ASes"
    },
    "fontes": [
-    "rpki_collector",
-    "apnic_pop",
-    "lg_ixbr"
+    "apnic_pop"
    ]
   },
   {
@@ -437,24 +432,23 @@
   {
    "id": "divergencias-apnic-anatel",
    "titulo": "Divergências APNIC × Anatel",
-   "pergunta": "Onde as estimativas de usuários do APNIC passam muito dos acessos declarados à Anatel?",
+   "pergunta": "Onde os usuários estimados pelo APNIC passam 10 vezes ou mais o esperado pelos acessos fixos declarados à Anatel?",
    "consulta": {
     "tipo": "get",
-    "caminho": "/api/v1/acessos/divergencias",
+    "caminho": "/api/v1/acessos/divergencias/scm",
     "params": {
-     "classificacao": "apnic_alto",
      "limit": 5
     }
    },
    "linha": {
     "rotulo": "name",
-    "valor": "razao",
-    "unidade": "× (APNIC / Anatel)",
+    "valor": "apnic_users",
+    "unidade": "usuários estimados (APNIC)",
     "link": "/asn/{asn}"
    },
    "destino": {
-    "to": "/estatisticas",
-    "rotulo": "Ver as estatísticas"
+    "to": "/panorama/mercado",
+    "rotulo": "Ver o panorama de mercado"
    },
    "fontes": [
     "apnic_pop",

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { useQuery } from '@tanstack/react-query'
 import { fetchASNs } from '../services/api'
 import { useActiveDate } from '../hooks/useSnapshot'
@@ -8,7 +9,9 @@ import type { ASNIndexEntry } from '../types/api'
 type StabilitySummary = { epppd: number | null; epppd_v4: number | null; epppd_v6: number | null }
 import { useAuth } from '../auth/AuthContext'
 import { PREVIEW_LIMIT } from '../auth/accessPolicy'
+import { PreviaLista } from '../components/ui/PreviaLista'
 import { Dica } from '../components/ui/Dica'
+import { EstadoDados } from '../components/ui/EstadoDados'
 import { OrganizacoesVariosAsns } from '../components/stats/OrganizacoesVariosAsns'
 
 // ─── Column definitions ───────────────────────────────────────────────────────
@@ -16,7 +19,7 @@ import { OrganizacoesVariosAsns } from '../components/stats/OrganizacoesVariosAs
 type SortField =
   | 'asn' | 'name' | 'cnpj'
   | 'apnic_users' | 'apnic_v6_users' | 'pct_v6'
-  | 'ixps_direct_count'
+  | 'ixps_membro_count' | 'ixps_direct_count'
   | 'ixps_origin_v4_count' | 'ixps_origin_v6_count'
   | 'has_rpki' | 'has_aspa' | 'pdb_registered' | 'has_scm' | 'external_ixps_count'
   | 'bgp_stability' | 'prontidao_indice'
@@ -73,16 +76,23 @@ const COLS: ColDef[] = [
   {
     key: 'pct_v6',
     label: '%IPv6',
-    tooltip: 'Percentual de usuários com IPv6 = Usu. v6 ÷ Usuários totais × 100 (fonte: APNIC, janela 60 dias). Verde ≥70% · Amarelo 50–70% · Vermelho 20–50% · Cinza 10–20%',
+    tooltip: 'Percentual de usuários com IPv6 = Usu. v6 ÷ Usuários totais × 100 (fonte: APNIC, janela 60 dias). Abaixo de 1.000 usuários estimados a linha leva o selo "amostra pequena": é só um rótulo, a lista não é filtrada nem reordenada por ele',
     align: 'right',
     w: 'w-[54px]',
   },
   {
-    key: 'ixps_direct_count',
-    label: 'Dir. IX.br',
-    tooltip: 'Número de IXPs do IX.br onde este AS aparece como participante direto (peering via Route Server ou bilateral)',
+    key: 'ixps_membro_count',
+    label: 'IX.br: membro',
+    tooltip: 'Número de PTTs do IX.br em cujo cadastro de participantes o AS consta, com ou sem sessão com o route server. Ser membro e ter sessão com o route server são coisas diferentes: grandes redes costumam usar acordos bilaterais, que não aparecem aqui. O valor 0 indica que o AS não consta em nenhum cadastro, e o traço indica um snapshot sem a lista de participantes.',
     align: 'right',
-    w: 'w-[58px]',
+    w: 'w-[62px]',
+  },
+  {
+    key: 'ixps_direct_count',
+    label: 'IX.br: sessão RS',
+    tooltip: 'Número de PTTs do IX.br em que este AS tem sessão BGP com o route server e anuncia rotas por ele (primeiro AS do caminho nas rotas coletadas). Sessões bilaterais não são observáveis aqui, e membro sem sessão no route server não conta: ausência de sessão não indica ausência no PTT.',
+    align: 'right',
+    w: 'w-[66px]',
   },
   {
     key: 'ixps_origin_v6_count',
@@ -136,26 +146,26 @@ const COLS: ColDef[] = [
   {
     key: 'bgp_stability',
     label: 'Upd/Pref/Dia',
-    tooltip: 'Updates BGP por prefixo por dia (média dos últimos 7 dias, v6+v4). Indica "ruído" BGP — valores altos podem indicar link instável, sessão oscilante ou configuração incorreta. Vermelho >20 · Laranja 5–20 · Amarelo 1–5.',
+    tooltip: 'Updates BGP por prefixo por dia (média dos últimos 7 dias, IPv6 e IPv4 somados). Mede o "ruído" BGP, isto é, a quantidade de mudanças de anúncio; a causa não é observável aqui. Faixas de cor: vermelho acima de 20, laranja de 5 a 20 e amarelo de 1 a 5.',
     align: 'right',
     w: 'w-[70px]',
   },
 ]
 
-/** Coluna opcional: a API só devolve o índice quando a lista nominal de prontidão está liberada (aprovação da metodologia). */
+/** Coluna opcional: a API só devolve o índice quando a lista nominal de prontidão está publicada (`PRONTIDAO_LISTA_NOMINAL`, ligada por padrão; decisão D2). */
 const COL_PRONTIDAO: ColDef = {
   key: 'prontidao_indice',
   label: 'Prontidão',
-  tooltip: 'Índice de prontidão em segurança de roteamento (0 a 100): soma ponderada de medições de terceiros (ROV, anti-spoofing, IRR/PeeringDB, ROA). Não é veredito sobre a empresa; dado parcial em alguns pilares. Abra o AS para ver os pilares.',
+  tooltip: 'Índice de prontidão em segurança de roteamento (0 a 100): soma ponderada de medições de terceiros (ROV, anti-spoofing, IRR/PeeringDB, ROA). Não é veredito sobre a empresa. Pilar sem dado é “não medido” e fica fora do índice e da classe; “n/4” diz quantos pilares foram medidos. A ordem padrão da lista é por ASN. Abra o AS para ver os pilares.',
   align: 'right',
-  w: 'w-[68px]',
+  w: 'w-[140px]',
 }
 
-const CLASSE_PRONTIDAO: Record<string, string> = {
-  pronto: 'bg-ok-100 text-ok-700',
-  em_progresso: 'bg-aviso-100 text-aviso-700',
-  atrasado: 'bg-perigo-100 text-perigo-700',
-}
+/** Classe em texto, sem cor de avaliação: o fundo é o mesmo para todas (ASES-E9). */
+const ROTULO_CLASSE_PRONTIDAO: Record<string, string> = { pronto: 'pronto', em_progresso: 'em progresso', atrasado: 'atrasado' }
+
+/** Abaixo disto os usuários APNIC estimados são poucos para a porcentagem de IPv6 (D6): só um selo, a ordem não muda. */
+const AMOSTRA_PEQUENA_USUARIOS = 1000
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -168,14 +178,6 @@ function fmtCnpj(c: string | null | undefined): string {
   const d = (c ?? '').replace(/\D/g, '')
   if (d.length !== 14) return c || '—'
   return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}`
-}
-
-function v6PctClass(pct: number): string {
-  if (pct >= 70) return 'text-ok-700 font-semibold'
-  if (pct >= 50) return 'text-aviso-600 font-semibold'
-  if (pct >= 20) return 'text-perigo-600'
-  if (pct >= 10) return 'text-gray-500'
-  return 'text-gray-400'
 }
 
 function SortArrow({ active, desc }: { active: boolean; desc: boolean }) {
@@ -260,13 +262,6 @@ function ASNSearch({ date, onNavigate }: { date: string | null; onNavigate: () =
 
 // ─── Table row ───────────────────────────────────────────────────────────────
 
-function eppdColor(v: number): string {
-  if (v > 20) return 'text-perigo-600 font-semibold'
-  if (v > 5)  return 'text-alerta-500 font-medium'
-  if (v > 1)  return 'text-aviso-600'
-  return 'text-gray-500'
-}
-
 function ASRow({ entry, stability, comProntidao }: { entry: ASNIndexEntry; stability?: StabilitySummary; comProntidao?: boolean }) {
   const pct = entry.pct_v6 ?? null
   const epppd = stability?.epppd ?? null
@@ -280,7 +275,7 @@ function ASRow({ entry, stability, comProntidao }: { entry: ASNIndexEntry; stabi
       </td>
       <td className="px-2 py-1.5 text-gray-800 truncate overflow-hidden" title={entry.name}>
         {/* block + truncate: o link tem a largura da célula; inline, ele passava por baixo da coluna CNPJ (alvo coberto, NBR 5.8.7) */}
-        <Link to={`/asn/${entry.asn}`} className="block truncate hover:underline">
+        <Link to={`/asn/${entry.asn}`} className="block truncate min-h-6 leading-6 hover:underline">
           {entry.name || '—'}
         </Link>
       </td>
@@ -301,17 +296,22 @@ function ASRow({ entry, stability, comProntidao }: { entry: ASNIndexEntry; stabi
         {pct == null ? (
           <span className="text-gray-400">—</span>
         ) : (
-          <span className={v6PctClass(pct)}>
-            {pct.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
-          </span>
+          <>
+            <span className="text-gray-800">{pct.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span>
+            {entry.apnic_users != null && entry.apnic_users < AMOSTRA_PEQUENA_USUARIOS && (
+              <span className="block text-xs leading-tight text-gray-600" data-testid="amostra-pequena"
+                title={`${fmtN(entry.apnic_users)} usuários APNIC estimados, menos de ${fmtN(AMOSTRA_PEQUENA_USUARIOS)}: a porcentagem tem base pequena. É só um rótulo; a linha fica onde está.`}>
+                amostra pequena
+              </span>
+            )}
+          </>
         )}
       </td>
+      <td className="px-2 py-1.5 text-right tabular-nums" data-testid="ixps-membro">
+        {entry.ixps_membro_count == null ? <span className="text-gray-400" title="snapshot sem a lista de participantes">—</span> : <span className="text-primario-700 font-medium">{entry.ixps_membro_count}</span>}
+      </td>
       <td className="px-2 py-1.5 text-right tabular-nums">
-        {entry.ixps_direct_count > 0 ? (
-          <span className="text-primario-700 font-medium">{entry.ixps_direct_count}</span>
-        ) : (
-          <span className="text-gray-400">—</span>
-        )}
+        <span className="text-primario-700 font-medium">{entry.ixps_direct_count}</span>
       </td>
       <td className="px-2 py-1.5 text-right tabular-nums">
         {(entry.ixps_origin_v6_count ?? 0) > 0 ? (
@@ -322,7 +322,7 @@ function ASRow({ entry, stability, comProntidao }: { entry: ASNIndexEntry; stabi
       </td>
       <td className="px-2 py-1.5 text-right tabular-nums">
         {(entry.ixps_origin_v4_count ?? 0) > 0 ? (
-          <span className="text-ok-700 font-medium">{entry.ixps_origin_v4_count}</span>
+          <span className="text-gray-700 font-medium">{entry.ixps_origin_v4_count}</span>
         ) : (
           <span className="text-gray-400">—</span>
         )}
@@ -331,7 +331,7 @@ function ASRow({ entry, stability, comProntidao }: { entry: ASNIndexEntry; stabi
         {entry.has_rpki == null ? (
           <span className="text-gray-400 text-xs">—</span>
         ) : entry.has_rpki ? (
-          <span className="inline-block px-1.5 py-0.5 rounded text-xs font-semibold bg-ok-100 text-ok-700">sim</span>
+          <span className="inline-block px-1.5 py-0.5 rounded text-xs font-semibold bg-primario-100 text-primario-700">sim</span>
         ) : (
           <span className="inline-block px-1.5 py-0.5 rounded text-xs bg-gray-100 text-gray-400">não</span>
         )}
@@ -371,7 +371,7 @@ function ASRow({ entry, stability, comProntidao }: { entry: ASNIndexEntry; stabi
       </td>
       <td className="px-2 py-1.5 text-right tabular-nums">
         {(entry.external_ixps_count ?? 0) > 0 ? (
-          <span className="text-aviso-700 font-medium">{entry.external_ixps_count}</span>
+          <span className="text-gray-700 font-medium">{entry.external_ixps_count}</span>
         ) : (
           <span className="text-gray-400">—</span>
         )}
@@ -381,7 +381,7 @@ function ASRow({ entry, stability, comProntidao }: { entry: ASNIndexEntry; stabi
           <span className="text-gray-300">—</span>
         ) : (
           <span
-            className={eppdColor(epppd)}
+            className="text-gray-700"
             title={stability ? `v6: ${stability.epppd_v6} · v4: ${stability.epppd_v4}` : undefined}
           >
             {epppd < 1 ? epppd.toFixed(2) : epppd < 10 ? epppd.toFixed(1) : epppd.toFixed(0)}
@@ -391,10 +391,12 @@ function ASRow({ entry, stability, comProntidao }: { entry: ASNIndexEntry; stabi
       {comProntidao && (
         <td className="px-2 py-1.5 text-right tabular-nums">
           {entry.prontidao_indice == null ? (
-            <span className="text-gray-300">—</span>
+            <span className="text-gray-500 text-xs" title="Sem dados suficientes: nenhum pilar medido ou menos que o mínimo para o índice">não medido</span>
           ) : (
-            <span className={`inline-block px-1.5 py-0.5 rounded text-xs font-semibold ${CLASSE_PRONTIDAO[entry.prontidao_classe ?? ''] ?? 'bg-gray-100 text-gray-500'}`} title={entry.prontidao_classe?.replace('_', ' ')}>
-              {entry.prontidao_indice.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            <span className="inline-block whitespace-nowrap px-1.5 py-0.5 rounded text-xs bg-gray-100 text-gray-800" title={entry.prontidao_pilares_medidos != null ? `${entry.prontidao_pilares_medidos} de 4 pilares medidos; pilar sem dado fica fora do índice e da classe` : undefined}>
+              <span className="font-semibold">{entry.prontidao_indice.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
+              {entry.prontidao_classe && <> · {ROTULO_CLASSE_PRONTIDAO[entry.prontidao_classe] ?? entry.prontidao_classe}</>}
+              {entry.prontidao_pilares_medidos != null && <span className="ml-1 text-gray-600">{entry.prontidao_pilares_medidos}/4</span>}
             </span>
           )}
         </td>
@@ -429,7 +431,7 @@ export function ASes() {
     setPage(1)
   }
 
-  const { data, isLoading, isFetching, isError } = useQuery({
+  const { data, isLoading, isFetching, isError, error } = useQuery({
     queryKey: ['ases-table', date, page, sortBy, sortDesc, !!user, tamanho],
     queryFn: () =>
       fetchASNs({
@@ -516,8 +518,8 @@ export function ASes() {
                 ))
               ) : isError ? (
                 <tr>
-                  <td colSpan={cols.length} className="px-4 py-8 text-center text-perigo-500 text-sm">
-                    Erro ao carregar lista de ASes. Tente novamente.
+                  <td colSpan={cols.length} className="px-4 py-8 text-sm">
+                    <EstadoDados erro={error} oQue="a lista de ASes" mensagem="A lista de ASes não está publicada neste snapshot." />
                   </td>
                 </tr>
               ) : items.length === 0 ? (
@@ -535,14 +537,14 @@ export function ASes() {
           </table>
         </div>
 
-        {!user && total > PREVIEW_LIMIT && (
-          <p className="mt-3 text-xs text-gray-500">
-            Prévia: {PREVIEW_LIMIT} maiores de {total.toLocaleString('pt-BR')} ASNs BR.{' '}
-            <button className="text-primario-600 hover:underline" onClick={() => requireLogin('lista-expandida')}>
-              Entre para ver a lista completa.
-            </button>
+        {comProntidao && (
+          <p className="mt-2 text-xs text-gray-500" data-testid="aviso-prontidao">
+            Prontidão: soma ponderada de medições de terceiros (APNIC, CAIDA Spoofer, IRR, PeeringDB, RPKI) com regras públicas, não um veredito sobre a empresa. “não medido” = pilar sem dado, fora do índice e da classe; “n/4” = pilares medidos.
+            A ordem padrão é por ASN. <Link to="/seguranca-de-roteamento" className="text-primario-600 hover:underline">Metodologia, fontes e limites</Link>.
           </p>
         )}
+
+        {!user && <PreviaLista mostradas={items.length} total={total} aoEntrar={() => requireLogin('lista-expandida')} />}
 
         {/* Pagination */}
         {pages > 1 && (

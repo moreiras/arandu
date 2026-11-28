@@ -4,14 +4,16 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link } from '../../components/layout/LinkDatado'
 import { fetchIpv4Asn, fetchIpv4Espaco, fetchIpv4UsoPorTerceiros } from '../../services/api'
+import { useActiveDate } from '../../hooks/useSnapshot'
 import type { BlocoProps } from '../entidade/registry'
 import type { AsnCtx } from '../asn/contexto'
 import type { OperadoraCtx } from '../operadora/contexto'
 import type { Ipv4EspacoLinha, Ipv4UsoItem } from '../../types/api'
 import { useOrdenacao } from '../../lib/ordenacao'
 import { ThOrdenavel } from '../../components/ui/ThOrdenavel'
+import { palavra } from '../../lib/sintese'
 
 export const CLASSES_ESPACO: Record<string, string> = { nao_anunciado: 'não anunciado', roa_sem_anuncio: 'ROA sem anúncio', parcial: 'anunciado em parte', em_recuperacao: 'em recuperação' }
 const inteiro = (v?: number | null) => (v == null ? '—' : Math.round(v).toLocaleString('pt-BR'))
@@ -59,12 +61,13 @@ function ListaSinais({ itens }: { itens: Ipv4UsoItem[] }) {
 
 /** Recursos IPv4 do ASN: blocos, os não plenamente anunciados e os sinais de uso por terceiros, como titular e como origem de bloco alheio. */
 export function RecursosIpv4AsnBloco({ dados }: BlocoProps<AsnCtx>) {
-  const q = useQuery({ queryKey: ['ipv4-asn', dados.doc.asn], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4Asn(dados.doc.asn) })
+  const date = useActiveDate() ?? undefined
+  const q = useQuery({ queryKey: ['ipv4-asn', dados.doc.asn, date], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4Asn(dados.doc.asn, date) })
   const r = q.data
   if (!r) return null
   return (
     <div className="space-y-3">
-      <p className="text-sm text-gray-700">{inteiro(r.blocos)} blocos IPv4 alocados ao ASN ({inteiro(r.enderecos)} endereços). {r.nao_plenamente_anunciados.length > 0 && `${r.nao_plenamente_anunciados.length} não estão plenamente anunciados.`}</p>
+      <p className="text-sm text-gray-700">{inteiro(r.blocos)} {palavra(r.blocos ?? 0, 'bloco IPv4 alocado', 'blocos IPv4 alocados')} ao ASN ({inteiro(r.enderecos)} {palavra(r.enderecos ?? 0, 'endereço', 'endereços')}). {r.nao_plenamente_anunciados.length > 0 && `${r.nao_plenamente_anunciados.length} ${palavra(r.nao_plenamente_anunciados.length, 'não está plenamente anunciado', 'não estão plenamente anunciados')}.`}</p>
       <ListaEspaco itens={r.nao_plenamente_anunciados} />
       {r.sinais_como_titular.length > 0 && <div><h3 className="text-sm font-medium text-gray-800">Blocos do ASN com sinais de uso por terceiros</h3><ListaSinais itens={r.sinais_como_titular} /></div>}
       {r.sinais_como_origem.length > 0 && <div><h3 className="text-sm font-medium text-gray-800">Blocos de outro titular que o ASN anuncia</h3><ListaSinais itens={r.sinais_como_origem} /></div>}
@@ -76,8 +79,9 @@ export function RecursosIpv4AsnBloco({ dados }: BlocoProps<AsnCtx>) {
 /** Recursos IPv4 da operadora: blocos não plenamente anunciados e sinais de terceiros dos ASNs do CNPJ. */
 export function RecursosIpv4OperadoraBloco({ dados }: BlocoProps<OperadoraCtx>) {
   const cnpj = dados.cnpjFinal
-  const e = useQuery({ queryKey: ['ipv4-espaco-cnpj', cnpj], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4Espaco({ cnpj, limit: 25 }) })
-  const u = useQuery({ queryKey: ['ipv4-uso-cnpj', cnpj], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4UsoPorTerceiros({ cnpj, limit: 25 }) })
+  const date = useActiveDate() ?? undefined
+  const e = useQuery({ queryKey: ['ipv4-espaco-cnpj', cnpj, date], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4Espaco({ date, cnpj, limit: 25 }) })
+  const u = useQuery({ queryKey: ['ipv4-uso-cnpj', cnpj, date], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4UsoPorTerceiros({ date, cnpj, limit: 25 }) })
   if (!e.data && !u.data) return null
   const nE = e.data?.total ?? 0
   const nU = u.data?.total ?? 0

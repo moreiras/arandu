@@ -70,7 +70,7 @@ def get_municipio(ibge: str, blocos: Optional[list[str]] = None, date: Optional[
 
 
 @mcp.tool()
-def get_uf(uf: Optional[str] = None, blocos: Optional[list[str]] = None, date: Optional[str] = None) -> dict:
+def get_uf(uf: Optional[str] = None, blocos: Optional[list[str]] = None, date: Optional[str] = None, include: Optional[list[str]] = None) -> dict:
     """Perfil de uma UF: totais, PTTs, municípios com a distância ao PTT mais próximo e maiores operadoras. Sem `uf`, o resumo das 27 UFs.
 
     `totais` traz municípios, acessos fixos, `fibra_pct`, ASNs BR e `usuarios` (estimativa APNIC dos ASNs da UF
@@ -79,17 +79,24 @@ def get_uf(uf: Optional[str] = None, blocos: Optional[list[str]] = None, date: O
     na UF e o total.
 
     Sem `uf` devolve uma linha por UF (PTTs, municípios, acessos fixos, % de fibra, ASNs, usuários estimados e municípios a mais de 100 km
-    de um PTT), a mesma de `GET /ufs`.
+    de um PTT, e `asns_sem_sessao_ptt`), a mesma de `GET /ufs`. Com `include`, cada UF traz também `rede` (IPv6 estimado, usuários atrás de ROV, acessos com um só provedor
+    de trânsito inferido, HHI do trânsito e mediana de prontidão em segurança de roteamento, cada um com o n ou a cobertura) e/ou `territorio` (mercado não visto, estimativa).
+    São estimativas e inferências, e a UF é a da sede das redes: prontidão e HHI não são veredito sobre um estado nem ranking.
 
     Args:
         uf: Sigla da UF (2 letras, ex.: "SP"). Omita para o resumo das 27 UFs.
         blocos: Subconjunto de ["ptts", "municipios", "operadoras"]; omita para todos (os `totais` vêm sempre). Só com `uf`.
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
+        include: Só sem `uf`. Subconjunto de ["rede", "territorio"]: acrescenta a camada de rede e o mercado não visto a cada UF.
     """
     d = _resolve(date)
     if uf is None:
-        itens = _store.resumo_ufs(d)
-        return {"snapshot_date": d, "mes_referencia": (_store.sici_meta(d) or {}).get("mes_referencia"), "total": len(itens), "items": itens}
+        from api.services.ufs_extras import INCLUDES_UFS, com_extras
+        extras = {x.strip() for x in (include or []) if x and x.strip()}
+        if not extras <= INCLUDES_UFS:
+            raise ValueError(f"include inválido: {sorted(extras - INCLUDES_UFS)}; válidos: {sorted(INCLUDES_UFS)}")
+        itens, extra_meta = com_extras(_store, d, _store.resumo_ufs(d), extras or None)
+        return {"snapshot_date": d, "mes_referencia": (_store.sici_meta(d) or {}).get("mes_referencia"), "total": len(itens), "items": itens, **extra_meta}
     sigla = uf.strip().upper()
     if sigla not in _UFS_VALIDAS:
         raise ValueError(f"UF '{uf}' desconhecida. Use a sigla de 2 letras (ex.: SP).")
@@ -209,8 +216,8 @@ def municipality_broadband(
     """Quem oferece banda larga (ou telefonia móvel, com `servico="movel"`) em um município, com share e concentração.
 
     Responde "quais provedores atendem a cidade X", "qual a fatia de cada um",
-    "o mercado é concentrado". Traz o HHI (10000 = monopólio; abaixo de 1500 é
-    considerado competitivo) e quais operadoras têm ASN próprio.
+    "o mercado é concentrado". Traz o HHI (10000 = monopólio; faixas do projeto:
+    <1500, 1500 a 2499, 2500 ou mais) e quais operadoras têm ASN próprio.
 
     ATENÇÃO: operadoras de satélite (Starlink, Hughes) declaram acessos em
     praticamente todos os 5.570 municípios. Por isso nenhum município aparece com
@@ -284,7 +291,8 @@ def top_operators(
     Args:
         uf: UF da SEDE da operadora (cadastro SCM) — não é onde estão os clientes.
         ibge: Código IBGE — ranking dentro de um município específico.
-        com_asn: True/False para filtrar por ter ASN próprio.
+        com_asn: True/False para filtrar por ter ASN brasileiro vinculado: mesmo CNPJ (fato), mesma raiz de 8 dígitos ou marca da
+            tabela curada (inferidos). Cada item traz `asn_vinculo` (cnpj, raiz, marca, estrangeiro ou nenhum) e `asns_vinculados`.
         min_acessos: Mínimo de acessos declarados.
         metric: acessos | capacidade (só fixa) | municipios.
         limit: Quantas operadoras retornar.
@@ -302,9 +310,9 @@ def top_operators(
         mun = sici.municipio(d, str(ibge).strip())
         if not mun:
             raise ValueError(f"Município IBGE {ibge} sem acessos declarados.")
-        rows = [dict(o) for o in mun.get("operadores", [])]
+        rows = [{**o, **_store.vinculo_resumo(d, o.get("cnpj", ""))} for o in mun.get("operadores", [])]
         if com_asn is not None:
-            rows = [r for r in rows if bool(r.get("asns")) is com_asn]
+            rows = [r for r in rows if bool(r.get("com_asn")) is com_asn]
         if min_acessos is not None:
             rows = [r for r in rows if r.get("acessos", 0) >= min_acessos]
         return {
@@ -318,18 +326,18 @@ def top_operators(
         u = uf.upper()
         rows = [r for r in rows if (r.get("uf_sede") or "").upper() == u]
     if com_asn is not None:
-        rows = [r for r in rows if bool(r.get("asns")) is com_asn]
+        rows = [r for r in rows if bool(r.get("com_asn")) is com_asn]
     if min_acessos is not None:
         rows = [r for r in rows if r.get("acessos", 0) >= min_acessos]
     key = {"acessos": "acessos", "capacidade": "capacidade_mbps",
            "municipios": "municipios"}.get(metric, "acessos")
     rows.sort(key=lambda r: r.get(key) or 0, reverse=True)
     fields = ("cnpj", "empresa", "razao_social", "uf_sede", "acessos", "acessos_pf",
-              "acessos_pj", "municipios", "capacidade_mbps", "tecnologia", "asns",
+              "acessos_pj", "municipios", "capacidade_mbps", "tecnologia", "asns", "asn_vinculo", "asns_vinculados",
               "grupo_economico", "acessos_compartilhados")
     if servico == "movel":
         fields = ("cnpj", "empresa", "razao_social", "uf_sede", "acessos", "acessos_pf", "acessos_pj", "acessos_m2m", "municipios",
-                  "geracao_predominante", "asns", "grupo_economico", "acessos_compartilhados")
+                  "geracao_predominante", "asns", "asn_vinculo", "asns_vinculados", "grupo_economico", "acessos_compartilhados")
     return {
         "snapshot_date": d, "servico": servico, "mes_referencia": meta["mes_referencia"],
         "metric": key, "total": len(rows),
@@ -505,8 +513,8 @@ def list_outorgas(
         uf: UF da sede.
         municipio: Município da sede (substring).
         q: Razão social, nome fantasia ou CNPJ.
-        com_asn: True = só com ASN; False = só sem ASN.
-        ativo: True = só quem declara acessos ao SICI (fixo ou móvel).
+        com_asn: True = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo` de cada linha); False = os demais.
+        ativo: True = só quem declara acessos ao SICI; com `servico` só SMP conta o móvel, senão fixo ou móvel. Com `servico` só SCM vale "em operação" (inferido): acesso fixo no SICI OU ASN de mesma raiz de CNPJ com usuários medidos pelo APNIC (`em_operacao_scm`, `operacao_scm`).
         porte: Porte declarado ao SICI (ex.: "Pequeno Porte", "Grande Porte").
         min_acessos: Mínimo de acessos declarados.
         sort_by: razao_social | cnpj | uf | municipio | acessos | acessos_fixo | acessos_movel | pj_fixo | pj_movel | municipios_fixo |
@@ -551,11 +559,14 @@ def economic_group(
 ) -> dict:
     """Grupo econômico (societário) de uma empresa ou pelo id do grupo: CNPJs membros, assinantes, usuários APNIC e relações diretas.
 
-    Cruza o quadro de sócios da Receita Federal. Com `cnpj` devolve o grupo da empresa (`individual` = sem relação societária com outra
+    Cruza o quadro de sócios da Receita Federal; só sócio com participação societária liga empresas (administrador, diretor e presidente sem
+    participação não ligam) e `nome` do grupo vem da marca curada ou do CNPJ com mais acessos no SICI (`nome_regra`). Com `cnpj` devolve o grupo da empresa (`individual` = sem relação societária com outra
     da base, `grupo_id` = `ind_{cnpj básico}`) e, em `relacionadas`, as empresas com relação DIRETA (nunca por transitividade):
     `mesmo_grupo` (quadro de sócios idêntico ou controle exclusivo) e `relacionadas_parcial` (sócio em comum, com a contagem, ou controle
     não exclusivo — CPF de PF vem parcialmente mascarado, não é certeza). `assinantes` são os acessos FIXOS declarados ao SICI (não
-    inclui móvel). `visibilidade_bgp` = algum AS do grupo origina bloco na tabela global. Para filtrar/cruzar grupos em lote use
+    inclui móvel). `asns` do grupo: os registrados com o CNPJ de uma das empresas e, pela raiz de 8 dígitos (vínculo inferido), os de filiais
+    que não estão no grupo, listados também em `asns_raiz`; `usuarios_apnic` soma cada ASN uma vez. `visibilidade_bgp` = algum desses AS
+    origina bloco na tabela global. S.A.: o quadro da Receita não traz acionistas e vem `grupo_inferivel` = false (`grupo_inferivel_rotulo`, `como_ler`); a ligação pelo quadro de uma Ltda sócia vale. Para filtrar/cruzar grupos em lote use
     `query(collection="socios")`.
 
     Args:
@@ -574,6 +585,8 @@ def economic_group(
     grupos = _store.grupos_societarios_overview(d)
     if not grupos:
         raise ValueError(f"Grupos econômicos indisponíveis no snapshot {d}.")
+    if grupo_id and not any(g["grupo_id"] == grupo_id for g in grupos):
+        grupo_id = _store.grupo_equivalente(d, grupo_id) or grupo_id          # id antigo (raiz da union-find de snapshots anteriores)
     grupo = next((g for g in grupos if (g["grupo_id"] == grupo_id if grupo_id else any(c["cnpj"] == limpo for c in g["cnpjs"]))), None)
     if grupo is None:
         raise ValueError(f"Grupo não encontrado no snapshot {d}: {grupo_id or limpo}.")
@@ -599,9 +612,9 @@ def _sem_nomes_de_socios(v):
 
 @mcp.tool()
 def ixp_assinantes(code: str, limit: int = 25, date: Optional[str] = None) -> dict:
-    """Assinantes (acessos SICI) alcançáveis por um PTT do IX.br: dos peers diretos e dos clientes que eles anunciam.
+    """Assinantes (acessos SICI) alcançáveis por um PTT do IX.br: dos peers (sessão RS) e dos clientes que eles anunciam.
 
-    `assinantes_diretos` = acessos dos CNPJs dos ASNs em peering direto; `assinantes_total` inclui os ASNs dos AS-paths anunciados por
+    `assinantes_diretos` = acessos dos CNPJs dos ASNs com sessão RS; `assinantes_total` inclui os ASNs dos AS-paths anunciados por
     esses peers (clientes), deduplicados por CNPJ. `asns` lista os maiores peers por assinantes diretos (empresa, selos de outorga,
     usuários APNIC); `peers_top` os que mais alcançam, por família. `mes_referencia` é o mês do SICI, diferente da data do snapshot.
     Só banda larga fixa (o SICI móvel não entra). O que não cabe vem resumido: veja `asns_total` e `municipios_*_total`.
@@ -626,3 +639,54 @@ def ixp_assinantes(code: str, limit: int = 25, date: Optional[str] = None) -> di
         "municipios_diretos_total": len(r["municipios_diretos"]), "municipios_diretos": r["municipios_diretos"][:limit],
         "municipios_totais_total": len(r["municipios_totais"]), "municipios_totais": r["municipios_totais"][:limit],
     }
+
+
+@mcp.tool()
+def ixp_area_influencia(code: Optional[str] = None, visao: Optional[str] = None, ibge: Optional[str] = None, limit: int = 25, date: Optional[str] = None) -> dict:
+    """Área de influência observada dos PTTs do IX.br: a que distância atuam as operadoras que aparecem em cada PTT (INFERIDO, não é cobertura de rede).
+
+    Os acessos de banda larga fixa do SICI de cada (município, operadora) vão para o PTT mais próximo entre os que a operadora enxerga na visão: `diretos`
+    (ASN com sessão própria no PTT e prefixo próprio visto nele) ou `todos` (ASN com prefixo próprio visto no PTT, com sessão ou levado por outro participante).
+    Só com `code` há ainda `alcance_diretos` e `alcance_todos`: as mesmas operadoras, sem disputa entre PTTs (todo município onde elas declaram acessos entra no alcance do PTT, mesmo
+    com outro PTT mais próximo; um município pode estar no alcance de vários PTTs).
+    Distância em linha reta do centroide do município ao PIX mais próximo. Sem `code` nem `ibge`: o resumo de todos os PTTs na visão. Com `code`: as quatro visões do PTT
+    (P50, P80 e P90 da distância ponderada por acessos, mediana por operadora, municípios por faixa; `municipios` traz os `limit` maiores). Com `ibge`: o PTT principal
+    do município e a faixa nele. Faixas: 1 até o P50, 2 até o P80, 3 além. Só contagens, sem nome de operadora. O mês do SICI difere da data do snapshot.
+
+    Args:
+        code: Código do PTT (minúsculo; ex.: "sp", "rj", "vix").
+        visao: "diretos" ou "todos"; com `code` também "alcance_diretos" e "alcance_todos". Omita para todas as visões do PTT (com `code`), as duas do município (com `ibge`) ou use "todos" no resumo.
+        ibge: Código IBGE de 7 dígitos de um município.
+        limit: Quantos municípios listar por visão com `code` (1..200).
+        date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
+    """
+    from api.services import area_influencia as ai
+
+    d = _resolve(date)
+    validas = ai.VISOES_PTT if code else ai.VISOES
+    if visao is not None and visao not in validas:
+        raise ValueError(f"visao inválida: {visao!r}; válidas: {list(validas)}")
+    doc = _store.area_influencia_doc(d)
+    if not doc:
+        raise ValueError(f"Área de influência dos PTTs não publicada no snapshot {d}.")
+    limit = max(1, min(limit, 200))
+    if code:
+        r = ai.por_ptt(doc, code.lower(), visao)
+        if r is None:
+            raise ValueError(f"PTT '{code}' sem área de influência no snapshot {d}.")
+        for v in r["visoes"].values():
+            if v:
+                muns = v.pop("municipios_faixa")
+                v["municipios_total"] = len(muns)
+                v["municipios_faixa"] = {i: x for i, x in sorted(muns.items(), key=lambda kv: -kv[1][0])[:limit]}
+        listados = {i for v in r["visoes"].values() if v for i in v["municipios_faixa"]}
+        r["municipios_nomes"] = {i: n for i, n in r["municipios_nomes"].items() if i in listados}
+        return r
+    if ibge:
+        ibge = ibge.strip()
+        linhas = {v: doc["municipios"][v].get(ibge) for v in ai.VISOES if visao in (None, v)}
+        return {"snapshot_date": d, "ibge": ibge, "natureza": doc["natureza"], "limites": doc["limites"], "faixas": doc["faixas"], "fontes": doc["fontes"],
+                "campos": ["ptt_principal", "faixa", "acessos_principal", "acessos_municipio", "ptts"], "visoes": linhas}
+    r = ai.nacional(doc, visao or "todos")
+    r["municipios_total"] = len(r.pop("municipios"))
+    return r

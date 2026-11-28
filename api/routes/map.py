@@ -154,11 +154,11 @@ de filtros booleanos, proximidade geográfica e seleção de camadas.
 | `near` | objeto | Raio em km a partir da **sede** de AS: `{"ixp":"mao","radius_km":80}` |
 | `near_prefixes` | objeto | Raio em km a partir dos **prefixos geolocalizados** do AS (em vez da sede) |
 | `layers` | lista | Camadas a retornar: `asns_geo`, `prefixes_v4`, `prefixes_v6`, `pix`, `scms`, `outorgas_scm`, `prefixos_ix_v4`, `prefixos_ix_v6` |
-| `color_by` | string | Atributo de cor para `asns_geo`: `visibility`, `rpki`, `aspa`, `porte`, `pct_v6`, `outorga` |
+| `color_by` | string | Atributo de cor para `asns_geo`: `visibility`, `rpki` (ROA publicada), `aspa`, `rov` (faixa do ROV medido pelo APNIC, com `rov_faixa` e `rov_pct`), `porte`, `pct_v6`, `outorga` |
 | `scm_mode` | string | Para `outorgas_scm`: `todas` (default), `com_asn`, `sem_asn` |
 | `ix_apply_filter` | bool | Prefixos do PTT só com origem no recorte de ASes (default `false`) |
 
-A camada `scms` retorna as outorgas SCM **sem ASN** (operadores licenciados ausentes do BGP);
+A camada `scms` retorna as outorgas SCM **sem ASN** (nenhum ASN no Registro.br com o mesmo CNPJ);
 a interseção AS∩SCM aparece via `asns_geo` com `color_by="outorga"`. A camada
 `outorgas_scm` traz todas as outorgas (com `has_asn`); as com ASN respeitam o
 recorte, as sem ASN só aparecem sem filtro por atributos (a proximidade é aplicada
@@ -171,7 +171,7 @@ Mesma DSL de `POST /query/asns`. Exemplos:
 
 ```json
 {"field": "has_rpki", "op": "eq", "value": false}
-{"field": "ixps_direct", "op": "contains", "value": "sp"}
+{"field": "ixps_sessao_rs", "op": "contains", "value": "sp"}
 {"field": "pct_v6", "op": "gte", "value": 30}
 {"field": "porte", "op": "eq", "value": "MICRO EMPRESA"}
 {"and": [...], "or": [...], "not": {...}}

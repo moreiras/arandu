@@ -20,8 +20,8 @@ TAREFAS: list[tuple[str, tuple[str, ...], str]] = [
     ("Achar um AS pelo nome ou buscar vários de uma vez", ("asn_lista", "asn_lote"), "`asn_lista(q=)`; `asn_lote` aceita até 100 ASNs e `fields`."),
     ("Snapshots disponíveis ou resumo de um", ("historico_snapshots",), ""),
     ("Evolução no tempo e o que mudou", ("historico_serie", "historico_mudancas"), "escopo asn:N, ixp:código, operadora:cnpj, uf:XX, brasil."),
-    ("Dados de um IXP", ("ixp_participantes", "ixp_potencial", "ixp_proximos", "ixp_usuarios", "ixp_assinantes", "ixp_externo", "ixp_lista"),
-     "`ixp_proximos` = ASes a ≤ raio km do PTT (direct/origin/absent); `ixp_externo` = PeeringDB."),
+    ("Dados de um IXP", ("ixp_participantes", "ixp_potencial", "ixp_proximos", "ixp_usuarios", "ixp_assinantes", "ixp_area_influencia", "ixp_externo", "ixp_lista"),
+     "`ixp_proximos` = ASes a ≤ raio km do PTT (sessao_rs/cadastro/origin/absent); `ixp_externo` = PeeringDB."),
     ("Um AS nos IXPs ou no mapa", ("asn_rede", "geo_localizar", "cdn_presenca"), ""),
     ("Alcance de um operador (usuários nos PTTs)", ("operadora_resolver", "operadora_alcance"),
      "resolva a marca antes (Claro e Vivo têm vários ASNs)."),
@@ -51,25 +51,32 @@ TAREFAS: list[tuple[str, tuple[str, ...], str]] = [
 # tools visíveis que não são o destino de uma tarefa (ferramentas do próprio guia)
 FORA_DO_GUIA = {"describe_schema", "asn_contatos", "operadora_contatos"}   # contatos: na regra 9 das instruções
 
-# collection do `query` → tool que traz o detalhe de uma linha
-DETALHE_DA_COLLECTION = {
-    "eventos": "historico_mudancas", "series_asn": "historico_serie",
-    "indicadores_operadora": "operadora_detalhe", "omissao_sici": "operadora_detalhe", "municipios": "municipio_detalhe", "seguranca_asn": "asn_detalhe", "rs_sessoes": "ixp_detalhe", "rs_communities": "asn_politica", "rs_filtradas": "ixp_rejeicoes", "cetic_indicadores": "uf_detalhe", "cetic_estimativas_uf": "uf_detalhe", "demanda_oferta": "uf_detalhe", "erbs_municipio": "municipio_detalhe", "fust_municipio": "municipio_detalhe", "prontidao_agregado": "asn_detalhe", "prontidao_asn": "asn_detalhe", "multas_empresa": "operadora_detalhe", "faixas_espectro": "historico_snapshots", "satelites_direitos": "historico_snapshots", "transferencias_ipv4": "rota_prefixo", "recuperacao_ipv4": "rota_prefixo", "eventos_bloco": "rota_prefixo", "espaco_ipv4": "rota_prefixo", "subasignacoes_ipv4": "rota_prefixo", "uso_por_terceiros_ipv4": "rota_prefixo",
-    "indicadores_operadora": "operadora_detalhe", "omissao_sici": "operadora_detalhe", "municipios": "municipio_detalhe", "seguranca_asn": "asn_detalhe", "rs_sessoes": "ixp_detalhe", "organizacoes_asn": "asn_detalhe", "transito_uf": "uf_detalhe", "transito_asn": "asn_detalhe", "cetic_indicadores": "uf_detalhe", "cetic_estimativas_uf": "uf_detalhe", "demanda_oferta": "uf_detalhe", "erbs_municipio": "municipio_detalhe", "fust_municipio": "municipio_detalhe", "prontidao_agregado": "asn_detalhe", "prontidao_asn": "asn_detalhe", "multas_empresa": "operadora_detalhe", "faixas_espectro": "historico_snapshots", "satelites_direitos": "historico_snapshots", "transferencias_ipv4": "rota_prefixo", "recuperacao_ipv4": "rota_prefixo", "eventos_bloco": "rota_prefixo", "espaco_ipv4": "rota_prefixo", "subasignacoes_ipv4": "rota_prefixo", "uso_por_terceiros_ipv4": "rota_prefixo",
-    "bloqueios_asn": "asn_bloqueios",
-    "indicadores_operadora": "operadora_detalhe", "omissao_sici": "operadora_detalhe", "municipios": "municipio_detalhe", "seguranca_asn": "asn_detalhe", "rs_sessoes": "ixp_detalhe", "cetic_indicadores": "uf_detalhe", "cetic_estimativas_uf": "uf_detalhe", "demanda_oferta": "uf_detalhe", "erbs_municipio": "municipio_detalhe", "fust_municipio": "municipio_detalhe", "prontidao_agregado": "asn_detalhe", "prontidao_asn": "asn_detalhe", "multas_empresa": "operadora_detalhe", "qualidade_uf": "uf_detalhe", "reclamacoes_marca": "operadora_detalhe", "consumidor_marca": "operadora_detalhe", "faixas_espectro": "historico_snapshots", "satelites_direitos": "historico_snapshots", "transferencias_ipv4": "rota_prefixo", "recuperacao_ipv4": "rota_prefixo", "eventos_bloco": "rota_prefixo", "espaco_ipv4": "rota_prefixo", "subasignacoes_ipv4": "rota_prefixo", "uso_por_terceiros_ipv4": "rota_prefixo",
-    "facilities": "facility_detalhe", "facilidades_rede": "facility_detalhe", "redes_peering": "asn_peering",
+# collection do `query` → tool que traz o detalhe de uma linha; None = nenhuma tool de detalhe (a linha da própria `query` é o dado)
+DETALHE_DA_COLLECTION: dict[str, str | None] = {
     "asns": "asn_detalhe", "ixps": "ixp_detalhe", "external_ixps": "ixp_externo", "cdns": "cdn_presenca",
     "prefixes": "rota_prefixo", "global_prefixes": "rota_prefixo",
     "scms": "outorga_detalhe", "smps": "outorga_detalhe", "stfcs": "outorga_detalhe", "seacs": "outorga_detalhe",
     "operadoras": "operadora_detalhe", "operadoras_movel": "operadora_detalhe", "socios": "operadora_grupo",
     "acessos_municipio": "municipio_detalhe", "acessos_movel_municipio": "municipio_detalhe",
+    "eventos": "historico_mudancas", "series_asn": "historico_serie",
+    "indicadores_operadora": "operadora_detalhe", "sem_declaracao_sici": "operadora_detalhe", "multas_empresa": "operadora_detalhe",
+    "reclamacoes_marca": "operadora_detalhe", "consumidor_marca": "operadora_detalhe",
+    "municipios": "municipio_detalhe", "erbs_municipio": "municipio_detalhe", "fust_municipio": "municipio_detalhe",
+    "cetic_indicadores": "uf_detalhe", "cetic_estimativas_uf": "uf_detalhe", "demanda_oferta": "uf_detalhe",
+    "transito_uf": "uf_detalhe", "qualidade_uf": "uf_detalhe",
+    "seguranca_asn": "asn_detalhe", "prontidao_agregado": "asn_detalhe", "prontidao_asn": "asn_detalhe",
+    "organizacoes_asn": "asn_detalhe", "transito_asn": "asn_detalhe", "bloqueios_asn": "asn_bloqueios",
+    "rs_sessoes": "ixp_detalhe", "rs_communities": "asn_politica", "rs_filtradas": "ixp_rejeicoes",
+    "facilities": "facility_detalhe", "facilidades_rede": "facility_detalhe", "redes_peering": "asn_peering",
+    "transferencias_ipv4": "rota_prefixo", "recuperacao_ipv4": "rota_prefixo", "eventos_bloco": "rota_prefixo",
+    "espaco_ipv4": "rota_prefixo", "subasignacoes_ipv4": "rota_prefixo", "uso_por_terceiros_ipv4": "rota_prefixo",
+    "faixas_espectro": None, "satelites_direitos": None,        # quadros de norma/direitos: sem tool própria (historico_snapshots só lista datas)
 }
 
 # Grupos das collections do `query` nas instruções. O T5 confere que toda collection do catálogo está em um grupo: a descrição do `query`
 # citava 15 das 49 e o modelo respondia "não disponível" para o que existia.
 GRUPOS_COLLECTIONS: list[tuple[str, list[tuple[str, str]]]] = [
-    ("Redes", [("asns", "AS: nome, uf, usuários APNIC, ixps_direct, ixps_origin, RPKI, IPv6, cnpj"), ("prefixes", "prefixos BR do Registro.br"),
+    ("Redes", [("asns", "AS: nome, uf, usuários APNIC, ixps_sessao_rs, ixps_membro, ixps_origin, RPKI, IPv6, cnpj"), ("prefixes", "prefixos BR do Registro.br"),
                ("global_prefixes", "tabela global"), ("ixps", "PTTs do IX.br"), ("external_ixps", ""), ("cdns", ""),
                ("organizacoes_asn", "organização e ASNs irmãos"), ("transito_asn", "cone de clientes"),
                ("transito_uf", "mercado de trânsito por UF"), ("seguranca_asn", "ROV, DNSSEC, bogons"),
@@ -80,7 +87,7 @@ GRUPOS_COLLECTIONS: list[tuple[str, list[tuple[str, str]]]] = [
               ("subasignacoes_ipv4", ""), ("eventos_bloco", "")]),
     ("Anatel e mercado", [("operadoras", "banda larga fixa por CNPJ"), ("operadoras_movel", ""),
                           ("acessos_municipio", "operadora × município, com share e HHI"), ("acessos_movel_municipio", ""),
-                          ("indicadores_operadora", "variação, declínio"), ("omissao_sici", "outorga sem declarar acessos"),
+                          ("indicadores_operadora", "variação, declínio"), ("sem_declaracao_sici", "outorga SCM sem declaração ao SICI no mês"),
                           ("scms", "outorgas"), ("smps", ""), ("stfcs", ""), ("seacs", ""), ("socios", "grupos econômicos"),
                           ("multas_empresa", ""), ("qualidade_uf", "RQUAL"), ("reclamacoes_marca", "Anatel"),
                           ("consumidor_marca", "Consumidor.gov.br"), ("faixas_espectro", ""), ("satelites_direitos", "")]),
@@ -104,7 +111,7 @@ COMO ESCOLHER (pela pergunta):
 4. Pergunta temática sobre um AS → asn_peering (PeeringDB), asn_politica (rejeições nos route servers), asn_interconexao (origina sem ser
    direto, sessões ausentes), asn_bloqueios (OONI), asn_radar (Cloudflare Radar), asn_exposicao (Shodan), asn_rede (AS_PATH),
    rota_estabilidade (BGP ruidoso; modo="carga": mais updates em semanas), geo_localizar (coordenadas).
-5. Pergunta temática sobre um PTT → ixp_participantes (membros), ixp_proximos (ASes num raio; direct/origin/absent), ixp_potencial,
+5. Pergunta temática sobre um PTT → ixp_participantes (membros), ixp_proximos (ASes num raio), ixp_potencial,
    ixp_usuarios (usuários APNIC alcançáveis), ixp_assinantes (assinantes SICI alcançáveis), ixp_rejeicoes, ixp_communities, ixp_lista,
    ixp_externo/ixp_portas (PTTs fora do IX.br), cdn_presenca (CDNs nos PTTs).
 6. Operadora e mercado (Anatel) → operadora_acessos (assinantes de uma), operadora_ranking (maiores), historico_acessos (série mensal),
@@ -123,8 +130,8 @@ COLLECTIONS DE query:
 
 SINTAXE DE query:
   filter: {{"field":"uf","op":"eq","value":"SC"}} ou {{"and":[…]}} / {{"or":[…]}} / {{"not":…}}. ops: eq ne gt gte lt lte in nin contains ncontains exists.
-  Campo lista (ixps_direct, ixps_origin, asns) usa contains/ncontains. Ex.: diretos em Fortaleza e não em Salvador =
-  {{"and":[{{"field":"ixps_direct","op":"contains","value":"ce"}},{{"field":"ixps_direct","op":"ncontains","value":"ba"}}]}}
+  Campo lista (ixps_sessao_rs, ixps_membro, ixps_origin, asns) usa contains/ncontains. Ex.: RS em Fortaleza, não em Salvador =
+  {{"and":[{{"field":"ixps_sessao_rs","op":"contains","value":"ce"}},{{"field":"ixps_sessao_rs","op":"ncontains","value":"ba"}}]}}
   sort: [{{"field":"apnic_users","dir":"desc"}}] · select: ["asn","name"] · limit: N (a resposta traz "total": use-o para contar)
   group_by: ["uf"] + aggregate: [{{"fn":"count"}}, {{"fn":"sum","field":"apnic_users"}}]
   near: {{"ixp":"vix","radius_km":50}} | {{"place":"Mossoró","radius_km":100}} | {{"point":[lat,lon],"radius_km":N}}
@@ -132,11 +139,11 @@ SINTAXE DE query:
 REGRAS:
 - Omita `date` para usar o snapshot mais recente; não invente datas.
 - O SICI (Anatel) tem duas datas: a do snapshot e o mes_referencia; cite as duas. Com acessos_compartilhados=true não some ASes do mesmo CNPJ.
-- "Direto" = membro do PTT; "originador" = prefixo visto no PTT via outro AS. Usuários APNIC são estimativa.
+- Sessão com RS (ixps_sessao_rs) não é membro do cadastro (ixps_membro); originador = prefixo visto no PTT. Usuários APNIC: estimativa.
 - Resultado vazio costuma ser valor errado (código de PTT, sigla, enum): confira antes de concluir que não existe.
 - A resposta pode trazer `ajustes`: o que o servidor interpretou nos seus argumentos (ex.: "Fortaleza" → "ce"). Se mudar o sentido, diga.
 - Sem chave de MCP: prévia (listas até 100, 1ª página, 2 snapshots recentes); o erro diz como obter a chave.
-- Terminologia (direto × originador, RIR × global, usuários estimados): arandurape://glossario; receitas: arandurape://recipes.
+- Terminologia: arandurape://glossario; receitas: arandurape://recipes.
 """
 
 

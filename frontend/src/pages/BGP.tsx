@@ -9,26 +9,36 @@ import { PrefixLengthHistogram }    from '../components/bgp/PrefixLengthHistogra
 import { MoreSpecificsSection }     from '../components/bgp/MoreSpecificsSection'
 import { AggregationTable }         from '../components/bgp/AggregationTable'
 import { RegistroBrCoverageTable }  from '../components/bgp/RegistroBrCoverageTable'
+import { AvisoMoasNaoMedido, moasMedido } from '../features/prefixo/blocks/MoasBloco'
 import { MoasTable }                from '../components/bgp/MoasTable'
 import { TooSpecificTable }         from '../components/bgp/TooSpecificTable'
 import { AsPathSection }            from '../components/bgp/AsPathSection'
 import { StabilitySection }         from '../components/bgp/StabilitySection'
 import { AccessError } from '../services/api'
+import { EstadoDados } from '../components/ui/EstadoDados'
 import { AccessPanel } from '../components/AccessPanel'
 import { useSearchParams } from 'react-router-dom'
 import { ComoLer } from '../components/ui/ComoLer'
 import { BarraDeAbas } from '../features/entidade/EntityPage'
+import { SeriesDaFamilia } from '../features/series/SeriesDaFamilia'
 
-function Section({ title, desc, children }: {
+const PONTOS_DE_OBSERVACAO = 'Os dados vêm de vários pontos de observação, os coletores do RouteViews e do RIPE RIS: uma rota que nenhum deles enxerga não aparece.'
+
+function Section({ title, desc, metodo, children }: {
   title: string
   desc: string
+  /** Como a seção é calculada, em linguagem simples (sem nomes de campos nem de funções internas). */
+  metodo?: string
   children: React.ReactNode
 }) {
-  // a explicação longa vai para o "Como ler", fechado por padrão.
+  // a explicação longa e a metodologia vão para um único "Como ler" por seção, fechado por padrão.
   return (
     <section className="space-y-2">
       <h2 className="text-titulo-3 text-gray-800">{title}</h2>
-      <ComoLer className="max-w-3xl"><p>{desc}</p></ComoLer>
+      <ComoLer className="max-w-3xl">
+        <p>{desc}</p>
+        {metodo && <p><strong>Metodologia:</strong> {metodo} {PONTOS_DE_OBSERVACAO}</p>}
+      </ComoLer>
       {children}
     </section>
   )
@@ -39,7 +49,7 @@ const ABAS_BGP = [
   { id: 'visao-geral', rotulo: 'Visão geral', descricao: 'Números centrais, composição dos prefixos brasileiros e distribuição por tamanho' },
   { id: 'prefixos', rotulo: 'Prefixos', descricao: 'Mais específicos e prefixos potencialmente filtráveis' },
   { id: 'agregacao', rotulo: 'Agregação e cobertura', descricao: 'Potencial de agregação por ASN e cobertura dos blocos do Registro.br' },
-  { id: 'moas', rotulo: 'MOAS', descricao: 'Prefixos com mais de um ASN de origem' },
+  { id: 'moas', rotulo: 'MOAS', descricao: 'Prefixos brasileiros com mais de um ASN de origem observado' },
   { id: 'caminhos', rotulo: 'Caminhos', descricao: 'AS_PATH, prepending e communities' },
   { id: 'estabilidade', rotulo: 'Estabilidade', descricao: 'ASes com volume desproporcional de updates BGP' },
 ]
@@ -125,6 +135,7 @@ export function BGP() {
   }
 
   if (isError && error instanceof AccessError) {
+    if (error.kind === 'taxa') return <EstadoDados variante="pagina" erro={error} oQue="a análise BGP" />
     return <AccessPanel reason={error.kind === 'limit' ? 'esgotado' : 'geral'} />
   }
 
@@ -167,7 +178,8 @@ export function BGP() {
       {/* Composição */}
       <Section
         title="Composição dos prefixos brasileiros"
-        desc="Classifica cada rota brasileira em três categorias mutuamente exclusivas: Completa (ASN e prefixo ambos alocados ao Brasil pelo Registro.br), Apenas origem BR (ASN brasileiro anuncia prefixo não alocado ao Brasil) e Apenas prefixo BR (prefixo alocado ao Brasil anunciado por ASN estrangeiro). Um perfil saudável concentra a maioria das rotas na categoria 'Completa'. As demais categorias não indicam problemas necessariamente; podem refletir acordos legítimos ou recursos adquiridos fora do Brasil."
+        desc="Classifica cada rota brasileira segundo o AS de origem: 'Completo' quando o AS é brasileiro e 'Apenas prefixo BR' quando o prefixo é de um bloco alocado pelo Registro.br, mas o AS de origem é estrangeiro. A segunda categoria não indica problema por si só e pode refletir acordos entre redes ou recursos usados fora do Brasil. O gráfico também informa, à parte, as rotas de AS brasileiro em espaço de endereços de outro registro regional."
+        metodo="Rota brasileira é a de um prefixo dentro de um bloco alocado pelo Registro.br, qualquer que seja o AS de origem. O AS de origem só separa as duas categorias: AS brasileiro é o que o LACNIC delegou ao Brasil. A rota de um AS brasileiro em espaço de endereços de outro registro regional não conta como rota brasileira e aparece à parte, fora do total. Os snapshots gerados antes desta regra somavam essas rotas ao total, como 'Apenas origem BR'."
       >
         <div className="grid md:grid-cols-3 gap-4">
           <PbrCompositionChart data={data} />
@@ -177,11 +189,15 @@ export function BGP() {
         </div>
       </Section>
 
+      {/* Série semanal do estado RPKI das rotas brasileiras, com a regra de comparabilidade (PT-28) */}
+      <SeriesDaFamilia familia="roteamento" titulo="Estado RPKI das rotas brasileiras, por snapshot" />
+
       </>}
       {aba === 'prefixos' && <>
       {/* Mais específicos */}
       <Section
         title="Mais específicos (More Specifics)"
+        metodo="Para cada rota brasileira, procura-se na tabela outra rota, de prefixo menos específico, que a contenha. Se existe, a rota é um more specific; se não, é uma rota raiz. Só rotas brasileiras entram na comparação."
         desc="Um prefixo mais específico é um sub-bloco de um prefixo já anunciado. Exemplo: se 200.0.0.0/16 está na tabela e também 200.0.1.0/24, o /24 é um more specific. Usos legítimos incluem engenharia de tráfego (Traffic Engineering), multihoming e anycast. Alta proporção de more specifics em relação a prefixos raiz pode indicar fragmentação desnecessária da tabela global. Estar nesta lista não implica problema; é um indicador que merece análise caso a caso."
       >
         <MoreSpecificsSection data={data} date={date ?? undefined} />
@@ -192,7 +208,8 @@ export function BGP() {
       {/* Potencial de agregação */}
       <Section
         title="Potencial de agregação por ASN"
-        desc="Indica quantas rotas cada ASN poderia eliminar da tabela global se consolidasse seus blocos contíguos em prefixos agregados. Calculado com o algoritmo padrão ipaddress.collapse_addresses (RFC 4632). Um ASN com alto potencial de agregação anuncia blocos que poderiam ser sintetizados em menos prefixos, contribuindo desnecessariamente para o crescimento da tabela. Estar nesta lista não é necessariamente ruim; pode haver motivos operacionais legítimos para a fragmentação, como engenharia de tráfego ou multihoming."
+        metodo="Para cada ASN, juntam-se os blocos contíguos que ele anuncia no menor número possível de prefixos e compara-se com o número de rotas que ele anuncia hoje. A diferença é a redução possível. É um cálculo teórico sobre os prefixos, que não leva em conta a política de roteamento de quem anuncia."
+        desc="Indica quantas rotas cada ASN poderia eliminar da tabela global se consolidasse seus blocos contíguos em prefixos agregados (agregação CIDR, RFC 4632). Um ASN com alto potencial de agregação anuncia blocos que poderiam ser sintetizados em menos prefixos, o que aumenta a tabela global sem necessidade. Estar nesta lista não é necessariamente ruim: pode haver motivos operacionais legítimos para a fragmentação, como engenharia de tráfego ou multihoming."
       >
         <AggregationTable data={data.aggregation_by_asn} date={date ?? undefined} />
       </Section>
@@ -200,7 +217,8 @@ export function BGP() {
       {/* Cobertura Registro.br */}
       <Section
         title="Cobertura dos blocos alocados pelo Registro.br"
-        desc="Para cada bloco IP alocado pelo Registro.br a um ASN brasileiro, verifica se há rotas na tabela global que cobrem aquele espaço. 'Não anunciado' pode indicar recurso não utilizado, anunciado apenas internamente ou visível somente por coletores não utilizados nesta análise. 'Parcial' indica que apenas parte do bloco está roteada. 'Completo com agregado' é a configuração mais eficiente. 'Multi-origem' (MOAS) merece verificação; pode ser uso legítimo de anycast ou um possível sequestro de prefixo."
+        metodo="Cada bloco alocado pelo Registro.br a um ASN brasileiro é comparado com as rotas da tabela global que o cobrem, no todo ou em parte. A cobertura é o percentual do espaço de endereços do bloco que está anunciado, e a coluna 'Anuncia na tabela' lista os ASNs de origem dessas rotas, com os que diferem do titular em destaque."
+        desc="Para cada bloco IP alocado pelo Registro.br a um ASN brasileiro, verifica se há rotas na tabela global que cobrem aquele espaço. 'Não anunciado' pode indicar recurso não utilizado, anunciado apenas internamente ou visível somente por coletores não utilizados nesta análise. 'Parcial' indica que apenas parte do bloco está roteada. 'Completo com agregado' é a configuração mais eficiente. 'Coberto por várias origens, sem agregado' quer dizer que o bloco está todo coberto por rotas mais específicas de origens diferentes e nenhuma rota cobre o bloco inteiro; descreve a forma do anúncio, não a causa."
       >
         <RegistroBrCoverageTable data={data.registro_br_coverage} date={date ?? undefined} />
       </Section>
@@ -209,10 +227,15 @@ export function BGP() {
       {aba === 'moas' && <>
       {/* MOAS */}
       <Section
-        title="MOAS: Prefixos com múltiplos ASNs de origem"
-        desc="Multiple Origin AS: quando um mesmo prefixo é anunciado por mais de um ASN de origem diferente simultaneamente. Pode ser completamente legítimo: anycast (ex: servidores DNS raiz), acordos de CDN, redundância entre operadores parceiros. Também pode indicar um sequestro de rota (BGP hijack), especialmente quando as origens são de países diferentes ou sem relação aparente. A presença nesta lista é um indicador de que o prefixo merece verificação, não uma confirmação de problema."
+        title="MOAS: prefixos com mais de um ASN de origem"
+        metodo="Um prefixo entra aqui quando, nos pontos de observação, aparece com mais de um ASN de origem. O dado mostra que a origem varia, não o motivo."
+        desc={moasMedido(data)
+          ? `${data.moas_resumo!.definicao} ${data.moas_resumo!.como_ler} Limites: ${data.moas_resumo!.limites}`
+          : 'Multiple Origin AS: o mesmo prefixo anunciado por mais de um ASN de origem.'}
       >
-        <MoasTable data={data.moas} date={date ?? undefined} />
+        {moasMedido(data)
+          ? <MoasTable data={data.moas!} resumo={data.moas_resumo!} date={date ?? undefined} />
+          : <AvisoMoasNaoMedido texto={data.moas_indisponivel} />}
       </Section>
 
       </>}
@@ -220,6 +243,7 @@ export function BGP() {
       {/* Prefixos filtráveis */}
       <Section
         title="Prefixos potencialmente filtráveis"
+        metodo="Consideram-se filtráveis as rotas brasileiras com prefixo mais específico que /48 (IPv6) ou que /24 (IPv4). Para cada uma, verifica-se se a tabela tem um prefixo menos específico que a contenha, o agregado."
         desc="Prefixos IPv6 mais específicos que /48 e IPv4 mais específicos que /24 são frequentemente filtrados por operadores de backbone, pois excedem os limites de granularidade aceitos na Internet pública. Se um prefixo filtrável tem um agregado menos específico na tabela (coluna 'Tem agregado?'), o tráfego continuaria sendo absorvido pelo agregado mesmo se o mais-específico fosse descartado. Se não há agregado, filtrar o prefixo causaria blackhole do tráfego destinado àquele bloco."
       >
         <TooSpecificTable
@@ -234,7 +258,8 @@ export function BGP() {
       {/* AS_PATH */}
       <Section
         title="AS_PATH, prepending e communities BGP"
-        desc="Estatísticas derivadas dos caminhos de roteamento completos das rotas brasileiras. Requer coleta de full table com AS_PATH e communities (fase 2 do pipeline). O prepending (repetição de ASN no caminho) é uma técnica usada para influenciar a seleção do caminho de entrada de tráfego. Communities são atributos BGP opcionais que sinalizam políticas de roteamento entre operadores. A seção de higiene detecta anomalias como loops de AS, Private ASes visíveis externamente e outros indicadores de má configuração."
+        metodo="As estatísticas usam os caminhos completos e as communities que os coletores recebem junto com cada rota brasileira. Um caminho só entra na conta se algum coletor o recebeu."
+        desc="Estatísticas derivadas dos caminhos de roteamento completos (AS_PATH) das rotas brasileiras. O prepending (repetição de ASN no caminho) é uma técnica usada para influenciar a seleção do caminho de entrada de tráfego. Communities são atributos BGP opcionais que sinalizam políticas de roteamento entre operadores. A parte de higiene detecta anomalias como loops de AS, ASNs privados visíveis externamente e outros indicadores de má configuração."
       >
         {data.has_path_data && data.as_path_stats ? (
           <AsPathSection stats={data.as_path_stats} date={date ?? undefined} />
@@ -251,7 +276,8 @@ export function BGP() {
       {/* Estabilidade BGP */}
       <Section
         title="Estabilidade de anúncios BGP"
-        desc="Identifica ASes brasileiros ruidosos: aqueles que realizam volume desproporcional de updates BGP em relação ao número de prefixos que anunciam. Um AS com muitos updates por prefixo por dia pode estar com link instável, sessão BGP oscilante, timer de rota mal configurado ou mecanismo de mitigação DDoS mal calibrado. A análise cobre os 7 dias anteriores ao snapshot com granularidade diária."
+        metodo="Contam-se os updates BGP que cada AS brasileiro gerou nos 7 dias anteriores ao snapshot e divide-se pelo número de prefixos que ele anuncia e pelos dias, o que dá os updates por prefixo por dia."
+        desc="Mostra o volume de updates BGP de cada AS brasileiro em relação ao número de prefixos que ele anuncia (updates por prefixo por dia). Causas possíveis não são observáveis neste dado: ele conta updates, não diz por que ocorreram. A análise cobre os 7 dias anteriores ao snapshot com granularidade diária."
       >
         <div ref={secaoEstabilidade}>
         {stability ? (
@@ -275,17 +301,6 @@ export function BGP() {
       </Section>
 
       </>}
-      </div>
-
-      {/* Metodologia */}
-      <div className="text-xs text-gray-400 border-t border-gray-200 pt-4">
-        <p>
-          <strong>Metodologia:</strong> Prefixos brasileiros = prefixos com ASN originador ∈ Registro.br (strict_br e origin_only_br)
-          ou prefixo dentro de bloco alocado pelo Registro.br (prefix_only_br). Mais específicos detectados via trie
-          de prefixos. Potencial de agregação calculado com{' '}
-          <code className="font-mono">ipaddress.collapse_addresses</code> por ASN.
-          Dados representam um ponto de observação: múltiplos coletores RouteViews e RIPE RIS.
-        </p>
       </div>
     </div>
   )

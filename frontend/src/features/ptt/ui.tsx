@@ -4,7 +4,7 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { useEffect, useState } from 'react'
-import type { IXPIndexAfi } from '../../types/api'
+import { coletaDaFamilia, type IXPIndexAfi } from '../../types/api'
 import { corLegivel } from '../../lib/contraste'
 
 export function num(v: number | null | undefined, decimals = 0): string {
@@ -17,11 +17,13 @@ export function pct(v: number | null | undefined, decimals = 2): string {
   return `${v.toFixed(decimals)}%`
 }
 
-/** Anima de 0 até o alvo (easeOutCubic). Reinicia quando o alvo muda. */
+/** Anima de 0 até o alvo (easeOutCubic). Reinicia quando o alvo muda; com `prefers-reduced-motion: reduce` vai direto ao alvo. */
 export function useCountUp(target: number | null | undefined, duration = 900): number {
   const [val, setVal] = useState(0)
   useEffect(() => {
     if (target == null) { setVal(0); return }
+    // Movimento reduzido (WCAG 2.2, 2.3.3): o número final, sem animar.
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setVal(target); return }
     let raf = 0
     const start = performance.now()
     const tick = (now: number) => {
@@ -63,6 +65,7 @@ export function HeroStat({
 export function getIndexAfi(afi: unknown): IXPIndexAfi | null {
   if (!afi || typeof afi !== 'object') return null
   if (!('total_routes' in (afi as object))) return null
+  if (coletaDaFamilia(afi as IXPIndexAfi) !== 'ok') return null       // tabela vazia do looking glass: sem medida, não 0%
   return afi as IXPIndexAfi
 }
 
@@ -131,10 +134,9 @@ export function PctCell({
   tooltip?: string
 }) {
   const v = value ?? null
-  const color =
-    v == null ? 'text-gray-400' : v >= 30 ? 'text-ok-700' : v >= 10 ? 'text-aviso-600' : 'text-gray-500'
-  const barColor =
-    v == null ? 'bg-gray-200' : v >= 30 ? 'bg-ok-400' : v >= 10 ? 'bg-aviso-400' : 'bg-gray-300'
+  // cor única: a porcentagem é um fato, sem faixa de "bom" ou "ruim" (IXP-E10)
+  const color = v == null ? 'text-gray-400' : 'text-gray-800'
+  const barColor = v == null ? 'bg-gray-200' : 'bg-primario-300'
   return (
     <div className="bg-white rounded border border-gray-200 px-3 py-2 min-w-0" title={tooltip}>
       <div className="text-xs text-gray-400 font-medium uppercase tracking-wide mb-0.5 break-words">

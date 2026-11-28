@@ -11,6 +11,8 @@ e seus membros/peers. Também serve IXPs externos (PeeringDB) e CDNs.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+from threading import Lock
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -29,7 +31,7 @@ _INCLUDES_PTT = frozenset({"membros", "usuarios_estimados", "potencial", "assina
 
 def _membros(store: Store, date_str: str, code: str, doc: dict, nomes: bool, extras: Optional[set] = None) -> dict:
     """Corpo de `GET /ixps/{code}/members`; também é o bloco `membros` do perfil (`include=`), onde `extras` são os membros cadastrados
-    (sem par direto, não estão nas listas) que também precisam de nome."""
+    (sem sessão com o route server, não estão nas listas) que também precisam de nome."""
     result: dict = {"snapshot_date": date_str, "ixp": code}
     for afi in ("v4", "v6"):
         v = doc.get(afi)
@@ -52,9 +54,14 @@ def _membros(store: Store, date_str: str, code: str, doc: dict, nomes: bool, ext
 Retorna a lista compacta de todos os IXPs do IX.br com métricas resumidas por AFI (v6/v4).
 
 Cada entrada inclui contagens de ASNs, prefixos e percentuais de cobertura.
-Quando não há dados coletados para um AFI, o campo correspondente é `{"status": "missing"}`.
+Quando não há dados coletados para um AFI, o campo correspondente é `{"status": "missing"}`. Cada AFI traz `coleta` (`ok`, `vazia`:
+a coleta funcionou e o looking glass respondeu com a tabela vazia, `missing`); `status` só é `ok` com rotas nas duas famílias.
 
-Use `?status=ok` para ver apenas IXPs com coleta completa, ou `?uf=SP` para filtrar por estado.
+Cada entrada traz também `route_servers` (sessões up e down por família nos route servers com cache de vizinhos atual, `null` sem route server consultado) e `cdns_curados`
+(CDNs da lista curada com ASN no cadastro do PTT); `interligacao` diz a fonte e a data dessas duas colunas.
+
+Use `?status=ok` para ver apenas IXPs com coleta completa (`?status=partial` lista os que têm uma família vazia ou ausente), ou `?uf=SP`
+para filtrar por estado.
 """,
 )
 def list_ixps(
@@ -87,10 +94,14 @@ def list_ixps(
     if uf:
         index = [e for e in index if e.get("uf", "").upper() == uf.upper()]
 
+    from api.services import ptt_interligacao as li
+
+    rs_doc, cdns_doc = store.route_servers_ixps_doc(date_str), store.cdn_presence(date_str)
     return {
         "snapshot_date": date_str,
         "count": len(index),
-        "ixps": index,
+        "interligacao": li.fontes(rs_doc, cdns_doc, date_str),
+        "ixps": li.enriquecer(index, rs_doc, cdns_doc),
     }
 
 
@@ -122,12 +133,14 @@ def all_ixp_estimated_users(
 Retorna o documento completo de um IXP, com métricas detalhadas separadas por AFI.
 
 **Métricas por AFI (v4 / v6):**
-- `asn_direct` — lista completa de ASNs em peering direto
+- `asn_direct` — lista completa de ASNs com sessão em route server
 - `br_asns_direct` / `br_asns_origin` — subconjuntos brasileiros
 - `br_prefix_coverage_pct` — % do espaço de endereços BR (Registro.br) visível aqui
 - `ixp_vs_fulltable_space_pct` — % do espaço global coberto pelos prefixos deste IXP
 
-Quando não há dados coletados para um AFI, o campo retorna `{"status": "missing"}`.
+Quando não há dados coletados para um AFI, o campo retorna `{"status": "missing"}`. Cada AFI traz `coleta`: `ok` (o looking glass
+devolveu rotas), `vazia` (a coleta funcionou e o looking glass respondeu com a tabela vazia; as porcentagens sobre rotas saem `null`, porque
+zero rotas não é zero de cobertura) ou `missing`.
 
 **Códigos de IXP:** `sp`, `rj`, `bsb`, `curitiba`, `poa`, `bel`, `manaus`, `fortaleza`, etc.
 Consulte `/api/v1/ixps` para a lista completa.
@@ -141,7 +154,7 @@ def get_ixp(
         description="Data do snapshot (YYYY-MM-DD). Omita para usar o mais recente.",
         examples=["2026-06-06"],
     ),
-    include: Optional[str] = Query(None, description="Perfil consolidado: blocos extras, separados por vírgula — `membros` (o corpo de `/ixps/{code}/members?nomes=true`, com nome também dos membros cadastrados sem par direto), `usuarios_estimados` (`/estimated-users`), `potencial` (`/potential`) e `assinantes` (`/assinantes`), `indice` (a linha deste PTT em `/ixps`, com as uniões de ASNs) `historico` (série e eventos recentes do PTT dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login) e `route_servers` (as sessões dos membros nos route servers do IX.br, `/ixps/{code}/route-servers`), `rejeicoes` (rotas rejeitadas e política nos route servers, `/ixps/{code}/rejeicoes`, 25 ASNs), `facilities` (instalações do PeeringDB onde o PTT tem presença), `portas` (portas de PTT externo; sempre `null` no IX.br) e `totais` (`total_asns_br`, `total_asns_global` e `br_apnic_users_total` do `summary` do snapshot). Cada um vem como chave de mesmo nome (`null` se o PTT não tem o dado). Os pares v6 e v4 ficam em `/ixps/{code}/peers`."),
+    include: Optional[str] = Query(None, description="Perfil consolidado: blocos extras, separados por vírgula — `membros` (o corpo de `/ixps/{code}/members?nomes=true`, com nome também dos membros cadastrados sem sessão com o route server), `usuarios_estimados` (`/estimated-users`), `potencial` (`/potential`) e `assinantes` (`/assinantes`), `indice` (a linha deste PTT em `/ixps`, com as uniões de ASNs) `historico` (série e eventos recentes do PTT dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login) e `route_servers` (as sessões dos membros nos route servers do IX.br, `/ixps/{code}/route-servers`), `rejeicoes` (rotas rejeitadas e política nos route servers, `/ixps/{code}/rejeicoes`, 25 ASNs), `facilities` (instalações do PeeringDB onde o PTT tem presença), `portas` (portas de PTT externo; sempre `null` no IX.br) e `totais` (`total_asns_br`, `total_asns_global` e `br_apnic_users_total` do `summary` do snapshot). Cada um vem como chave de mesmo nome (`null` se o PTT não tem o dado). Os pares v6 e v4 ficam em `/ixps/{code}/peers`."),
 ) -> dict:
     store: Store = request.app.state.store
     date_str = store.resolve_date(date)
@@ -235,11 +248,157 @@ def ixp_members(
     return _membros(store, date_str, code, doc, nomes)
 
 
+#: linhas montadas da tabela de participantes por (data, PTT): sp tem milhares de ASNs e cada página, filtro ou busca reaproveita a montagem (chave com a data, como pede `api/memoria.py`)
+_cache_participantes: "OrderedDict[tuple[str, str], dict]" = OrderedDict()
+_cache_participantes_lock = Lock()
+_CACHE_PARTICIPANTES_MAX = 12
+
+
+def _participantes_base(store: Store, date_str: str, code: str, doc: dict) -> dict:
+    from api.services import participantes as p
+
+    chave = (date_str, code)
+    with _cache_participantes_lock:
+        if chave in _cache_participantes:
+            _cache_participantes.move_to_end(chave)
+            return _cache_participantes[chave]
+    rs_doc = store.route_servers_ixps_doc(date_str)
+    rs_ixp = ((rs_doc or {}).get("ixps") or {}).get(code)
+    asn_map = store.asn_map(date_str)
+    # ASN → CNPJ como em `ixp_assinantes` (geo_orgs, completado pelo SICI); `compartilhado`: o CNPJ tem mais de um ASN e o total integral vale em cada um
+    sici = store._load_sici(date_str) or {}
+    sici_cnpjs = sici.get("cnpjs") or {}
+    asn_cnpj: dict[int, str] = {a: c for c, asns in store.cnpj_asns_index(date_str).items() for a in asns}
+    for a, c in (sici.get("asn_to_cnpj") or {}).items():
+        asn_cnpj.setdefault(int(a), c)
+    por_cnpj: dict[str, int] = {}
+    for c in asn_cnpj.values():
+        por_cnpj[c] = por_cnpj.get(c, 0) + 1
+
+    def sici_de(asn: int) -> Optional[dict]:
+        c = asn_cnpj.get(asn)
+        reg = sici_cnpjs.get(c) if c else None
+        return {"acessos": reg.get("acessos", 0), "compartilhado": por_cnpj.get(c, 0) > 1} if reg else None
+
+    def empresa_de(asn: int) -> Optional[dict]:
+        c = asn_cnpj.get(asn)
+        return {"cnpj": c, "nome": store.nome_comercial_do_cnpj(date_str, c)} if c else None           # sem nome nas fontes: None (o CNPJ não é nome)
+
+    # a estimativa de usuários vem da mesma função do total do PTT (`ixp_users_por_asn`): a soma da coluna é o `estimated_users`
+    v4_coletado = (doc.get("v4") or {}).get("coleta") == "ok"
+    por_asn_usuarios = store.ixp_users_por_asn(date_str, code) if v4_coletado else {}
+
+    def usuarios_de(asn: int) -> dict:
+        row = asn_map.get(asn) or {}
+        if not row.get("is_br") or not row.get("apnic_users"):
+            return {"apnic": None, "ptt": None}
+        if not v4_coletado or not row.get("space_v4"):
+            return {"apnic": row["apnic_users"], "ptt": None}
+        c = por_asn_usuarios.get(asn)
+        return {"apnic": row["apnic_users"], "ptt": c["estimado"] if c else 0.0}
+
+    membros = store._load_ixp_members(date_str, code)
+    peers = {a: ((store.ixp_peers_stats(date_str, code, a) or {})) for a in ("v6", "v4")}
+    todos = sorted(set(membros) | {int(x) for d in peers.values() for x in d} | {m["asn"] for m in ((rs_ixp or {}).get("membros") or [])})
+    pdb = peeringdb_dos_peers(store, date_str, code, [str(a) for a in todos])
+    assin = store.ixp_assinantes(date_str, code) or {}
+
+    def pdb_de(asn: int) -> Optional[dict]:
+        portas, inst = pdb["portas"].get(str(asn)), pdb["instalacoes"].get(str(asn))
+        return {"portas_mbps": portas, "instalacoes": inst} if portas or inst else None
+
+    base = p.montar(
+        date_str, code, doc, membros, rs_ixp, store.route_servers_asns_doc(date_str), store.rs_policy_asns_doc(date_str), store.cdn_presence(date_str),
+        lambda asns: store.nomes_asns(date_str, asns, detalhe=True), lambda a: (asn_map.get(a) or {}).get("is_br"), sici_de,
+        empresa_de=empresa_de, usuarios_de=usuarios_de, prefixos=peers, pdb_de=pdb_de, alcancado=assin.get("peers"))
+    pol = store.rs_policy_ixps_doc(date_str) or {}
+    fontes = {
+        "cadastro": {"fonte": "IX.br (cadastro de participantes)", "snapshot": date_str},
+        "looking_glass": {"fonte": "looking glass do IX.br", "snapshot": date_str, "coleta": base["familias"]},
+        "route_servers": {"fonte": (rs_doc or {}).get("fonte"), "coletado_em": (rs_doc or {}).get("coletado_em"), "versao_alice": (rs_doc or {}).get("versao_alice"),
+                          "rs_consultados": ((rs_ixp or {}).get("resumo") or {}).get("rs_consultados"), "rs_total": ((rs_ixp or {}).get("resumo") or {}).get("rs")},
+        "rejeicoes_por_motivo": {"fonte": pol.get("fonte"), "coletado_nivel2": pol.get("coletado_nivel2"),
+                                 "cobertura": (((pol.get("ixps") or {}).get(code) or {}).get("rejeicoes") or {}).get("cobertura")},
+        "cdns": {"fonte": "lista curada de CDNs (config/cdns.yaml)", "snapshot": date_str},
+        "sici": {"fonte": "Anatel, SICI (banda larga fixa)", "mes_referencia": sici.get("mes_referencia") or None, "snapshot": date_str},
+        "apnic": {"fonte": "APNIC Labs (usuários por AS, estimativa por amostragem)", "snapshot": date_str, "limites": p.LIMITES_USUARIOS},
+        "peeringdb": {"fonte": "PeeringDB (autodeclarado pela rede)", "snapshot": date_str, "coletado_em": pdb.get("coletado_em"), "limites": pdb.get("limites")},
+        "prefixos": {"fonte": "looking glass do IX.br (prefixos vistos no PTT)", "snapshot": date_str},
+    }
+    resumo_usuarios = None
+    if v4_coletado:
+        na_tabela = {l["asn"] for l in base["linhas"]}
+        fora = [c["estimado"] for a, c in por_asn_usuarios.items() if a not in na_tabela]          # originam prefixos no PTT sem constar como participantes
+        resumo_usuarios = {"na_tabela": sum(l["usuarios_ptt"] for l in base["linhas"] if l["usuarios_ptt"] is not None),
+                           "fora_da_tabela": {"asns": len(fora), "usuarios": sum(fora)}, "total_do_ptt": store.ixp_estimated_users(date_str, code)["estimated_users"]}
+    base = {**base, "fontes": fontes, "usuarios_ptt_resumo": resumo_usuarios}
+    with _cache_participantes_lock:
+        _cache_participantes[chave] = base
+        while len(_cache_participantes) > _CACHE_PARTICIPANTES_MAX:
+            _cache_participantes.popitem(last=False)
+    return base
+
+
+def _politica_peering(store: Store, date_str: str, asn: int) -> Optional[str]:
+    """Política de peering que a rede declarou no PeeringDB (`policy_general`, ex.: Open, Selective, Restrictive); None sem cadastro ou sem o campo. Nada além desse campo sai do documento."""
+    pdb = ((store.asn_detail(date_str, asn) or {}).get("pdb") or {}).get("policy_general")
+    return pdb if isinstance(pdb, str) and pdb.strip() else None
+
+
+@router.get(
+    "/ixps/{code}/participantes",
+    summary="Tabela única de participantes de um PTT do IX.br",
+    description="""
+Uma linha por ASN visto no cadastro do IX.br, no looking glass ou nos route servers do PTT, com as colunas que a página de PTT mostrava em blocos separados:
+`membro` (cadastro de participantes), `direto` (sessão com o route server vista no looking glass, por família; `null` quando a família não teve coleta válida),
+`originador` (prefixo visto no PTT, só para ASN brasileiro), `sessao_rs` (sessões up/down no route server, Alice-LG), `rejeicao` (rotas filtradas ÷ rotas recebidas nas sessões up, do mesmo instante),
+`rejeicao_detalhe` (rotas rejeitadas por motivo, de outra coleta, com `idade_dias` e `herdado`), `cdns` (CDNs da lista curada que são membros do PTT), `empresa` (`cnpj` e `nome` comercial do CNPJ vinculado ao ASN; `nome` nulo quando nenhuma fonte tem nome, e nunca o CNPJ no lugar dele),
+`politica_peering` (política declarada pela própria rede no PeeringDB, sem verificação), `usuarios_apnic` (usuários estimados pela APNIC para o ASN inteiro, só ASN brasileiro),
+`usuarios_ptt` (estimativa de usuários do ASN via os prefixos IPv4 vistos no PTT, só ASN brasileiro e até /24; `null` quando não se aplica). `usuarios_ptt_resumo` fecha a conta com `estimated_users` de `/ixps/{code}/estimated-users`: `na_tabela` (soma da coluna, de todas as linhas) mais `fora_da_tabela` (ASNs que originam prefixos no PTT sem constar como participantes) é o total do PTT, arredondado uma vez; `null` sem coleta IPv4 válida,
+`prefixos` (prefixos próprios e de terceiros vistos no PTT por família, os mesmos de `/ixps/{code}/peers`), `peeringdb` (portas declaradas e instalações inferidas), `sici_alcancado` (assinantes dos CNPJs nos AS-paths do ASN, por família) e `sici`
+(acessos de banda larga fixa que o CNPJ do ASN declarou ao SICI da Anatel no `mes_referencia` de `fontes.sici`; `null` sem vínculo ASN→CNPJ ou sem declaração; `compartilhado` quando o CNPJ tem mais de um ASN e o total vale em cada um).
+Membro sem sessão com o route server pode trocar tráfego por sessão bilateral, que estas fontes não observam; nenhuma coluna indica causa nem qualidade.
+
+Filtros: `q` (ASN ou parte do nome), `uf` (UF da sede), `filtro` e `ordem` (a ordem padrão é por ASN, neutra). Paginação por `page` e `limit` (prévia de 100 linhas; além disso, login).
+`contagens` traz o total de cada filtro para o PTT inteiro. Nenhum contato (PeeringDB, RDAP) entra aqui.
+""",
+)
+def ixp_participantes_tabela(
+    code: str,
+    request: Request,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    q: Optional[str] = Query(None, max_length=80, description="ASN (com ou sem o prefixo AS) ou parte do nome."),
+    uf: Optional[str] = Query(None, max_length=2, description="UF da sede do ASN."),
+    filtro: str = Query("todos", description="Um de: todos, sem-v6, sem-v4, sem-direto, membro-sem-sessao-rs, sessao-sem-cadastro, com-cdn, com-rejeicao."),
+    ordem: str = Query("asn", description="Um de: asn, nome, uf, sessoes_rs, rejeicao, assinantes, usuarios_apnic, usuarios_ptt."),
+    desc: bool = Query(False, description="Ordem decrescente."),
+    limit: int = Query(50, ge=1, le=200),
+    page: int = Query(1, ge=1),
+) -> dict:
+    from api.services import participantes as p
+
+    store: Store = request.app.state.store
+    date_str = store.resolve_date(date)
+    if date_str is None:
+        raise HTTPException(404, "Nenhum snapshot disponível")
+    doc = store.ixp_detail(date_str, code)
+    if doc is None:
+        raise HTTPException(404, f"IXP '{code}' não encontrado no snapshot '{date_str}'")
+    base = _participantes_base(store, date_str, code, doc)
+    try:
+        r = p.pagina(base, q, filtro, uf, ordem, desc, limit, (page - 1) * limit)
+    except p.ParticipantesErro as e:
+        raise HTTPException(e.status, e.mensagem)
+    r["items"] = [{**l, "politica_peering": _politica_peering(store, date_str, l["asn"])} for l in r["items"]]       # só da página: o documento do ASN é lido sob demanda
+    return {"snapshot_date": date_str, "ixp": code, "limites": p.LIMITES, "limites_usuarios": p.LIMITES_USUARIOS, "usuarios_ptt_resumo": base["usuarios_ptt_resumo"], "filtros": {"q": q, "uf": uf, "filtro": filtro, "definicao_do_filtro": p.FILTROS[filtro]},
+            "ordem": p.ORDENS[ordem] + (" (decrescente)" if desc else ""), "page": page, "limit": limit, "route_servers_medido": base["route_servers_medido"], "fontes": base["fontes"], **r}
+
+
 @router.get(
     "/ixps/{code}/peers",
-    summary="Estatísticas por peer direto de um IXP",
+    summary="Estatísticas por peer do route server de um IXP",
     description="""
-Retorna estatísticas de prefixos por ASN em peering direto no IXP.
+Retorna estatísticas de prefixos por ASN com sessão em route server no PTT.
 
 Para cada peer, inclui:
 - `total_prefixes` — total de prefixos únicos anunciados
@@ -302,9 +461,9 @@ def peeringdb_dos_peers(store: Store, date_str: str, code: str, asns: list[str])
 
 @router.get(
     "/ixps/{code}/assinantes",
-    summary="Empresas e assinantes SCM (SICI) dos peers diretos de um IXP",
+    summary="Empresas e assinantes SCM (SICI) dos peers do route server de um IXP",
     description="""
-Para cada ASN em peering direto no IXP:
+Para cada ASN com sessão em route server no PTT:
 
 - `asns[asn]` — `cnpj`, `empresa`, badges de outorga (`has_scm`, `has_smp`,
   `has_stfc`, `has_seac`), `usuarios_apnic` e `assinantes_diretos` (acessos SICI
@@ -361,13 +520,15 @@ def ixp_estimated_users(
     "/ixps/{code}/potential",
     summary="Indicadores de potencial de crescimento de um PTT",
     description="""
-Indicadores de quanto um PTT do IX.br ainda pode crescer:
+Indicadores de quanto um PTT do IX.br ainda pode crescer. O raio vem em `raio_km`, com a origem em `raio_origem`: é único e
+nacional, a mediana, entre os PTTs do IX.br, de `mediana_operadora_km` (distância mediana das operadoras diretamente conectadas, sem ponderar por acessos) da visão `alcance_diretos` de `/ixps/{code}/area-influencia` (`mediana_operadora_alcance_diretos`);
+sem esse produto na data vale 80 km (`padrao_80km`).
 
-- `nearby_asn_count` — ASes com sede ou prefixos anunciados a até 80km de
+- `nearby_asn_count` — ASes com sede ou prefixos anunciados a até `raio_km` de
   algum PIX do PTT que ainda não participam diretamente nem originam
   prefixos nele.
 - `v4_prefixes_24` / `v6_prefixes_48` — prefixos já anunciados neste PTT
-  (route server) ∪ todos os prefixos geolocalizados a até 80km de algum
+  (route server) ∪ todos os prefixos geolocalizados a até `raio_km` de algum
   PIX — colapsados e contados em equivalentes /24 ou /48.
 - `estimated_users_total` — para cada AS BR com prefixos IPv4 na union,
   `apnic_users × min(union_24 / space_v4_global, 1)`. Mesma metodologia
@@ -476,9 +637,11 @@ def ixp_hilbert_v6_endpoint(
     "/ixps/{code}/nearby",
     summary="ASes com prefixos próximos a um PTT, por status e gap de anúncio",
     description="""
-Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km` de algum PIX, classificados por presença
-no PTT (direct / origin / absent) e com a contagem de prefixos próximos **ainda não anunciados** no PTT. É o detalhamento por AS
-do que `/ixps/{code}/potential` resume (raio fixo de 80 km); `/analytics/ixps/{code}/nearby` é o alias antigo.
+Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km` de algum PIX, classificados por presença no PTT e com a contagem de prefixos próximos **ainda não anunciados** no PTT. Cada AS traz `cadastro` (consta do cadastro de participantes do IX.br no PTT) e
+`sessao_rs` (tem sessão com o route server do PTT), campos independentes: há AS cadastrado sem sessão e AS com sessão fora do cadastro.
+`status`, por precedência: `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` (só origina via terceiros), `absent`.
+**Obsoletos**: `status_legado` (`direct` = cadastro, `origin`, `absent`) e `summary.direct` (= cadastro); use `cadastro`/`sessao_rs`. É o detalhamento por AS
+do que `/ixps/{code}/potential` resume (`radius_km`, padrão 80 km; o potencial usa o raio único nacional de `raio_km`); `/analytics/ixps/{code}/nearby` é o alias antigo.
 """,
 )
 def ixp_nearby_do_ptt(

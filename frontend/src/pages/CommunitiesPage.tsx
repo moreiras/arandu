@@ -3,9 +3,13 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { useQuery } from '@tanstack/react-query'
 import { fetchCommunities } from '../services/api'
+import { useActiveDate } from '../hooks/useSnapshot'
+import { EstadoDados } from '../components/ui/EstadoDados'
+import { descreverCobertura } from '../features/ptt/cobertura'
 
 const POR_PAGINA = 25
 const n = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('pt-BR'))
@@ -21,13 +25,14 @@ const CLASSES: Record<string, string> = {
  */
 export function CommunitiesPage() {
   const [sp, setSp] = useSearchParams()
+  const date = useActiveDate() ?? undefined
   const q = sp.get('q') ?? ''
   const ixp = sp.get('ixp') ?? ''
   const classe = sp.get('classe') ?? ''
   const pagina = Math.max(1, Number(sp.get('p') ?? 1) || 1)
   const muda = (k: string, v: string) => { const x = new URLSearchParams(sp); if (v) x.set(k, v); else x.delete(k); if (k !== 'p') x.delete('p'); setSp(x, { replace: true }) }
-  const r = useQuery({ queryKey: ['communities', q, ixp, classe, pagina], retry: false, staleTime: 5 * 60 * 1000,
-    queryFn: () => fetchCommunities({ q: q || undefined, ixp: ixp || undefined, classe: classe || undefined, limit: POR_PAGINA, page: pagina }) })
+  const r = useQuery({ queryKey: ['communities', date, q, ixp, classe, pagina], retry: false, staleTime: 5 * 60 * 1000,
+    queryFn: () => fetchCommunities({ date, q: q || undefined, ixp: ixp || undefined, classe: classe || undefined, limit: POR_PAGINA, page: pagina }) })
   const d = r.data
   const paginas = d ? Math.max(1, Math.ceil(d.total / POR_PAGINA)) : 1
   return (
@@ -35,7 +40,7 @@ export function CommunitiesPage() {
       <div>
         <h1 className="text-titulo-1 text-gray-900">Communities dos route servers do IX.br</h1>
         <p className="text-sm text-gray-500 mt-1">
-          O que cada community significa (dicionário do Alice-LG do IX.br) e quem a usa em cada PTT, a partir das rotas recebidas coletadas. É a <strong>declaração</strong> do membro, não tráfego nem relação comercial;
+          O que cada community significa (dicionário do Alice-LG do IX.br) e quem a usa em cada PTT, a partir das rotas recebidas coletadas: communities presentes nas rotas que o membro enviou ao route server (podem ter sido marcadas por ele ou recebidas de clientes), não tráfego nem relação comercial;
           só entram os PTTs e membros coletados na rodada (a coleta é parcial, por desenho).
         </p>
       </div>
@@ -51,16 +56,20 @@ export function CommunitiesPage() {
           </select></label>
       </div>
       {r.isLoading && <p className="text-sm text-gray-500">Carregando…</p>}
-      {r.isError && <p className="text-sm text-gray-600">Communities dos route servers ainda não estão disponíveis neste snapshot.</p>}
+      {r.isError && <EstadoDados erro={r.error} oQue="as communities" mensagem="Communities dos route servers ainda não estão disponíveis neste snapshot." aoTentarDeNovo={() => void r.refetch()} />}
       {d && (
         <>
           <p className="text-xs text-gray-600" data-testid="resumo-communities">
             {n(d.total)} communities{Object.keys(d.por_classe).length ? ` (${Object.entries(d.por_classe).map(([k, v]) => `${n(v)} ${CLASSES[k]?.toLowerCase() ?? k}`).join('; ')})` : ''}. Snapshot {d.snapshot_date}; rotas recebidas coletadas em {d.coletado_nivel3?.slice(0, 16).replace('T', ' ') ?? '—'} UTC.
           </p>
+          <p className="text-xs text-gray-600" data-testid="cobertura-communities">
+            Cobertura dos route servers (soma dos PTTs): {d.cobertura_total_nivel3 ? descreverCobertura(d.cobertura_total_nivel3, 'vizinhos') : 'a cobertura da coleta não foi registrada neste snapshot'}.
+            {d.rs_pulados && d.rs_pulados.length > 0 ? ` Route servers fora da rodada: ${d.rs_pulados.map((x) => x.rs).join(', ')}.` : ''}
+          </p>
           <div className="overflow-x-auto">
             <table className="min-w-full text-xs">
               <thead className="text-gray-500"><tr>
-                <th className="text-left px-2 py-1">Community</th><th className="text-left px-2 py-1">Significado</th><th className="text-right px-2 py-1">ASNs</th><th className="text-right px-2 py-1">Rotas</th><th className="text-left px-2 py-1">Quem mais usa</th>
+                <th className="text-left px-2 py-1">Community</th><th className="text-left px-2 py-1">Significado</th><th className="text-right px-2 py-1" title="ASNs distintos: um membro em vários PTTs conta uma vez">Membros</th><th className="text-right px-2 py-1">PTTs</th><th className="text-right px-2 py-1" title="A mesma rota anunciada em vários PTTs conta uma vez por PTT">Rotas (soma por PTT)</th><th className="text-left px-2 py-1">Quem mais usa</th>
               </tr></thead>
               <tbody className="divide-y divide-gray-100">
                 {d.items.map((c) => {
@@ -70,12 +79,13 @@ export function CommunitiesPage() {
                       <td className="px-2 py-1 font-mono">{c.community}</td>
                       <td className="px-2 py-1">{c.rotulo ?? 'sem decodificação no dicionário'} <span className="text-gray-400">· {CLASSES[c.classe] ?? c.classe}{c.forma === 'equivalente_padrao' ? ' *' : ''}</span></td>
                       <td className="px-2 py-1 text-right tabular-nums">{n(c.asns_total)}</td>
+                      <td className="px-2 py-1 text-right tabular-nums">{n(c.ptts ?? Object.keys(c.ixps).length)}</td>
                       <td className="px-2 py-1 text-right tabular-nums">{n(c.rotas_total)}</td>
                       <td className="px-2 py-1">{top.map((t, i) => <span key={`${t.code}-${t.asn}`}>{i > 0 && ', '}<Link to={`/asn/${t.asn}`} className="text-primario-600 hover:underline">AS{t.asn}</Link> ({t.code.toUpperCase()})</span>)}</td>
                     </tr>
                   )
                 })}
-                {d.items.length === 0 && <tr><td colSpan={5} className="px-2 py-3 text-gray-500">Nenhuma community encontrada nas rotas coletadas.</td></tr>}
+                {d.items.length === 0 && <tr><td colSpan={6} className="px-2 py-3 text-gray-500">Nenhuma community encontrada nas rotas coletadas.</td></tr>}
               </tbody>
             </table>
           </div>

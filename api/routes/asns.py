@@ -22,16 +22,15 @@ from api.respostas import JSONResponse
 from api.auth.deps import require_user
 from api.ratelimit import limiter, LIMIT_CONTACTS, LIMIT_HEAVY
 from api import contatos_cota
+from api.outorgas_store import strip_contacts
+from api.privacidade import geo_org_publico
 from api.schemas import PaginatedASNsResponse, ASNDocumentResponse
 from api.store import Store
+from core.outorgas import eh_outorga
 
 router = APIRouter()
 
 _log = logging.getLogger("arandurape")
-
-# Campos de contato das outorgas SCM removidos do documento público (info de
-# outorga permanece; valores de contato só via /asns/{asn}/contacts).
-_SCM_CONTACT_FIELDS = ("telefone", "email")
 
 
 def _consolidate_contacts(scm_data: list[dict], pdb_contacts: list[dict], geo_org: dict, rdap_contacts: Optional[list[dict]] = None) -> list[dict]:
@@ -80,7 +79,7 @@ def _contacts_available(scm_data: list[dict], pdb_contacts: list[dict], geo_org:
 _SORT_FIELDS = {
     "asn", "name", "cnpj",
     "apnic_users", "apnic_v6_users", "pct_v6",
-    "ixps_direct_count", "ixps_origin_v4_count", "ixps_origin_v6_count",
+    "ixps_direct_count", "ixps_membro_count", "ixps_origin_v4_count", "ixps_origin_v6_count",
     "has_rpki", "has_aspa", "pdb_registered", "has_scm", "has_smp", "has_stfc",
     "has_seac", "external_ixps_count",
 }
@@ -88,7 +87,7 @@ _SORT_FIELDS = {
 
 _SORT_BGP = {"epppd", "epppd_v4", "epppd_v6"}
 _INCLUDES = {"bgp_stability", "paths", "prontidao"}
-_INCLUDES_UM = {"bloqueios", "paths", "ixp_peers", "estabilidade", "historico", "historico_completo", "seguranca", "prontidao", "route_servers", "politica_rs", "organizacao", "abuso", "facilities", "peering", "transito", "referencias", "radar", "exposicao"}      # GET /asns/{asn}?include=: o perfil consolidado da página do ASN
+_INCLUDES_UM = {"bloqueios", "paths", "ixp_peers", "estabilidade", "historico", "historico_completo", "seguranca", "prontidao", "route_servers", "politica_rs", "prefixos_ptt", "organizacao", "abuso", "facilities", "peering", "transito", "referencias", "radar", "exposicao", "cadastro", "recuperacao"}      # GET /asns/{asn}?include=: o perfil consolidado da página do ASN
 _LOTE_MAX = 100
 _NOMES_LOTE_MAX = 500
 
@@ -210,6 +209,12 @@ def list_asns(
             if q_lower in str(a.get("asn", "")) or q_lower in a.get("name", "").lower()
         ]
 
+    pres = store.asn_ix_presence(date_str).get("asns") or {}
+
+    def _membro(a: dict) -> Optional[int]:
+        """PTTs do IX.br em cujo cadastro o AS consta; `None` se o snapshot não tem lista de participantes (0 quando a lista existe e o AS não consta)."""
+        return len((pres.get(str(a.get("asn"))) or {}).get("m") or []) if pres else None
+
     est = store.bgp_stability_por_asn(date_str) if (extras and "bgp_stability" in extras) or sort_by in _SORT_BGP else {}
     if pront and sort_by == "prontidao_indice":
         def _kp(a):
@@ -222,6 +227,11 @@ def list_asns(
             v = (est.get(a.get("asn")) or {}).get(_c)
             return (1, 0) if v is None else (0, -v if sort_desc else v)
         index = sorted(index, key=_k)
+    elif sort_by == "ixps_membro_count":
+        def _km(a):
+            v = _membro(a)
+            return (1, 0) if v is None else (0, -v if sort_desc else v)
+        index = sorted(index, key=_km)
     elif sort_by and sort_by in _SORT_FIELDS:
         if sort_by == "name":
             index = sorted(index, key=lambda a: (a.get("name") or "").lower(), reverse=sort_desc)
@@ -255,6 +265,8 @@ def list_asns(
          "has_seac": a.get("asn") in seac_asns,
          "cnpj": (geo.get(a.get("asn")) or {}).get("cnpj"),
          "uf": (geo.get(a.get("asn")) or {}).get("uf") or None,
+         "uf_fonte": (geo.get(a.get("asn")) or {}).get("uf_fonte") or None,
+         "ixps_membro_count": _membro(a),
          **(est.get(a.get("asn"), {"epppd": None, "epppd_v4": None, "epppd_v6": None}) if extras and "bgp_stability" in extras else {}),
          **({"prontidao_indice": None, "prontidao_classe": None, **pront.get(a.get("asn"), {})} if pront else {})}
         for a in index[start : start + limit]
@@ -342,12 +354,16 @@ def asn_ix_presence(
 
 @router.get(
     "/asns/by-organization",
-    summary="Organizações com vários ASNs (mesmo CNPJ)",
+    summary="Organizações com vários ASNs (mesmo CNPJ ou mesma raiz de CNPJ)",
     description="""
 Agrupa os ASNs brasileiros pelo CNPJ da organização (Registro.br) e retorna as
 organizações com **mais de um ASN**, ordenadas pelo número de ASNs (e usuários APNIC
 como desempate). Para cada uma inclui os ASNs com nome, usuários estimados,
 blocos IPv6/IPv4 (full table), RPKI/ASPA e participação em IXes.
+
+`chave=raiz` agrupa pela raiz de 8 dígitos (matriz e filiais da mesma pessoa jurídica: vínculo `raiz` da decisão D5, inferido):
+cada ASN traz o seu `cnpj` e `vinculo` (`cnpj` quando é o CNPJ da linha, `raiz` quando é outro CNPJ da raiz), e a linha traz
+`cnpjs` (quantos CNPJs distintos). Somas: cada ASN uma vez (os usuários estimados de ASes diferentes podem se sobrepor).
 
 É uma única pessoa jurídica com vários ASNs (separação de serviços, regiões,
 incorporações etc.), **não** um grupo econômico: grupos de empresas ligadas por
@@ -359,6 +375,7 @@ def asns_por_organizacao(
     request: Request,
     date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
     limit: int = Query(30, ge=1, le=200, description="Número de organizações a retornar."),
+    chave: str = Query("cnpj", pattern="^(cnpj|raiz)$", description="`cnpj` (padrão): mesmo CNPJ de 14 dígitos; `raiz`: mesma raiz de 8 dígitos (matriz e filiais)."),
 ) -> dict:
     store: Store = request.app.state.store
     date_str = store.resolve_date(date)
@@ -371,7 +388,7 @@ def asns_por_organizacao(
         cnpj = re.sub(r"\D", "", r.get("cnpj") or "")
         if len(cnpj) != 14:
             continue
-        groups.setdefault(cnpj, []).append(r)
+        groups.setdefault(cnpj if chave == "cnpj" else cnpj[:8], []).append(r)
 
     def _asn_detail(r: dict) -> dict:
         return {
@@ -389,13 +406,25 @@ def asns_por_organizacao(
             "ixps_direct_count": r.get("ixps_direct_count") or 0,
         }
 
+    def _cnpj(r: dict) -> str:
+        return re.sub(r"\D", "", r.get("cnpj") or "")
+
     items = []
-    for cnpj, members in groups.items():
+    for chave_grupo, members in groups.items():
         if len(members) < 2:
             continue
         members.sort(key=lambda r: -(r.get("apnic_users") or 0))
+        if chave == "cnpj":
+            cnpj, extra, asns = chave_grupo, {}, [_asn_detail(m) for m in members]
+        else:
+            # o CNPJ da linha é a matriz (0001) quando algum ASN está nela; senão, o do ASN com mais usuários
+            cnpjs = sorted({_cnpj(m) for m in members})
+            cnpj = next((c for c in cnpjs if c[8:12] == "0001"), _cnpj(members[0]))
+            extra = {"raiz": chave_grupo, "cnpjs": len(cnpjs)}
+            asns = [{**_asn_detail(m), "cnpj": _cnpj(m), "vinculo": "cnpj" if _cnpj(m) == cnpj else "raiz"} for m in members]
         items.append({
             "cnpj": cnpj,
+            **extra,
             "razao_social": next((m.get("razao_social") for m in members if m.get("razao_social")), ""),
             "nome_fantasia": next((m.get("nome_fantasia") for m in members if m.get("nome_fantasia")), ""),
             "uf": next((m.get("uf") for m in members if m.get("uf")), ""),
@@ -403,12 +432,12 @@ def asns_por_organizacao(
             "total_apnic_users": sum(m.get("apnic_users") or 0 for m in members),
             "total_v4_blocks": sum(m.get("rir_prefixes_v4_count") or 0 for m in members),
             "total_v6_blocks": sum(m.get("rir_prefixes_v6_count") or 0 for m in members),
-            "asns": [_asn_detail(m) for m in members],
+            "asns": asns,
         })
 
     items.sort(key=lambda g: (-g["asn_count"], -g["total_apnic_users"]))
 
-    return {"snapshot_date": date_str, "total": len(items), "groups": items[:limit]}
+    return {"snapshot_date": date_str, "chave": chave, "total": len(items), "groups": items[:limit]}
 
 
 @router.get(
@@ -421,7 +450,7 @@ def economic_groups(
     date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
     limit: int = Query(30, ge=1, le=200, description="Número de organizações a retornar."),
 ) -> dict:
-    return asns_por_organizacao(request, date, limit)
+    return asns_por_organizacao(request, date, limit, "cnpj")
 
 
 def documento_asn(store: Store, date_str: str, asn: int) -> Optional[dict]:
@@ -448,20 +477,24 @@ def documento_asn(store: Store, date_str: str, asn: int) -> Optional[dict]:
 
     # `geo_prefixes_v4/v6` guardam a posição de cada prefixo (lat/lon/cidade): ficam no publicado, mas não saem.
     doc = {k: v for k, v in doc.items() if k not in ("geo_prefixes_v4", "geo_prefixes_v6")}
+    # O `geo_org` publicado traz o cadastro inteiro da Receita (telefone, endereço, coordenada): a REST o descarta no modelo de resposta,
+    # mas o MCP serve este documento; sai só a projeção pública, como em /prefixes/lookup (D1).
+    if "geo_org" in doc:
+        doc["geo_org"] = geo_org_publico(doc["geo_org"])
     # Documento público: dados de outorga SEM contatos (telefone/email só via
-    # /asns/{asn}/contacts, protegido por login).
+    # /asns/{asn}/contacts, protegido por login) e sem endereço nem coordenada da sede (D1).
     if scm_data:
-        doc["scm"] = [{k: v for k, v in r.items() if k not in _SCM_CONTACT_FIELDS} for r in scm_data]
+        doc["scm"] = [strip_contacts(r) for r in scm_data]
     if smp_data:
-        doc["smp"] = [{k: v for k, v in r.items() if k not in _SCM_CONTACT_FIELDS} for r in smp_data]
+        doc["smp"] = [strip_contacts(r) for r in smp_data]
     if stfc_data:
-        doc["stfc"] = [{k: v for k, v in r.items() if k not in _SCM_CONTACT_FIELDS} for r in stfc_data]
+        doc["stfc"] = [strip_contacts(r) for r in stfc_data]
     if seac_data:
-        doc["seac"] = [{k: v for k, v in r.items() if k not in _SCM_CONTACT_FIELDS} for r in seac_data]
+        doc["seac"] = [strip_contacts(r) for r in seac_data]
 
     # Possui outorga SCM/SMP/STFC/SeAC? (CNPJ cruza com Anatel)
     doc["has_scm"] = bool(scm_data)
-    doc["has_smp"] = bool(smp_data)
+    doc["has_smp"] = any(eh_outorga(r) for r in smp_data or [])          # credenciada de rede virtual sem outorga própria não é SMP
     doc["has_stfc"] = bool(stfc_data)
     doc["has_seac"] = bool(seac_data)
 
@@ -473,6 +506,11 @@ def documento_asn(store: Store, date_str: str, asn: int) -> Optional[dict]:
             if other != asn:
                 same.append({"asn": other, "name": names.get(str(other)) or ""})
     doc["same_cnpj_asns"] = same
+    # Outros ASNs da mesma raiz de CNPJ em outro CNPJ (matriz ou filial da mesma pessoa jurídica): vínculo `raiz` da decisão D5, inferido.
+    doc["same_raiz_asns"] = [
+        {"asn": v["asn"], "name": names.get(str(v["asn"])) or "", "cnpj": v["cnpj_registro"], "vinculo": "raiz", "selo": "inferido"}
+        for v in store.asns_vinculados(date_str, cnpj_digits) if v["vinculo"] == "raiz"
+    ] if len(cnpj_digits) == 14 else []
 
     # Nomes alternativos (com origem), deduplicados contra o nome do AS.
     alt: list[dict] = []
@@ -511,7 +549,7 @@ Retorna o documento completo de um AS com todas as informações disponíveis.
 
 **Presença em IXPs (`ixp_presence`):**
 Dicionário com código do IXP como chave. Para cada IXP:
-- `direct` — True se o AS faz peering direto (aparece no primeiro hop do AS_PATH)
+- `direct` — True se o AS tem sessão BGP com o route server do PTT (não é o cadastro de participantes, que é um conjunto maior: `ixps_membro`)
 - `origin` — True se prefixos do AS são visíveis (pode ser via upstream)
 - `prefixes` — lista dos prefixos deste AS observados neste IXP
 
@@ -535,7 +573,7 @@ def get_asn(
         examples=["2026-06-06"],
     ),
     fields: Optional[str] = Query(None, description="Projeção: campos do primeiro nível a manter, separados por vírgula (`asn` sempre fica)."),
-    include: Optional[str] = Query(None, description="Perfil consolidado: blocos extras, separados por vírgula — `referencias` (posição por usuários estimados e medianas dos ASes BR), `paths` (o corpo de `/asns/{asn}/paths`), `ixp_peers` (as linhas deste AS nos PTTs diretos, o `peers` de `/asns/{asn}/ixp-peers`) `estabilidade` (o corpo de `/bgp-stability/asn/{asn}`, 6 semanas) `historico` (série e eventos recentes do AS dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login), `seguranca` (ROV, DNSSEC, AS Rank e bogons) e `route_servers` (as sessões do AS nos route servers do IX.br) e `politica_rs` (rejeições e política por communities nos route servers, o corpo de `/asns/{asn}/politica`). `organizacao` (organização do CAIDA/AS Rank por ASN, o corpo de `/asns/{asn}/organizacao`) e `abuso` (contagem agregada do Feodo Tracker, o corpo de `/asns/{asn}/abuso`), `facilities` (instalações do Brasil do PeeringDB onde o AS declara estar, `/asns/{asn}/facilities`) e `peering` (atributos de peering autodeclarados no PeeringDB e portas nos PTTs externos, `/asns/{asn}/peering`). Cada um vem como chave de mesmo nome; sem `include` a resposta é a de sempre."),
+    include: Optional[str] = Query(None, description="Perfil consolidado: blocos extras, separados por vírgula — `referencias` (posição por usuários estimados e medianas dos ASes BR), `paths` (o corpo de `/asns/{asn}/paths`), `ixp_peers` (as linhas deste AS nos PTTs diretos, o `peers` de `/asns/{asn}/ixp-peers`) `estabilidade` (o corpo de `/bgp-stability/asn/{asn}`, 6 semanas) `historico` (série e eventos recentes do AS dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login), `seguranca` (ROV, DNSSEC, AS Rank e bogons) e `route_servers` (as sessões do AS nos route servers do IX.br) e `politica_rs` (rejeições e política por communities nos route servers, o corpo de `/asns/{asn}/politica`) e `prefixos_ptt` (prefixos do AS em cada PTT: direto, via terceiros, coberto por agregado, ausente, rejeitado; o resumo de `/asns/{asn}/prefixos-ptt`). `organizacao` (organização do CAIDA/AS Rank por ASN, o corpo de `/asns/{asn}/organizacao`) e `abuso` (contagem agregada do Feodo Tracker, o corpo de `/asns/{asn}/abuso`), `facilities` (instalações do Brasil do PeeringDB onde o AS declara estar, `/asns/{asn}/facilities`) e `peering` (atributos de peering autodeclarados no PeeringDB e portas nos PTTs externos, `/asns/{asn}/peering`). `cadastro` (situação do CNPJ na Receita, atividade e município, sem endereço nem contato, com a data da leitura) e `recuperacao` (o ASN na lista de recursos em recuperação do Registro.br: janela e primeira data vista; `null` se não está). Cada um vem como chave de mesmo nome; sem `include` a resposta é a de sempre."),
 ) -> dict:
     store: Store = request.app.state.store
     date_str = store.resolve_date(date)
@@ -572,6 +610,9 @@ def get_asn(
     if "politica_rs" in extras:
         from api.services.rs_policy import bloco_asn as _pol_asn
         out["politica_rs"] = _pol_asn(store.rs_policy_asns_doc(date_str), asn)
+    if "prefixos_ptt" in extras:
+        from api.services.prefixos_ptt import bloco_asn as _pp_asn
+        out["prefixos_ptt"] = _pp_asn(store.prefixos_ptt_asn(date_str, asn), store.prefixos_ptt_meta(date_str), asn)
     if "bloqueios" in extras:
         from api.services.bloqueios import bloco_asn as _blq
         out["bloqueios"] = _blq(store.bloqueios_doc(date_str), asn)
@@ -596,6 +637,12 @@ def get_asn(
     if "facilities" in extras:
         from api.services.instalacoes import bloco_asn as _fac
         out["facilities"] = _fac(store.instalacoes_doc(date_str), store.vinculos_instalacoes_doc(date_str), asn)
+    if "cadastro" in extras:
+        from api.services.asn_cadastro import bloco_cadastro as _cad
+        out["cadastro"] = _cad((store._load_geo_orgs(date_str) or {}).get(asn), doc.get("cnpj"))
+    if "recuperacao" in extras:
+        from api.services.asn_cadastro import bloco_recuperacao as _rec
+        out["recuperacao"] = _rec(store.ipv4_recuperacao_doc(date_str), asn)
     if "peering" in extras:
         from api.services.instalacoes import bloco_peering as _peer
         out["peering"] = _peer(store.atributos_rede_doc(date_str), store.portas_externas_doc(date_str), store.vinculos_instalacoes_doc(date_str), asn)
@@ -691,7 +738,7 @@ def get_asn_paths(
     "/asns/{asn}/interconexao",
     summary="Interconexão mensurável do AS: originação sem sessão direta, sessões nos route servers e rejeições",
     description="""
-O que os dados públicos mostram sobre a interconexão do AS: os PTTs do IX.br onde ele origina prefixos **sem ser par direto** (com quem entrega os caminhos observados), os PTTs onde o
+O que os dados públicos mostram sobre a interconexão do AS: os PTTs do IX.br onde ele origina prefixos **sem sessão com o route server** (com quem entrega os caminhos observados), os PTTs onde o
 cadastro e as sessões do route server não batem (sem sessão, ou só IPv6/IPv4), e as rotas rejeitadas e as ações de communities declaradas. **Nunca** diz com quem o AS troca tráfego: peering
 bilateral não é visível nesses dados. Cada item é um fato na data da coleta, não uma recomendação.
 """,
@@ -712,22 +759,24 @@ def asn_interconexao(asn: int, request: Request, date: Optional[str] = Query(Non
     uf = geo.get("uf")
     # distância em linha reta da sede do AS a cada PTT (um PTT com vários locais vale pelo mais próximo)
     km = {p["codigo"]: p["km"] for p in store.ptts_proximos(date_str, geo["lon"], geo["lat"], n=1000)} if geo.get("lat") is not None and geo.get("lon") is not None else None
-    return {"snapshot_date": date_str, **oportunidades(doc, rs, store.route_servers_ixps_doc(date_str), pol, ixps, uf, km)}
+    cnpj = "".join(ch for ch in (doc.get("cnpj") or "") if ch.isdigit())
+    mesmo_cnpj = {a for a in store.cnpj_asns_index(date_str).get(cnpj, []) if a != asn} if len(cnpj) == 14 else set()
+    return {"snapshot_date": date_str, **oportunidades(doc, rs, store.route_servers_ixps_doc(date_str), pol, ixps, uf, km, mesmo_cnpj)}
 
 
 @router.get(
     "/asns/{asn}/ixp-peers",
-    summary="Estatísticas de peering deste AS em cada IXP direto (batch)",
+    summary="Estatísticas de peering deste AS em cada IXP onde tem sessão com o route server (batch)",
     description="""
 Retorna, em uma única chamada, as estatísticas de peering deste AS em **cada IXP onde
-ele faz peering direto**, para v6 e v4.
+tem sessão com o route server**, para v6 e v4.
 
 Evita o fan-out do frontend, que faria uma requisição por IXP × AFI
 (`/ixps/{code}/peers`) só para extrair a linha deste AS — baixando a lista inteira de
 peers de cada IXP. Aqui o servidor extrai apenas a linha relevante.
 
 Formato: `peers[code] = {v4?: stats, v6?: stats}` (mesma estrutura de `IXPPeerStats`).
-Sempre HTTP 200; `peers` é `{}` se o AS não tiver peering direto.
+Sempre HTTP 200; `peers` é `{}` se o AS não tiver sessão com route server de nenhum PTT.
 """,
 )
 def get_asn_ixp_peers(

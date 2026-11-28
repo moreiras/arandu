@@ -9,7 +9,10 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { server } from '../../../test/server'
+import type { PixCobertura } from '../../../services/api'
+import { Legend } from './Legenda'
 import { LayerPanel } from './PainelCamadas'
+import { resumirScm } from './scmSici'
 import type { LayerStatus } from './PainelCamadas'
 import { INITIAL, LAYERS } from './tipos'
 import type { LayerId, MapState } from './tipos'
@@ -42,6 +45,11 @@ describe('painel de camadas', () => {
     expect(screen.getByText('Colorir por')).toBeTruthy()                           // ajuste da camada aparece ao ligar
     fireEvent.change(screen.getByDisplayValue('Cor única'), { target: { value: 'rpki' } })
     expect(estado().colorBy).toBe('rpki')
+    expect(screen.getByRole('option', { name: 'ROA (RPKI)' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'ASPA (RPKI)' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Colorir por'), { target: { value: 'rov' } })
+    expect(estado().colorBy).toBe('rov')
+    expect(screen.getByRole('option', { name: 'ROV (RPKI)' })).toBeTruthy()
     fireEvent.click(screen.getByText('Limpar tudo'))
     expect(estado().on.asns_geo).toBe(false)
     expect(estado().colorBy).toBe('solid')
@@ -50,10 +58,10 @@ describe('painel de camadas', () => {
   it('recorte de ASes: cria grupo com um filtro, troca o tipo, mostra o valor e remove o grupo ao tirar o último filtro', () => {
     render(envolver(<Painel matched={321} />))
     expect(screen.getByText('321 ASes')).toBeTruthy()
-    expect(screen.getByText('Sem filtros — todos os ASes.')).toBeTruthy()
+    expect(screen.getByText('Sem filtros: todos os ASes.')).toBeTruthy()
     fireEvent.click(screen.getByText('+ grupo de filtros'))
     expect(estado().grupos).toEqual([['is_br']])
-    fireEvent.change(screen.getByDisplayValue('Registro.br'), { target: { value: 'ixps_direct_in' } })
+    fireEvent.change(screen.getByDisplayValue('ASN brasileiro (LACNIC)'), { target: { value: 'ixps_direct_in' } })
     expect(estado().grupos).toEqual([['ixps_direct_in']])
     expect(screen.getByPlaceholderText('ex: sp')).toBeTruthy()
     fireEvent.click(screen.getByText('+ filtro'))
@@ -85,10 +93,53 @@ describe('painel de camadas', () => {
     }
     render(envolver(<Painel2 />))
     expect(screen.getByText('1.234')).toBeTruthy()
-    fireEvent.click(screen.getByTitle('Baixar CSV — Sedes dos ASes'))
+    fireEvent.click(screen.getByTitle('Baixar CSV: Sedes dos ASes'))
     expect(download).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByText('⚠ tentar de novo'))
     expect(retry).toHaveBeenCalledOnce()
+  })
+
+  it('outorgas SCM: "Colorir por" declaração ao SICI e resumo por UF do recorte, sem juízo (PT-26 / MAPA 5.4)', () => {
+    const f = (p: Record<string, unknown>): GeoJSON.Feature => ({ type: 'Feature', properties: p, geometry: { type: 'Point', coordinates: [0, 0] } })
+    const resumo = resumirScm({ type: 'FeatureCollection', features: [
+      f({ uf: 'SP', sici_ativo: true, sici_mes_referencia: '2026-09', has_asn: true }), f({ uf: 'SP', sici_ativo: false, sici_mes_referencia: '2026-09', has_asn: false }), f({ uf: 'AC', sici_ativo: false, sici_mes_referencia: '2026-09', has_asn: false }),
+    ] })
+    let ultimo: MapState | null = null
+    const P = () => {
+      const [state, setState] = useState<MapState>({ ...INITIAL, on: { ...INITIAL.on, outorgas_scm: true } })
+      ultimo = state
+      return <><LayerPanel state={state} onChange={setState} onClose={() => {}} statuses={statusOff} selectedIx={null} resumoScm={resumo} /><Legend state={state} resumoScm={resumo} /></>
+    }
+    render(envolver(<P />))
+    expect(ultimo!.scmColorBy).toBe('asn')                                              // o padrão não muda
+    expect(screen.getByText('SCM com ASN (1)')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Colorir as outorgas SCM por'), { target: { value: 'sici' } })
+    expect(ultimo!.scmColorBy).toBe('sici')
+    expect(screen.getByText('SCM com acessos declarados ao SICI em 2026-09 (1)')).toBeTruthy()
+    expect(screen.getByText('SCM sem acessos declarados em 2026-09 (2)')).toBeTruthy()
+    const linhas = [...screen.getByTestId('resumo-scm-uf').querySelectorAll('tbody tr')].map(tr => tr.textContent)
+    expect(linhas).toEqual(['AC1010', 'SP2111'])                                        // UF em ordem alfabética: outorgas, com, sem, com ASN
+    const texto = screen.getByTestId('resumo-scm-uf').textContent ?? ''
+    expect(texto).toMatch(/não uma avaliação de cumprimento/)
+    expect(texto).not.toMatch(/irregular|infra[çc]|omi[s]s|omitiu|pior|melhor/i)
+  })
+
+  it('PIX: o texto de cobertura vem do dado, com fonte e data, e cita os PTTs sem local (PT-25 / MAPA 5.1)', () => {
+    const cobertura: PixCobertura = { locais_no_cadastro: 189, locais_com_coordenadas: 173, ptts_sem_local: ['Caxias do Sul'], fonte: 'cadastro de PIX do IX.br (config/pix.yaml)', data_cadastro: '2026-11-24', snapshot_date: '2026-11-22' }
+    const P = ({ c }: { c: PixCobertura | null }) => {
+      const [state, setState] = useState<MapState>(INITIAL)
+      return <LayerPanel state={state} onChange={setState} onClose={() => {}} statuses={statusOff} selectedIx={null} pixCobertura={c} />
+    }
+    const { unmount } = render(envolver(<P c={cobertura} />))
+    const t = screen.getByTestId('pix-cobertura').textContent ?? ''
+    expect(t).toMatch(/173 de 189 locais do cadastro com coordenadas no mapa/)
+    expect(t).toMatch(/cadastro de PIX do IX\.br \(config\/pix\.yaml\), cadastro de 2026-11-24; snapshot 2026-11-22/)
+    expect(t).toMatch(/PTTs sem nenhum local no mapa: Caxias do Sul\./)
+    unmount()
+    render(envolver(<P c={{ ...cobertura, locais_no_cadastro: 1, locais_com_coordenadas: 1, ptts_sem_local: [], data_cadastro: null }} />))
+    const u = screen.getByTestId('pix-cobertura').textContent ?? ''
+    expect(u).toMatch(/1 de 1 local do cadastro/)
+    expect(u).not.toMatch(/PTTs sem nenhum local|cadastro de 20/)
   })
 
   it('lista de PTTs vem de /ixps, sem os ausentes, em ordem alfabética', async () => {

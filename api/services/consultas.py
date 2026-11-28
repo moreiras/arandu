@@ -10,6 +10,7 @@ Serviço sobre o `Store`: guarda os caches e a lógica deste assunto; o que lê 
 """
 from __future__ import annotations
 
+import re
 import threading
 
 import json
@@ -17,8 +18,33 @@ from typing import Optional
 
 from cachetools import LRUCache
 
+from api.privacidade import CAMPOS_DA_SEDE, RAIO_MINIMO_SEDE_KM, sem_endereco
 from api.services import decix_rs as _decix_rs
+from core import pessoa_natural
 from core.cpf import mascarar_cpf_em
+
+
+def _exigir_raio_minimo(body: dict) -> None:
+    """Raio mínimo do `near` e de todo `within_radius` do filtro nas coleções com posição de sede (`RAIO_MINIMO_SEDE_KM`): com raio de metros, um
+    punhado de consultas localiza o endereço que a API não serve (triangulação). Não muda nenhum dado publicado."""
+    from api import query as _q
+
+    def confere(r, onde):
+        if isinstance(r, (int, float)) and not isinstance(r, bool) and r < RAIO_MINIMO_SEDE_KM:
+            raise _q.QueryError(f"{onde}: raio mínimo de {RAIO_MINIMO_SEDE_KM:g} km nas coleções com posição de sede (privacidade do endereço).")
+
+    near = body.get("near")
+    if isinstance(near, dict):
+        confere(near.get("radius_km"), "near.radius_km")
+    pilha = [body.get("filter")]
+    while pilha:
+        f = pilha.pop()
+        if isinstance(f, dict):
+            if f.get("op") == "within_radius":
+                confere(f.get("radius_km"), "within_radius.radius_km")
+            pilha.extend(v for v in f.values() if isinstance(v, (dict, list)))
+        elif isinstance(f, list):
+            pilha.extend(f)
 
 
 class ConsultasService:
@@ -29,6 +55,9 @@ class ConsultasService:
         self._colunares_lock = threading.Lock()
         # Cache: date_str → {int asn: {uf, city, cnpj, lat, lon}} de geo_orgs.json.gz
         self._geo_orgs_cache: dict[str, dict[int, dict]] = {}
+        # Titulares de pessoa natural (EI/MEI) por data (D1, PT-11): `core.pessoa_natural.Indice`, montado de `normalized/`
+        self._pessoa_natural: dict[str, pessoa_natural.Indice] = {}
+        self._pessoa_natural_lock = threading.Lock()
         # Resultados de `query` por (data, collection, corpo): snapshot publicado é imutável, então o resultado nunca envelhece. A home faz 5
         # POST /query iguais a cada visita e cada um custava 0,5–0,8 s sem cache (POST não passa pelo cache de GET do nginx) — 1.4.7.1.
         self._resultados = LRUCache(maxsize=self.RESULTADOS_MAX)
@@ -42,6 +71,26 @@ class ConsultasService:
             raise AttributeError(nome)
         return getattr(self._s, nome)
 
+    def pessoa_natural_indice(self, date_str: Optional[str] = None) -> pessoa_natural.Indice:
+        """Titulares EI/MEI do snapshot (`core.pessoa_natural.indice_do_snapshot`), cacheado por data. A data pedida sem `normalized/` (retenção)
+        usa a mais recente que o tenha: quem é empresário individual não muda de uma semana para outra. Vazio sem nenhuma fonte."""
+        datas = self.list_snapshots()
+        d = date_str or (datas[-1] if datas else None)
+        if d is None:
+            return pessoa_natural.Indice()
+        if d not in self._pessoa_natural:
+            with self._pessoa_natural_lock:
+                if d not in self._pessoa_natural:
+                    idx = pessoa_natural.indice_do_snapshot(self.base, d)
+                    for outra in reversed(datas):
+                        if idx or outra == d:
+                            continue
+                        idx = pessoa_natural.indice_do_snapshot(self.base, outra)
+                    while len(self._pessoa_natural) >= 4:
+                        self._pessoa_natural.pop(next(iter(self._pessoa_natural)))
+                    self._pessoa_natural[d] = idx
+        return self._pessoa_natural[d]
+
     def _load_geo_orgs(self, date_str: str) -> dict[int, dict]:
         """{int asn: {...campos do CNPJ + geo}} de geo_orgs.json.gz. Cacheado.
 
@@ -54,6 +103,8 @@ class ConsultasService:
         # normalized/ não passa pela máscara da publicação (core.cpf.mascarar_snapshot): a razão social de EI/MEI traz o CPF inteiro e vai
         # para a resposta (nome alternativo do AS, perfis). Um arquivo por data, guardado em memória.
         data = mascarar_cpf_em(self._read_json_gz(path) or {})
+        # EI/MEI (D1): nome fantasia ou rótulo no lugar do nome civil, posição no centróide do município e sem endereço (`normalized/` é cru)
+        data = pessoa_natural.aplicar(data, self.pessoa_natural_indice(date_str))
         orgs = data.get("orgs", {}) if isinstance(data, dict) else {}
         out: dict[int, dict] = {}
         for key, org in orgs.items():
@@ -72,6 +123,9 @@ class ConsultasService:
             address = ", ".join(str(p) for p in parts if p) or None
             out[asn] = {
                 "uf": org.get("uf"),
+                # origem da UF da sede: "brasilapi", "sici", "dbip_prefixos" (inferida) ou None; `sede_exterior` quando o cnpj não é um CNPJ válido
+                "uf_fonte": org.get("uf_fonte") or None,
+                "sede_exterior": bool(org.get("sede_exterior")),
                 "city": org.get("municipio"),
                 "cnpj": cnpj or None,
                 "cnpj_root": cnpj[:8] if len(cnpj) >= 8 else None,
@@ -111,12 +165,35 @@ class ConsultasService:
                            "ixp": d.get("ixp"), "servico": d.get("servico"), "rpki": d.get("rpki"), "provedor": d.get("provedor")})
         return linhas
 
+    def asns_sessao_rs_ptt(self, date_str: str, code: str) -> set[int]:
+        """ASNs com sessão BGP com o route server do PTT `code` (`asn_direct` IPv6 ∪ IPv4 do documento do PTT): a regra única de "sessão
+        com o route server" (`ixps_sessao_rs`, `ixps_direct_count`, `ixp_proximos`)."""
+        doc = self.ixp_detail(date_str, code) or {}
+        diretos: set[int] = set()
+        for afi in ("v4", "v6"):
+            v = doc.get(afi)
+            if isinstance(v, dict):
+                diretos.update(v.get("asn_direct") or [])
+        return diretos
+
+    def _ixps_sessao_rs(self, date_str: str) -> dict[int, list[str]]:
+        """{asn: códigos dos PTTs do IX.br} onde o AS tem sessão BGP com o route server (`asn_direct` IPv6 ∪ IPv4 do documento do PTT).
+        É o universo de `ixps_direct_count` do índice de ASNs, que difere do cadastro de participantes (`asn_ix_presence`, chave `m`)."""
+        out: dict[int, list[str]] = {}
+        for entry in self.ixp_index(date_str):
+            code = entry.get("code")
+            for asn in (self.asns_sessao_rs_ptt(date_str, code) if code else ()):
+                out.setdefault(asn, []).append(code)
+        return {asn: sorted(codes) for asn, codes in out.items()}
+
     def query_table(self, date_str: str, collection: str) -> list[dict]:
         """Monta (e cacheia) a tabela consultável de uma collection.
 
         Para `asns`, faz join em memória do índice compacto com geo_orgs (uf/city/
-        region/cnpj/lat/lon) e com asn_ix_presence (campos virtuais ixps_direct/
-        ixps_origin). As demais collections vêm direto dos índices publicados.
+        region/cnpj/lat/lon) e com asn_ix_presence e os documentos dos PTTs (campos virtuais
+        ixps_membro, ixps_sessao_rs e ixps_origin; `ixps_direct` é o nome antigo de ixps_membro).
+        As demais collections vêm direto dos índices publicados.
+        A posição da sede (`lat`/`lon`) entra nas linhas das `COLECOES_SEM_SEDE` só para o filtro `near`: `_executar` não a serve.
         """
         from api import query as _q
 
@@ -133,6 +210,7 @@ class ConsultasService:
         if collection == "asns":
             geo = self._load_geo_orgs(date_str)
             pres = self.asn_ix_presence(date_str).get("asns", {})
+            sessao = self._ixps_sessao_rs(date_str)
             rows: list[dict] = []
             # Campos PII não devem ser expostos pela query layer pública — o endpoint
             # protegido /asns/{asn}/contacts é o único caminho legítimo para esses dados.
@@ -146,7 +224,11 @@ class ConsultasService:
                     **base,
                     **{k: v for k, v in g.items() if k not in _PII},
                     "region": _q.REGION_BY_UF.get(uf) if uf else None,
+                    # `ixps_direct` vinha do cadastro de participantes (membro), não da sessão com o route server: o nome certo é `ixps_membro`
+                    # e o antigo segue como alias com o mesmo valor, para não mudar consulta de quem já o usa (CAMPOS_ALIAS)
+                    "ixps_membro": p.get("m", []),
                     "ixps_direct": p.get("m", []),
+                    "ixps_sessao_rs": sessao.get(asn, []),
                     "ixps_origin": p.get("o", []),
                 })
         elif collection == "ixps":
@@ -178,21 +260,23 @@ class ConsultasService:
                 rows.append({**props, "lon": coords[0],
                              "lat": coords[1] if len(coords) > 1 else None})
         elif collection == "scms":
-            rows = list(self.scm_index(date_str))
+            rows = self._com_posicao(self.scm_index(date_str), self.scm_posicoes(date_str))
         elif collection == "operadoras":
-            rows = self.operadora_index(date_str)
+            rows = self._operadoras_com_posicao(self.operadora_index(date_str), self._load_scm(date_str))
         elif collection == "acessos_municipio":
             rows = self.acessos_municipio_index(date_str)
         elif collection in ("smps", "stfcs", "seacs"):
-            rows = list(getattr(self, f"{collection[:-1]}_index")(date_str))
+            sigla = collection[:-1]
+            rows = self._com_posicao(getattr(self, f"{sigla}_index")(date_str), getattr(self, f"{sigla}_posicoes")(date_str))
         elif collection == "operadoras_movel":
-            rows = self.operadora_movel_index(date_str)
+            rows = self._operadoras_com_posicao(self.operadora_movel_index(date_str), self._load_smp(date_str))
         elif collection == "acessos_movel_municipio":
             rows = self.acessos_movel_municipio_index(date_str)
         elif collection == "socios":
-            rows = self.socios_grupos_index(date_str)
+            rows = [self._socios_sem_endereco(r) for r in self.socios_grupos_index(date_str)]
         elif collection == "municipios":
-            rows = self.territorio_linhas(date_str)
+            mes = (self.sici_meta(date_str) or {}).get("mes_referencia") or None      # os acessos vêm do SICI fixo
+            rows = [{**r, "mes_referencia": mes} for r in self.territorio_linhas(date_str)]
         elif collection == "cetic_indicadores":
             from api.services.cetic import linhas as _linhas_cetic
             rows = _linhas_cetic([d for d in (self.cetic_doc(date_str, p) for p in ("domicilios", "provedores")) if d])
@@ -286,21 +370,55 @@ class ConsultasService:
             ind = self.sici_indicadores(date_str) or {}
             rows = [{"cnpj": c, "empresa": o["empresa"], "uf": o["uf"], "acessos": o["acessos"], "share_br": o["share_br"], "posicao_br": o["posicao_br"],
                      **{f"{k}_{x}": o[k][x] for k in ("var_mm", "var_aa") if k in o for x in ("abs", "pct")},
+                     **({"base_aa": o["acessos"] - o["var_aa"]["abs"]} if "var_aa" in o else {}),
                      "meses_declinio": o["meses_declinio"], "em_declinio": o["em_declinio"], "mes_referencia": ind["mes_referencia"]}
                     for c, o in (ind.get("operadoras") or {}).items()]
-        elif collection == "omissao_sici":
-            om = self.omissao_sici(date_str) or {}
+        elif collection == "sem_declaracao_sici":
+            om = self.sem_declaracao_sici(date_str) or {}
             rows = [{"cnpj": c, **v, "mes_referencia": om["mes_referencia"]} for c, v in (om.get("itens") or {}).items()]
         else:  # pragma: no cover — guard acima já cobre
             rows = []
 
         if not rows and not (self._pub(date_str) / "manifest.json").exists():
             return rows                                         # data sem snapshot não fica no cache (seria uma entrada por data inventada)
+        # EI/MEI (D1): o motor filtra, ordena e agrupa sobre a tabela, então o nome civil e o ponto exato saem dela antes (snapshots anteriores à regra
+        # ainda os trazem). Os prefixos têm a posição do IP, não a da sede: só o nome.
+        rows = pessoa_natural.aplicar(rows, self.pessoa_natural_indice(date_str), pontos=collection not in self.COLECOES_SEM_POSICAO)
         self._query_tables[cache_key] = rows
         return rows
 
     #: coleções cujas linhas são prefixos: a posição individual (lat/lon/cidade) não sai, só entra no filtro `near`
     COLECOES_SEM_POSICAO = ("prefixes", "global_prefixes")
+
+    #: coleções com cadastro de titular: endereço e posição da sede não saem (D1); a posição só entra no filtro `near`
+    COLECOES_SEM_SEDE = ("asns", "scms", "smps", "stfcs", "seacs", "operadoras", "operadoras_movel")
+
+    @staticmethod
+    def _com_posicao(linhas: list[dict], posicoes: list[tuple]) -> list[dict]:
+        """Linhas do índice público de outorgas (sem endereço) com a posição de volta, para o `near`; mesma ordem do arquivo."""
+        if len(posicoes) != len(linhas):
+            return list(linhas)
+        return [{**r, "lat": lat, "lon": lon} for r, (lat, lon) in zip(linhas, posicoes)]
+
+    @staticmethod
+    def _operadoras_com_posicao(linhas: list[dict], outorgas: Optional[dict]) -> list[dict]:
+        """Uma linha por operadora com a posição da sede (a da primeira outorga do CNPJ, como o cadastro), só para o `near`."""
+        por_cnpj = (outorgas or {}).get("by_cnpj", {})
+        out = []
+        for r in linhas:
+            recs = por_cnpj.get(r.get("cnpj")) or [{}]
+            out.append({**r, "lat": recs[0].get("lat"), "lon": recs[0].get("lon")})
+        return out
+
+    @staticmethod
+    def _socios_sem_endereco(linha: dict) -> dict:
+        """Grupo societário sem o endereço da sede nem o das holdings (D1): ficam município, UF e código IBGE."""
+        out = dict(linha)
+        if isinstance(out.get("endereco_sede"), dict):
+            out["endereco_sede"] = sem_endereco(out["endereco_sede"])
+        if isinstance(out.get("holdings_externas"), list):
+            out["holdings_externas"] = [sem_endereco(h) for h in out["holdings_externas"]]
+        return out
 
     #: coleções com tabela colunar publicada ao lado do GeoJSON (`maps/<nome>.col`)
     COLECOES_COLUNARES = ("global_prefixes",)
@@ -325,7 +443,16 @@ class ConsultasService:
             return tab
 
     def query(self, date_str: str, collection: str, body: dict) -> dict:
-        """`_executar` com cache de resultado. O dict devolvido é compartilhado: quem chama não o altera (a rota serializa, o MCP devolve)."""
+        """`_executar` com cache de resultado. O dict devolvido é compartilhado: quem chama não o altera (a rota serializa, o MCP devolve).
+        Nome antigo de collection (`COLECOES_ALIAS`) roda na nova e devolve uma cópia com `aviso_obsoleta`."""
+        from api import query as _q
+        if collection in _q.COLECOES_ALIAS:
+            return {**self.query(date_str, _q.COLECOES_ALIAS[collection], body), "aviso_obsoleta": _q.aviso_colecao_obsoleta(collection)}
+        r = self._query_com_cache(date_str, collection, body)
+        avisos = _q.avisos_campos_obsoletos(collection, body)
+        return {**r, "aviso_obsoleta": avisos} if avisos else r
+
+    def _query_com_cache(self, date_str: str, collection: str, body: dict) -> dict:
         try:
             chave = (date_str, collection, json.dumps(body or {}, sort_keys=True, default=str))
         except (TypeError, ValueError):
@@ -358,9 +485,26 @@ class ConsultasService:
                 raise _q.QueryError(
                     f"{', '.join(proibido)}: a posição de cada prefixo não é servida em '{collection}'. "
                     "Use `near` para buscar prefixos perto de um lugar, ou agregue por `uf`/`country`.")
+        if collection in self.COLECOES_SEM_SEDE:
+            proibido = sorted({r for r in _q._field_refs(body) if r.split(".")[0] in CAMPOS_DA_SEDE})
+            if proibido:
+                raise _q.QueryError(
+                    f"{', '.join(proibido)}: endereço e posição da sede não são servidos em '{collection}'. "
+                    "Use `near` para buscar perto de um lugar, ou filtre e agrupe por município e `uf`.")
+        if collection in self.COLECOES_SEM_SEDE:
+            _exigir_raio_minimo(body)
         near = body.pop("near", None)
+        de = body.pop("de", None)
         tab = self.colunar(date_str, collection) if collection in self.COLECOES_COLUNARES else None
         rows = [] if tab is not None else self.query_table(date_str, collection)
+        if de is not None:
+            # `de`: início do histórico (EXP-E4). As coleções de histórico não dependem de `date`; sem `de` valem todas as datas. A política de acesso
+            # exige `de` de quem não tem login, e o motor o aplica de fato: antes ele era aceito na porta e ignorado aqui.
+            if collection not in ("eventos", "series_asn"):
+                raise _q.QueryError("`de` só vale para as coleções de histórico: eventos e series_asn.")
+            if not isinstance(de, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", de):
+                raise _q.QueryError("`de` deve ser uma data AAAA-MM-DD.")
+            rows = [r for r in rows if (r.get("data") or "") >= de]
 
         # Valida campos/enums com mensagem que ensina (campo errado → vazio silencioso).
         _q.validate(collection, body, (tab.linha(0) if tab.n else None) if tab is not None else (rows[0] if rows else None))
@@ -383,6 +527,8 @@ class ConsultasService:
             result = _q.execute(rows, body)
         if collection in self.COLECOES_SEM_POSICAO and result.get("items"):
             result["items"] = [sem_posicao(i) for i in result["items"]]
+        if collection in self.COLECOES_SEM_SEDE and result.get("items"):
+            result["items"] = [sem_endereco(i) for i in result["items"]]
         result["snapshot_date"] = date_str
         result["collection"] = collection
         if near_meta is not None:
@@ -398,7 +544,8 @@ class ConsultasService:
     def resolve_operator(self, date_str: str, name: str) -> dict:
         """Marca/operador → ASNs, nesta ordem (o resultado diz qual valeu em `metodo`):
 
-        1. `curada`: a tabela marca → raiz de CNPJ (`config/curada_marcas_operadoras.yaml`, `core.marcas`) e os ASNs dessas raízes;
+        1. `curada`: a tabela marca → raiz de CNPJ (`config/curada_marcas_operadoras.yaml`, `core.marcas`) e os ASNs dessas raízes, mais os
+           ASNs estrangeiros da marca (seção `asns_estrangeiros`, devolvidos também em `asns_estrangeiros`);
         2. `sici`: operadora do SICI com o nome (empresa) ou o grupo econômico igual à marca;
         3. `cdn`: CDN/CAP de `cdns.json`;
         4. `nome_do_as`: trecho do nome do AS, só ASNs brasileiros (os estrangeiros só sem nenhum brasileiro), agrupado pela raiz de CNPJ.
@@ -415,13 +562,29 @@ class ConsultasService:
         metodo, base = None, None
 
         try:
-            curada = marcas.casar(name, marcas.carregar_curada(), {}, automatico=False)
+            tabela = marcas.carregar_curada()
+            curada = marcas.casar(name, tabela, {}, automatico=False)
         except Exception:
-            curada = None
+            tabela, curada = {}, None
+        estrangeiros: set[int] = set()
         if curada:
             raizes = set(curada["raizes"])
             asns = {r["asn"] for r in tab if r.get("cnpj_root") in raizes}
             metodo, base = "curada", curada["base"]
+        else:
+            # marca só da seção `asns_estrangeiros` (Starlink → AS14593): o vínculo `estrangeiro` da decisão D5
+            e = next((e for e in tabela.get("asns_estrangeiros") or [] if marcas.normalizar(e["marca"]) == n), None) if n else None
+            if e:
+                raizes = set(e["raizes"])
+                asns = {r["asn"] for r in tab if r.get("cnpj_root") in raizes}
+                curada = {"raizes": e["raizes"]}
+                metodo, base = "curada", e["base"]
+        if curada:
+            raizes = set(curada["raizes"])
+            for e in tabela.get("asns_estrangeiros") or []:
+                if raizes & set(e["raizes"]):
+                    estrangeiros.update(e["asns"])
+            asns |= estrangeiros
 
         if not asns and n:
             try:
@@ -459,6 +622,8 @@ class ConsultasService:
 
         out = {"snapshot_date": date_str, "query": name, "asns": sorted(asns), "cdn_matches": matches,
                "metodo": metodo, "base": base, "nomes": {str(a): nomes.get(a) for a in sorted(asns)[:40]}}
+        if estrangeiros:
+            out["asns_estrangeiros"] = sorted(estrangeiros)       # AS de fora do Brasil ligado à marca pela tabela curada (vínculo inferido)
         if not asns:
             out["aviso"] = "nenhum AS casou: tente o nome da empresa (outorga_lista(q=...)) ou o CNPJ"
         return out

@@ -3,7 +3,7 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { Link } from 'react-router-dom'
+import { Link } from '../../../components/layout/LinkDatado'
 import type { BlocoProps } from '../../entidade/registry'
 import type { AsnCtx } from '../contexto'
 
@@ -26,7 +26,7 @@ export function IxpsExternosBloco({ dados }: BlocoProps<AsnCtx>) {
         ))}
       </div>
       <p className="text-xs text-gray-400 mt-1.5">
-        Fonte: PeeringDB — dados autodeclarados
+        Fonte: PeeringDB, dados autodeclarados
       </p>
     </div>
   )

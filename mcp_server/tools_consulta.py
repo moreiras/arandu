@@ -24,27 +24,32 @@ def describe_schema(collection: Optional[str] = None) -> dict:
     Args:
         collection: A collection (ex.: "asns", "municipios", "operadoras"). Omita para o índice (nome e descrição de cada uma).
     """
-    from api.query_catalogo import OPS_GUIDE, RECIPES, SCHEMA
+    from api.query_catalogo import COLECOES_ALIAS, OPS_GUIDE, RECIPES, RESUMO_INDICE, SCHEMA
+    from api.query_meta import meta_da_collection, resumo_do_indice
     from mcp_server import guia
     sintaxe = {
         "filter": '{"field": "uf", "op": "eq", "value": "SC"} ou {"and": [...]} / {"or": [...]} / {"not": ...}',
         "ops": OPS_GUIDE,
         "sort": '[{"field": "apnic_users", "dir": "desc"}]',
-        "aggregate": '[{"fn": "count"}, {"fn": "sum", "field": "apnic_users"}] com group_by: ["uf"]',
+        "aggregate": '[{"fn": "count"}, {"fn": "sum", "field": "apnic_users"}] com group_by: ["uf"]. count sem field conta linhas, com field conta valores não nulos; '
+                     'sort, limit e page valem para os grupos (sort pelo alias, ex. sum_apnic_users, ou por campo de group_by); total_grupos na resposta',
         "near": '{"ixp": "vix", "radius_km": 50} | {"place": "Mossoró", "radius_km": 100} | {"point": [lat, lon], "radius_km": N}',
     }
     if collection is None:
         # o catálogo inteiro tinha 126 KB: não cabe no contexto de um modelo pequeno
-        return {"collections": {k: _primeira_frase(v.get("description", "")) for k, v in SCHEMA.items()}, "sintaxe": sintaxe,
+        return {"collections": {k: RESUMO_INDICE.get(k) or _primeira_frase(v.get("description", "")) for k, v in SCHEMA.items()}, "sintaxe": sintaxe,
+                "fonte_e_selo": {k: resumo_do_indice(k) for k in SCHEMA},
                 "ferramenta_detalhe": guia.DETALHE_DA_COLLECTION,
-                "_nota": "Chame describe_schema(collection=...) para os campos de uma collection."}
+                "_nota": "Chame describe_schema(collection=...) para os campos, as fontes com licença e o selo de uma collection."}
     r = _store.query_schema(collection)                       # valida o nome e traz o bloco da collection
     # campos primeiro e só as receitas desta collection: com as 26 receitas de todas na frente (~20 KB), um cliente que corta a
     # resposta nunca veria os campos
-    receitas = [x for x in RECIPES if (x.get("args") or {}).get("collection") == collection]
-    return {"collection": collection, "descricao": r.get("description"), "chave": r.get("key"), "campos": r.get("fields"),
+    atual = COLECOES_ALIAS.get(collection, collection)          # nome antigo (D12): descreve a collection nova e avisa
+    receitas = [x for x in RECIPES if (x.get("args") or {}).get("collection") == atual]
+    return {"collection": atual, **({"aviso_obsoleta": r["aviso_obsoleta"]} if r.get("aviso_obsoleta") else {}), "descricao": r.get("description"), "chave": r.get("key"), "campos": r.get("fields"),
+            **meta_da_collection(atual),
             **({"geo": r["geo"]} if r.get("geo") else {}), "sintaxe": sintaxe, "receitas": receitas,
-            "ferramenta_detalhe": guia.DETALHE_DA_COLLECTION.get(collection)}
+            "ferramenta_detalhe": guia.DETALHE_DA_COLLECTION.get(atual)}
 
 
 def _primeira_frase(texto: str, teto: int = 140) -> str:
@@ -61,9 +66,10 @@ def query(
     group_by: Optional[list] = None,
     aggregate: Optional[list] = None,
     near: Optional[dict] = None,
-    page: int = 1,
-    limit: int = 100,
+    page: Optional[int] = None,
+    limit: Optional[int] = None,
     date: Optional[str] = None,
+    de: Optional[str] = None,
 ) -> dict:
     """Consulta genérica sobre os dados — filtre, ordene, agregue e cruze.
 
@@ -78,15 +84,23 @@ def query(
       do município, ou de um ponto.
 
     Álgebra de conjuntos na mesma collection sai via filtro composto — ex.: diretos no
-    SP mas não no RJ: ixps_direct contains "sp" AND ncontains "rj".
+    SP mas não no RJ: ixps_sessao_rs contains "sp" AND ncontains "rj".
 
     Args:
         collection: asns | ixps | external_ixps | cdns | prefixes | global_prefixes | scms | smps | stfcs | seacs |
             operadoras | acessos_municipio | operadoras_movel | acessos_movel_municipio | socios.
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
+        de: Só para `eventos` e `series_asn` (histórico, que não depende de `date`): data inicial (AAAA-MM-DD). Sem chave de MCP é obrigatório e
+            não pode ser anterior ao snapshot atual mais antigo.
     """
     d = _resolve(date)
-    body: dict = {"page": page, "limit": limit}
+    body: dict = {}                       # sem `limit`/`page` a lista vale 100 por página e a agregação devolve todos os grupos
+    if page is not None:
+        body["page"] = page
+    if limit is not None:
+        body["limit"] = limit
+    if de is not None:
+        body["de"] = de
     if filter is not None:
         body["filter"] = filter
     if select is not None:
@@ -134,17 +148,21 @@ def get_asns(asns: list, fields: Optional[list[str]] = None, date: Optional[str]
 
 @mcp.tool()
 def resolve_place(place: str, date: Optional[str] = None) -> dict:
-    """Resolve um município em coordenadas (centroide das organizações geolocalizadas).
+    """Resolve um município em coordenadas (centroide do IBGE; sem ele, a mediana das sedes arredondada a 0,1°; `posicao` diz qual).
 
     Útil para alimentar `near.point` ou consultas geográficas por cidade.
 
     Args:
-        place: Nome do município (ex.: "Vitória").
+        place: Nome do município (ex.: "Vitória"; com homônimos, "Bom Jesus, PI").
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
     """
     from mcp_server.entrada import separa_uf
     d = _resolve(date)
     nome, uf = separa_uf(place)                          # "Mossoró, RN" e "Boa Vista (Roraima)" falhavam
+    if not uf:
+        ufs = _store.place_ufs(d, nome)
+        if len(ufs) > 1:                                 # homônimos: a mediana das UFs juntas cai longe de todas (LOC-E4)
+            raise ValueError(f"'{place}' existe em mais de uma UF ({', '.join(ufs)}): informe a UF, por exemplo '{nome}, {next(iter(ufs))}'.")
     r = _store.resolve_place(d, nome, uf) if uf else _store.resolve_place(d, nome)
     if r is None:
         raise ValueError(f"Local '{place}' não encontrado no snapshot {d}." + _sugestoes_de_municipio(d, place))
@@ -180,7 +198,7 @@ def resolve_operator(name: str, date: Optional[str] = None) -> dict:
 def ixp_nearby(code: str, radius_km: float = 80.0, limit: int = 500, date: Optional[str] = None) -> dict:
     """ASes com prefixos geolocalizados a ≤ radius_km de um PTT, por status e gap.
 
-    Para cada AS próximo: classificação de presença no PTT (direct/origin/absent) e
+    Para cada AS próximo: `cadastro` (consta do cadastro de participantes do IX.br), `sessao_rs` (sessão com o route server do PTT), `status` (sessao_rs > cadastro > origin > absent; `status_legado` e `summary.direct` obsoletos) e
     quantos dos seus prefixos próximos ainda NÃO estão anunciados no PTT. Generaliza a
     seção "Potencial" com raio parametrizável.
 

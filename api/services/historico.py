@@ -15,6 +15,7 @@ from typing import Callable, Optional
 from urllib.parse import urlparse
 
 from api.repos.historico import HistoricoRepo
+from core import comparabilidade as comp
 from core.site import SITE
 
 
@@ -138,16 +139,38 @@ def mudancas(repo: HistoricoRepo, de=None, ate=None, tipo: Optional[str] = None,
     return {"total": len(itens), "limit": limit, "offset": offset, "items": itens[offset:offset + limit]}
 
 
-def mudancas_resumo(repo: HistoricoRepo, de=None, ate=None) -> dict:
-    itens = eventos_brutos(repo, de, ate, None, None, None, None)
+def mudancas_resumo(repo: HistoricoRepo, de=None, ate=None, tipo: Optional[str] = None, uf: Optional[str] = None,
+                    asn: Optional[int] = None) -> dict:
+    """Contagens por tipo, estado e data. `tipo`, `uf` e `asn` filtram como em `mudancas` (UF-E7: o MCP os recebia e ignorava); o estado
+    não filtra, porque a contagem já sai por estado. Com filtro, `filtros` repete o que foi aplicado."""
+    tipos = {t.strip() for t in (tipo or "").split(",") if t.strip()} or None
+    sigla = uf.strip().upper() if uf else None
+    itens = eventos_brutos(repo, de, ate, tipos, sigla, asn, None)
     por_tipo: dict[str, dict[str, int]] = {}
     por_data: dict[str, int] = {}
     for e in itens:
         t = por_tipo.setdefault(e["tipo"], {"confirmado": 0, "pendente": 0, "revertido": 0})
         t[e["estado"]] += 1
         por_data[e["data"]] = por_data.get(e["data"], 0) + 1
-    return {"total": len(itens), "por_tipo": dict(sorted(por_tipo.items())), "por_data": dict(sorted(por_data.items())),
-            "snapshots_com_historico": len(_recorte(repo.datas(), de, ate))}
+    out = {"total": len(itens), "por_tipo": dict(sorted(por_tipo.items())), "por_data": dict(sorted(por_data.items())),
+           "snapshots_com_historico": len(_recorte(repo.datas(), de, ate))}
+    atipicas = _datas_atipicas_eventos(por_data, itens)
+    if atipicas:
+        out["datas_atipicas"] = atipicas
+    filtros = {k: v for k, v in (("tipo", ",".join(sorted(tipos)) if tipos else None), ("uf", sigla), ("asn", asn)) if v is not None}
+    if filtros:
+        out["filtros"] = filtros
+    return out
+
+
+def _datas_atipicas_eventos(por_data: dict[str, int], itens: list[dict]) -> dict[str, dict]:
+    """Datas atípicas (D7) presentes na contagem, com os tipos de evento afetados que realmente têm eventos nelas: a data fica na série, marcada."""
+    out: dict[str, dict] = {}
+    for d in por_data:
+        tipos = sorted({e["tipo"] for e in itens if e["data"] == d and comp.atipica_evento(d, e["tipo"])})
+        if tipos:
+            out[d] = {"motivo": comp.DATAS_ATIPICAS[d]["motivo"], "tipos": tipos}
+    return out
 
 
 _SOMAS_UF = ["n_asns", "users", "v6users", "p4", "p6", "n_roa", "rpki_valid", "rpki_invalid", "rpki_not_found"]
@@ -172,8 +195,29 @@ def diferenca(repo: HistoricoRepo, a: str, b: str) -> dict:
     resumo: dict[str, dict[str, int]] = {}
     for e in ev:
         resumo.setdefault(e["tipo"], {"confirmado": 0, "pendente": 0, "revertido": 0})[e["estado"]] += 1
-    return {"a": a, "b": b, "totais": {k: {"a": ta[k], "b": tb[k], "variacao": tb[k] - ta[k]} for k in ta},
-            "eventos": {"entre": [de, ate], "total": len(ev), "por_tipo": dict(sorted(resumo.items()))},
+    # Só o total que soma PTTs depende da cobertura da coleta (PTTs com status ok); os demais vêm das linhas de ASN
+    tot: dict[str, dict] = {}
+    for k in ta:
+        meta = (lambda t: {"cobertura": {"ptts_coletados": t["ptts_coletados"]}}) if k == "ptts_membros" else (lambda t: {})
+        v = comp.variacao({"date": a, "valor": ta[k], "meta": meta(ta)}, {"date": b, "valor": tb[k], "meta": meta(tb)}, k)
+        tot[k] = {"a": ta[k], "b": tb[k], "variacao": v.get("absoluta"), "comparavel": v["calculada"],
+                  **({"motivos": v["motivos"]} if v["motivos"] else {})}
+    # Razão dentro da mesma base: a variação do percentual de usuários com IPv6 usa as duas pontas do `diff`, nunca um valor do `diff` contra
+    # outro de uma base diferente (a base dos KPIs não é a das linhas de UF)
+    razoes: dict[str, dict] = {}
+    if ta["users"] and tb["users"]:
+        pa, pb = {"date": a, "valor": round(100 * ta["v6users"] / ta["users"], 2)}, {"date": b, "valor": round(100 * tb["v6users"] / tb["users"], 2)}
+        v = comp.variacao(pa, pb, "v6users", unidade="pp")
+        razoes["ipv6_pct_usuarios"] = {"a": pa["valor"], "b": pb["valor"], "variacao_pp": v.get("absoluta"), "comparavel": v["calculada"],
+                                       "base": "linhas de histórico por UF (usuários e usuários IPv6 estimados pela APNIC)"}
+    atipicos = {t: [d for d in sorted({e["data"] for e in ev if e["tipo"] == t}) if comp.atipica_evento(d, t)] for t in resumo}
+    atipicos = {t: ds for t, ds in atipicos.items() if ds}
+    eventos = {"entre": [de, ate], "total": len(ev), "por_tipo": dict(sorted(resumo.items()))}
+    if atipicos:
+        eventos["datas_atipicas"] = {t: {"datas": ds, "motivo": comp.DATAS_ATIPICAS[ds[0]]["motivo"]} for t, ds in atipicos.items()}
+    avisos = comp.avaliar({"date": de, "valor": 0}, {"date": ate, "valor": 0})["avisos"]
+    return {"a": a, "b": b, "totais": tot, "razoes": razoes, "eventos": eventos,
+            "comparabilidade": {"versao": comp.VERSAO_REGRA, "texto": list(comp.REGRA_COMO_LER), "avisos": avisos},
             "nota": "Totais por UF somam ASNs com sede na UF; usuários são estimativas da APNIC."}
 
 
@@ -190,13 +234,22 @@ def tendencia(repo: HistoricoRepo, escopo: str, metrica: str, de: Optional[str] 
         if leitor is None:
             raise HistoricoErro(400, "escopo deve ser brasil, uf:XX, ixp:código, operadora:cnpj ou asn:número")
         corpo = leitor()
-    serie = [{"date": p["date"], "valor": p[metrica]} for p in corpo["snapshots"] if metrica in p]
-    if not serie:
+    estrangeiro = tipo == "asn" and any(p.get("is_br") is False for p in corpo["snapshots"])
+    pontos = [{"date": p["date"], "valor": p[metrica],
+               "meta": {"coleta_ok": p.get("status") == "ok"} if tipo == "ixp" and "status" in p else {}} for p in corpo["snapshots"] if metrica in p]
+    if not pontos:
         raise HistoricoErro(404, f"Sem a métrica '{metrica}' no escopo '{escopo}' (use uma coluna das séries, ex.: users, p4, n_roa).")
-    primeiro, ultimo = serie[0]["valor"], serie[-1]["valor"]
-    return {"escopo": escopo, "metrica": metrica, "total": len(serie), "serie": serie,
-            "variacao": {"de": serie[0]["date"], "para": serie[-1]["date"], "absoluta": ultimo - primeiro,
-                         "pct": round(100 * (ultimo - primeiro) / primeiro, 2) if primeiro else None}}
+    a = comp.anotar_serie(pontos, metrica, estrangeiro)
+    serie = [{"date": p["date"], "valor": p["valor"], "comparavel_com_anterior": p["comparavel_com_anterior"], "motivos": p["motivos"]} for p in a["pontos"]]
+    v = a.get("variacao") or {"de": serie[0]["date"], "para": serie[-1]["date"], "calculada": False, "motivos": []}
+    # `absoluta` e `pct` seguem a forma antiga, mas só existem quando os dois pontos são comparáveis (nunca atravessam um corte)
+    variacao = {"de": v["de"], "para": v["para"], "absoluta": v.get("absoluta"), "pct": v.get("pct"), "calculada": v["calculada"],
+                "motivos": [m["codigo"] for m in v["motivos"]]}
+    out = {"escopo": escopo, "metrica": metrica, "total": len(serie), "serie": serie, "variacao": variacao,
+           "segmentos": a["segmentos"], "desenhar_linha": a["desenhar_linha"], "comparabilidade": comp.regra()["texto"]}
+    if "nota" in a:
+        out["nota"] = a["nota"]
+    return out
 
 
 # ── bloco `historico` dos perfis consolidados (ASN, PTT, operadora, UF) ────────────────────────────────────────────────────────────
@@ -210,6 +263,30 @@ _COLUNAS_PERFIL = {
 LIMITE_EVENTOS_PERFIL = 30
 
 
+def _metricas_perfil(escopo: str, serie: list[dict], colunas: list[str], estrangeiro: bool) -> list[dict]:
+    """Anotação de comparabilidade (`core/comparabilidade.py`) de cada coluna numérica da série do perfil, na mesma regra de `tendencia`: o ponto marca
+    se é comparável com o anterior, a série se corta onde não é e a variação só existe entre pontos comparáveis. Não repete os valores (estão em `serie`)."""
+    out = []
+    for c in colunas:
+        if c == "status":
+            continue
+        pontos = [{"date": p["date"], "valor": p[c], "meta": {"coleta_ok": p.get("status") == "ok"} if escopo == "ixp" and "status" in p else {}}
+                  for p in serie if isinstance(p.get(c), (int, float))]
+        if not pontos:
+            continue
+        a = comp.anotar_serie(pontos, c, estrangeiro)
+        v = a.get("variacao")
+        m = {"id": c, "desenhar_linha": a["desenhar_linha"], "segmentos": a["segmentos"],
+             "pontos": [{"date": p["date"], "comparavel_com_anterior": p["comparavel_com_anterior"], "motivos": p["motivos"]} for p in a["pontos"]]}
+        if v:
+            m["variacao"] = {"de": v["de"], "para": v["para"], "calculada": v["calculada"], "absoluta": v.get("absoluta"), "unidade": v.get("unidade"), "pct": v.get("pct"),
+                             "motivos": [x["codigo"] for x in v["motivos"]]}
+        if "nota" in a:
+            m["nota"] = a["nota"]
+        out.append(m)
+    return out
+
+
 def perfil(repo: HistoricoRepo, escopo: str, chave: str, completo: bool, recentes: list[str]) -> Optional[dict]:
     """O bloco `historico` do perfil de uma entidade: série e eventos recentes. `completo=False` (anônimo) limita às datas atuais (`recentes`),
     como a política de acesso exige para a série inteira. None se a entidade não tem linha em nenhuma data. Eventos de provedor ficam de fora."""
@@ -218,10 +295,12 @@ def perfil(repo: HistoricoRepo, escopo: str, chave: str, completo: bool, recente
               "operadora": lambda d: repo.linha_operadora(d, chave), "uf": lambda d: repo.linha_uf(d, chave)}[escopo]
     cols = _COLUNAS_PERFIL[escopo]
     serie = []
+    estrangeiro = False
     for d in datas:
         ln = leitor(d)
         if ln is not None:
             serie.append({"date": d, **{k: ln[k] for k in cols if k in ln}})
+            estrangeiro = estrangeiro or (escopo == "asn" and ln.get("is_br") is False)
     if not serie:
         return None
     # Candidatos pelo índice do repositório (nada de varrer todos os eventos a cada perfil); o filtro `casa` continua valendo.
@@ -249,25 +328,39 @@ def perfil(repo: HistoricoRepo, escopo: str, chave: str, completo: bool, recente
     no_recorte = set(datas)
     todos = [e for e in candidatos if e["data"] in no_recorte and e["estado"] != "revertido" and e["tipo"] not in _INFERIDOS and casa(e)]
     for e in todos[:LIMITE_EVENTOS_PERFIL]:
-        eventos.append({k: e[k] for k in ("data", "tipo", "entidade", "chave", "de", "para", "estado", "destaque") if k in e})
-    return {"completo": completo, "snapshots_com_historico": len(repo.datas()), "colunas": [c for c in cols if any(c in p for p in serie)],
-            "serie": serie, "eventos": eventos, "eventos_total": len(todos)}
+        ev = {k: e[k] for k in ("data", "tipo", "entidade", "chave", "de", "para", "estado", "destaque") if k in e}
+        atipico = comp.atipica_evento(e["data"], e["tipo"])
+        if atipico:
+            ev["atipico"] = atipico                 # D7: data marcada, evento mantido
+        eventos.append(ev)
+    colunas = [c for c in cols if any(c in p for p in serie)]
+    return {"completo": completo, "snapshots_com_historico": len(repo.datas()), "colunas": colunas,
+            "serie": serie, "metricas": _metricas_perfil(escopo, serie, colunas, estrangeiro), "regra": {"versao": comp.VERSAO_REGRA, "min_pontos_linha": comp.MIN_PONTOS_LINHA, "motivos": dict(comp.MOTIVOS), "texto": list(comp.REGRA_COMO_LER)},
+            "eventos": eventos, "eventos_total": len(todos)}
 
 
-# ── Feed Atom ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-# Uma entrada por (data, tipo) com as contagens e até ITENS_POR_ENTRADA eventos. Só eventos CONFIRMADOS, só as datas atuais (o feed é aberto: a série
-# antiga exige login) e sem provedor (inferência do ARC v1). Linguagem de evidência: diferença observada, sem causa, intenção ou nome de empresa.
+# ── Feed Atom ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+# Uma entrada por (data de confirmação, tipo) com as contagens e até ITENS_POR_ENTRADA eventos. Só eventos CONFIRMADOS cuja confirmação caiu numa
+# das datas atuais (o feed é aberto: a série antiga exige login), e sem provedor (inferência do ARC v1). A entrada nasce na data em que o evento
+# pôde ser afirmado (`confirmado_em`), nunca com `updated` retroativo. Linguagem de evidência: diferença observada, sem causa, intenção ou nome
+# de empresa.
 ITENS_POR_ENTRADA = 25
 _DESCRICAO = {
     "asn_novo": "ASes passaram a aparecer na tabela de roteamento", "asn_sumido": "ASes deixaram de aparecer na tabela de roteamento",
-    "ixp_entrada": "ASes passaram a constar como membros de PTTs", "ixp_saida": "ASes deixaram de constar como membros de PTTs",
-    "ixp_entrada_observada": "ASes passaram a ser vistos em par direto em PTTs", "ixp_saida_observada": "ASes deixaram de ser vistos em par direto em PTTs",
     "mudanca_origem": "prefixos mudaram de origem", "roa_ganho": "ASes passaram a ter ROA", "roa_perdido": "ASes deixaram de ter ROA",
     "aspa_ganho": "ASes passaram a publicar ASPA", "aspa_perdido": "ASes deixaram de publicar ASPA",
     "rpki_invalido_novo": "ASes passaram a ter prefixo com RPKI inválido", "rpki_invalido_resolvido": "ASes deixaram de ter prefixo com RPKI inválido",
     "outorga_nova": "novas outorgas no cadastro da Anatel", "outorga_baixa": "outorgas deixaram de constar no cadastro da Anatel",
     "alerta_novo": "novos pontos de atenção", "alerta_resolvido": "pontos de atenção deixaram de aparecer",
 }
+# Tipos em que um AS gera um evento por PTT: o título conta eventos (pares AS-PTT) e, à parte, os ASes distintos.
+_DESCRICAO_POR_PAR = {
+    "ixp_entrada": "entradas de AS como membro de PTT", "ixp_saida": "saídas de AS do cadastro de membros de PTT",
+    "ixp_entrada_observada": "entradas de AS com sessão no route server em PTT", "ixp_saida_observada": "saídas de AS com sessão no route server em PTT",
+}
+_TIPOS_FEED = set(_DESCRICAO) | set(_DESCRICAO_POR_PAR)
+# Maior janela de confirmação entre os tipos do feed (2 snapshots): um evento confirmado numa data atual nasceu no máximo um snapshot antes.
+_JANELA_MAX_FEED = 2
 
 
 def _item_feed(e: dict) -> str:
@@ -278,26 +371,53 @@ def _item_feed(e: dict) -> str:
     return f"{base} ({e['chave']})" if e["chave"] and e["tipo"] not in ("outorga_nova", "outorga_baixa") else base
 
 
-def feed_atom(repo: HistoricoRepo, recentes: list[str], base_url: str) -> str:
-    from xml.sax.saxutils import escape
+def _link_entidade(entidade: str, base_url: str) -> Optional[str]:
+    tipo, _, valor = entidade.partition(":")
+    caminho = {"asn": "asn", "cnpj": "operadora", "prefixo": "prefixo", "ixp": "ixp"}.get(tipo)
+    return f"{base_url}/{caminho}/{valor}" if caminho and valor else None
 
-    datas = [d for d in reversed(repo.datas()) if d in recentes]
-    entradas = []
-    for d in datas:
-        por_tipo: dict[str, list[dict]] = {}
+
+def feed_atom(repo: HistoricoRepo, recentes: list[str], base_url: str) -> str:
+    from xml.sax.saxutils import escape, quoteattr
+
+    todas = repo.datas()
+    atuais = [d for d in todas if d in recentes]
+    if atuais:
+        i0 = todas.index(atuais[0])
+        lidas = todas[max(0, i0 - (_JANELA_MAX_FEED - 1)):]
+    else:
+        lidas = []
+    por_chave: dict[tuple[str, str], list[dict]] = {}
+    for d in lidas:
         for e in repo.eventos(d):
-            if e["estado"] == "confirmado" and e["tipo"] in _DESCRICAO:
-                por_tipo.setdefault(e["tipo"], []).append(e)
-        for tipo in sorted(por_tipo):
-            evs = sorted(por_tipo[tipo], key=lambda e: (e["entidade"], e["chave"]))
-            itens = "".join(f"<li>{escape(_item_feed(e))}</li>" for e in evs[:ITENS_POR_ENTRADA])
+            c = e.get("confirmado_em")
+            if e["estado"] == "confirmado" and e["tipo"] in _TIPOS_FEED and c in atuais:
+                por_chave.setdefault((c, e["tipo"]), []).append(e)
+    entradas = []
+    for c in reversed(atuais):
+        for tipo in sorted(t for (dc, t) in por_chave if dc == c):
+            evs = sorted(por_chave[(c, tipo)], key=lambda e: (e["entidade"], e["chave"]))
+            entidades = sorted({e["entidade"] for e in evs})
+            if tipo in _DESCRICAO_POR_PAR:
+                titulo = f"{len(evs)} {_DESCRICAO_POR_PAR[tipo]} ({len(entidades)} ASes) ({c})"
+            else:
+                titulo = f"{len(evs)} {_DESCRICAO[tipo]} ({c})"
+
+            def _li(e: dict) -> str:
+                texto = escape(_item_feed(e)) + (f" (observado em {e['data']})" if e["data"] != c else "")
+                href = _link_entidade(e["entidade"], base_url)
+                return f"<li><a href={quoteattr(href)}>{texto}</a></li>" if href else f"<li>{texto}</li>"
+
+            itens = "".join(_li(e) for e in evs[:ITENS_POR_ENTRADA])
             resto = f"<p>e mais {len(evs) - ITENS_POR_ENTRADA}.</p>" if len(evs) > ITENS_POR_ENTRADA else ""
-            corpo = (f"<p>Diferença observada entre o snapshot anterior e o de {d}; não indica causa nem intenção.</p><ul>{itens}</ul>{resto}"
+            corpo = (f"<p>Diferença observada entre snapshots, confirmada no de {c}; não indica causa nem intenção.</p><ul>{itens}</ul>{resto}"
                      f"<p><a href=\"{base_url}/mudancas\">Ver em O que mudou</a></p>")
+            link = (_link_entidade(entidades[0], base_url) if len(entidades) == 1 else None) or f"{base_url}/mudancas"
             entradas.append(
-                f"<entry><title>{escape(f'{len(evs)} {_DESCRICAO[tipo]} ({d})')}</title><id>tag:{_autoridade_tag()},{d}:mudancas/{tipo}</id>"
-                f"<updated>{d}T00:00:00Z</updated><link href=\"{base_url}/mudancas\"/><content type=\"html\">{escape(corpo)}</content></entry>")
-    atualizado = f"{datas[0]}T00:00:00Z" if datas else "1970-01-01T00:00:00Z"
+                f"<entry><title>{escape(titulo)}</title><id>tag:{_autoridade_tag()},{c}:mudancas/{tipo}</id>"
+                f"<updated>{c}T00:00:00Z</updated><link href={quoteattr(link)}/><category term=\"{tipo}\"/>"
+                f"<content type=\"html\">{escape(corpo)}</content></entry>")
+    atualizado = f"{atuais[-1]}T00:00:00Z" if atuais else "1970-01-01T00:00:00Z"
     return ("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\">"
             f"<title>{escape(SITE.nome)} — O que mudou</title><subtitle>Diferenças observadas entre snapshots da Internet brasileira, só as confirmadas. "
             "Sem causa nem intenção atribuída.</subtitle>"

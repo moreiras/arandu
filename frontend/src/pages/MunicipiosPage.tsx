@@ -3,14 +3,22 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { useQuery } from '@tanstack/react-query'
-import { fetchRankingMunicipios, fetchTerritorioRanking } from '../services/api'
+import { fetchRankingMunicipios, fetchTerritorioRanking, fetchTerritorioResumo } from '../services/api'
 import { useAuth } from '../auth/AuthContext'
 import { MapaSobDemanda } from '../features/estados/MapaSobDemanda'
 import { UFS, nomeUf } from '../lib/ufs'
 import { BarraDeAbas } from '../features/entidade/EntityPage'
 import { Dica } from '../components/ui/Dica'
+import { EstadoDados } from '../components/ui/EstadoDados'
+import { rotuloPix } from '../lib/geo'
+import { AvisosRecorte } from '../components/ui/AvisoRecorte'
+import { useActiveDate } from '../hooks/useSnapshot'
+import { ApresentacaoRecolhida, FontesEDatas, type ItemFonte } from '../components/ui/FontesEDatas'
+import { ResumoEmTexto } from '../components/ui/ResumoEmTexto'
+import { REGRAS_SINTESE_MUNICIPIOS, sinteseMunicipios } from '../features/territorio/sinteseMunicipios'
 
 const POR_PAGINA = 25
 const n = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('pt-BR'))
@@ -30,11 +38,12 @@ const CAB_TERRITORIO: [string, string | undefined, string?][] = [
   ['População est.', 'População estimada pelo IBGE (1º de julho do ano mais recente).', 'populacao_estimada'],
   ['Domicílios (proj.)', 'Estimativa: domicílios do Censo 2022 × crescimento de domicílios da UF na PNAD. É a base da penetração.', 'domicilios_projetados'],
   ['Acessos fixos', 'Acessos fixos declarados ao SICI (Anatel) no mês de referência.', 'acessos'],
-  ['Por domicílio', 'Acessos fixos ÷ domicílios projetados. Pode passar de 1: acesso não é domicílio.', 'penetracao'],
-  ['Não visto (estim.)', 'Estimativa de domicílios com Internet sem acesso fixo de pessoa física: domicílios projetados × taxa de Internet da UF (PNAD) − acessos de pessoa física. Inclui quem usa só o celular.', 'nao_visto'],
+  ['Por domicílio', 'Acessos fixos ÷ domicílios projetados. Pode passar de 1: acesso não é domicílio, e há acessos de empresas.', 'penetracao'],
+  ['Sem acesso fixo PF (est.)', 'Estimativa de domicílios com Internet sem acesso fixo de pessoa física (taxa da PNAD, não a da TIC): domicílios projetados × taxa de Internet da UF (PNAD) − acessos de pessoa física. Inclui quem usa só o celular.', 'nao_visto'],
   ['Fibra', 'Parcela dos acessos fixos em fibra óptica.', 'fibra_pct'],
   ['Reclam. /100 mil', 'Reclamações na Anatel no último ano completo ÷ população × 100 mil; só municípios com 30 ou mais reclamações.', 'reclam_100mil'],
-  ['PTT mais próximo', 'PTT do IX.br mais próximo em linha reta do centro do município (ordena pela distância).', 'km_ptt'],
+  ['Redes com sede (inferido)', 'ASNs brasileiros cuja organização tem sede no município (pelo CNPJ), quantos têm sessão direta em PTT do IX.br e quantos têm rotas vistas num PTT (que podem chegar por trânsito de outro AS). Sede não é área de operação; a contagem não é ranking de cidades.'],
+  ['Ponto de interconexão mais próximo', 'Distância do centróide do município ao PIX (local de interconexão) mais próximo de qualquer PTT do IX.br, em linha reta (inferido). Não mede o caminho da fibra nem o custo; ordena pela distância.', 'km_ptt'],
 ]
 /** Cabeçalho; com `aoOrdenar`, o rótulo vira botão de ordenação (teclado; NBR 17225 5.1.13) e a ordem fica na URL. */
 const Th = ({ r, dica, esq, ativa, crescente, aoOrdenar }: { r: string; dica?: string; esq?: boolean; ativa?: boolean; crescente?: boolean; aoOrdenar?: () => void }) => (
@@ -60,8 +69,8 @@ type Lente = (typeof LENTES)[number]['id']
 
 const ORDENS_MERCADO: Record<string, string> = { acessos: 'Acessos declarados', hhi: 'Concentração (HHI)', n_operadoras: 'Operadoras declarantes', var_aa_pct: 'Variação em 12 meses (%)' }
 const CAMPOS_TERRITORIO: Record<string, string> = {
-  acessos: 'Acessos fixos declarados', penetracao: 'Acessos fixos por domicílio', penetracao_pf: 'Acessos de pessoa física por domicílio', nao_visto: 'Mercado não visto (estimativa)',
-  nao_visto_pct: 'Mercado não visto, % dos domicílios (estimativa)', domicilios_projetados: 'Domicílios (projeção)', populacao_estimada: 'População estimada',
+  acessos: 'Acessos fixos declarados', penetracao: 'Acessos fixos por domicílio', penetracao_pf: 'Acessos de pessoa física por domicílio', nao_visto: 'Domicílios sem acesso fixo de pessoa física (estimativa, PNAD)',
+  nao_visto_pct: 'Domicílios sem acesso fixo de pessoa física, % dos domicílios (estimativa, PNAD)', domicilios_projetados: 'Domicílios (projeção)', populacao_estimada: 'População estimada',
   fibra_pct: 'Fibra nos acessos fixos (%)', km_ptt: 'Distância ao PTT mais próximo (km)',
   reclam_100mil: 'Reclamações na Anatel por 100 mil hab. (30 ou mais no ano)',
 }
@@ -74,6 +83,7 @@ const CAMPOS_TERRITORIO: Record<string, string> = {
 export function MunicipiosPage() {
   const [sp, setSp] = useSearchParams()
   const { anon } = useAuth()
+  const date = useActiveDate() ?? undefined
   const lente = (LENTES.find((l) => l.id === sp.get('lente'))?.id ?? 'mercado') as Lente
   const uf = sp.get('uf') ?? ''
   const ordem = sp.get('ordem') ?? ''
@@ -81,6 +91,8 @@ export function MunicipiosPage() {
   const asc = sp.get('asc') === '1'
   const minDom = Number(sp.get('dom') ?? 1000) || 0
   const pagina = Math.max(1, Number(sp.get('p') ?? 1) || 1)
+  // lente "Sem PTT": só os municípios em que nenhuma rede com sede tem sessão em PTT (separa distância de ausência de interligação registrada)
+  const semSessao = lente === 'sem-ptt' && sp.get('sem_sessao') === '1'
   // Clique no título: mesma coluna inverte o sentido; coluna nova começa do maior para o menor.
   const ordenar = (chave: string) => {
     const q = new URLSearchParams(sp); const param = lente === 'mercado' ? 'ordem' : 'campo'
@@ -90,32 +102,48 @@ export function MunicipiosPage() {
   }
   const ativaT = (chave: string) => chave === campo || (chave === 'populacao_estimada' && campo === 'populacao')
   const muda = (k: string, v: string) => { const q = new URLSearchParams(sp); if (v) q.set(k, v); else q.delete(k); if (k !== 'p') q.delete('p'); setSp(q, { replace: true }) }
+  // Lente nova: ordem, sentido e página são da lente anterior; UF, porte e data do snapshot continuam.
+  const trocaLente = (id: string) => {
+    const q = new URLSearchParams({ lente: id })
+    for (const k of ['uf', 'dom', 'date']) { const v = sp.get(k); if (v) q.set(k, v) }
+    setSp(q, { replace: true })
+  }
   const base = { retry: false, staleTime: 5 * 60 * 1000 }
 
-  const mercado = useQuery({ queryKey: ['mun-mercado', uf, ordem, asc, pagina], enabled: lente === 'mercado', ...base,
-    queryFn: () => fetchRankingMunicipios({ uf: uf || undefined, ordem: ordem || undefined, asc: asc || undefined, limit: POR_PAGINA, page: pagina }) })
-  const terr = useQuery({ queryKey: ['mun-terr', lente, uf, campo, asc, minDom, pagina], enabled: lente !== 'mercado', ...base,
+  const mercado = useQuery({ queryKey: ['mun-mercado', date, uf, ordem, asc, pagina], enabled: lente === 'mercado', ...base,
+    queryFn: () => fetchRankingMunicipios({ date, uf: uf || undefined, ordem: ordem || undefined, asc: asc || undefined, limit: POR_PAGINA, page: pagina }) })
+  const terr = useQuery({ queryKey: ['mun-terr', date, lente, uf, campo, asc, minDom, pagina, semSessao], enabled: lente !== 'mercado', ...base,
     queryFn: () => fetchTerritorioRanking(lente === 'sem-ptt'
-      ? { uf: uf || undefined, campo, asc: asc || undefined, sem_ptt_proximo: true, min_domicilios: minDom, limit: POR_PAGINA, page: pagina }
-      : { uf: uf || undefined, campo, asc: asc || undefined, min_domicilios: minDom, limit: POR_PAGINA, page: pagina }) })
+      ? { date, uf: uf || undefined, campo, asc: asc || undefined, sem_ptt_proximo: true, ...(semSessao ? { sem_sessao_ptt: true } : {}), min_domicilios: minDom, limit: POR_PAGINA, page: pagina }
+      : { date, uf: uf || undefined, campo, asc: asc || undefined, min_domicilios: minDom, limit: POR_PAGINA, page: pagina }) })
+  // agregados do país (ou da UF filtrada) para a síntese do topo; a mesma consulta em todas as lentes
+  const resumo = useQuery({ queryKey: ['mun-resumo', date, uf], ...base, queryFn: () => fetchTerritorioResumo({ date, uf: uf || undefined }) })
   const ativa = lente === 'mercado' ? mercado : terr
   const total = ativa.data?.total ?? 0
+  const mesSici = ativa.data && 'mes_referencia' in ativa.data ? ativa.data.mes_referencia : null
+  const itensFontes: ItemFonte[] = ativa.data ? [
+    { selo: 'fato', fonte: 'SICI, Anatel (declarado pelas operadoras)', dataRef: mesSici ?? ativa.data.snapshot_date },
+    ...(lente === 'mercado' ? [] : [{ selo: 'estimado' as const, fonte: 'Censo 2022 (IBGE), com projeção pela PNAD', dataRef: ativa.data.snapshot_date }]),
+  ] : []
   const descricao = LENTES.find((l) => l.id === lente)!.descricao
 
   return (
+    <ApresentacaoRecolhida>
     <div className="space-y-5">
       <div>
         <h1 className="text-titulo-1 text-gray-900">Municípios</h1>
         <p className="text-sm text-gray-500 mt-1">Os municípios do Brasil ordenados por um critério de dado <strong>declarado</strong> à Anatel (SICI, banda larga fixa) ou <strong>estimado</strong> sobre o Censo 2022. A ordem não mede qualidade do serviço.</p>
       </div>
+      <ResumoEmTexto frases={sinteseMunicipios(resumo.data)} snapshot={resumo.data?.snapshot_date} regras={REGRAS_SINTESE_MUNICIPIOS}
+        notaComoLer="Os totais são de todos os municípios da tabela do IBGE, sem o filtro de porte da lista; “longe” é distância em linha reta do centro do município, não o trajeto de fibra." />
       <MapaSobDemanda />
-      <BarraDeAbas abas={LENTES} ativa={lente} aoEscolher={(id) => setSp(new URLSearchParams(uf ? { lente: id, uf } : { lente: id }), { replace: true })} rotulo="Lentes da lista" />
+      <BarraDeAbas abas={LENTES} ativa={lente} aoEscolher={trocaLente} rotulo="Lentes da lista" />
       <div role="tabpanel" id={`painel-${lente}`} aria-labelledby={`aba-${lente}`} className="space-y-5">
       <p className="text-sm text-gray-500">{descricao}</p>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-0.5"><span className="text-xs text-gray-500">UF</span>
           <select value={uf} onChange={(e) => muda('uf', e.target.value)} className="border border-gray-200 rounded px-2 py-1 bg-white">
-            <option value="">Brasil</option>{Object.keys(UFS).map((u) => <option key={u} value={u}>{u} — {nomeUf(u)}</option>)}
+            <option value="">Brasil</option>{Object.keys(UFS).map((u) => <option key={u} value={u}>{u} ({nomeUf(u)})</option>)}
           </select></label>
         {lente !== 'sem-ptt' && (
           <>
@@ -126,6 +154,12 @@ export function MunicipiosPage() {
             <label className="flex items-center gap-1.5 pb-1"><input type="checkbox" checked={asc} onChange={(e) => muda('asc', e.target.checked ? '1' : '')} /><span>Ordem crescente</span></label>
           </>
         )}
+        {lente === 'sem-ptt' && (
+          <label className="flex items-center gap-1.5 pb-1" title="Mantém só os municípios em que nenhum ASN com sede (pelo CNPJ) tem sessão direta em PTT do IX.br; inclui os sem ASN com sede, que a coluna Redes com sede mostra como 0 ASNs. É inferência pela sede, não pela área de operação.">
+            <input type="checkbox" checked={semSessao} onChange={(e) => muda('sem_sessao', e.target.checked ? '1' : '')} data-testid="filtro-sem-sessao" />
+            <span>Nenhuma rede com sede com sessão em PTT (inferido)</span>
+          </label>
+        )}
         {lente !== 'mercado' && (
           <label className="flex flex-col gap-0.5"><span className="text-xs text-gray-500">Porte (domicílios no município)</span>
             <select value={String(minDom)} onChange={(e) => muda('dom', e.target.value)} className="border border-gray-200 rounded px-2 py-1 bg-white">
@@ -133,8 +167,8 @@ export function MunicipiosPage() {
             </select></label>
         )}
       </div>
-      {ativa.isLoading && <p className="text-sm text-gray-400" role="status">Carregando…</p>}
-      {ativa.isError && <p className="text-sm text-gray-500" role="status">Não foi possível carregar a lista agora.</p>}
+      {ativa.isLoading && <p className="text-sm text-gray-600" role="status">Carregando…</p>}
+      {ativa.isError && <EstadoDados erro={ativa.error} oQue="a lista de municípios" mensagem="A lista de municípios não está publicada neste snapshot." aoTentarDeNovo={() => void ativa.refetch()} />}
       {ativa.data && <p className="text-xs text-gray-500">{ativa.data.criterio ?? ''} · {n(total)} municípios · snapshot {ativa.data.snapshot_date}{'mes_referencia' in ativa.data && ativa.data.mes_referencia ? ` · SICI ${ativa.data.mes_referencia}` : ''}</p>}
       {lente === 'mercado' && mercado.data && (
         <div className="overflow-x-auto bg-white border border-gray-200 rounded-lg">
@@ -145,7 +179,7 @@ export function MunicipiosPage() {
                 <tr key={r.ibge}>
                   <td className="px-2 py-1 text-gray-400 tabular-nums">{r.posicao}</td>
                   <td className="px-2 py-1"><Link to={`/municipio/${r.ibge}`} className="text-primario-600 hover:underline">{r.nome}</Link> <span className="text-xs text-gray-400">{r.uf}</span></td>
-                  <td className="px-2 py-1 text-right tabular-nums">{n(r.acessos)}</td><td className="px-2 py-1 text-right tabular-nums">{n(r.hhi)}</td><td className="px-2 py-1 text-right tabular-nums">{n(r.n_operadoras)}</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{n(r.acessos)}</td><td className="px-2 py-1 text-right tabular-nums">{n(r.hhi)}</td><td className="px-2 py-1 text-right tabular-nums">{n(r.n_operadoras)} <AvisosRecorte avisos={r.avisos} /></td>
                   <td className="px-2 py-1 text-right tabular-nums">{pct(r.var_aa_pct)}</td>
                   <td className="px-2 py-1 text-xs text-right">{r.lider ? `${r.lider.empresa} (${r.lider.share.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)` : '—'}</td>
                 </tr>
@@ -168,13 +202,13 @@ export function MunicipiosPage() {
                     <td className="px-2 py-1 text-right tabular-nums">{n(r.acessos)}</td><td className="px-2 py-1 text-right tabular-nums">{razao(r.penetracao)}</td><td className="px-2 py-1 text-right tabular-nums">{n(r.nao_visto)}</td>
                     <td className="px-2 py-1 text-right tabular-nums">{r.fibra_pct == null ? '—' : `${r.fibra_pct.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%`}</td>
                     <td className="px-2 py-1 text-right tabular-nums" title={r.reclam_ano ? `ano ${r.reclam_ano}` : undefined}>{r.reclam_100mil == null ? '—' : n(Math.round(r.reclam_100mil))}</td>
-                    <td className="px-2 py-1 text-xs text-right">{r.ptt_proximo ? `${r.ptt_proximo.toUpperCase()} · ${r.km_ptt?.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} km` : '—'}</td>
+                    <td className="px-2 py-1 text-xs text-right" data-testid="redes-sede">{r.redes_sede ? (r.redes_sede.asns === 0 ? '0 ASNs' : `${n(r.redes_sede.asns)} ASNs · ${n(r.redes_sede.sessao_ptt)} com sessão em PTT · ${n(r.redes_sede.rotas_ptt)} com rotas vistas em PTT`) : '—'}</td>
+                    <td className="px-2 py-1 text-xs text-right">{r.ptt_proximo ? `${rotuloPix(r.pix_proximo)}PTT ${r.ptt_proximo.toUpperCase()} · ${r.km_ptt?.toLocaleString('pt-BR', { maximumFractionDigits: 0 })} km` : '—'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-gray-500">{terr.data.limites} <strong>Reclamações por 100 mil habitantes:</strong> último ano completo, só municípios com 30 ou mais reclamações (abaixo disso a taxa oscila por acaso e vem como —); depende da adesão ao canal da Anatel e do conhecimento dele, e não mede a qualidade do serviço. Municípios pequenos oscilam mais: use o filtro de porte.</p>
         </>
       )}
       {ativa.data && total > POR_PAGINA && (
@@ -188,8 +222,19 @@ export function MunicipiosPage() {
           </div>
         )
       )}
-      <p className="text-xs text-gray-500">Acessos autodeclarados pelas operadoras ao SICI; penetração = acessos fixos ÷ domicílios do Censo 2022 projetados para o ano mais recente da PNAD (aproximação por UF). <Link to="/rankings" className="text-primario-600 hover:underline">Rankings de operadoras</Link>.</p>
+      {ativa.data && <FontesEDatas snapshot={ativa.data?.snapshot_date} itens={itensFontes} comoLer={(
+        <>
+          {lente === 'penetracao' && (
+            <p>Acessos fixos por domicílio acima de 1 significam mais acessos declarados à Anatel do que domicílios projetados no município. Acesso não é domicílio: um domicílio pode ter vários acessos, e há acessos de empresas (B2B) na conta. Em alguns municípios um único CNPJ concentra a maior parte dos acessos declarados (confira o líder na lente Mercado); a causa não é apurada aqui, e declaração na sede da empresa ou faturamento são hipóteses, não fatos. Valores bem acima de 1 merecem cautela: não indicam população atendida.</p>
+          )}
+          {lente !== 'mercado' && terr.data && (
+            <p>{terr.data.limites} <strong>Reclamações por 100 mil habitantes:</strong> último ano completo, só municípios com 30 ou mais reclamações (abaixo disso a taxa oscila por acaso e aparece como traço); depende da adesão ao canal da Anatel e do conhecimento dele, e não mede a qualidade do serviço. Municípios pequenos oscilam mais: use o filtro de porte.</p>
+          )}
+          <p>Acessos autodeclarados pelas operadoras ao SICI; penetração = acessos fixos ÷ domicílios do Censo 2022 projetados para o ano mais recente da PNAD (aproximação por UF). <Link to="/rankings" className="text-primario-600 hover:underline">Rankings de operadoras</Link>.</p>
+        </>
+      )} />}
       </div>
     </div>
+    </ApresentacaoRecolhida>
   )
 }

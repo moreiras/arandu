@@ -340,7 +340,7 @@
         "type": "null"
        }
       ],
-      "description": "True se o CNPJ deste AS possui outorga SMP na Anatel",
+      "description": "True se o CNPJ deste AS possui outorga SMP na Anatel (credenciamento de rede virtual sem outorga própria não conta)",
       "title": "Has Smp"
      },
      "has_stfc": {
@@ -393,12 +393,12 @@
       "additionalProperties": {
        "$ref": "#/components/schemas/IXPPresence"
       },
-      "description": "Detalhes por IXP: presença direta/origem e lista de prefixos observados",
+      "description": "Detalhes por IXP: sessão no route server/origem e lista de prefixos observados",
       "title": "Ixp Presence",
       "type": "object"
      },
      "ixps_direct": {
-      "description": "Códigos dos IXPs onde este AS faz peering direto",
+      "description": "Códigos dos PTTs onde este AS tem sessão com o route server",
       "examples": [
        [
         "sp",
@@ -486,7 +486,7 @@
         "type": "null"
        }
       ],
-      "description": "Relações inferidas do AS (ARC v1): `provedores`, `clientes`, `pares`, `irmaos` e `sem_classificacao`, cada item com {asn, p, nivel, afi}; `n_provedores` (nível confirmado ou superior), `visibilidade` e `single_homed`/`multihomed` por família (null = indeterminado por falta de visibilidade). É inferência com probabilidade e nível, não contrato. Ausente em snapshots anteriores ao ARC; `upstreams_*` e `downstreams_*` seguem como adjacência observada (alias deprecado).",
+      "description": "Relações inferidas do AS (ARC v1): `provedores`, `clientes`, `pares`, `irmaos` e `sem_classificacao`, cada item com {asn, p, nivel, afi}; `n_provedores` (nível confirmado ou superior), `n_provedores_provavel` (provável ou superior, sem irmãos), `visibilidade` e `single_homed`/`multihomed` por família (null = indeterminado por falta de visibilidade). É inferência com probabilidade e nível, não contrato. Ausente em snapshots anteriores ao ARC; `upstreams_*` e `downstreams_*` seguem como adjacência observada (alias deprecado).",
       "title": "Relacoes"
      },
      "rir_prefixes_v4": {
@@ -577,6 +577,22 @@
       "description": "Outros ASNs do Registro.br com o mesmo CNPJ: [{asn, name}]",
       "title": "Same Cnpj Asns"
      },
+     "same_raiz_asns": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ASNs do Registro.br com outro CNPJ da mesma raiz de 8 dígitos (matriz ou filial): [{asn, name, cnpj, vinculo, selo}]; vínculo `raiz` da decisão D5, inferido",
+      "title": "Same Raiz Asns"
+     },
      "scm": {
       "anyOf": [
        {
@@ -646,7 +662,7 @@
         "type": "null"
        }
       ],
-      "description": "Outorgas SMP (Serviço Móvel Pessoal) da Anatel vinculadas ao CNPJ deste AS",
+      "description": "Outorgas SMP (Serviço Móvel Pessoal) da Anatel vinculadas ao CNPJ deste AS; inclui o registro de credenciamento de rede virtual (`rede_virtual.papel = credenciada`, situação 'sem outorga SMP própria'), que não é outorga",
       "title": "Smp"
      },
      "snapshot_date": {
@@ -948,7 +964,7 @@
         "type": "null"
        }
       ],
-      "description": "True se o AS possui outorga SMP na Anatel (cruzamento por CNPJ)",
+      "description": "True se o AS possui outorga SMP na Anatel (cruzamento por CNPJ; credenciamento de rede virtual sem outorga própria não conta)",
       "title": "Has Smp"
      },
      "has_stfc": {
@@ -972,12 +988,27 @@
       "type": "boolean"
      },
      "ixps_direct_count": {
-      "description": "Número de IXPs onde este AS faz peering direto",
+      "description": "Número de PTTs do IX.br onde este AS tem sessão com o route server (não é o cadastro de participantes)",
       "examples": [
        12
       ],
       "title": "Ixps Direct Count",
       "type": "integer"
+     },
+     "ixps_membro_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Número de PTTs do IX.br em cujo cadastro de participantes o AS consta, com ou sem sessão com o route server (`ixps_membro`); `null` se o snapshot não tem a lista de participantes",
+      "examples": [
+       7
+      ],
+      "title": "Ixps Membro Count"
      },
      "ixps_origin_count": {
       "description": "Número de IXPs onde prefixos deste AS são visíveis",
@@ -1066,6 +1097,18 @@
       ],
       "description": "Só com `include=prontidao` e a lista nominal liberada: índice de prontidão em segurança de roteamento (0 a 100; soma ponderada de medições de terceiros, não veredito)",
       "title": "Prontidao Indice"
+     },
+     "prontidao_pilares_medidos": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Só com `include=prontidao` e a lista nominal liberada: quantos dos quatro pilares têm dado e entraram no índice e na classe",
+      "title": "Prontidao Pilares Medidos"
      },
      "rir_prefixes_v4_count": {
       "description": "Prefixos IPv4 atribuídos ao AS pelo RIR/Registro.br",
@@ -1164,6 +1207,40 @@
      "detail"
     ],
     "title": "Alert",
+    "type": "object"
+   },
+   "ChaveMcp": {
+    "properties": {
+     "ativa": {
+      "title": "Ativa",
+      "type": "boolean"
+     },
+     "contagem": {
+      "title": "Contagem",
+      "type": "string"
+     },
+     "cota_diaria": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cota Diaria"
+     },
+     "sem_teto_diario": {
+      "title": "Sem Teto Diario",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "ativa",
+     "sem_teto_diario",
+     "contagem"
+    ],
+    "title": "ChaveMcp",
     "type": "object"
    },
    "GlobalTableStats": {
@@ -1329,7 +1406,7 @@
    "IXPAggregateStats": {
     "properties": {
      "asn_direct_union_count": {
-      "description": "ASNs em peering direto em qualquer IXP (união v4∪v6, sem repetição)",
+      "description": "ASNs com sessão em route server em algum PTT do IX.br (união v4∪v6, sem repetição); não é o cadastro de participantes",
       "title": "Asn Direct Union Count",
       "type": "integer"
      },
@@ -1413,6 +1490,18 @@
       "description": "ASNs membros registrados no IX.br (ixbr_members.json).",
       "title": "Asn Members"
      },
+     "asn_origin_union_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ASNs originadores no PTT, todos os países (união v6 ∪ v4); ausente em snapshots anteriores a 2026-11.",
+      "title": "Asn Origin Union Count"
+     },
      "generated_at": {
       "examples": [
        "2026-06-06T13:20:43+00:00"
@@ -1462,11 +1551,11 @@
       "type": "string"
      },
      "v4": {
-      "description": "Métricas IPv4 completas. `{status: 'missing'}` se sem dados.",
+      "description": "Métricas IPv4 completas, com `coleta` (ok, vazia, missing; com `vazia` as porcentagens sobre rotas são `null`). `{status: 'missing'}` se sem dados.",
       "title": "V4"
      },
      "v6": {
-      "description": "Métricas IPv6 completas. `{status: 'missing'}` se sem dados.",
+      "description": "Métricas IPv6 completas, com `coleta` (ok, vazia, missing; com `vazia` as porcentagens sobre rotas são `null`). `{status: 'missing'}` se sem dados.",
       "title": "V6"
      }
     },
@@ -1493,7 +1582,7 @@
         "type": "null"
        }
       ],
-      "description": "ASNs em peering direto (união v6 ∪ v4)",
+      "description": "ASNs com sessão em route server (união v6 ∪ v4)",
       "examples": [
        487
       ],
@@ -1508,7 +1597,7 @@
         "type": "null"
        }
       ],
-      "description": "ASNs originadores de prefixos — aproximação de max(v6, v4)",
+      "description": "ASNs originadores de prefixos, todos os países (união v6 ∪ v4; snapshots anteriores a 2026-11 gravavam o maior dos dois)",
       "examples": [
        23104
       ],
@@ -1528,6 +1617,21 @@
        8531
       ],
       "title": "Br Asns Origin Union Count"
+     },
+     "cdns_curados": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "CDNs da lista curada com ASN no cadastro de participantes do PTT (curadoria incompleta por natureza; não mede tráfego); `null` sem o produto no snapshot",
+      "examples": [
+       50
+      ],
+      "title": "Cdns Curados"
      },
      "code": {
       "description": "Código do IXP (slug do IX.br)",
@@ -1560,8 +1664,18 @@
       "title": "Name",
       "type": "string"
      },
+     "route_servers": {
+      "anyOf": [
+       {},
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Sessões nos route servers do IX.br por família (`v6`, `v4`: `up`, `down`, `sessoes`, `rs`), só dos route servers com cache de vizinhos atual; `rs_sem_vizinhos_atuais` conta os que ficaram de fora. `null` na família sem route server consultado e no PTT sem route server: n/d, não zero. Estado na data da coleta; down não diz a causa.",
+      "title": "Route Servers"
+     },
      "status": {
-      "description": "Status da coleta: **ok** (v6+v4), **partial** (só v6 ou v4), **missing** (sem dados)",
+      "description": "Status da coleta: **ok** (rotas em v6 e v4), **partial** (uma família sem bruto ou com a tabela vazia; ver `coleta` em cada família), **missing** (sem dados)",
       "examples": [
        "ok"
       ],
@@ -1577,11 +1691,11 @@
       "type": "string"
      },
      "v4": {
-      "description": "Métricas IPv4. `{status: 'missing'}` se sem dados.",
+      "description": "Métricas IPv4, com `coleta` (ok, vazia, missing). `{status: 'missing'}` se sem dados.",
       "title": "V4"
      },
      "v6": {
-      "description": "Métricas IPv6. `{status: 'missing'}` se sem dados.",
+      "description": "Métricas IPv6, com `coleta` (ok, vazia, missing). `{status: 'missing'}` se sem dados.",
       "title": "V6"
      }
     },
@@ -1605,6 +1719,16 @@
       ],
       "title": "Count",
       "type": "integer"
+     },
+     "interligacao": {
+      "anyOf": [
+       {},
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Fonte e data das colunas `route_servers` e `cdns_curados` (`route_servers.coletado_em`, `cdns.cdns_na_lista`).",
+      "title": "Interligacao"
      },
      "ixps": {
       "items": {
@@ -1648,7 +1772,7 @@
    "IXPPresenceAfi": {
     "properties": {
      "direct": {
-      "description": "True se o AS faz peering direto neste IXP",
+      "description": "True se o AS tem sessão BGP com o route server deste IXP (não é o cadastro de participantes)",
       "title": "Direct",
       "type": "boolean"
      },
@@ -1678,6 +1802,118 @@
      "prefixes"
     ],
     "title": "IXPPresenceAfi",
+    "type": "object"
+   },
+   "Janela": {
+    "properties": {
+     "janela": {
+      "title": "Janela",
+      "type": "string"
+     },
+     "limite": {
+      "title": "Limite",
+      "type": "integer"
+     },
+     "segundos": {
+      "title": "Segundos",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "janela",
+     "segundos",
+     "limite"
+    ],
+    "title": "Janela",
+    "type": "object"
+   },
+   "Limites": {
+    "properties": {
+     "api": {
+      "$ref": "#/components/schemas/LimitesApi"
+     },
+     "contatos": {
+      "$ref": "#/components/schemas/TetosContatos"
+     },
+     "mcp": {
+      "$ref": "#/components/schemas/LimitesMcp"
+     },
+     "sem_conta": {
+      "$ref": "#/components/schemas/SemConta"
+     }
+    },
+    "required": [
+     "sem_conta",
+     "api",
+     "mcp",
+     "contatos"
+    ],
+    "title": "Limites",
+    "type": "object"
+   },
+   "LimitesApi": {
+    "properties": {
+     "chave_na_rest": {
+      "title": "Chave Na Rest",
+      "type": "boolean"
+     },
+     "com_conta": {
+      "items": {
+       "$ref": "#/components/schemas/Janela"
+      },
+      "title": "Com Conta",
+      "type": "array"
+     },
+     "custo_por_rota": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Custo Por Rota",
+      "type": "object"
+     },
+     "sem_conta": {
+      "items": {
+       "$ref": "#/components/schemas/Janela"
+      },
+      "title": "Sem Conta",
+      "type": "array"
+     }
+    },
+    "required": [
+     "sem_conta",
+     "com_conta",
+     "custo_por_rota",
+     "chave_na_rest"
+    ],
+    "title": "LimitesApi",
+    "type": "object"
+   },
+   "LimitesMcp": {
+    "properties": {
+     "chave": {
+      "$ref": "#/components/schemas/ChaveMcp"
+     },
+     "com_chave": {
+      "items": {
+       "$ref": "#/components/schemas/Janela"
+      },
+      "title": "Com Chave",
+      "type": "array"
+     },
+     "sem_chave": {
+      "items": {
+       "$ref": "#/components/schemas/Janela"
+      },
+      "title": "Sem Chave",
+      "type": "array"
+     }
+    },
+    "required": [
+     "sem_chave",
+     "com_chave",
+     "chave"
+    ],
+    "title": "LimitesMcp",
     "type": "object"
    },
    "PaginatedASNsResponse": {
@@ -1736,6 +1972,72 @@
      "items"
     ],
     "title": "PaginatedASNsResponse",
+    "type": "object"
+   },
+   "SemConta": {
+    "properties": {
+     "ao_esgotar": {
+      "additionalProperties": true,
+      "title": "Ao Esgotar",
+      "type": "object"
+     },
+     "chamadas_medidas_por_dia": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chamadas Medidas Por Dia"
+     },
+     "custo_por_chamada_segundos": {
+      "title": "Custo Por Chamada Segundos",
+      "type": "integer"
+     },
+     "identificacao": {
+      "title": "Identificacao",
+      "type": "string"
+     },
+     "orcamento_diario_segundos": {
+      "title": "Orcamento Diario Segundos",
+      "type": "integer"
+     },
+     "previa_linhas": {
+      "title": "Previa Linhas",
+      "type": "integer"
+     },
+     "renovacao": {
+      "title": "Renovacao",
+      "type": "string"
+     },
+     "snapshots_atuais": {
+      "title": "Snapshots Atuais",
+      "type": "integer"
+     },
+     "teto_por_rede_segundos": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Teto Por Rede Segundos"
+     }
+    },
+    "required": [
+     "identificacao",
+     "orcamento_diario_segundos",
+     "custo_por_chamada_segundos",
+     "renovacao",
+     "ao_esgotar",
+     "previa_linhas",
+     "snapshots_atuais"
+    ],
+    "title": "SemConta",
     "type": "object"
    },
    "SnapshotDetailResponse": {
@@ -1952,7 +2254,7 @@
       "type": "integer"
      },
      "br_ipv6_pct": {
-      "description": "% dos ASNs BR alocados com algum IPv6 (alocado, na tabela global ou num PTT); não mede anúncio",
+      "description": "% dos ASNs brasileiros (LACNIC) com algum IPv6 (alocado, na tabela global ou num PTT); não mede anúncio",
       "examples": [
        20.02
       ],
@@ -2065,7 +2367,7 @@
       "type": "string"
      },
      "total_asns_br": {
-      "description": "ASNs brasileiros segundo o Registro.br",
+      "description": "ASNs brasileiros: os que o LACNIC delegou ao Brasil (is_br). As Origens do Registro.br (todos os ASes aptos a originar prefixos brasileiros, inclusive estrangeiros) são registro_br_asns",
       "examples": [
        9104
       ],
@@ -2099,6 +2401,44 @@
      "m3_prefixes_v6"
     ],
     "title": "SnapshotSummary",
+    "type": "object"
+   },
+   "TetosContatos": {
+    "properties": {
+     "dias_de_conta_nova": {
+      "title": "Dias De Conta Nova",
+      "type": "integer"
+     },
+     "por_10_minutos": {
+      "title": "Por 10 Minutos",
+      "type": "integer"
+     },
+     "por_30_dias": {
+      "title": "Por 30 Dias",
+      "type": "integer"
+     },
+     "por_dia": {
+      "title": "Por Dia",
+      "type": "integer"
+     },
+     "por_dia_conta_nova": {
+      "title": "Por Dia Conta Nova",
+      "type": "integer"
+     },
+     "por_hora": {
+      "title": "Por Hora",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "por_10_minutos",
+     "por_hora",
+     "por_dia",
+     "por_30_dias",
+     "por_dia_conta_nova",
+     "dias_de_conta_nova"
+    ],
+    "title": "TetosContatos",
     "type": "object"
    },
    "ValidationError": {
@@ -2148,13 +2488,13 @@
    "name": "Arandurapé",
    "url": "http://localhost/sobre"
   },
-  "description": "\nAPI de análise de ASNs e IXPs brasileiros. Combina dados do **IX.br** (Looking Glasses\ndos pontos de troca), do **Registro.br** (alocações RIR) e da **tabela de roteamento global**\npara produzir métricas de cobertura e presença em IXPs.\n\n## Fontes de dados\n\n| Fonte | O que fornece |\n|---|---|\n| **IX.br LGs** | Rotas BGP observadas em cada ponto de troca |\n| **Registro.br** | Prefixos IPv6/IPv4 atribuídos a ASNs brasileiros |\n| **Full table global** | Tabela de roteamento BGP completa (via coletor dedicado) |\n\n## Conceitos\n\n**Snapshot** — conjunto de dados coletados e analisados em uma data específica.\nTodos os endpoints aceitam `?date=YYYY-MM-DD`; sem esse parâmetro, usam o snapshot mais recente.\n\n**ASN direto vs. originador** — um AS é *direto* quando aparece no primeiro hop do AS_PATH\n(faz peering físico no IXP); é *originador* quando seus prefixos são visíveis no IXP,\npossivelmente via um upstream.\n\n**Prefixos RIR vs. global** — `rir_prefixes` vêm do Registro.br (fonte autoritativa de alocação);\n`global_prefixes` são observados na full table BGP e podem incluir prefixos não declarados\nou omitir prefixos declarados mas não anunciados.\n\n## Pipeline\n\n```\nColeta LGs  →  Parser BGP (bgp_ixp)  →  Métricas IXP e documentos ASN (metricas_ixp_asn)\nColeta registro_br  →  ↗\nFull table  →  ↗\n```\n",
+  "description": "\nAPI de análise de ASNs e IXPs brasileiros. Combina dados do **IX.br** (Looking Glasses\ndos pontos de troca), do **Registro.br** (alocações RIR) e da **tabela de roteamento global**\npara produzir métricas de cobertura e presença em IXPs.\n\n## Fontes de dados\n\n| Fonte | O que fornece |\n|---|---|\n| **IX.br LGs** | Rotas BGP observadas em cada ponto de troca |\n| **Registro.br** | Prefixos IPv6/IPv4 atribuídos a ASNs brasileiros |\n| **Full table global** | Tabela de roteamento BGP completa (via coletor dedicado) |\n\n## Conceitos\n\n**Snapshot** — conjunto de dados coletados e analisados em uma data específica.\nTodos os endpoints aceitam `?date=YYYY-MM-DD`; sem esse parâmetro, usam o snapshot mais recente.\n\n**ASN direto vs. originador** — um AS é *direto* quando aparece no primeiro hop do AS_PATH\n(tem sessão com o route server do PTT, vista no looking glass); é *originador* quando seus prefixos são visíveis no IXP,\npossivelmente via um upstream.\n\n**Prefixos RIR vs. global** — `rir_prefixes` vêm do Registro.br (fonte autoritativa de alocação);\n`global_prefixes` são observados na full table BGP e podem incluir prefixos não declarados\nou omitir prefixos declarados mas não anunciados.\n\n## Pipeline\n\n```\nColeta LGs  →  Parser BGP (bgp_ixp)  →  Métricas IXP e documentos ASN (metricas_ixp_asn)\nColeta registro_br  →  ↗\nFull table  →  ↗\n```\n",
   "license": {
    "name": "Dados: licença de cada fonte (ver /fontes)",
    "url": "http://localhost/fontes"
   },
   "title": "Arandurapé",
-  "version": "2.1.0"
+  "version": "2.1.3"
  },
  "openapi": "3.1.0",
  "paths": {
@@ -3194,7 +3534,7 @@
   },
   "/api/v1/acessos/operadora/{cnpj}": {
    "get": {
-    "description": "Unifica, por CNPJ: outorga(s) SCM, ASNs do Registro.br com agregação de rede\n(usuários, blocos IPv4/v6, IX.br, RPKI/ASPA, alertas) e, quando a operadora\ndeclara ao SICI, os acessos de banda larga fixa. Existe se **qualquer** desses\ntrês existir — o bloco `sici` vem ausente quando não há declaração.",
+    "description": "Unifica, por CNPJ: outorga(s) SCM, ASNs do Registro.br com agregação de rede\n(usuários, blocos IPv4/v6, IX.br, RPKI/ASPA, alertas) e, quando a operadora\ndeclara ao SICI, os acessos de banda larga fixa. Existe se **qualquer** desses\ntrês existir — o bloco `sici` vem ausente quando não há declaração.\n\n`municipios_detalhe` traz, por município, os acessos da operadora e, do total declarado no município (mês `mes_referencia` do SICI): `municipio_acessos`, `share`\n(parcela da operadora em %, nula sem o índice do município), `municipio_operadores` (declarantes) e `municipio_hhi` (HHI local por CNPJ, método do projeto).\n\n`asns` são os registrados com o mesmo CNPJ (fato). `asns_vinculados` traz todos os ASNs ligados ao CNPJ, cada um com `vinculo`\n(`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `marca` = tabela curada, `estrangeiro` = AS de fora ligado pela marca) e\n`selo` (fato só no `cnpj`); `asn_vinculo` é o mais forte (ou `nenhum`). `rede` soma os ASNs de `cnpj` e `raiz` (a mesma pessoa\njurídica) e marca o `vinculo` de cada um; os de `marca` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.",
     "operationId": "acessos_operadora_api_v1_acessos_operadora__cnpj__get",
     "parameters": [
      {
@@ -3423,7 +3763,7 @@
       }
      },
      {
-      "description": "Filtra por ter/não ter ASN.",
+      "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`).",
       "in": "query",
       "name": "com_asn",
       "required": false,
@@ -3436,12 +3776,12 @@
          "type": "null"
         }
        ],
-       "description": "Filtra por ter/não ter ASN.",
+       "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`).",
        "title": "Com Asn"
       }
      },
      {
-      "description": "Só operadoras que declaram acesso.",
+      "description": "true = só quem declara acesso no mês; false = só quem não declara. Omitido: `fixa` = true (a lista do SICI fixo); `movel` = todas (outorgadas e credenciadas do SMP, com e sem declaração).",
       "in": "query",
       "name": "ativo",
       "required": false,
@@ -3454,8 +3794,7 @@
          "type": "null"
         }
        ],
-       "default": true,
-       "description": "Só operadoras que declaram acesso.",
+       "description": "true = só quem declara acesso no mês; false = só quem não declara. Omitido: `fixa` = true (a lista do SICI fixo); `movel` = todas (outorgadas e credenciadas do SMP, com e sem declaração).",
        "title": "Ativo"
       }
      },
@@ -3643,7 +3982,7 @@
   },
   "/api/v1/analytics/ixps/{code}/nearby": {
    "get": {
-    "description": "Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km`\nde algum PIX, classificados por presença no PTT (direct / origin / absent) e com a\ncontagem de prefixos próximos **ainda não anunciados** no PTT.\n\nGeneraliza a seção \"Potencial\" com raio parametrizável e quebra por AS.",
+    "description": "Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km`\nde algum PIX, classificados por presença no PTT e com a\ncontagem de prefixos próximos **ainda não anunciados** no PTT. Cada AS traz `cadastro` (consta do cadastro de participantes do IX.br no PTT) e\n`sessao_rs` (tem sessão com o route server do PTT), campos independentes: há AS cadastrado sem sessão e AS com sessão fora do cadastro.\n`status`, por precedência: `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` (só origina via terceiros), `absent`.\n**Obsoletos**: `status_legado` (`direct` = cadastro, `origin`, `absent`) e `summary.direct` (= cadastro); use `cadastro`/`sessao_rs`.\n\nGeneraliza a seção \"Potencial\" com raio parametrizável e quebra por AS.",
     "operationId": "ixp_nearby_api_v1_analytics_ixps__code__nearby_get",
     "parameters": [
      {
@@ -3898,7 +4237,7 @@
       }
      },
      {
-      "description": "Campo para ordenação. Valores: apnic_users, apnic_v6_users, asn, cnpj, epppd, epppd_v4, epppd_v6, external_ixps_count, has_aspa, has_rpki, has_scm, has_seac, has_smp, has_stfc, ixps_direct_count, ixps_origin_v4_count, ixps_origin_v6_count, name, pct_v6, pdb_registered",
+      "description": "Campo para ordenação. Valores: apnic_users, apnic_v6_users, asn, cnpj, epppd, epppd_v4, epppd_v6, external_ixps_count, has_aspa, has_rpki, has_scm, has_seac, has_smp, has_stfc, ixps_direct_count, ixps_membro_count, ixps_origin_v4_count, ixps_origin_v6_count, name, pct_v6, pdb_registered",
       "in": "query",
       "name": "sort_by",
       "required": false,
@@ -3911,7 +4250,7 @@
          "type": "null"
         }
        ],
-       "description": "Campo para ordenação. Valores: apnic_users, apnic_v6_users, asn, cnpj, epppd, epppd_v4, epppd_v6, external_ixps_count, has_aspa, has_rpki, has_scm, has_seac, has_smp, has_stfc, ixps_direct_count, ixps_origin_v4_count, ixps_origin_v6_count, name, pct_v6, pdb_registered",
+       "description": "Campo para ordenação. Valores: apnic_users, apnic_v6_users, asn, cnpj, epppd, epppd_v4, epppd_v6, external_ixps_count, has_aspa, has_rpki, has_scm, has_seac, has_smp, has_stfc, ixps_direct_count, ixps_membro_count, ixps_origin_v4_count, ixps_origin_v6_count, name, pct_v6, pdb_registered",
        "title": "Sort By"
       }
      },
@@ -4012,7 +4351,7 @@
   },
   "/api/v1/asns/by-organization": {
    "get": {
-    "description": "Agrupa os ASNs brasileiros pelo CNPJ da organização (Registro.br) e retorna as\norganizações com **mais de um ASN**, ordenadas pelo número de ASNs (e usuários APNIC\ncomo desempate). Para cada uma inclui os ASNs com nome, usuários estimados,\nblocos IPv6/IPv4 (full table), RPKI/ASPA e participação em IXes.\n\nÉ uma única pessoa jurídica com vários ASNs (separação de serviços, regiões,\nincorporações etc.), **não** um grupo econômico: grupos de empresas ligadas por\nsócios ou controle estão em `GET /grupos`. A lista sai em `groups` (nome mantido\npor compatibilidade). Substitui `GET /asns/economic-groups`, que segue como alias.",
+    "description": "Agrupa os ASNs brasileiros pelo CNPJ da organização (Registro.br) e retorna as\norganizações com **mais de um ASN**, ordenadas pelo número de ASNs (e usuários APNIC\ncomo desempate). Para cada uma inclui os ASNs com nome, usuários estimados,\nblocos IPv6/IPv4 (full table), RPKI/ASPA e participação em IXes.\n\n`chave=raiz` agrupa pela raiz de 8 dígitos (matriz e filiais da mesma pessoa jurídica: vínculo `raiz` da decisão D5, inferido):\ncada ASN traz o seu `cnpj` e `vinculo` (`cnpj` quando é o CNPJ da linha, `raiz` quando é outro CNPJ da raiz), e a linha traz\n`cnpjs` (quantos CNPJs distintos). Somas: cada ASN uma vez (os usuários estimados de ASes diferentes podem se sobrepor).\n\nÉ uma única pessoa jurídica com vários ASNs (separação de serviços, regiões,\nincorporações etc.), **não** um grupo econômico: grupos de empresas ligadas por\nsócios ou controle estão em `GET /grupos`. A lista sai em `groups` (nome mantido\npor compatibilidade). Substitui `GET /asns/economic-groups`, que segue como alias.",
     "operationId": "asns_por_organizacao_api_v1_asns_by_organization_get",
     "parameters": [
      {
@@ -4046,6 +4385,19 @@
        "title": "Limit",
        "type": "integer"
       }
+     },
+     {
+      "description": "`cnpj` (padrão): mesmo CNPJ de 14 dígitos; `raiz`: mesma raiz de 8 dígitos (matriz e filiais).",
+      "in": "query",
+      "name": "chave",
+      "required": false,
+      "schema": {
+       "default": "cnpj",
+       "description": "`cnpj` (padrão): mesmo CNPJ de 14 dígitos; `raiz`: mesma raiz de 8 dígitos (matriz e filiais).",
+       "pattern": "^(cnpj|raiz)$",
+       "title": "Chave",
+       "type": "string"
+      }
      }
     ],
     "responses": {
@@ -4072,7 +4424,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Organizações com vários ASNs (mesmo CNPJ)",
+    "summary": "Organizações com vários ASNs (mesmo CNPJ ou mesma raiz de CNPJ)",
     "tags": [
      "asns"
     ]
@@ -4298,7 +4650,7 @@
   },
   "/api/v1/asns/{asn}": {
    "get": {
-    "description": "Retorna o documento completo de um AS com todas as informações disponíveis.\n\n**Prefixos — três fontes distintas:**\n- `rir_prefixes_v4/v6` — atribuídos pelo **RIR/Registro.br** (fonte autoritativa de alocação)\n- `global_prefixes_v4/v6` — observados na **full table global** (tabela de roteamento BGP)\n- `ixp_presence[código].v4.prefixes` — observados em cada **IXP específico**\n\n**Presença em IXPs (`ixp_presence`):**\nDicionário com código do IXP como chave. Para cada IXP:\n- `direct` — True se o AS faz peering direto (aparece no primeiro hop do AS_PATH)\n- `origin` — True se prefixos do AS são visíveis (pode ser via upstream)\n- `prefixes` — lista dos prefixos deste AS observados neste IXP\n\n**Relações de peering (`upstreams` / `downstreams`):**\nInferidas do AS_PATH observado nos Looking Glasses coletados.\nNão representam acordos comerciais verificados — são observações de roteamento.\n\n**Exemplos de ASNs BR interessantes:**\n- `1916` — RNP (Rede Nacional de Ensino e Pesquisa)\n- `18881` — Global Village Telecom\n- `28573` — Claro Brasil\n- `7738` — Telemar",
+    "description": "Retorna o documento completo de um AS com todas as informações disponíveis.\n\n**Prefixos — três fontes distintas:**\n- `rir_prefixes_v4/v6` — atribuídos pelo **RIR/Registro.br** (fonte autoritativa de alocação)\n- `global_prefixes_v4/v6` — observados na **full table global** (tabela de roteamento BGP)\n- `ixp_presence[código].v4.prefixes` — observados em cada **IXP específico**\n\n**Presença em IXPs (`ixp_presence`):**\nDicionário com código do IXP como chave. Para cada IXP:\n- `direct` — True se o AS tem sessão BGP com o route server do PTT (não é o cadastro de participantes, que é um conjunto maior: `ixps_membro`)\n- `origin` — True se prefixos do AS são visíveis (pode ser via upstream)\n- `prefixes` — lista dos prefixos deste AS observados neste IXP\n\n**Relações de peering (`upstreams` / `downstreams`):**\nInferidas do AS_PATH observado nos Looking Glasses coletados.\nNão representam acordos comerciais verificados — são observações de roteamento.\n\n**Exemplos de ASNs BR interessantes:**\n- `1916` — RNP (Rede Nacional de Ensino e Pesquisa)\n- `18881` — Global Village Telecom\n- `28573` — Claro Brasil\n- `7738` — Telemar",
     "operationId": "get_asn_api_v1_asns__asn__get",
     "parameters": [
      {
@@ -4350,7 +4702,7 @@
       }
      },
      {
-      "description": "Perfil consolidado: blocos extras, separados por vírgula — `referencias` (posição por usuários estimados e medianas dos ASes BR), `paths` (o corpo de `/asns/{asn}/paths`), `ixp_peers` (as linhas deste AS nos PTTs diretos, o `peers` de `/asns/{asn}/ixp-peers`) `estabilidade` (o corpo de `/bgp-stability/asn/{asn}`, 6 semanas) `historico` (série e eventos recentes do AS dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login), `seguranca` (ROV, DNSSEC, AS Rank e bogons) e `route_servers` (as sessões do AS nos route servers do IX.br) e `politica_rs` (rejeições e política por communities nos route servers, o corpo de `/asns/{asn}/politica`). `organizacao` (organização do CAIDA/AS Rank por ASN, o corpo de `/asns/{asn}/organizacao`) e `abuso` (contagem agregada do Feodo Tracker, o corpo de `/asns/{asn}/abuso`), `facilities` (instalações do Brasil do PeeringDB onde o AS declara estar, `/asns/{asn}/facilities`) e `peering` (atributos de peering autodeclarados no PeeringDB e portas nos PTTs externos, `/asns/{asn}/peering`). Cada um vem como chave de mesmo nome; sem `include` a resposta é a de sempre.",
+      "description": "Perfil consolidado: blocos extras, separados por vírgula — `referencias` (posição por usuários estimados e medianas dos ASes BR), `paths` (o corpo de `/asns/{asn}/paths`), `ixp_peers` (as linhas deste AS nos PTTs diretos, o `peers` de `/asns/{asn}/ixp-peers`) `estabilidade` (o corpo de `/bgp-stability/asn/{asn}`, 6 semanas) `historico` (série e eventos recentes do AS dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login), `seguranca` (ROV, DNSSEC, AS Rank e bogons) e `route_servers` (as sessões do AS nos route servers do IX.br) e `politica_rs` (rejeições e política por communities nos route servers, o corpo de `/asns/{asn}/politica`) e `prefixos_ptt` (prefixos do AS em cada PTT: direto, via terceiros, coberto por agregado, ausente, rejeitado; o resumo de `/asns/{asn}/prefixos-ptt`). `organizacao` (organização do CAIDA/AS Rank por ASN, o corpo de `/asns/{asn}/organizacao`) e `abuso` (contagem agregada do Feodo Tracker, o corpo de `/asns/{asn}/abuso`), `facilities` (instalações do Brasil do PeeringDB onde o AS declara estar, `/asns/{asn}/facilities`) e `peering` (atributos de peering autodeclarados no PeeringDB e portas nos PTTs externos, `/asns/{asn}/peering`). `cadastro` (situação do CNPJ na Receita, atividade e município, sem endereço nem contato, com a data da leitura) e `recuperacao` (o ASN na lista de recursos em recuperação do Registro.br: janela e primeira data vista; `null` se não está). Cada um vem como chave de mesmo nome; sem `include` a resposta é a de sempre.",
       "in": "query",
       "name": "include",
       "required": false,
@@ -4363,7 +4715,7 @@
          "type": "null"
         }
        ],
-       "description": "Perfil consolidado: blocos extras, separados por vírgula — `referencias` (posição por usuários estimados e medianas dos ASes BR), `paths` (o corpo de `/asns/{asn}/paths`), `ixp_peers` (as linhas deste AS nos PTTs diretos, o `peers` de `/asns/{asn}/ixp-peers`) `estabilidade` (o corpo de `/bgp-stability/asn/{asn}`, 6 semanas) `historico` (série e eventos recentes do AS dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login), `seguranca` (ROV, DNSSEC, AS Rank e bogons) e `route_servers` (as sessões do AS nos route servers do IX.br) e `politica_rs` (rejeições e política por communities nos route servers, o corpo de `/asns/{asn}/politica`). `organizacao` (organização do CAIDA/AS Rank por ASN, o corpo de `/asns/{asn}/organizacao`) e `abuso` (contagem agregada do Feodo Tracker, o corpo de `/asns/{asn}/abuso`), `facilities` (instalações do Brasil do PeeringDB onde o AS declara estar, `/asns/{asn}/facilities`) e `peering` (atributos de peering autodeclarados no PeeringDB e portas nos PTTs externos, `/asns/{asn}/peering`). Cada um vem como chave de mesmo nome; sem `include` a resposta é a de sempre.",
+       "description": "Perfil consolidado: blocos extras, separados por vírgula — `referencias` (posição por usuários estimados e medianas dos ASes BR), `paths` (o corpo de `/asns/{asn}/paths`), `ixp_peers` (as linhas deste AS nos PTTs diretos, o `peers` de `/asns/{asn}/ixp-peers`) `estabilidade` (o corpo de `/bgp-stability/asn/{asn}`, 6 semanas) `historico` (série e eventos recentes do AS dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login), `seguranca` (ROV, DNSSEC, AS Rank e bogons) e `route_servers` (as sessões do AS nos route servers do IX.br) e `politica_rs` (rejeições e política por communities nos route servers, o corpo de `/asns/{asn}/politica`) e `prefixos_ptt` (prefixos do AS em cada PTT: direto, via terceiros, coberto por agregado, ausente, rejeitado; o resumo de `/asns/{asn}/prefixos-ptt`). `organizacao` (organização do CAIDA/AS Rank por ASN, o corpo de `/asns/{asn}/organizacao`) e `abuso` (contagem agregada do Feodo Tracker, o corpo de `/asns/{asn}/abuso`), `facilities` (instalações do Brasil do PeeringDB onde o AS declara estar, `/asns/{asn}/facilities`) e `peering` (atributos de peering autodeclarados no PeeringDB e portas nos PTTs externos, `/asns/{asn}/peering`). `cadastro` (situação do CNPJ na Receita, atividade e município, sem endereço nem contato, com a data da leitura) e `recuperacao` (o ASN na lista de recursos em recuperação do Registro.br: janela e primeira data vista; `null` se não está). Cada um vem como chave de mesmo nome; sem `include` a resposta é a de sempre.",
        "title": "Include"
       }
      }
@@ -4843,7 +5195,7 @@
   },
   "/api/v1/asns/{asn}/geo": {
    "get": {
-    "description": "Retorna um GeoJSON FeatureCollection com a distribuição geográfica dos prefixos\nanunciados por um ASN e seus clientes (downstreams).\n\n**Camadas disponíveis (`layer`):**\n\n| Valor | Descrição |\n|---|---|\n| `fulltable_v4` | Prefixos IPv4 na tabela global — próprios e de clientes downstream |\n| `fulltable_v6` | Prefixos IPv6 na tabela global — próprios e de clientes downstream |\n| `ixp_v4` | Prefixos IPv4 por PTT — direto (próprios + clientes) e indireto (só próprios) |\n| `ixp_v6` | Prefixos IPv6 por PTT — direto (próprios + clientes) e indireto (só próprios) |\n\nCada feature tem propriedade `role`: `\"own\"` (prefixos do próprio AS) ou `\"downstream\"`\n(prefixos de clientes). Nas camadas de PTT, `direct: true/false` indica presença direta\nno route server.\n\nPrefixos são agregados por cidade (granularidade /20 para IPv4). Camadas `fulltable_*`\nincluem prefixos de qualquer país, geolocalizados pela base DB-IP City Lite; prefixos de clientes usam apenas dados\ngeolocalizados pré-computados (cobertura BR).\n\nCamadas de PTT retornam adicionalmente `ixp_pix` com localização física dos PTTs.",
+    "description": "Retorna um GeoJSON FeatureCollection com a distribuição geográfica dos prefixos\nanunciados por um ASN e seus clientes (downstreams).\n\n**Camadas disponíveis (`layer`):**\n\n| Valor | Descrição |\n|---|---|\n| `fulltable_v4` | Prefixos IPv4 na tabela global — próprios e de clientes downstream |\n| `fulltable_v6` | Prefixos IPv6 na tabela global — próprios e de clientes downstream |\n| `ixp_v4` | Prefixos IPv4 por PTT — direto (próprios + clientes) e indireto (só próprios) |\n| `ixp_v6` | Prefixos IPv6 por PTT — direto (próprios + clientes) e indireto (só próprios) |\n\nCada feature tem propriedade `role`: `\"own\"` (prefixos do próprio AS) ou `\"downstream\"`\n(prefixos de clientes). Nas camadas de PTT, `direct: true/false` indica se o AS tem sessão\ncom o route server do PTT (não é o cadastro de participantes).\n\nPrefixos são agregados por cidade (granularidade /20 para IPv4). Camadas `fulltable_*`\nincluem prefixos de qualquer país, geolocalizados pela base DB-IP City Lite; prefixos de clientes usam apenas dados\ngeolocalizados pré-computados (cobertura BR).\n\nCamadas de PTT retornam adicionalmente `ixp_pix` com localização física dos PTTs.",
     "operationId": "asn_geo_api_v1_asns__asn__geo_get",
     "parameters": [
      {
@@ -4918,7 +5270,7 @@
   },
   "/api/v1/asns/{asn}/interconexao": {
    "get": {
-    "description": "O que os dados públicos mostram sobre a interconexão do AS: os PTTs do IX.br onde ele origina prefixos **sem ser par direto** (com quem entrega os caminhos observados), os PTTs onde o\ncadastro e as sessões do route server não batem (sem sessão, ou só IPv6/IPv4), e as rotas rejeitadas e as ações de communities declaradas. **Nunca** diz com quem o AS troca tráfego: peering\nbilateral não é visível nesses dados. Cada item é um fato na data da coleta, não uma recomendação.",
+    "description": "O que os dados públicos mostram sobre a interconexão do AS: os PTTs do IX.br onde ele origina prefixos **sem sessão com o route server** (com quem entrega os caminhos observados), os PTTs onde o\ncadastro e as sessões do route server não batem (sem sessão, ou só IPv6/IPv4), e as rotas rejeitadas e as ações de communities declaradas. **Nunca** diz com quem o AS troca tráfego: peering\nbilateral não é visível nesses dados. Cada item é um fato na data da coleta, não uma recomendação.",
     "operationId": "asn_interconexao_api_v1_asns__asn__interconexao_get",
     "parameters": [
      {
@@ -4979,7 +5331,7 @@
   },
   "/api/v1/asns/{asn}/ixp-peers": {
    "get": {
-    "description": "Retorna, em uma única chamada, as estatísticas de peering deste AS em **cada IXP onde\nele faz peering direto**, para v6 e v4.\n\nEvita o fan-out do frontend, que faria uma requisição por IXP × AFI\n(`/ixps/{code}/peers`) só para extrair a linha deste AS — baixando a lista inteira de\npeers de cada IXP. Aqui o servidor extrai apenas a linha relevante.\n\nFormato: `peers[code] = {v4?: stats, v6?: stats}` (mesma estrutura de `IXPPeerStats`).\nSempre HTTP 200; `peers` é `{}` se o AS não tiver peering direto.",
+    "description": "Retorna, em uma única chamada, as estatísticas de peering deste AS em **cada IXP onde\ntem sessão com o route server**, para v6 e v4.\n\nEvita o fan-out do frontend, que faria uma requisição por IXP × AFI\n(`/ixps/{code}/peers`) só para extrair a linha deste AS — baixando a lista inteira de\npeers de cada IXP. Aqui o servidor extrai apenas a linha relevante.\n\nFormato: `peers[code] = {v4?: stats, v6?: stats}` (mesma estrutura de `IXPPeerStats`).\nSempre HTTP 200; `peers` é `{}` se o AS não tiver sessão com route server de nenhum PTT.",
     "operationId": "get_asn_ixp_peers_api_v1_asns__asn__ixp_peers_get",
     "parameters": [
      {
@@ -5034,7 +5386,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Estatísticas de peering deste AS em cada IXP direto (batch)",
+    "summary": "Estatísticas de peering deste AS em cada IXP onde tem sessão com o route server (batch)",
     "tags": [
      "asns"
     ]
@@ -5297,6 +5649,141 @@
      }
     },
     "summary": "Política de roteamento de um ASN nos route servers do IX.br: rejeições e communities",
+    "tags": [
+     "route-servers"
+    ]
+   }
+  },
+  "/api/v1/asns/{asn}/prefixos-ptt": {
+   "get": {
+    "description": "Universo: os prefixos que o AS origina na tabela global (RouteViews e RIS). Por PTT e família (IPv6 antes de IPv4): quantos o route server recebe direto do AS\n(`direto`), quantos também chegam por outros vizinhos (`direto_e_terceiros`), quantos só chegam por outros vizinhos (`so_terceiros`, com `vizinhos_terceiros`),\nquantos aparecem cobertos por um menos específico (`coberto_por_agregado`), quantos estão na amostra de rejeitados (`rejeitado`) e quantos faltam (`ausente`).\nFamília sem leitura do looking glass é `sem_dado`, nunca ausente. `rejeicoes` traz as rotas filtradas por sessão (exatas) e os motivos do rs_policy; `communities`, o perfil\nINFERIDO. Sem `ptt`: o resumo por PTT, sem as listas. Com `ptt`: a lista de prefixos daquele PTT, paginada (`limit`, `page`; `estado` e `familia` filtram).\nO route server só vê o que recebe: peering bilateral fora dele não aparece; \"via terceiros\" não garante uso.",
+    "operationId": "asn_prefixos_ptt_api_v1_asns__asn__prefixos_ptt_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "asn",
+      "required": true,
+      "schema": {
+       "title": "Asn",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ptt",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^[a-z0-9-]{1,32}$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ptt"
+      }
+     },
+     {
+      "in": "query",
+      "name": "estado",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^(direto|direto_e_terceiros|so_terceiros|coberto_por_agregado|rejeitado|ausente|sem_dado)$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Estado"
+      }
+     },
+     {
+      "in": "query",
+      "name": "familia",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^v[46]$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Familia"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 1000,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "minimum": 1,
+       "title": "Page",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Asn Prefixos Ptt Api V1 Asns  Asn  Prefixos Ptt Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Prefixos de um AS nos PTTs do IX.br: direto, via terceiros, coberto por agregado, ausente e rejeitado",
     "tags": [
      "route-servers"
     ]
@@ -5947,9 +6434,61 @@
     ]
    }
   },
+  "/api/v1/brasil/destaques": {
+   "get": {
+    "description": "Os números fixos dos destaques da página inicial, numa chamada aberta: `destaques` traz o `total` de cada pergunta pronta (operadoras com mais de 5 mil acessos sem ASN\npróprio, ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado\npelos acessos SCM) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é\no da lista de destino do destaque. As consultas são fixas; a consulta genérica (`/query`) segue medida.",
+    "operationId": "brasil_destaques_api_v1_brasil_destaques_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Brasil Destaques Api V1 Brasil Destaques Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Destaques da home: o total de cada pergunta pronta e os ASes novos da janela atual",
+    "tags": [
+     "brasil"
+    ]
+   }
+  },
   "/api/v1/brasil/indicadores": {
    "get": {
-    "description": "Agregados nacionais para a home e o Panorama técnico: `ipv6` (Σ usuários com IPv6 ÷ Σ usuários nas estimativas do APNIC por ASN do Brasil; não é o número por país do\nAPNIC), `dnssec` e `rov` (percentual medido pelo APNIC, mediana e média ponderada, só ASNs com amostra suficiente) e `prontidao` (índice do país por classe, média ponderada\npor usuários, pilares e componentes, com as regras) e `rpki` (`publicacao`: ASNs com ROA e ASPA; `rotas`: estado RPKI de origem das rotas brasileiras, válidas,\ninválidas e sem ROA, com o espaço de cada estado, e totais de saúde da tabela; `rotas` é null em snapshot anterior ao resumo). Só números do país: o detalhe por UF e porte está em `/seguranca/resumo` e `/prontidao/resumo`. Fontes e limites na resposta.",
+    "description": "Agregados nacionais para a home e o Panorama técnico: `ipv6` (Σ usuários com IPv6 ÷ Σ usuários nas estimativas do APNIC por ASN do Brasil; não é o número por país do\nAPNIC), `dnssec` e `rov` (percentual medido pelo APNIC, mediana e média ponderada, só ASNs com amostra suficiente) e `prontidao` (índice do país por classe, média ponderada\npor usuários, pilares e componentes, com as regras) e `por_regiao` (retrato por macro-região da sede do AS, com as linhas fechando o total) e `rpki` (`publicacao`: ASNs com ROA e ASPA; `rotas`: estado RPKI de origem das rotas brasileiras, válidas,\ninválidas e sem ROA, com o espaço de cada estado, e totais de saúde da tabela; `rotas` é null em snapshot anterior ao resumo). Só números do país: o detalhe por UF e porte está em `/seguranca/resumo` e `/prontidao/resumo`. Fontes e limites na resposta.",
     "operationId": "brasil_indicadores_api_v1_brasil_indicadores_get",
     "parameters": [
      {
@@ -5996,6 +6535,71 @@
     "summary": "O Brasil em números: IPv6 (APNIC), DNSSEC, ROV, RPKI e prontidão em segurança de roteamento, no agregado do país",
     "tags": [
      "brasil"
+    ]
+   }
+  },
+  "/api/v1/brasil/snapshots": {
+   "get": {
+    "description": "As datas atuais: os 2 snapshots mais recentes, em ordem cronológica, com `latest`; `count` é o número de datas devolvidas aqui. É a lista de que\nas páginas de entrada precisam (seletor de data, rodapé \"dados de\", home) e abre sem login. Datas anteriores existem e são imutáveis, mas a lista\ninteira (`GET /snapshots`) e o resumo de uma data anterior exigem login.",
+    "operationId": "list_snapshots_atuais_api_v1_brasil_snapshots_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SnapshotListResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Datas dos snapshots atuais (entrada, aberta)",
+    "tags": [
+     "snapshots"
+    ]
+   }
+  },
+  "/api/v1/brasil/snapshots/{date_str}": {
+   "get": {
+    "description": "O mesmo conteúdo de `GET /snapshots/{date}` (`summary` e `manifest`). Abre sem login para as datas atuais (`GET /brasil/snapshots`); uma data anterior\nexige login, como o `date` das demais rotas. `GET /snapshots/{date}` é sempre `login`.",
+    "operationId": "get_snapshot_atual_api_v1_brasil_snapshots__date_str__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "date_str",
+      "required": true,
+      "schema": {
+       "title": "Date Str",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SnapshotDetailResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Resumo e manifesto de um snapshot (entrada: aberta para as datas atuais)",
+    "tags": [
+     "snapshots"
     ]
    }
   },
@@ -6085,7 +6689,7 @@
   },
   "/api/v1/cdns/alcance": {
    "get": {
-    "description": "Por CDN: a fração dos usuários estimados pela APNIC, nos ASes do Brasil, que estão em ASes **membros de algum PTT do IX.br onde a CDN tem peering direto observado**, no país e por UF da sede\ndo AS. Estimativa: usuários se repetem entre ASes da mesma operadora, membro registrado não quer dizer que o tráfego da CDN passe ali, e não mede tráfego nem qualidade.",
+    "description": "Por CDN: a fração dos usuários estimados pela APNIC, nos ASes do Brasil, que estão em ASes **membros de algum PTT do IX.br onde a CDN também é membro** (lista de membros do IX.br, não sessão observada), no país e por UF da sede\ndo AS. Estimativa: usuários se repetem entre ASes da mesma operadora, membro registrado não quer dizer que o tráfego da CDN passe ali, e não mede tráfego nem qualidade.",
     "operationId": "cdns_alcance_api_v1_cdns_alcance_get",
     "parameters": [
      {
@@ -6131,7 +6735,65 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Alcance de cada CDN por peering: fração dos usuários BR em ASes membros dos PTTs onde ela está",
+    "summary": "Alcance de cada CDN por PTT: fração dos usuários BR em ASes membros dos PTTs onde ela é membro",
+    "tags": [
+     "cdns"
+    ]
+   }
+  },
+  "/api/v1/cdns/mudancas": {
+   "get": {
+    "description": "Diferença observada no cadastro de membros dos PTTs do IX.br entre dois snapshots (`a` anterior a `b`): CDNs que passaram a constar (`entradas`) ou deixaram de constar (`saidas`) como\nmembro de um PTT. Não diz que a CDN ligou ou desligou serviço, nem a causa. `catalogo` traz à parte as mudanças de curadoria da lista de CDNs (CDN incluída ou retirada, ASN incluído ou retirado)\ne `nao_comparaveis` os pares CDN e PTT que não entram na conta (conjunto de ASNs da CDN diferente nas duas datas ou PTT sem lista de membros numa delas), com o motivo. Ordem neutra: por CDN e PTT.",
+    "operationId": "cdns_mudancas_api_v1_cdns_mudancas_get",
+    "parameters": [
+     {
+      "description": "Data A, a mais antiga (AAAA-MM-DD).",
+      "in": "query",
+      "name": "a",
+      "required": true,
+      "schema": {
+       "description": "Data A, a mais antiga (AAAA-MM-DD).",
+       "title": "A",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Data B (AAAA-MM-DD).",
+      "in": "query",
+      "name": "b",
+      "required": true,
+      "schema": {
+       "description": "Data B (AAAA-MM-DD).",
+       "title": "B",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Cdns Mudancas Api V1 Cdns Mudancas Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mudanças na matriz de CDNs entre dois snapshots, com regra de comparabilidade",
     "tags": [
      "cdns"
     ]
@@ -6139,7 +6801,7 @@
   },
   "/api/v1/cdns/presence": {
    "get": {
-    "description": "Retorna matriz de presença de CDNs/provedores nos IXPs do IX.br e externos.",
+    "description": "Retorna matriz de presença de CDNs/provedores nos IXPs do IX.br e externos. Em cada CDN, `ixbr` são os PTTs do IX.br onde um ASN da CDN consta no cadastro de participantes (membro);\n`ixbr_rs` os que, além de membro, têm sessão com o route server; `ixbr_sem_rs` os de membro sem sessão observada (pode haver peering bilateral, que o route server não vê);\n`ixbr_origem` os PTTs onde a CDN não é membro mas prefixos dela aparecem nas rotas, por outro participante (inferido, não indica cache local); `ixbr_sem_coleta` os PTTs sem coleta válida do looking glass;\n`asns_sem_documento` os ASNs da lista curada sem documento no snapshot. Calculado na leitura, também para snapshots antigos.",
     "operationId": "get_cdn_presence_api_v1_cdns_presence_get",
     "parameters": [
      {
@@ -8030,7 +8692,7 @@
   },
   "/api/v1/external-ixps/{code}": {
    "get": {
-    "description": "Retorna lista completa de membros de um IXP externo com indicação de ASNs brasileiros.\n\nDados provenientes exclusivamente do PeeringDB (membros autodeclarados).\n\n**Requer autenticação** — lista de membros é dado PeeringDB redistribuído; acesso restrito a\nusuários autenticados conforme AUP do PeeringDB.",
+    "description": "Retorna lista completa de membros de um IXP externo com indicação de ASNs brasileiros.\n\nDados provenientes exclusivamente do PeeringDB (membros autodeclarados).",
     "operationId": "get_external_ixp_api_v1_external_ixps__code__get",
     "parameters": [
      {
@@ -8294,7 +8956,7 @@
   },
   "/api/v1/facilities/{fac_id}": {
    "get": {
-    "description": "Instalação do PeeringDB: organização, localização, datas de criação e atualização, o indicador `cadastro` (inferido das datas), os PTTs onde o cadastro diz que ela está (`ixps`, com o código do Arandurapé quando o PTT é conhecido),\ncarriers, campus e as redes vinculadas (`redes`, só nas instalações do Brasil). Vínculo é declaração no cadastro: não indica tráfego nem contrato.",
+    "description": "Instalação do PeeringDB: organização, localização, datas de criação e atualização, o indicador `cadastro` (inferido das datas), os PTTs onde o cadastro diz que ela está (`ixps`, com o código do Arandurapé quando o PTT é conhecido),\ncarriers, campus e as redes vinculadas (`redes`, só nas instalações do Brasil). Vínculo é declaração no cadastro: não indica tráfego nem contrato.\n`?include=redes_perfil` acrescenta a cada rede do Brasil a situação em cada PTT do IX.br do prédio (`situacao`: sessão com o route server, no cadastro sem sessão, só origina [inferido] ou sem presença),\nusuários estimados do APNIC (`usuarios_apnic`) e IPv6, e o resumo por PTT em `redes_perfil`; PTTs externos vêm como \"sem dado de sessão\".",
     "operationId": "get_facility_api_v1_facilities__fac_id__get",
     "parameters": [
      {
@@ -8320,6 +8982,24 @@
         }
        ],
        "title": "Date"
+      }
+     },
+     {
+      "description": "`redes_perfil`: a situação de cada rede do Brasil em cada PTT do IX.br do prédio (sessão com o route server, no cadastro sem sessão, só origina, sem presença), com usuários APNIC e IPv6, e o resumo por PTT.",
+      "in": "query",
+      "name": "include",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`redes_perfil`: a situação de cada rede do Brasil em cada PTT do IX.br do prédio (sessão com o route server, no cadastro sem sessão, só origina, sem presença), com usuários APNIC e IPv6, e o resumo por PTT.",
+       "title": "Include"
       }
      }
     ],
@@ -8355,7 +9035,7 @@
   },
   "/api/v1/feed/mudancas.atom": {
    "get": {
-    "description": "Feed Atom com as diferenças **observadas** entre snapshots, uma entrada por data e tipo, só as confirmadas e só as dos 2 snapshots mais recentes\n(a série antiga exige login). Não traz eventos de provedor (inferência) nem nomes de empresas, e não atribui causa nem intenção.",
+    "description": "Feed Atom com as diferenças **observadas** entre snapshots, uma entrada por data de confirmação e tipo, só as confirmadas num dos 2 snapshots\nmais recentes (a série antiga exige login); `updated` é a data em que o evento se confirmou. Em entrada e saída de PTT o título conta pares AS-PTT\ne, à parte, os ASes distintos. Não traz eventos de provedor (inferência) nem nomes de empresas, e não atribui causa nem intenção.",
     "operationId": "feed_mudancas_api_v1_feed_mudancas_atom_get",
     "responses": {
      "200": {
@@ -8638,7 +9318,7 @@
   },
   "/api/v1/grupos": {
    "get": {
-    "description": "Uma linha por grupo societário (`grupo_id`): CNPJs membros, classificação\n(`total` — toda relação interna é quadro idêntico/controle exclusivo;\n`parcial` — toda relação é sócio em comum/controle não exclusivo; `misto` —\ntem as duas; `individual` — empresa sem relação societária com nenhuma outra\nda base, listada como \"grupo de uma empresa só\", `grupo_id` = `ind_{cnpj básico}`),\ntotal de assinantes (acessos fixos declarados ao SICI/SCM — não\ninclui móvel) e a distribuição municipal agregada desses acessos. Cada CNPJ\ntraz os ASNs associados (`asns`) e as flags de outorga Anatel.\n`visibilidade_bgp` = algum AS de alguma empresa do grupo origina ao menos um\nbloco IPv6/IPv4 na tabela BGP global.\n\nAlimenta a página \"Grupos de Empresas\" (scatter + mapa + tabela) num único\npayload — evita round-trip por interação do usuário.",
+    "description": "Uma linha por grupo societário (`grupo_id`, estável: `grp_` + o menor CNPJ básico do conjunto): `nome` do grupo com a regra que o escolheu\n(`nome_regra`: marca curada, senão o CNPJ com mais acessos fixos declarados ao SICI), CNPJs membros, classificação\n(`total` — toda relação interna é quadro idêntico/controle exclusivo;\n`parcial` — toda relação é sócio em comum/controle não exclusivo; `misto` —\ntem as duas; `individual` — empresa sem relação societária com nenhuma outra\nda base, listada como \"grupo de uma empresa só\", `grupo_id` = `ind_{cnpj básico}`),\ntotal de assinantes (acessos fixos declarados ao SICI/SCM — não\ninclui móvel) e a distribuição municipal agregada desses acessos. Cada CNPJ\ntraz os ASNs registrados com o mesmo CNPJ (`asns`) e as flags de outorga Anatel.\nO grupo traz `asns`: os do mesmo CNPJ de uma das empresas mais os de outro CNPJ\nda mesma raiz de 8 dígitos (filial que não declara; vínculo `raiz`, inferido,\nlistados à parte em `asns_raiz`). `usuarios_apnic` soma cada ASN uma vez;\n`visibilidade_bgp` = algum desses ASes origina ao menos um bloco IPv6/IPv4 na\ntabela BGP global.\n\nAlimenta a página \"Grupos de Empresas\" (scatter + mapa + tabela) num único\npayload — evita round-trip por interação do usuário.",
     "operationId": "list_grupos_api_v1_grupos_get",
     "parameters": [
      {
@@ -8755,7 +9435,7 @@
   },
   "/api/v1/grupos/{grupo_id}": {
    "get": {
-    "description": "Página de grupo: composição (CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,\nmunicípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (PNCP) **das empresas do grupo**.\n\n**Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero\n(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`\n(`ind_<cnpj básico>` para empresa individual).",
+    "description": "Página de grupo: composição (CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,\nmunicípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (PNCP) **das empresas do grupo**.\n\n**Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero\n(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`\n(`ind_<cnpj básico>` para empresa individual). Só sócio com participação societária liga empresas (administrador, diretor e presidente sem participação não ligam).\nSociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas, e não liga empresas; a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo). A ligação que vem do quadro de outra empresa em que a S.A. é sócia com participação continua.\nUm `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.",
     "operationId": "get_grupo_api_v1_grupos__grupo_id__get",
     "parameters": [
      {
@@ -8829,6 +9509,155 @@
      }
     },
     "summary": "Um grupo societário consolidado (composição, mercado, rede, crédito, sanções e contratos)",
+    "tags": [
+     "grupos"
+    ]
+   }
+  },
+  "/api/v1/grupos/{grupo_id}/municipios": {
+   "get": {
+    "description": "Uma linha por município em que ao menos um CNPJ do grupo declarou acessos fixos ao SICI no `mes_referencia` (que não é a data do snapshot): `acessos` do conjunto,\n`parcela` (acessos do conjunto ÷ acessos declarados por todas as empresas no município, em %), `declarantes` (empresas que declararam no município),\n`hhi_grupo` (HHI local contando os CNPJs do mesmo grupo como um; **inferido** do quadro societário) e `hhi_cnpj` (HHI local por CNPJ, o declarado), com a faixa de cada um\n(método do projeto; ver `limites`) e os `avisos` de recorte (`poucos_casos`; nada é suprimido). `resumo` conta os municípios do conjunto inteiro, não só os da página.\n\nFiltros: `uf` e `q` (parte do nome do município). Ordem: `acessos` (padrão, decrescente), `parcela`, `hhi`, `nome`, `uf`; empate pelo código IBGE. Paginação por `page` e `limit`\n(prévia de 100 linhas; além disso, login). Só estrutura entre empresas e municípios: nenhum sócio pessoa física. S.A. não tem grupo inferível (`grupo_inferivel: false`): o conjunto é o CNPJ.",
+    "operationId": "grupo_municipios_api_v1_grupos__grupo_id__municipios_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "grupo_id",
+      "required": true,
+      "schema": {
+       "title": "Grupo Id",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Data do snapshot (YYYY-MM-DD).",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD).",
+       "title": "Date"
+      }
+     },
+     {
+      "description": "UF do município.",
+      "in": "query",
+      "name": "uf",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 2,
+         "minLength": 2,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "UF do município.",
+       "title": "Uf"
+      }
+     },
+     {
+      "description": "Parte do nome do município.",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 80,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Parte do nome do município.",
+       "title": "Q"
+      }
+     },
+     {
+      "description": "Um de: acessos, parcela, hhi, nome, uf.",
+      "in": "query",
+      "name": "ordem",
+      "required": false,
+      "schema": {
+       "default": "acessos",
+       "description": "Um de: acessos, parcela, hhi, nome, uf.",
+       "title": "Ordem",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Ordem decrescente (padrão); `false` para crescente.",
+      "in": "query",
+      "name": "desc",
+      "required": false,
+      "schema": {
+       "default": true,
+       "description": "Ordem decrescente (padrão); `false` para crescente.",
+       "title": "Desc",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 25,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "minimum": 1,
+       "title": "Page",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Grupo Municipios Api V1 Grupos  Grupo Id  Municipios Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Onde o grupo atua: municípios com parcela, declarantes e HHI local (PT-23)",
     "tags": [
      "grupos"
     ]
@@ -9180,9 +10009,93 @@
     ]
    }
   },
+  "/api/v1/history/brasil/series": {
+   "get": {
+    "description": "Séries do país, uma por métrica, reaproveitando o que cada snapshot publicou: `familia=roteamento` (estado RPKI de origem das rotas brasileiras, IPv6 antes de IPv4)\nou `familia=seguranca` (classe pronto do índice de prontidão, índice médio ponderado por usuários, ROV e DNSSEC). Cada ponto traz `comparavel_com_anterior` e os\n`motivos` do corte (medida ausente, base ou método diferentes, cobertura que variou 25% ou mais, data atípica); a `variacao` é a do último trecho comparável e não é\ncalculada quando não há dois pontos comparáveis. `desenhar_linha` só é verdadeiro com 4 pontos comparáveis seguidos. `regra` traz o texto do \"Como ler\". `from` recorta as datas.\nAberta a todos, com a série inteira e a mesma resposta para qualquer nível de acesso: traz só totais do Brasil, sem entidade.",
+    "operationId": "series_nacionais_api_v1_history_brasil_series_get",
+    "parameters": [
+     {
+      "description": "roteamento | seguranca.",
+      "in": "query",
+      "name": "familia",
+      "required": false,
+      "schema": {
+       "default": "roteamento",
+       "description": "roteamento | seguranca.",
+       "title": "Familia",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Data inicial (AAAA-MM-DD).",
+      "in": "query",
+      "name": "from",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data inicial (AAAA-MM-DD).",
+       "title": "From"
+      }
+     },
+     {
+      "description": "Data final (AAAA-MM-DD).",
+      "in": "query",
+      "name": "to",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data final (AAAA-MM-DD).",
+       "title": "To"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Series Nacionais Api V1 History Brasil Series Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Séries nacionais por snapshot com regra de comparabilidade (roteamento e segurança)",
+    "tags": [
+     "historico"
+    ]
+   }
+  },
   "/api/v1/history/ixps/{code}": {
    "get": {
-    "description": "Uma linha por snapshot: status da coleta, ASNs pares diretos e originadores (total e BR), membros cadastrados, rotas e prefixos por família.",
+    "description": "Uma linha por snapshot: status da coleta, ASNs com sessão no route server e originadores (total e BR), membros cadastrados, rotas e prefixos por família.",
     "operationId": "historico_ixp_api_v1_history_ixps__code__get",
     "parameters": [
      {
@@ -9726,7 +10639,7 @@
   },
   "/api/v1/ipv4/subasignacoes": {
    "get": {
-    "description": "Estado das sub-asignações previstas na política LAC-2025-5 (ratificada em 24/03/2026). **Enquanto a bitácora pública oficial não existir, `ativa` é falso, `aguardando` é verdadeiro e `items` vem vazio**: o campo `vigia`\nmostra a última varredura diária dos diretórios do Registro.br e do LACNIC e os alertas (arquivo novo). Com a fonte ativada, cada registro traz as validações da política (receptor origina o bloco, ROA, tamanho\n/24 a /22, IPv6, prazo de 3 anos, infraestrutura crítica; `null` = sem dado) e `indicador_terceiros` separa anúncios de terceiros com e sem registro. O esquema é hipotético até o formato oficial ser conhecido.",
+    "description": "Estado das sub-asignações previstas na política LAC-2025-5 (ratificada em 24/03/2026). **Enquanto a bitácora pública oficial não existir, `ativa` é falso, `aguardando` é verdadeiro e `items` vem vazio**: o campo `vigia`\nmostra a última varredura diária dos diretórios do Registro.br e do LACNIC e os alertas (arquivo novo). Com a fonte ativada, cada registro traz as verificações da política feitas pelo OBINT (não são decisão do Registro.br nem do LACNIC: receptor origina o bloco, ROA, tamanho\n/24 a /22, IPv6, prazo de 3 anos, infraestrutura crítica; `null` = sem dado) e `indicador_terceiros` separa anúncios de terceiros com e sem registro. O esquema é hipotético até o formato oficial ser conhecido.",
     "operationId": "ipv4_subasignacoes_api_v1_ipv4_subasignacoes_get",
     "parameters": [
      {
@@ -9748,7 +10661,7 @@
       }
      },
      {
-      "description": "Só as em conformidade com todas as validações (ou só as que não estão).",
+      "description": "Só as em que todas as verificações do OBINT deram sim (ou só as que não deram). A tela não usa este filtro: mostra só agregados por verificação.",
       "in": "query",
       "name": "conforme",
       "required": false,
@@ -9761,7 +10674,7 @@
          "type": "null"
         }
        ],
-       "description": "Só as em conformidade com todas as validações (ou só as que não estão).",
+       "description": "Só as em que todas as verificações do OBINT deram sim (ou só as que não deram). A tela não usa este filtro: mostra só agregados por verificação.",
        "title": "Conforme"
       }
      },
@@ -10191,7 +11104,7 @@
   },
   "/api/v1/ixp-compare/members": {
    "get": {
-    "description": "Recebe de 2 a 4 IXPs via `ixps=ixbr:sp,ixbr:rj,ext:megaix-miami` e devolve, por\nASN participante (união de todos os IXPs pedidos, sem duplicar), nome, CNPJ e\nblocos IPv6/IPv4 do Registro.br, além de `member_of` — em quais dos IXPs\npedidos aquele ASN está presente — e `has_detail` — se o ASN tem documento no\nsnapshot (`GET /asns/{asn}`); o cadastro do IX.br inclui ASNs privados e ASNs\nsem registro no Registro.br/LACNIC, que não têm página. É a base para os diagramas de Venn/UpSet e a\nexportação em CSV da página de comparação.\n\n**Requer autenticação** quando algum dos IXPs é externo — lista de membros\nPeeringDB é dado redistribuído, mesma regra de `GET /external-ixps/{code}`.",
+    "description": "Recebe de 2 a 4 IXPs via `ixps=ixbr:sp,ixbr:rj,ext:megaix-miami` e devolve, por\nASN participante (união de todos os IXPs pedidos, sem duplicar), nome, CNPJ e\nblocos IPv6/IPv4 do Registro.br, além de `member_of` — em quais dos IXPs\npedidos aquele ASN está presente — e `has_detail` — se o ASN tem documento no\nsnapshot (`GET /asns/{asn}`); o cadastro do IX.br inclui ASNs privados e ASNs\nsem registro no Registro.br/LACNIC, que não têm página. É a base para os diagramas de Venn/UpSet e a\nexportação em CSV da página de comparação.",
     "operationId": "ixp_compare_members_api_v1_ixp_compare_members_get",
     "parameters": [
      {
@@ -10256,7 +11169,7 @@
   },
   "/api/v1/ixps": {
    "get": {
-    "description": "Retorna a lista compacta de todos os IXPs do IX.br com métricas resumidas por AFI (v6/v4).\n\nCada entrada inclui contagens de ASNs, prefixos e percentuais de cobertura.\nQuando não há dados coletados para um AFI, o campo correspondente é `{\"status\": \"missing\"}`.\n\nUse `?status=ok` para ver apenas IXPs com coleta completa, ou `?uf=SP` para filtrar por estado.",
+    "description": "Retorna a lista compacta de todos os IXPs do IX.br com métricas resumidas por AFI (v6/v4).\n\nCada entrada inclui contagens de ASNs, prefixos e percentuais de cobertura.\nQuando não há dados coletados para um AFI, o campo correspondente é `{\"status\": \"missing\"}`. Cada AFI traz `coleta` (`ok`, `vazia`:\na coleta funcionou e o looking glass respondeu com a tabela vazia, `missing`); `status` só é `ok` com rotas nas duas famílias.\n\nCada entrada traz também `route_servers` (sessões up e down por família nos route servers com cache de vizinhos atual, `null` sem route server consultado) e `cdns_curados`\n(CDNs da lista curada com ASN no cadastro do PTT); `interligacao` diz a fonte e a data dessas duas colunas.\n\nUse `?status=ok` para ver apenas IXPs com coleta completa (`?status=partial` lista os que têm uma família vazia ou ausente), ou `?uf=SP`\npara filtrar por estado.",
     "operationId": "list_ixps_api_v1_ixps_get",
     "parameters": [
      {
@@ -10351,6 +11264,76 @@
     ]
    }
   },
+  "/api/v1/ixps/area-influencia": {
+   "get": {
+    "description": "Para cada município, o PTT principal (o que recebe mais acessos do município), a faixa do município nesse PTT, os acessos atribuídos a ele e no município e o número de PTTs que recebem acessos do município,\nna visão pedida (`visao`: `diretos` ou `todos`, padrão `todos`). Traz também o resumo de cada PTT na visão (P50, P80 e P90 da distância ponderada por acessos, mediana por operadora, faixas) e os PTTs com PIX\nposicionado por aproximação. Os `municipios` são listas na ordem de `campos_municipio`. Cacheada por snapshot.\n\n**Inferência, não cobertura de rede.** Os acessos de banda larga fixa declarados ao SICI por município e operadora (CNPJ) são atribuídos ao PTT mais próximo entre os que a operadora enxerga na visão\n(`diretos`: ASN com sessão própria no PTT e prefixo próprio visto nele; `todos`: ASN com prefixo próprio visto no PTT, com sessão ou levado por outro participante). A distância é em linha reta do centroide do município\nao PIX mais próximo do PTT. Por PTT há ainda duas visões de **alcance** (`alcance_diretos`, `alcance_todos`), sem disputa entre PTTs: todo município onde as operadoras do PTT declaram acessos entra no alcance dele,\nmesmo que exista PTT mais próximo, e um município pode estar no alcance de vários PTTs. Não há exclusão de operadoras, e o produto não traz nome de operadora, só contagens. O mês do SICI difere da data do snapshot. Faixas: 1 até o P50, 2 acima do P50 até o P80, 3 acima do P80.",
+    "operationId": "area_influencia_nacional_api_v1_ixps_area_influencia_get",
+    "parameters": [
+     {
+      "description": "`diretos` ou `todos`.",
+      "in": "query",
+      "name": "visao",
+      "required": false,
+      "schema": {
+       "default": "todos",
+       "description": "`diretos` ou `todos`.",
+       "enum": [
+        "diretos",
+        "todos"
+       ],
+       "title": "Visao",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Data do snapshot (YYYY-MM-DD).",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD).",
+       "title": "Date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Area Influencia Nacional Api V1 Ixps Area Influencia Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Área de influência observada dos PTTs, por município (país)",
+    "tags": [
+     "ixps"
+    ]
+   }
+  },
   "/api/v1/ixps/estimated-users": {
    "get": {
     "description": "Retorna `{code: estimated_users}` para todos os IXes — usuários finais BR estimados\nvisíveis via cada IXP (IPv4). Mesma metodologia de `/ixps/{code}/estimated-users`.\nCacheado por snapshot — use `staleTime: Infinity`.",
@@ -10407,7 +11390,7 @@
   },
   "/api/v1/ixps/{code}": {
    "get": {
-    "description": "Retorna o documento completo de um IXP, com métricas detalhadas separadas por AFI.\n\n**Métricas por AFI (v4 / v6):**\n- `asn_direct` — lista completa de ASNs em peering direto\n- `br_asns_direct` / `br_asns_origin` — subconjuntos brasileiros\n- `br_prefix_coverage_pct` — % do espaço de endereços BR (Registro.br) visível aqui\n- `ixp_vs_fulltable_space_pct` — % do espaço global coberto pelos prefixos deste IXP\n\nQuando não há dados coletados para um AFI, o campo retorna `{\"status\": \"missing\"}`.\n\n**Códigos de IXP:** `sp`, `rj`, `bsb`, `curitiba`, `poa`, `bel`, `manaus`, `fortaleza`, etc.\nConsulte `/api/v1/ixps` para a lista completa.",
+    "description": "Retorna o documento completo de um IXP, com métricas detalhadas separadas por AFI.\n\n**Métricas por AFI (v4 / v6):**\n- `asn_direct` — lista completa de ASNs com sessão em route server\n- `br_asns_direct` / `br_asns_origin` — subconjuntos brasileiros\n- `br_prefix_coverage_pct` — % do espaço de endereços BR (Registro.br) visível aqui\n- `ixp_vs_fulltable_space_pct` — % do espaço global coberto pelos prefixos deste IXP\n\nQuando não há dados coletados para um AFI, o campo retorna `{\"status\": \"missing\"}`. Cada AFI traz `coleta`: `ok` (o looking glass\ndevolveu rotas), `vazia` (a coleta funcionou e o looking glass respondeu com a tabela vazia; as porcentagens sobre rotas saem `null`, porque\nzero rotas não é zero de cobertura) ou `missing`.\n\n**Códigos de IXP:** `sp`, `rj`, `bsb`, `curitiba`, `poa`, `bel`, `manaus`, `fortaleza`, etc.\nConsulte `/api/v1/ixps` para a lista completa.",
     "operationId": "get_ixp_api_v1_ixps__code__get",
     "parameters": [
      {
@@ -10441,7 +11424,7 @@
       }
      },
      {
-      "description": "Perfil consolidado: blocos extras, separados por vírgula — `membros` (o corpo de `/ixps/{code}/members?nomes=true`, com nome também dos membros cadastrados sem par direto), `usuarios_estimados` (`/estimated-users`), `potencial` (`/potential`) e `assinantes` (`/assinantes`), `indice` (a linha deste PTT em `/ixps`, com as uniões de ASNs) `historico` (série e eventos recentes do PTT dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login) e `route_servers` (as sessões dos membros nos route servers do IX.br, `/ixps/{code}/route-servers`), `rejeicoes` (rotas rejeitadas e política nos route servers, `/ixps/{code}/rejeicoes`, 25 ASNs), `facilities` (instalações do PeeringDB onde o PTT tem presença), `portas` (portas de PTT externo; sempre `null` no IX.br) e `totais` (`total_asns_br`, `total_asns_global` e `br_apnic_users_total` do `summary` do snapshot). Cada um vem como chave de mesmo nome (`null` se o PTT não tem o dado). Os pares v6 e v4 ficam em `/ixps/{code}/peers`.",
+      "description": "Perfil consolidado: blocos extras, separados por vírgula — `membros` (o corpo de `/ixps/{code}/members?nomes=true`, com nome também dos membros cadastrados sem sessão com o route server), `usuarios_estimados` (`/estimated-users`), `potencial` (`/potential`) e `assinantes` (`/assinantes`), `indice` (a linha deste PTT em `/ixps`, com as uniões de ASNs) `historico` (série e eventos recentes do PTT dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login) e `route_servers` (as sessões dos membros nos route servers do IX.br, `/ixps/{code}/route-servers`), `rejeicoes` (rotas rejeitadas e política nos route servers, `/ixps/{code}/rejeicoes`, 25 ASNs), `facilities` (instalações do PeeringDB onde o PTT tem presença), `portas` (portas de PTT externo; sempre `null` no IX.br) e `totais` (`total_asns_br`, `total_asns_global` e `br_apnic_users_total` do `summary` do snapshot). Cada um vem como chave de mesmo nome (`null` se o PTT não tem o dado). Os pares v6 e v4 ficam em `/ixps/{code}/peers`.",
       "in": "query",
       "name": "include",
       "required": false,
@@ -10454,7 +11437,7 @@
          "type": "null"
         }
        ],
-       "description": "Perfil consolidado: blocos extras, separados por vírgula — `membros` (o corpo de `/ixps/{code}/members?nomes=true`, com nome também dos membros cadastrados sem par direto), `usuarios_estimados` (`/estimated-users`), `potencial` (`/potential`) e `assinantes` (`/assinantes`), `indice` (a linha deste PTT em `/ixps`, com as uniões de ASNs) `historico` (série e eventos recentes do PTT dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login) e `route_servers` (as sessões dos membros nos route servers do IX.br, `/ixps/{code}/route-servers`), `rejeicoes` (rotas rejeitadas e política nos route servers, `/ixps/{code}/rejeicoes`, 25 ASNs), `facilities` (instalações do PeeringDB onde o PTT tem presença), `portas` (portas de PTT externo; sempre `null` no IX.br) e `totais` (`total_asns_br`, `total_asns_global` e `br_apnic_users_total` do `summary` do snapshot). Cada um vem como chave de mesmo nome (`null` se o PTT não tem o dado). Os pares v6 e v4 ficam em `/ixps/{code}/peers`.",
+       "description": "Perfil consolidado: blocos extras, separados por vírgula — `membros` (o corpo de `/ixps/{code}/members?nomes=true`, com nome também dos membros cadastrados sem sessão com o route server), `usuarios_estimados` (`/estimated-users`), `potencial` (`/potential`) e `assinantes` (`/assinantes`), `indice` (a linha deste PTT em `/ixps`, com as uniões de ASNs) `historico` (série e eventos recentes do PTT dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login) e `route_servers` (as sessões dos membros nos route servers do IX.br, `/ixps/{code}/route-servers`), `rejeicoes` (rotas rejeitadas e política nos route servers, `/ixps/{code}/rejeicoes`, 25 ASNs), `facilities` (instalações do PeeringDB onde o PTT tem presença), `portas` (portas de PTT externo; sempre `null` no IX.br) e `totais` (`total_asns_br`, `total_asns_global` e `br_apnic_users_total` do `summary` do snapshot). Cada um vem como chave de mesmo nome (`null` se o PTT não tem o dado). Os pares v6 e v4 ficam em `/ixps/{code}/peers`.",
        "title": "Include"
       }
      }
@@ -10487,9 +11470,96 @@
     ]
    }
   },
+  "/api/v1/ixps/{code}/area-influencia": {
+   "get": {
+    "description": "Para o PTT, nas quatro visões (`diretos`, `todos`, `alcance_diretos`, `alcance_todos`; ou só na pedida em `visao`): operadoras (CNPJs), municípios e acessos atribuídos; P50, P80 e P90 da distância em km (peso por acessos); a mediana por operadora (cada operadora conta 1,\noutra população que o P50); municípios e acessos por faixa; e, por município, os acessos atribuídos e a faixa. `pix` diz quantos PIX têm coordenada, quantos foram posicionados no centroide do município do\nendereço ou da sede, e os pontos usados no cálculo. Visão sem nenhuma operadora atribuída ao PTT vem `null`. Cacheada por snapshot.\n\n**Inferência, não cobertura de rede.** Os acessos de banda larga fixa declarados ao SICI por município e operadora (CNPJ) são atribuídos ao PTT mais próximo entre os que a operadora enxerga na visão\n(`diretos`: ASN com sessão própria no PTT e prefixo próprio visto nele; `todos`: ASN com prefixo próprio visto no PTT, com sessão ou levado por outro participante). A distância é em linha reta do centroide do município\nao PIX mais próximo do PTT. Por PTT há ainda duas visões de **alcance** (`alcance_diretos`, `alcance_todos`), sem disputa entre PTTs: todo município onde as operadoras do PTT declaram acessos entra no alcance dele,\nmesmo que exista PTT mais próximo, e um município pode estar no alcance de vários PTTs. Não há exclusão de operadoras, e o produto não traz nome de operadora, só contagens. O mês do SICI difere da data do snapshot. Faixas: 1 até o P50, 2 acima do P50 até o P80, 3 acima do P80.",
+    "operationId": "area_influencia_ptt_api_v1_ixps__code__area_influencia_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "description": "`diretos`, `todos`, `alcance_diretos` ou `alcance_todos`; sem o parâmetro vêm as quatro.",
+      "in": "query",
+      "name": "visao",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "diretos",
+          "todos",
+          "alcance_diretos",
+          "alcance_todos"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`diretos`, `todos`, `alcance_diretos` ou `alcance_todos`; sem o parâmetro vêm as quatro.",
+       "title": "Visao"
+      }
+     },
+     {
+      "description": "Data do snapshot (YYYY-MM-DD).",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD).",
+       "title": "Date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Area Influencia Ptt Api V1 Ixps  Code  Area Influencia Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Área de influência observada de um PTT",
+    "tags": [
+     "ixps"
+    ]
+   }
+  },
   "/api/v1/ixps/{code}/assinantes": {
    "get": {
-    "description": "Para cada ASN em peering direto no IXP:\n\n- `asns[asn]` — `cnpj`, `empresa`, badges de outorga (`has_scm`, `has_smp`,\n  `has_stfc`, `has_seac`), `usuarios_apnic` e `assinantes_diretos` (acessos SICI\n  pf + pj do CNPJ do peer).\n- `peers[afi][asn]` — assinantes totais: acessos SICI dos CNPJs de todos os ASNs\n  nos AS-paths anunciados pelo peer (ele próprio e seus clientes), deduplicados\n  por CNPJ.\n\nNo nível do IXP: `assinantes_diretos`/`assinantes_total` e a distribuição\nmunicipal `municipios_diretos`/`municipios_totais`. `mes_referencia` é o mês do\nSICI, que difere da data do snapshot.",
+    "description": "Para cada ASN com sessão em route server no PTT:\n\n- `asns[asn]` — `cnpj`, `empresa`, badges de outorga (`has_scm`, `has_smp`,\n  `has_stfc`, `has_seac`), `usuarios_apnic` e `assinantes_diretos` (acessos SICI\n  pf + pj do CNPJ do peer).\n- `peers[afi][asn]` — assinantes totais: acessos SICI dos CNPJs de todos os ASNs\n  nos AS-paths anunciados pelo peer (ele próprio e seus clientes), deduplicados\n  por CNPJ.\n\nNo nível do IXP: `assinantes_diretos`/`assinantes_total` e a distribuição\nmunicipal `municipios_diretos`/`municipios_totais`. `mes_referencia` é o mês do\nSICI, que difere da data do snapshot.",
     "operationId": "ixp_assinantes_api_v1_ixps__code__assinantes_get",
     "parameters": [
      {
@@ -10544,7 +11614,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Empresas e assinantes SCM (SICI) dos peers diretos de um IXP",
+    "summary": "Empresas e assinantes SCM (SICI) dos peers do route server de um IXP",
     "tags": [
      "ixps"
     ]
@@ -11079,7 +12149,7 @@
   },
   "/api/v1/ixps/{code}/nearby": {
    "get": {
-    "description": "Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km` de algum PIX, classificados por presença\nno PTT (direct / origin / absent) e com a contagem de prefixos próximos **ainda não anunciados** no PTT. É o detalhamento por AS\ndo que `/ixps/{code}/potential` resume (raio fixo de 80 km); `/analytics/ixps/{code}/nearby` é o alias antigo.",
+    "description": "Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `radius_km` de algum PIX, classificados por presença no PTT e com a contagem de prefixos próximos **ainda não anunciados** no PTT. Cada AS traz `cadastro` (consta do cadastro de participantes do IX.br no PTT) e\n`sessao_rs` (tem sessão com o route server do PTT), campos independentes: há AS cadastrado sem sessão e AS com sessão fora do cadastro.\n`status`, por precedência: `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` (só origina via terceiros), `absent`.\n**Obsoletos**: `status_legado` (`direct` = cadastro, `origin`, `absent`) e `summary.direct` (= cadastro); use `cadastro`/`sessao_rs`. É o detalhamento por AS\ndo que `/ixps/{code}/potential` resume (`radius_km`, padrão 80 km; o potencial usa o raio único nacional de `raio_km`); `/analytics/ixps/{code}/nearby` é o alias antigo.",
     "operationId": "ixp_nearby_do_ptt_api_v1_ixps__code__nearby_get",
     "parameters": [
      {
@@ -11168,9 +12238,169 @@
     ]
    }
   },
+  "/api/v1/ixps/{code}/participantes": {
+   "get": {
+    "description": "Uma linha por ASN visto no cadastro do IX.br, no looking glass ou nos route servers do PTT, com as colunas que a página de PTT mostrava em blocos separados:\n`membro` (cadastro de participantes), `direto` (sessão com o route server vista no looking glass, por família; `null` quando a família não teve coleta válida),\n`originador` (prefixo visto no PTT, só para ASN brasileiro), `sessao_rs` (sessões up/down no route server, Alice-LG), `rejeicao` (rotas filtradas ÷ rotas recebidas nas sessões up, do mesmo instante),\n`rejeicao_detalhe` (rotas rejeitadas por motivo, de outra coleta, com `idade_dias` e `herdado`), `cdns` (CDNs da lista curada que são membros do PTT), `empresa` (`cnpj` e `nome` comercial do CNPJ vinculado ao ASN; `nome` nulo quando nenhuma fonte tem nome, e nunca o CNPJ no lugar dele),\n`politica_peering` (política declarada pela própria rede no PeeringDB, sem verificação), `usuarios_apnic` (usuários estimados pela APNIC para o ASN inteiro, só ASN brasileiro),\n`usuarios_ptt` (estimativa de usuários do ASN via os prefixos IPv4 vistos no PTT, só ASN brasileiro e até /24; `null` quando não se aplica). `usuarios_ptt_resumo` fecha a conta com `estimated_users` de `/ixps/{code}/estimated-users`: `na_tabela` (soma da coluna, de todas as linhas) mais `fora_da_tabela` (ASNs que originam prefixos no PTT sem constar como participantes) é o total do PTT, arredondado uma vez; `null` sem coleta IPv4 válida,\n`prefixos` (prefixos próprios e de terceiros vistos no PTT por família, os mesmos de `/ixps/{code}/peers`), `peeringdb` (portas declaradas e instalações inferidas), `sici_alcancado` (assinantes dos CNPJs nos AS-paths do ASN, por família) e `sici`\n(acessos de banda larga fixa que o CNPJ do ASN declarou ao SICI da Anatel no `mes_referencia` de `fontes.sici`; `null` sem vínculo ASN→CNPJ ou sem declaração; `compartilhado` quando o CNPJ tem mais de um ASN e o total vale em cada um).\nMembro sem sessão com o route server pode trocar tráfego por sessão bilateral, que estas fontes não observam; nenhuma coluna indica causa nem qualidade.\n\nFiltros: `q` (ASN ou parte do nome), `uf` (UF da sede), `filtro` e `ordem` (a ordem padrão é por ASN, neutra). Paginação por `page` e `limit` (prévia de 100 linhas; além disso, login).\n`contagens` traz o total de cada filtro para o PTT inteiro. Nenhum contato (PeeringDB, RDAP) entra aqui.",
+    "operationId": "ixp_participantes_tabela_api_v1_ixps__code__participantes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "code",
+      "required": true,
+      "schema": {
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Data do snapshot (YYYY-MM-DD).",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD).",
+       "title": "Date"
+      }
+     },
+     {
+      "description": "ASN (com ou sem o prefixo AS) ou parte do nome.",
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 80,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ASN (com ou sem o prefixo AS) ou parte do nome.",
+       "title": "Q"
+      }
+     },
+     {
+      "description": "UF da sede do ASN.",
+      "in": "query",
+      "name": "uf",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 2,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "UF da sede do ASN.",
+       "title": "Uf"
+      }
+     },
+     {
+      "description": "Um de: todos, sem-v6, sem-v4, sem-direto, membro-sem-sessao-rs, sessao-sem-cadastro, com-cdn, com-rejeicao.",
+      "in": "query",
+      "name": "filtro",
+      "required": false,
+      "schema": {
+       "default": "todos",
+       "description": "Um de: todos, sem-v6, sem-v4, sem-direto, membro-sem-sessao-rs, sessao-sem-cadastro, com-cdn, com-rejeicao.",
+       "title": "Filtro",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Um de: asn, nome, uf, sessoes_rs, rejeicao, assinantes, usuarios_apnic, usuarios_ptt.",
+      "in": "query",
+      "name": "ordem",
+      "required": false,
+      "schema": {
+       "default": "asn",
+       "description": "Um de: asn, nome, uf, sessoes_rs, rejeicao, assinantes, usuarios_apnic, usuarios_ptt.",
+       "title": "Ordem",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Ordem decrescente.",
+      "in": "query",
+      "name": "desc",
+      "required": false,
+      "schema": {
+       "default": false,
+       "description": "Ordem decrescente.",
+       "title": "Desc",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "minimum": 1,
+       "title": "Page",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Ixp Participantes Tabela Api V1 Ixps  Code  Participantes Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Tabela única de participantes de um PTT do IX.br",
+    "tags": [
+     "ixps"
+    ]
+   }
+  },
   "/api/v1/ixps/{code}/peers": {
    "get": {
-    "description": "Retorna estatísticas de prefixos por ASN em peering direto no IXP.\n\nPara cada peer, inclui:\n- `total_prefixes` — total de prefixos únicos anunciados\n- `own_prefixes` — prefixos originados pelo próprio peer\n- `third_prefixes` — prefixos de terceiros repassados pelo peer\n- `origin_asns` — número de ASNs distintos originando prefixos via este peer\n- `own_space_24` / `third_space_24` — espaço em equivalentes /24\n\nUse `?afi=v6` para dados IPv6. `?peeringdb=1` acrescenta `peeringdb`: as portas que cada participante **declarou** no PeeringDB para este PTT (Mbps) e as\ninstalações **inferidas** (as instalações da rede no PeeringDB que também abrigam este PTT; o PeeringDB não diz em qual instalação fica cada porta).",
+    "description": "Retorna estatísticas de prefixos por ASN com sessão em route server no PTT.\n\nPara cada peer, inclui:\n- `total_prefixes` — total de prefixos únicos anunciados\n- `own_prefixes` — prefixos originados pelo próprio peer\n- `third_prefixes` — prefixos de terceiros repassados pelo peer\n- `origin_asns` — número de ASNs distintos originando prefixos via este peer\n- `own_space_24` / `third_space_24` — espaço em equivalentes /24\n\nUse `?afi=v6` para dados IPv6. `?peeringdb=1` acrescenta `peeringdb`: as portas que cada participante **declarou** no PeeringDB para este PTT (Mbps) e as\ninstalações **inferidas** (as instalações da rede no PeeringDB que também abrigam este PTT; o PeeringDB não diz em qual instalação fica cada porta).",
     "operationId": "ixp_peers_api_v1_ixps__code__peers_get",
     "parameters": [
      {
@@ -11261,7 +12491,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Estatísticas por peer direto de um IXP",
+    "summary": "Estatísticas por peer do route server de um IXP",
     "tags": [
      "ixps"
     ]
@@ -11330,7 +12560,7 @@
   },
   "/api/v1/ixps/{code}/potential": {
    "get": {
-    "description": "Indicadores de quanto um PTT do IX.br ainda pode crescer:\n\n- `nearby_asn_count` — ASes com sede ou prefixos anunciados a até 80km de\n  algum PIX do PTT que ainda não participam diretamente nem originam\n  prefixos nele.\n- `v4_prefixes_24` / `v6_prefixes_48` — prefixos já anunciados neste PTT\n  (route server) ∪ todos os prefixos geolocalizados a até 80km de algum\n  PIX — colapsados e contados em equivalentes /24 ou /48.\n- `estimated_users_total` — para cada AS BR com prefixos IPv4 na union,\n  `apnic_users × min(union_24 / space_v4_global, 1)`. Mesma metodologia\n  de `/estimated-users` mas sobre a union de prefixos do potencial.\n\nCacheado por snapshot — use `staleTime: Infinity`.",
+    "description": "Indicadores de quanto um PTT do IX.br ainda pode crescer. O raio vem em `raio_km`, com a origem em `raio_origem`: é único e\nnacional, a mediana, entre os PTTs do IX.br, de `mediana_operadora_km` (distância mediana das operadoras diretamente conectadas, sem ponderar por acessos) da visão `alcance_diretos` de `/ixps/{code}/area-influencia` (`mediana_operadora_alcance_diretos`);\nsem esse produto na data vale 80 km (`padrao_80km`).\n\n- `nearby_asn_count` — ASes com sede ou prefixos anunciados a até `raio_km` de\n  algum PIX do PTT que ainda não participam diretamente nem originam\n  prefixos nele.\n- `v4_prefixes_24` / `v6_prefixes_48` — prefixos já anunciados neste PTT\n  (route server) ∪ todos os prefixos geolocalizados a até `raio_km` de algum\n  PIX — colapsados e contados em equivalentes /24 ou /48.\n- `estimated_users_total` — para cada AS BR com prefixos IPv4 na union,\n  `apnic_users × min(union_24 / space_v4_global, 1)`. Mesma metodologia\n  de `/estimated-users` mas sobre a union de prefixos do potencial.\n\nCacheado por snapshot — use `staleTime: Infinity`.",
     "operationId": "ixp_potential_api_v1_ixps__code__potential_get",
     "parameters": [
      {
@@ -11562,6 +12792,28 @@
     "summary": "Route servers de um PTT: sessões dos membros e divergência com o cadastro",
     "tags": [
      "route-servers"
+    ]
+   }
+  },
+  "/api/v1/limites": {
+   "get": {
+    "description": "Orçamento sem conta (segundos por dia UTC e custo por chamada), janelas da API e do MCP com e sem conta, cota diária da chave de MCP,\ntetos de contatos por conta, prévia de listas e snapshots abertos. Os valores são lidos do código e da configuração da instalação; o\nestado da chave de MCP (`mcp.chave.ativa`) diz se a instalação a oferece.",
+    "operationId": "limites_de_uso_api_v1_limites_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Limites"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Limites de uso em vigor",
+    "tags": [
+     "limites"
     ]
    }
   },
@@ -12020,7 +13272,7 @@
   },
   "/api/v1/map/query": {
    "post": {
-    "description": "Retorna um GeoJSON FeatureCollection filtrando ASes e prefixos por uma combinação\nde filtros booleanos, proximidade geográfica e seleção de camadas.\n\n## Parâmetros do body\n\n| Campo | Tipo | Descrição |\n|---|---|---|\n| `filter` | objeto | Filtro booleano sobre a collection `asns` (DSL: `and/or/not` + predicados) |\n| `near` | objeto | Raio em km a partir da **sede** de AS: `{\"ixp\":\"mao\",\"radius_km\":80}` |\n| `near_prefixes` | objeto | Raio em km a partir dos **prefixos geolocalizados** do AS (em vez da sede) |\n| `layers` | lista | Camadas a retornar: `asns_geo`, `prefixes_v4`, `prefixes_v6`, `pix`, `scms`, `outorgas_scm`, `prefixos_ix_v4`, `prefixos_ix_v6` |\n| `color_by` | string | Atributo de cor para `asns_geo`: `visibility`, `rpki`, `aspa`, `porte`, `pct_v6`, `outorga` |\n| `scm_mode` | string | Para `outorgas_scm`: `todas` (default), `com_asn`, `sem_asn` |\n| `ix_apply_filter` | bool | Prefixos do PTT só com origem no recorte de ASes (default `false`) |\n\nA camada `scms` retorna as outorgas SCM **sem ASN** (operadores licenciados ausentes do BGP);\na interseção AS∩SCM aparece via `asns_geo` com `color_by=\"outorga\"`. A camada\n`outorgas_scm` traz todas as outorgas (com `has_asn`); as com ASN respeitam o\nrecorte, as sem ASN só aparecem sem filtro por atributos (a proximidade é aplicada\nà localização da própria outorga). O campo virtual\n`has_scm` (eq true/false) também pode ser usado no `filter` para isolar ASes com/sem outorga.\n\n## Sintaxe de filtro\n\nMesma DSL de `POST /query/asns`. Exemplos:\n\n```json\n{\"field\": \"has_rpki\", \"op\": \"eq\", \"value\": false}\n{\"field\": \"ixps_direct\", \"op\": \"contains\", \"value\": \"sp\"}\n{\"field\": \"pct_v6\", \"op\": \"gte\", \"value\": 30}\n{\"field\": \"porte\", \"op\": \"eq\", \"value\": \"MICRO EMPRESA\"}\n{\"and\": [...], \"or\": [...], \"not\": {...}}\n```\n\n## Operadores de grupo\n\n`and`, `or`, `not` com filhos aninhados arbitrariamente. XOR deve ser expandido\npelo cliente em `(A AND NOT B) OR (NOT A AND B)`.\n\n## Propriedades das features\n\n- `asns_geo`: herda todas as propriedades de `maps/asns.geojson` + `layer` + `color_value`\n- `prefixes_v4/v6`: herda de `maps/prefixes.geojson` **agregado por ASN e município** (`prefix_count`, sem o prefixo) + `layer`\n- `pix`: propriedades padrão dos PIX do IX.br (`role`, `ixp_code`, `name`, `ixp_name`)\n\n## Casos de uso\n\n```json\n// ASes a 80 km do PTT de Manaus sem RPKI\n{\n  \"filter\": {\"field\": \"has_rpki\", \"op\": \"eq\", \"value\": false},\n  \"near\": {\"ixp\": \"mao\", \"radius_km\": 80},\n  \"layers\": [\"asns_geo\", \"pix\"]\n}\n\n// ASes com prefixos cobrindo região próxima a Palmas\n{\n  \"near_prefixes\": {\"ixp\": \"to\", \"radius_km\": 300},\n  \"layers\": [\"asns_geo\", \"prefixes_v4\", \"pix\"]\n}\n\n// Prefixos do PTT de SP exceto o AS 6939\n{\n  \"filter\": {\"not\": {\"field\": \"asn\", \"op\": \"eq\", \"value\": 6939}},\n  \"near\": {\"ixp\": \"sp\", \"radius_km\": 1},\n  \"layers\": [\"prefixes_v4\"]\n}\n```",
+    "description": "Retorna um GeoJSON FeatureCollection filtrando ASes e prefixos por uma combinação\nde filtros booleanos, proximidade geográfica e seleção de camadas.\n\n## Parâmetros do body\n\n| Campo | Tipo | Descrição |\n|---|---|---|\n| `filter` | objeto | Filtro booleano sobre a collection `asns` (DSL: `and/or/not` + predicados) |\n| `near` | objeto | Raio em km a partir da **sede** de AS: `{\"ixp\":\"mao\",\"radius_km\":80}` |\n| `near_prefixes` | objeto | Raio em km a partir dos **prefixos geolocalizados** do AS (em vez da sede) |\n| `layers` | lista | Camadas a retornar: `asns_geo`, `prefixes_v4`, `prefixes_v6`, `pix`, `scms`, `outorgas_scm`, `prefixos_ix_v4`, `prefixos_ix_v6` |\n| `color_by` | string | Atributo de cor para `asns_geo`: `visibility`, `rpki` (ROA publicada), `aspa`, `rov` (faixa do ROV medido pelo APNIC, com `rov_faixa` e `rov_pct`), `porte`, `pct_v6`, `outorga` |\n| `scm_mode` | string | Para `outorgas_scm`: `todas` (default), `com_asn`, `sem_asn` |\n| `ix_apply_filter` | bool | Prefixos do PTT só com origem no recorte de ASes (default `false`) |\n\nA camada `scms` retorna as outorgas SCM **sem ASN** (nenhum ASN no Registro.br com o mesmo CNPJ);\na interseção AS∩SCM aparece via `asns_geo` com `color_by=\"outorga\"`. A camada\n`outorgas_scm` traz todas as outorgas (com `has_asn`); as com ASN respeitam o\nrecorte, as sem ASN só aparecem sem filtro por atributos (a proximidade é aplicada\nà localização da própria outorga). O campo virtual\n`has_scm` (eq true/false) também pode ser usado no `filter` para isolar ASes com/sem outorga.\n\n## Sintaxe de filtro\n\nMesma DSL de `POST /query/asns`. Exemplos:\n\n```json\n{\"field\": \"has_rpki\", \"op\": \"eq\", \"value\": false}\n{\"field\": \"ixps_sessao_rs\", \"op\": \"contains\", \"value\": \"sp\"}\n{\"field\": \"pct_v6\", \"op\": \"gte\", \"value\": 30}\n{\"field\": \"porte\", \"op\": \"eq\", \"value\": \"MICRO EMPRESA\"}\n{\"and\": [...], \"or\": [...], \"not\": {...}}\n```\n\n## Operadores de grupo\n\n`and`, `or`, `not` com filhos aninhados arbitrariamente. XOR deve ser expandido\npelo cliente em `(A AND NOT B) OR (NOT A AND B)`.\n\n## Propriedades das features\n\n- `asns_geo`: herda todas as propriedades de `maps/asns.geojson` + `layer` + `color_value`\n- `prefixes_v4/v6`: herda de `maps/prefixes.geojson` **agregado por ASN e município** (`prefix_count`, sem o prefixo) + `layer`\n- `pix`: propriedades padrão dos PIX do IX.br (`role`, `ixp_code`, `name`, `ixp_name`)\n\n## Casos de uso\n\n```json\n// ASes a 80 km do PTT de Manaus sem RPKI\n{\n  \"filter\": {\"field\": \"has_rpki\", \"op\": \"eq\", \"value\": false},\n  \"near\": {\"ixp\": \"mao\", \"radius_km\": 80},\n  \"layers\": [\"asns_geo\", \"pix\"]\n}\n\n// ASes com prefixos cobrindo região próxima a Palmas\n{\n  \"near_prefixes\": {\"ixp\": \"to\", \"radius_km\": 300},\n  \"layers\": [\"asns_geo\", \"prefixes_v4\", \"pix\"]\n}\n\n// Prefixos do PTT de SP exceto o AS 6939\n{\n  \"filter\": {\"not\": {\"field\": \"asn\", \"op\": \"eq\", \"value\": 6939}},\n  \"near\": {\"ixp\": \"sp\", \"radius_km\": 1},\n  \"layers\": [\"prefixes_v4\"]\n}\n```",
     "operationId": "map_query_api_v1_map_query_post",
     "parameters": [
      {
@@ -12873,7 +14125,7 @@
   },
   "/api/v1/mercado/grupos": {
    "get": {
-    "description": "Resumo do cruzamento de mercado: o HHI do mercado fixo por UF **por CNPJ e por grupo econômico** (CNPJs do mesmo grupo contam como um) e quantos municípios mudam de faixa\n(competitivo, moderado, concentrado) ao juntar os CNPJs do grupo. O grupo é **inferido** do quadro societário em comum e o HHI é sobre acessos declarados, não receita. A lista por município e a\nsobreposição de concorrentes vêm de `include=mercado_grupos` nos perfis de município, UF e operadora.",
+    "description": "Resumo do cruzamento de mercado: o HHI do mercado fixo por UF **por CNPJ e por grupo econômico** (CNPJs do mesmo grupo contam como um) e quantos municípios mudam de faixa\n(competitivo, moderado, concentrado) ao juntar os CNPJs do grupo. No país e em cada UF, `municipios_por_faixa_cnpj` e `municipios_por_faixa_grupo` contam os municípios em cada faixa de HHI local\n(`sem_dado` quando o município não tem HHI; a soma é o total de municípios) e `brasil` traz o HHI nacional por CNPJ (`hhi_cnpj`) e por grupo inferido (`hhi_grupo`, calculado na leitura sobre os acessos nacionais de cada grupo; ausente sem grupos societários no snapshot) como contraste. O grupo é **inferido** do quadro societário em comum e o HHI é sobre acessos declarados, não receita. A lista por município e a\nsobreposição de concorrentes vêm de `include=mercado_grupos` nos perfis de município, UF e operadora.",
     "operationId": "mercado_grupos_api_v1_mercado_grupos_get",
     "parameters": [
      {
@@ -12925,7 +14177,7 @@
   },
   "/api/v1/mercado/maiores": {
    "get": {
-    "description": "Dois recortes do SICI fixo: a **posição por acessos declarados**, mês a mês, das `n` maiores operadoras de hoje (a posição é entre todos os CNPJs que declararam) e as maiores\nempresas-ou-grupos por acessos (o grupo econômico é **inferido** do quadro societário). Fatos declarados à Anatel; não é receita nem qualidade.",
+    "description": "Dois recortes do SICI fixo: a **posição por acessos declarados**, mês a mês, das `n` maiores operadoras de hoje (a posição é entre todos os CNPJs que declararam) e as maiores\nempresas-ou-grupos por acessos (o grupo econômico é **inferido** do quadro societário). `por_grupo` traz a mesma posição mês a mês com os CNPJs do mesmo grupo somados (as `n` maiores unidades de hoje);\na composição do grupo é a do snapshot atual, aplicada a toda a série. Fatos declarados à Anatel; não é receita nem qualidade.",
     "operationId": "mercado_maiores_api_v1_mercado_maiores_get",
     "parameters": [
      {
@@ -13001,7 +14253,7 @@
   },
   "/api/v1/multas/empresas": {
    "get": {
-    "description": "Uma linha por empresa (raiz do CNPJ: matriz e filiais) e grupo de serviço, com multas, valor original, pago, saldo devedor atualizado, situações (Quitado, Devedor, Parcial) e primeiro e último\nano de aplicação. `grupo` filtra por SCM, SMP, STFC ou SeAC; `q` busca no nome ou na raiz do CNPJ; `ordem` = `saldo`, `multas`, `original` ou `pago`. Só pessoa jurídica.",
+    "description": "Uma linha por empresa (raiz do CNPJ: matriz e filiais) e grupo de serviço, com multas, valor original, pago, saldo devedor atualizado, situações (Quitado, Devedor, Parcial) e primeiro e último\nano de aplicação. `grupo` filtra por SCM, SMP, STFC ou SeAC; `q` busca no nome ou na raiz do CNPJ; `ordem` = `empresa` (padrão: ordem alfabética pelo nome, neutra), `saldo`, `multas`, `original` ou `pago` (estas, do maior para o menor, por escolha de quem consulta); a resposta traz a regra em `regra_ordem`. `visao=servico` (padrão) devolve uma linha por empresa e serviço; `visao=raiz` soma os serviços de cada raiz do CNPJ numa só linha (`servicos` lista os serviços; o nome é o mais frequente entre as linhas e os outros vêm em `nomes_alternativos`). **Multa constituída não é condenação definitiva.** Só pessoa jurídica.",
     "operationId": "multas_empresas_api_v1_multas_empresas_get",
     "parameters": [
      {
@@ -13044,8 +14296,20 @@
       "name": "ordem",
       "required": false,
       "schema": {
-       "default": "saldo",
+       "default": "empresa",
        "title": "Ordem",
+       "type": "string"
+      }
+     },
+     {
+      "description": "`servico` (uma linha por raiz e serviço) ou `raiz` (uma linha por raiz, serviços somados).",
+      "in": "query",
+      "name": "visao",
+      "required": false,
+      "schema": {
+       "default": "servico",
+       "description": "`servico` (uma linha por raiz e serviço) ou `raiz` (uma linha por raiz, serviços somados).",
+       "title": "Visao",
        "type": "string"
       }
      },
@@ -13238,7 +14502,7 @@
       }
      },
      {
-      "description": "Extras: `indicadores` = HHI, variações e ganho/perda em 12 meses; `territorio` = população, domicílios, penetração, mercado não visto e PTT mais próximo; `erbs` = estações do SMP licenciadas no município. `fust` = compromissos do FUST no município. `qualidade` = último resultado do RQUAL por prestadora e `reclamacoes` = reclamações na Anatel por ano, serviço e marca. `consumidor` = reclamações finalizadas no Consumidor.gov.br no município, por empresa, na janela de 12 meses. `serie_mercado` = série mensal (13 meses) de acessos, HHI e participação das 4 maiores operadoras. `mercado_grupos` = HHI por CNPJ e por grupo econômico (inferido) e a faixa de concentração; na operadora, as que mais aparecem nos mesmos municípios; na UF, o HHI por grupo e quantos municípios mudam de faixa. `rede_territorio` = IPv6 estimado, usuários atrás de ROV (UF) e dependência de trânsito, com suposição e cobertura.",
+      "description": "Extras: `indicadores` = HHI, variações e ganho/perda em 12 meses; `territorio` = população, domicílios, penetração, mercado não visto e PTT mais próximo; `erbs` = estações do SMP licenciadas no município. `fust` = compromissos do FUST no município. `qualidade` = último resultado do RQUAL por prestadora e `reclamacoes` = reclamações na Anatel por ano, serviço e marca. `consumidor` = reclamações finalizadas no Consumidor.gov.br no município, por empresa, na janela de 12 meses. `serie_mercado` = série mensal (13 meses) de acessos, HHI e participação das 4 maiores operadoras. `mercado_grupos` = HHI por CNPJ e por grupo econômico (inferido) e a faixa de concentração; na operadora, as que mais aparecem nos mesmos municípios; na UF, o HHI por grupo e quantos municípios mudam de faixa. `fixo_grupos` = (município) o mercado fixo por grupo econômico inferido, com as empresas de cada grupo e o HHI do agrupamento, na mesma regra de `/mercado/maiores`. `rede_territorio` = IPv6 estimado, usuários atrás de ROV (UF) e dependência de trânsito, com suposição e cobertura.",
       "in": "query",
       "name": "include",
       "required": false,
@@ -13251,7 +14515,7 @@
          "type": "null"
         }
        ],
-       "description": "Extras: `indicadores` = HHI, variações e ganho/perda em 12 meses; `territorio` = população, domicílios, penetração, mercado não visto e PTT mais próximo; `erbs` = estações do SMP licenciadas no município. `fust` = compromissos do FUST no município. `qualidade` = último resultado do RQUAL por prestadora e `reclamacoes` = reclamações na Anatel por ano, serviço e marca. `consumidor` = reclamações finalizadas no Consumidor.gov.br no município, por empresa, na janela de 12 meses. `serie_mercado` = série mensal (13 meses) de acessos, HHI e participação das 4 maiores operadoras. `mercado_grupos` = HHI por CNPJ e por grupo econômico (inferido) e a faixa de concentração; na operadora, as que mais aparecem nos mesmos municípios; na UF, o HHI por grupo e quantos municípios mudam de faixa. `rede_territorio` = IPv6 estimado, usuários atrás de ROV (UF) e dependência de trânsito, com suposição e cobertura.",
+       "description": "Extras: `indicadores` = HHI, variações e ganho/perda em 12 meses; `territorio` = população, domicílios, penetração, mercado não visto e PTT mais próximo; `erbs` = estações do SMP licenciadas no município. `fust` = compromissos do FUST no município. `qualidade` = último resultado do RQUAL por prestadora e `reclamacoes` = reclamações na Anatel por ano, serviço e marca. `consumidor` = reclamações finalizadas no Consumidor.gov.br no município, por empresa, na janela de 12 meses. `serie_mercado` = série mensal (13 meses) de acessos, HHI e participação das 4 maiores operadoras. `mercado_grupos` = HHI por CNPJ e por grupo econômico (inferido) e a faixa de concentração; na operadora, as que mais aparecem nos mesmos municípios; na UF, o HHI por grupo e quantos municípios mudam de faixa. `fixo_grupos` = (município) o mercado fixo por grupo econômico inferido, com as empresas de cada grupo e o HHI do agrupamento, na mesma regra de `/mercado/maiores`. `rede_territorio` = IPv6 estimado, usuários atrás de ROV (UF) e dependência de trânsito, com suposição e cobertura.",
        "title": "Include"
       }
      }
@@ -13288,8 +14552,8 @@
   },
   "/api/v1/omissao-sici": {
    "get": {
-    "description": "`tipo=outorga_sem_declaracao` (padrão): CNPJs com outorga SCM sem acessos declarados no mês de referência, em ordem de usuários estimados (APNIC) dos\nASNs do CNPJ, com a `classe` (`com_usuarios_apnic`, `sem_usuarios`, `nao_comparavel` = CNPJ sem ASN) e `grupo_declara` (outro CNPJ do grupo\ndeclarou). `tipo=parou_de_declarar`: CNPJs que declararam antes e estão há 6 meses ou mais sem declarar. É a descrição de um fato sobre a\ndeclaração, sem causa nem intenção. Metodologia na página Rankings.",
-    "operationId": "omissao_sici_api_v1_omissao_sici_get",
+    "description": "Nome anterior de `GET /sem-declaracao-sici`, mantido como alias (D12); a resposta traz `aviso_depreciacao`. Use a rota nova.",
+    "operationId": "sem_declaracao_sici_alias_api_v1_omissao_sici_get",
     "parameters": [
      {
       "in": "query",
@@ -13356,7 +14620,7 @@
       "schema": {
        "anyOf": [
         {
-         "type": "boolean"
+         "type": "string"
         },
         {
          "type": "null"
@@ -13395,7 +14659,7 @@
        "application/json": {
         "schema": {
          "additionalProperties": true,
-         "title": "Response Omissao Sici Api V1 Omissao Sici Get",
+         "title": "Response Sem Declaracao Sici Alias Api V1 Omissao Sici Get",
          "type": "object"
         }
        }
@@ -13413,7 +14677,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Outorgas SCM sem acessos declarados ao SICI no mês",
+    "summary": "Alias de /sem-declaracao-sici (nome antigo)",
     "tags": [
      "sici_indicadores"
     ]
@@ -13536,7 +14800,7 @@
   },
   "/api/v1/outorgas": {
    "get": {
-    "description": "Uma linha por CNPJ que tem outorga de qualquer serviço, com `servicos` (os que ele tem), `outorgas`, sede, `asns`, `porte`\n(declarado ao SICI) e os acessos declarados (`acessos_fixo`, `acessos_movel`, `acessos`; `ativo` = declarou algum).\n\n`data_outorga` é a mais antiga entre os serviços (`data_outorga_por_servico` traz cada uma); `pj_*`, `municipios_*` e\n`tecnologia_fixo` vêm do SICI.\n\n`servico` aceita vários valores (`SCM,SMP`): o CNPJ entra se tem **qualquer** um deles; com `todos=true`, só se tem **todos**.\nOs demais filtros se combinam (E). Sem contatos: os valores ficam em `/asns/{asn}/contacts` e `/acessos/operadora/{cnpj}/contacts`\n(com login).",
+    "description": "Uma linha por CNPJ que tem outorga de qualquer serviço, com `servicos` (os que ele tem), `outorgas`, sede, `asns`, `porte`\n(declarado ao SICI) e os acessos declarados (`acessos_fixo`, `acessos_movel`, `acessos`; `ativo` = declarou algum). Quem tem SCM traz também\n`em_operacao_scm` e `operacao_scm` (`sici`, `apnic`, `ambos` ou `nenhum`): em operação (inferido) é declarar acesso fixo ao SICI ou ter ASN brasileiro de mesma\nraiz de CNPJ com usuários medidos pelo APNIC. O filtro `ativo` com SCM sozinho usa essa regra; com SMP sozinho olha o acesso móvel.\n\n`data_outorga` é a mais antiga entre os serviços (`data_outorga_por_servico` traz cada uma); `pj_*`, `municipios_*` e\n`tecnologia_fixo` vêm do SICI.\n\n`servico` aceita vários valores (`SCM,SMP`): o CNPJ entra se tem **qualquer** um deles; com `todos=true`, só se tem **todos**.\nOs demais filtros se combinam (E). Sem contatos: os valores ficam em `/asns/{asn}/contacts` e `/acessos/operadora/{cnpj}/contacts`\n(com login).",
     "operationId": "listar_outorgas_api_v1_outorgas_get",
     "parameters": [
      {
@@ -13665,7 +14929,7 @@
       }
      },
      {
-      "description": "true = só com ASN; false = só sem ASN.",
+      "description": "true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`); false = os demais.",
       "in": "query",
       "name": "com_asn",
       "required": false,
@@ -13678,12 +14942,12 @@
          "type": "null"
         }
        ],
-       "description": "true = só com ASN; false = só sem ASN.",
+       "description": "true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`); false = os demais.",
        "title": "Com Asn"
       }
      },
      {
-      "description": "true = só quem declara acessos ao SICI (fixo ou móvel).",
+      "description": "true = só quem declara acessos ao SICI; false = só quem não declara. Com `servico=SCM` sozinho vale \"em operação\" (inferido): acesso fixo declarado ao SICI ou ASN de mesma raiz de CNPJ com usuários medidos pelo APNIC (`em_operacao_scm` e `operacao_scm`); com `servico=SMP` sozinho, só o acesso móvel; nos demais casos, fixo ou móvel.",
       "in": "query",
       "name": "ativo",
       "required": false,
@@ -13696,7 +14960,7 @@
          "type": "null"
         }
        ],
-       "description": "true = só quem declara acessos ao SICI (fixo ou móvel).",
+       "description": "true = só quem declara acessos ao SICI; false = só quem não declara. Com `servico=SCM` sozinho vale \"em operação\" (inferido): acesso fixo declarado ao SICI ou ASN de mesma raiz de CNPJ com usuários medidos pelo APNIC (`em_operacao_scm` e `operacao_scm`); com `servico=SMP` sozinho, só o acesso móvel; nos demais casos, fixo ou móvel.",
        "title": "Ativo"
       }
      },
@@ -14040,7 +15304,7 @@
   },
   "/api/v1/prefixes": {
    "get": {
-    "description": "Retorna a lista paginada de prefixos BR declarados no Registro.br com a UF segundo a\nbase de geolocalização (DB-IP City Lite). Requer que a etapa `prefix_geo` tenha sido executada para o snapshot.\n\nCampos retornados: `prefix`, `ip_version`, `origin_asn`, `uf`, `country`,\n`geo_confidence`, `geo_source`. Latitude, longitude e cidade por prefixo não são servidas.\n\nUse `?ip_version=4` ou `?ip_version=6` para filtrar por versão.\nUse `?uf=SP` para filtrar por estado.",
+    "description": "Retorna a lista paginada de prefixos BR declarados no Registro.br com a UF segundo a\nbase de geolocalização (DB-IP City Lite). Requer que a etapa `prefix_geo` tenha sido executada para o snapshot.\n\nCampos retornados: `prefix`, `ip_version`, `origin_asn` (AS a que o Registro.br associa o prefixo, não a origem observada), `uf`, `country`,\n`geo_confidence`, `geo_source`. Latitude, longitude e cidade por prefixo não são servidas.\n\nUse `?ip_version=4` ou `?ip_version=6` para filtrar por versão.\nUse `?uf=SP` para filtrar por estado.",
     "operationId": "list_prefixes_api_v1_prefixes_get",
     "parameters": [
      {
@@ -14129,7 +15393,7 @@
       }
      },
      {
-      "description": "Filtrar por ASN originador.",
+      "description": "Filtrar pelo AS a que o Registro.br associa o prefixo (detentor; não é a origem observada).",
       "in": "query",
       "name": "origin_asn",
       "required": false,
@@ -14142,7 +15406,7 @@
          "type": "null"
         }
        ],
-       "description": "Filtrar por ASN originador.",
+       "description": "Filtrar pelo AS a que o Registro.br associa o prefixo (detentor; não é a origem observada).",
        "title": "Origin Asn"
       }
      }
@@ -14179,7 +15443,7 @@
   },
   "/api/v1/prefixes/lookup": {
    "get": {
-    "description": "Dado um endereço IPv6 ou IPv4 (`?ip=200.160.2.3`), devolve o **prefixo mais específico** (longest-prefix match) entre os\nprefixos BR do snapshot e o ASN originador, mais o campo `consulta`. É uma consulta de roteamento: não traz posição\nnenhuma (nem UF), para que a API não funcione como serviço de geolocalização de IP. O detalhe do prefixo está em\n`GET /prefixes/{prefix}`. 404 se nenhum prefixo conhecido o contém.",
+    "description": "Dado um endereço IPv6 ou IPv4 (`?ip=200.160.2.3`), devolve o **prefixo mais específico** (longest-prefix match) entre as\nalocações do Registro.br do snapshot, com o AS do Registro.br (`registro_asn`; `origin_asn` traz o mesmo valor e está\ndepreciado) e a origem observada na tabela global (`observed_origin_asn`), mais o campo `consulta`. É uma consulta de\nroteamento: não traz posição nenhuma (nem UF), para que a API não funcione como serviço de geolocalização de IP. O detalhe do\nprefixo está em `GET /prefixes/{prefix}`. 404 se nenhum prefixo conhecido o contém.",
     "operationId": "lookup_prefix_api_v1_prefixes_lookup_get",
     "parameters": [
      {
@@ -14244,7 +15508,7 @@
   },
   "/api/v1/prefixes/{prefix}": {
    "get": {
-    "description": "Retorna os dados de um prefixo específico (ex: `177.75.0.0/16` ou `2804::/32`): ASN originador, UF e país segundo a base\nde geolocalização (DB-IP City Lite), confiança e fonte. Inclui `geo_org` do ASN originador (se disponível). Latitude,\nlongitude e cidade do prefixo não são servidas.\n\nNota: apenas prefixos declarados no Registro.br (`registro_br`) estão disponíveis.",
+    "description": "Retorna os dados de um prefixo (ex.: `2804::/32` ou `177.75.0.0/20`). Aceita qualquer grafia CIDR válida e responde na forma\ncanônica (`prefix`; a grafia recebida vem em `prefixo_informado` quando difere): bits de host zerados, IPv6 comprimido.\n\nAbre alocações do Registro.br e também rotas observadas fora delas. Dois papéis, cada um com sua fonte:\n- **detentor** (`registro_asn`, `registro_asn_nome`, `alocacao_registro_br`): o AS a que o Registro.br associa a alocação igual\n  ao prefixo ou a que o contém;\n- **origem observada** (`observed_origin_asn`, `observed_origin_nome`, `observed_origin_fonte`): o último AS do caminho na\n  tabela global coletada (`tabela_global`, uma origem por prefixo) ou, se o prefixo não está nela, nos route servers do IX.br\n  (`route_servers_ixbr`). Nula quando o prefixo não é anunciado como está neste snapshot.\n\n`escopo`: `alocacao_registro_br`, `rota_dentro_de_alocacao`, `fora_do_registro_br` ou `registro_br_indisponivel`.\n`rpki_observado`: validação de origem (RFC 6811) do par prefixo × origem observada, com `estado` (`valid`, `invalid`,\n`not_found`; `nao_avaliado` quando não há anúncio), `motivo` (`origem_diferente`, `maxlength_excedido`, `sem_roa`,\n`sem_anuncio`) e os VRPs de qualquer AS que cobrem o prefixo (`roas_que_cobrem`, com `autoriza_origem`); nulo sem VRPs no\nsnapshot. `origin_asn` está depreciado: é o AS do Registro.br (igual a `registro_asn`), não a origem observada.\n\nUF e país (DB-IP City Lite) só para a alocação exata; `geo_org` é do detentor. Latitude, longitude e cidade não são servidas.\n422 para grafia não reconhecida; 404 quando o prefixo não está nas alocações nem nas rotas observadas do snapshot.",
     "operationId": "get_prefix_api_v1_prefixes__prefix__get",
     "parameters": [
      {
@@ -14307,7 +15571,7 @@
   },
   "/api/v1/prontidao/asns": {
    "get": {
-    "description": "Lista paginada dos ASNs do Brasil com índice, classe, nota de cada pilar, usuários estimados (APNIC), porte, UF e quais pilares não têm dado. Filtros: `uf`, `classe`\n(pronto, em_progresso, atrasado, sem_dados), `porte` e `min`/`max` do índice. Ordem: `indice` (padrão, do menor ao maior), `usuarios` ou `asn`; ASN sem índice vai ao fim.\nO índice é soma ponderada de medições de terceiros com regras públicas (`regras`); **não é veredito sobre a empresa** e o anti-spoofing só existe para ~2% dos ASNs.\nResponde 404 enquanto a chave `PRONTIDAO_LISTA_NOMINAL` estiver desligada.",
+    "description": "Lista paginada dos ASNs do Brasil com índice, classe, nota de cada pilar (nulo = não medido), quantos pilares foram medidos (`pilares_medidos`), usuários estimados (APNIC), porte, UF e quais pilares não têm dado.\nFiltros: `uf`, `classe` (pronto, em_progresso, atrasado, sem_dados), `porte` e `min`/`max` do índice. Ordem: `asn` (padrão, crescente), `usuarios` ou `indice`, à escolha de quem consulta; ASN sem valor na chave vai ao fim.\nO índice é soma ponderada de medições de terceiros com regras públicas (`regras`); **não é veredito sobre a empresa** e o anti-spoofing só existe para ~2% dos ASNs. A resposta traz `aviso_metodo`.\nResponde 404 se a chave `PRONTIDAO_LISTA_NOMINAL` for desligada (`0`).",
     "operationId": "prontidao_asns_api_v1_prontidao_asns_get",
     "parameters": [
      {
@@ -14421,13 +15685,13 @@
       }
      },
      {
-      "description": "indice | usuarios | asn",
+      "description": "asn (padrão) | usuarios | indice",
       "in": "query",
       "name": "ordem",
       "required": false,
       "schema": {
-       "default": "indice",
-       "description": "indice | usuarios | asn",
+       "default": "asn",
+       "description": "asn (padrão) | usuarios | indice",
        "title": "Ordem",
        "type": "string"
       }
@@ -14492,7 +15756,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Lista de ASNs por índice de prontidão (desligada até a metodologia ser aprovada)",
+    "summary": "Lista de ASNs com o índice de prontidão (pública, ordem padrão por ASN)",
     "tags": [
      "prontidao"
     ]
@@ -15026,7 +16290,7 @@
     ]
    },
    "post": {
-    "description": "Primitiva de consulta sobre as tabelas em memória do snapshot. Componível:\nfiltros and/or/not, seleção, ordenação, paginação **e** agregação (group_by + aggregate).\n\n**Operadores:** `eq ne gt gte lt lte in nin contains ncontains exists`\n(`contains` = substring em strings ou pertinência em arrays; dot-path suportado, ex.:\n`v4.br_prefix_coverage_pct`).\n\n**Modo lista** → `items`. **Modo agregação** (com `group_by`/`aggregate`) → `groups`.\n\nVeja os campos por collection em `GET /schema`. Collections: `asns`, `ixps`,\n`external_ixps`, `cdns`, `prefixes`.\n\nÁlgebra de conjuntos na mesma collection sai de graça via filtro composto — ex.:\nASes diretos no SP mas não no RJ: `ixps_direct contains \"sp\" AND ncontains \"rj\"`.",
+    "description": "Primitiva de consulta sobre as tabelas em memória do snapshot. Componível:\nfiltros and/or/not, seleção, ordenação, paginação **e** agregação (group_by + aggregate).\n\n**Operadores:** `eq ne gt gte lt lte in nin contains ncontains exists`\n(`contains` = substring em strings ou pertinência em arrays; dot-path suportado, ex.:\n`v4.br_prefix_coverage_pct`).\n\n**Modo lista** → `items`. **Modo agregação** (com `group_by`/`aggregate`) → `groups`.\n\nVeja os campos por collection em `GET /schema`. Collections: `asns`, `ixps`,\n`external_ixps`, `cdns`, `prefixes`.\n\nÁlgebra de conjuntos na mesma collection sai de graça via filtro composto — ex.:\nASes com sessão em route server no SP mas não no RJ: `ixps_sessao_rs contains \"sp\" AND ncontains \"rj\"` (`ixps_membro` é o cadastro de participantes; `ixps_direct` é o nome antigo dele).",
     "operationId": "post_query_api_v1_query__collection__post",
     "parameters": [
      {
@@ -15313,7 +16577,7 @@
   },
   "/api/v1/ranking/operadoras": {
    "get": {
-    "description": "Operadoras (CNPJ) ordenadas por um critério de dado **declarado**: `acessos`, `share` (parcela dos acessos declarados),\n`var_aa_pct`/`var_aa_abs` (12 meses), `var_mm_pct` (mês) ou `declinio` (meses seguidos de queda). Com `uf`, só os acessos naquela UF\n(a variação é da operadora no país e fica de fora). `asc=true` inverte. Mês de referência e snapshot em toda resposta.\nOrdens aceitas: acessos, share, var_aa_pct, var_aa_abs, var_mm_pct, declinio. HHI e parcelas são sobre acessos declarados, não sobre receita.",
+    "description": "Operadoras (CNPJ) ordenadas por um critério de dado **declarado**: `acessos`, `share` (parcela dos acessos declarados),\n`var_aa_pct`/`var_aa_abs` (12 meses), `var_mm_pct` (mês) ou `declinio` (meses seguidos de queda). Com `uf`, só os acessos naquela UF\n(a variação é da operadora no país e fica de fora). `asc=true` inverte. Mês de referência e snapshot em toda resposta.\nOrdens aceitas: acessos, share, var_aa_pct, var_aa_abs, var_mm_pct, declinio. HHI e parcelas são sobre acessos declarados, não sobre receita.\n\nNão há piso: nenhuma operadora sai da lista. Cada linha traz a variação em 12 meses em acessos (`var_aa_abs`, `var_aa_pct`), a base dela (`base_aa`, acessos no mesmo mês do ano anterior) e `base_pequena` (base abaixo de `base_pequena_abaixo_de`, 1.000 acessos: só rótulo). Quem não tem percentual (base 0) fica no fim, em qualquer sentido.",
     "operationId": "ranking_operadoras_api_v1_ranking_operadoras_get",
     "parameters": [
      {
@@ -15426,7 +16690,7 @@
   },
   "/api/v1/ranking/route-servers": {
    "get": {
-    "description": "Membros (ASN × PTT) ordenados por `criterio` (sessoes_down, dias_down, uso_limite, sessoes), do maior para o menor. `ixp` restringe a um PTT; `apenas_down=true` mantém só os que têm\ntodas as sessões down há 7 dias ou mais. Cada linha traz o nome cadastrado, as sessões up e down e o maior tempo de queda: dado medido no route server, sem causa\nnem juízo, com a data da coleta. O ASN também está em `/asns/{asn}/route-servers`.",
+    "description": "Membros (ASN × PTT) em ordem neutra por padrão (`criterio=ptt_asn`: PTT e ASN crescentes, todos os membros com sessão). Os outros critérios (sessoes_down, dias_down, uso_limite, sessoes) ordenam do maior para o menor número medido e só trazem quem tem o número. `ixp` restringe a um PTT; `apenas_down=true` mantém só os que têm\ntodas as sessões down há 7 dias ou mais. Cada linha traz o nome cadastrado, as sessões up e down e o maior tempo de queda: dado medido no route server, sem causa\nnem juízo, com a data da coleta. O ASN também está em `/asns/{asn}/route-servers`.",
     "operationId": "ranking_route_servers_api_v1_ranking_route_servers_get",
     "parameters": [
      {
@@ -15450,7 +16714,7 @@
       "name": "criterio",
       "required": false,
       "schema": {
-       "default": "sessoes_down",
+       "default": "ptt_asn",
        "title": "Criterio",
        "type": "string"
       }
@@ -15796,7 +17060,7 @@
   },
   "/api/v1/regiao": {
    "get": {
-    "description": "`ibges` são até 50 códigos IBGE de município separados por vírgula (o município da página e os do raio). Devolve os ASNs do conjunto (SICI, sede ou IPs geolocalizados, cada um com seu vínculo),\na participação deles nos PTTs (direta e indireta, em número e %), os provedores de trânsito mais comuns (relações inferidas, com o nível de confiança), os ASNs que carregam os ASNs indiretos até\nos PTTs e a lista de provedores. É inferência com limites explicados na resposta; não há posição de prefixo nem contato.",
+    "description": "`ibges` são até 50 códigos IBGE de município separados por vírgula (o município da página e os do raio). Devolve os ASNs do conjunto (SICI, sede ou IPs geolocalizados, cada um com seu vínculo),\na participação deles nos PTTs (direta e indireta, em número e %), os provedores de trânsito mais comuns (relações inferidas, com o nível de confiança), os ASNs que carregam os ASNs indiretos até\nos PTTs e a lista de provedores (cada um com o `cnpj` da operadora quando o SICI o liga ao ASN; omitido para pessoa natural). É inferência com limites explicados na resposta; não há posição de prefixo nem contato.",
     "operationId": "regiao_api_v1_regiao_get",
     "parameters": [
      {
@@ -15925,18 +17189,38 @@
   },
   "/api/v1/resolve/place": {
    "get": {
-    "description": "Centroide (mediana) das organizações geolocalizadas no município. Use o resultado em `near.point` ou diretamente para consultas geográficas.",
+    "description": "Centroide do município (IBGE); sem o nome na tabela do IBGE, a mediana das sedes geolocalizadas no município arredondada a 0,1° (`posicao` diz qual). A UF vem de `uf` ou do próprio `q` (`Bom Jesus/PI`, `Bom Jesus, PI`). Sem UF, um nome que existe em mais de uma UF não é resolvido: a resposta traz `ambiguo: true`, `ufs` e `lat`/`lon` nulos, em vez de misturar os homônimos. Use o resultado em `near.point` ou diretamente para consultas geográficas.",
     "operationId": "resolve_place_api_v1_resolve_place_get",
     "parameters": [
      {
-      "description": "Nome do município (ex.: Vitória).",
+      "description": "Nome do município (ex.: Vitória ou Bom Jesus/PI).",
       "in": "query",
       "name": "q",
       "required": true,
       "schema": {
-       "description": "Nome do município (ex.: Vitória).",
+       "description": "Nome do município (ex.: Vitória ou Bom Jesus/PI).",
        "title": "Q",
        "type": "string"
+      }
+     },
+     {
+      "description": "UF do município (sigla).",
+      "in": "query",
+      "name": "uf",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 2,
+         "minLength": 2,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "UF do município (sigla).",
+       "title": "Uf"
       }
      },
      {
@@ -15991,7 +17275,7 @@
   },
   "/api/v1/routing-analysis": {
    "get": {
-    "description": "Retorna análise completa da tabela de roteamento global com foco em ASNs e\nprefixos brasileiros (P_BR). Inclui composição de P_BR, histograma de\nprefix length, more specifics, potencial de agregação, cobertura Registro.br,\nMOAS e prefixos potencialmente filtráveis.\n\nQuando `has_path_data` é `true`, o campo `as_path_stats` é preenchido com\nestatísticas de AS_PATH, prepending, upstream aparente, higiene e communities.",
+    "description": "Retorna análise completa da tabela de roteamento global com foco em ASNs e\nprefixos brasileiros (P_BR). Rota brasileira = prefixo contido em bloco alocado pelo Registro.br; a origem não define. Em\n`pbr_composition`, `strict_br` + `prefix_only_br` = `total`; `asn_br_fora_de_bloco` (alias `origin_only_br`, com `fora_do_total`)\nconta à parte as rotas de ASN da lista de origens do Registro.br em espaço de outro RIR. Inclui composição de P_BR, histograma de\nprefix length, more specifics, potencial de agregação, cobertura Registro.br,\nprefixos potencialmente filtráveis e origem múltipla (MOAS). `moas` lista os prefixos brasileiros com mais de um AS de origem\nobservado, com cada origem e o número de coletores que a viram; `moas_resumo` traz a contagem por família (global e brasileira), os\ncoletores, a definição, o \"como ler\" e os limites. Lista vazia com `moas_resumo` é nenhum MOAS brasileiro observado. Em snapshot cuja\ncoleta guardou uma origem por prefixo, `moas` e `moas_resumo` vêm nulos, com o motivo em `moas_indisponivel`.\n\nQuando `has_path_data` é `true`, o campo `as_path_stats` é preenchido com\nestatísticas de AS_PATH, prepending, upstream aparente, higiene e communities.",
     "operationId": "get_routing_analysis_api_v1_routing_analysis_get",
     "parameters": [
      {
@@ -16276,7 +17560,7 @@
   },
   "/api/v1/schema": {
    "get": {
-    "description": "Lista, por collection, os campos consultáveis, tipos e descrições, além dos operadores\ne funções de agregação suportados pela query DSL (`POST /query/{collection}`).\n\nUse `?collection=asns` para obter apenas uma collection. Collections disponíveis:\n`asns`, `ixps`, `external_ixps`, `cdns`, `prefixes`.",
+    "description": "Lista, por collection, os campos consultáveis, tipos e descrições, além dos operadores\ne funções de agregação suportados pela query DSL (`POST /query/{collection}`).\n\nUse `?collection=asns` para obter apenas uma collection. Cada collection traz `fontes` (id, licença e uso\ncomercial de cada uma), `selo` (`fato`, `inferido` ou `estimado`; padrão dos campos), `selos_campo` (campos de outra\nnatureza, quando há) e `uso_comercial_efetivo` (o pior caso entre as fontes).",
     "operationId": "get_schema_api_v1_schema_get",
     "parameters": [
      {
@@ -16965,7 +18249,7 @@
   },
   "/api/v1/seguranca/resumo": {
    "get": {
-    "description": "Para os ASNs do Brasil: quantos têm medição de ROV (validação RPKI) e de DNSSEC com amostra suficiente (≥ 100), a mediana e a média ponderada do percentual medido pelo\nAPNIC e a distribuição em faixas neutras (até 10, de 10 a 90, acima de 90), mais quantos originam prefixos em espaço bogon. Sem `uf`, traz o país, todas as UFs e as faixas\nde porte (acessos declarados ao SICI); com `uf`, só aquela UF e o país. Não é ranking de empresas; fontes, datas e limites vêm na resposta. O campo `manrs` traz, só de forma agregada, a participação em organizações do programa de operadores do MANRS\n(ASNs e usuários, no total, por porte e por UF; recortes com menos de 5 participantes vêm suprimidos), com a atribuição exigida: \"Provided by the MANRS with support from the Global Cyber Alliance\".",
+    "description": "Para os ASNs do Brasil: quantos têm medição de ROV (validação RPKI) e de DNSSEC com amostra suficiente (≥ 100), a mediana e a média ponderada do percentual medido pelo\nAPNIC e a distribuição em faixas neutras (até 10, de 10 a 90, acima de 90), mais quantos originam prefixos em espaço bogon. Sem `uf`, traz o país, todas as UFs e as faixas\nde porte (acessos declarados ao SICI); com `uf`, só aquela UF e o país. Não é ranking de empresas; fontes, datas e limites vêm na resposta. O campo `manrs` traz, só de forma agregada, a participação em organizações do programa de operadores do MANRS\n(ASNs e usuários, no total, por porte e por UF; nenhum recorte é suprimido: o de menos de 5 participantes, ou dominado por um ASN, vem com `avisos`, `n_asns_com_dado` e `peso_top1`), com a atribuição exigida: \"Provided by the MANRS with support from the Global Cyber Alliance\".",
     "operationId": "seguranca_resumo_api_v1_seguranca_resumo_get",
     "parameters": [
      {
@@ -17028,6 +18312,143 @@
     "summary": "Segurança de roteamento: agregado por UF e faixa de porte",
     "tags": [
      "seguranca"
+    ]
+   }
+  },
+  "/api/v1/sem-declaracao-sici": {
+   "get": {
+    "description": "`tipo=outorga_sem_declaracao` (padrão): CNPJs com outorga SCM sem acessos declarados no mês de referência, em ordem de usuários estimados (APNIC) dos\nASNs do CNPJ, com a `classe` (`com_usuarios_apnic`, `sem_usuarios`, `nao_comparavel` = CNPJ sem ASN) e `grupo_declara` (outro CNPJ do grupo\ndeclarou; ausente = CNPJ sem grupo societário). `tipo=parou_de_declarar`: CNPJs que declararam antes e estão há 6 meses ou mais sem declarar, com o último nome declarado ao SICI\n(`empresa_fonte` diz se veio do SICI ou do cadastro SCM), `grupo_id` e `grupo_declara` (mesma leitura de grupo da outra lista, e o filtro `grupo_declara` vale para as duas)\ne `scm_vigente` (o CNPJ tem outorga SCM no snapshot). É a descrição de um fato sobre a\ndeclaração, sem causa nem intenção. Metodologia na página Rankings.",
+    "operationId": "sem_declaracao_sici_api_v1_sem_declaracao_sici_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tipo",
+      "required": false,
+      "schema": {
+       "default": "outorga_sem_declaracao",
+       "title": "Tipo",
+       "type": "string"
+      }
+     },
+     {
+      "description": "UF da sede (cadastro SCM). Em `parou_de_declarar`, 400 se o snapshot não tem a UF.",
+      "in": "query",
+      "name": "uf",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "UF da sede (cadastro SCM). Em `parou_de_declarar`, 400 se o snapshot não tem a UF.",
+       "title": "Uf"
+      }
+     },
+     {
+      "in": "query",
+      "name": "classe",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Classe"
+      }
+     },
+     {
+      "description": "`true` (outro CNPJ do grupo declarou), `false` (tem grupo e nenhum outro declarou) ou `desconhecido` (CNPJ sem grupo societário). Omitido = todos.",
+      "in": "query",
+      "name": "grupo_declara",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`true` (outro CNPJ do grupo declarou), `false` (tem grupo e nenhum outro declarou) ou `desconhecido` (CNPJ sem grupo societário). Omitido = todos.",
+       "title": "Grupo Declara"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 25,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "minimum": 1,
+       "title": "Page",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Sem Declaracao Sici Api V1 Sem Declaracao Sici Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Outorgas SCM sem acessos declarados ao SICI no mês",
+    "tags": [
+     "sici_indicadores"
     ]
    }
   },
@@ -17726,6 +19147,116 @@
     ]
    }
   },
+  "/api/v1/territorio/infra-proximos": {
+   "get": {
+    "description": "Para o ponto `lat`/`lon`: quantas feições das camadas leves do mapa passam a até `raio_km` (cabos submarinos, pontos de aterrissagem, enlaces terrestres da UIT e linhas de transmissão\nde energia) e as `limit` mais próximas de cada uma, com a distância em km, a fonte e, nos enlaces, a contagem por `status` (por exemplo operacional ou planejado). Traz também as instalações\ncadastradas no PeeringDB a até `raio_instalacoes_km`. Distância em linha reta até a geometria, com projeção local; as geometrias são aproximadas, não informam capacidade disponível nem\nquem opera, e a instalação é cadastro autodeclarado. Proximidade de uma linha de energia ou de um cabo não indica que as redes locais a usam. Sem GeoJSON; rodovias ficam de fora (arquivo grande).\nMesma regra do `infra_proximos` do MCP.",
+    "operationId": "territorio_infra_proximos_api_v1_territorio_infra_proximos_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "lat",
+      "required": true,
+      "schema": {
+       "maximum": 90,
+       "minimum": -90,
+       "title": "Lat",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lon",
+      "required": true,
+      "schema": {
+       "maximum": 180,
+       "minimum": -180,
+       "title": "Lon",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date"
+      }
+     },
+     {
+      "in": "query",
+      "name": "raio_km",
+      "required": false,
+      "schema": {
+       "default": 50.0,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Raio Km",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "raio_instalacoes_km",
+      "required": false,
+      "schema": {
+       "default": 150.0,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Raio Instalacoes Km",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 3,
+       "maximum": 10,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Territorio Infra Proximos Api V1 Territorio Infra Proximos Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Infraestrutura física e instalações do PeeringDB num raio em torno de um ponto",
+    "tags": [
+     "territorio"
+    ]
+   }
+  },
   "/api/v1/territorio/mapa": {
    "get": {
     "description": "`{ibge: valor}` de todos os municípios para um indicador **normalizado** (`indicador`: penetracao, penetracao_pf, nao_visto_pct, acessos_por_mil_hab, fibra_pct, reclam_100mil, km_ptt, fust_por_10mil_hab, ipv6_estimado_pct, transito_unico_pct), com `rotulo`, `normalizacao` (a fórmula, por domicílio, por mil habitantes\nou distância) e as mesmas `formulas`, `limites` e datas das demais rotas de território. Município sem dado fica de fora (nunca zero). O desenho usa a malha municipal do IBGE (Fonte: IBGE).",
@@ -17863,7 +19394,7 @@
   },
   "/api/v1/territorio/ranking": {
    "get": {
-    "description": "Municípios ordenados por `campo` (penetracao, penetracao_pf, nao_visto, nao_visto_pct, populacao, populacao_estimada, domicilios, domicilios_projetados, acessos, km_ptt, fibra_pct, reclam_100mil). `uf` restringe; `sem_ptt_proximo=true` mantém só os a mais de 100 km de um PTT (linha reta do\ncentróide); `min_domicilios` evita o ruído de municípios muito pequenos. Cada linha traz população, domicílios, acessos, penetração, o não visto estimado e o PTT mais próximo.\nO `nao_visto` é max(0, domicílios projetados × taxa de internet da UF − acessos de pessoa física): estimativa que inclui quem usa só o celular (PNAD). Fórmulas e limites vêm na resposta.",
+    "description": "Municípios ordenados por `campo` (penetracao, penetracao_pf, nao_visto, nao_visto_pct, populacao, populacao_estimada, domicilios, domicilios_projetados, acessos, km_ptt, fibra_pct, reclam_100mil). `uf` restringe; `sem_ptt_proximo=true` mantém só os a mais de 100 km de um PTT (linha reta do\ncentróide); `sem_sessao_ptt=true` mantém só os municípios em que nenhum ASN com sede tem sessão direta em PTT do IX.br (inferido pela sede do CNPJ; inclui os sem ASN com sede, que o campo `redes_sede.asns` distingue; `false`, os que têm ao menos uma rede com sessão; snapshot sem o produto de redes por município não tem como responder e devolve lista vazia com o filtro); `min_domicilios` evita o ruído de municípios muito pequenos. Cada linha traz população, domicílios, acessos, penetração, o não visto estimado e o PTT mais próximo (`ptt_proximo`, `ptt_proximo_nome`) com o PIX, o local de interconexão, mais próximo (`pix_proximo`).\nO `nao_visto` é max(0, domicílios projetados × taxa de internet da UF − acessos de pessoa física): estimativa que inclui quem usa só o celular (PNAD). Fórmulas e limites vêm na resposta.",
     "operationId": "territorio_ranking_api_v1_territorio_ranking_get",
     "parameters": [
      {
@@ -17932,6 +19463,22 @@
         }
        ],
        "title": "Sem Ptt Proximo"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sem_sessao_ptt",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sem Sessao Ptt"
       }
      },
      {
@@ -18046,6 +19593,74 @@
      }
     },
     "summary": "IPv6 estimado, usuários atrás de ROV e dependência de trânsito, por UF e país",
+    "tags": [
+     "territorio"
+    ]
+   }
+  },
+  "/api/v1/territorio/resumo": {
+   "get": {
+    "description": "Para o país (ou `uf`): quantos municípios, habitantes estimados, domicílios projetados e acessos fixos declarados ficam a mais de 100 km em linha reta de um PTT do IX.br e quantos ficam\naté 100 km, com a razão de acessos por domicílio projetado de cada grupo e as contagens de municípios com penetração calculada, abaixo do porte mínimo e com mais acessos que domicílios.\nÉ comparação de médias entre grupos, sem causa: renda, urbanização e densidade explicam parte da diferença. A distância é do centróide, não o trajeto de fibra. Mesmas datas e limites das\ndemais rotas de território.",
+    "operationId": "territorio_resumo_api_v1_territorio_resumo_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date"
+      }
+     },
+     {
+      "in": "query",
+      "name": "uf",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Uf"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Territorio Resumo Api V1 Territorio Resumo Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Agregados por distância ao PTT mais próximo, para o país ou uma UF",
     "tags": [
      "territorio"
     ]
@@ -18166,7 +19781,7 @@
   },
   "/api/v1/ufs": {
    "get": {
-    "description": "Uma linha por UF com os números que a página `/estados` mostra: PTTs com coleta, municípios e acessos fixos\ndeclarados ao SICI, `fibra_pct` (meio de acesso \"Fibra\"), ASNs BR e **usuários estimados** (soma APNIC dos ASNs\nda UF, pela geolocalização da organização — estimativa, não censo), municípios a mais de 100 km de um PTT e, quando há o produto de território,\n`domicilios` (projetados, IBGE) e `penetracao` (acessos fixos ÷ domicílios; é razão, não percentual, e pode passar de 1 porque um domicílio tem vários acessos).",
+    "description": "Uma linha por UF com os números que a página `/estados` mostra: `ptts` (PTTs do IX.br na UF no snapshot, com ou sem coleta: a mesma\nlista usada na distância) e `ptts_com_coleta`, municípios e acessos fixos declarados ao SICI (`null` quando o snapshot não tem o SICI;\nausência, não zero), `fibra_pct` (meio de acesso \"Fibra\"), ASNs BR e **usuários estimados** (soma APNIC dos ASNs\nda UF, pela geolocalização da organização — estimativa, não censo), `asns_sem_sessao_ptt` (dos `asns`, os sem sessão direta em PTT do IX.br, pelo mesmo critério do filtro municipal),\nmunicípios a mais de 100 km de um PTT e, quando há o produto de território,\n`domicilios` (projetados, IBGE) e `penetracao` (acessos fixos ÷ domicílios; é razão, não percentual, e pode passar de 1 porque um domicílio tem vários acessos).\n\n`include=rede` acrescenta a cada UF o bloco `rede` (estimativas e inferências, cada uma com o n ou a cobertura: `ipv6_pct`, `rov_pct`, `transito_unico_pct`, `hhi_transito` com `hhi_transito_n`,\n`prontidao_mediana` com `prontidao_n`) e `rede_meta` (natureza, limites e o aviso de que prontidão e HHI não são veredito nem ranking). `include=territorio` acrescenta `territorio` (`nao_visto` e\n`nao_visto_por_100_dom`, estimativa) e `territorio_meta`. Produto ausente na data: o bloco da UF sai `null`, não zero.",
     "operationId": "ufs_resumo_api_v1_ufs_get",
     "parameters": [
      {
@@ -18183,6 +19798,24 @@
         }
        ],
        "title": "Date"
+      }
+     },
+     {
+      "description": "Extras por UF, separados por vírgula: `rede` (IPv6, ROV, trânsito, HHI do trânsito e prontidão, com o n) e `territorio` (mercado não visto).",
+      "in": "query",
+      "name": "include",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Extras por UF, separados por vírgula: `rede` (IPv6, ROV, trânsito, HHI do trânsito e prontidão, com o n) e `territorio` (mercado não visto).",
+       "title": "Include"
       }
      }
     ],

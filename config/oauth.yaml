@@ -1,0 +1,14 @@
+# OAuth 2.1 do MCP (api/auth/oauth_config.py): para onde o servidor de autorização aceita devolver o código.
+# O registro dinâmico (RFC 7591) só aceita redirect_uri que case com esta lista; o /oauth/authorize exige a mesma URI, exata, que o
+# cliente registrou. Acrescentar um cliente novo é acrescentar a URI de retorno dele aqui.
+redirect_uris:
+  # Igualdade exata (sem query, sem fragmento).
+  exatos:
+    - https://chatgpt.com/connector_platform_oauth_redirect
+    - https://claude.ai/api/mcp/auth_callback
+    - https://claude.com/api/mcp/auth_callback
+  # Prefixo seguido de um único segmento [A-Za-z0-9_-] (o ChatGPT sem RFC 9207 usa /connector/oauth/{callback_id}).
+  prefixos:
+    - https://chatgpt.com/connector/oauth/
+  # Clientes locais (Inspector, Claude Code, IDEs): http em 127.0.0.1, [::1] ou localhost, qualquer porta e caminho (RFC 8252 §7.3).
+  loopback: true

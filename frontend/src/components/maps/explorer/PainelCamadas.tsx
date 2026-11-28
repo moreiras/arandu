@@ -8,11 +8,14 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchIXPs } from '../../../services/api'
 import { DownloadIcon, CloseIcon, FunnelIcon, Spinner } from './icones'
+import { palavra } from '../../../lib/sintese'
 import { hasRecorte, makeGroup, makePredicate } from './consulta'
 import { Swatch } from './Legenda'
 import { PredicateRow } from './PredicateRow'
 import { INITIAL, LAYERS, LAYER_BY_ID } from './tipos'
-import type { FilterGroup, LayerDef, LayerId, MapState, Predicate } from './tipos'
+import type { FilterGroup, LayerDef, LayerId, MapState, Predicate, ScmColorBy } from './tipos'
+import type { ResumoScm } from './scmSici'
+import type { PixCobertura } from '../../../services/api'
 
 export interface LayerStatus {
   state: 'off' | 'queued' | 'loading' | 'error' | 'done'
@@ -77,7 +80,7 @@ function StatusBadge({ status }: { status: LayerStatus }) {
       )
     case 'error':
       return (
-        <button onClick={status.retry} className="text-xs text-perigo-500 hover:text-perigo-700" title="Falhou — clique para tentar de novo">
+        <button onClick={status.retry} className="text-xs text-perigo-500 hover:text-perigo-700" title="Falhou. Clique para tentar de novo">
           ⚠ tentar de novo
         </button>
       )
@@ -114,7 +117,7 @@ function LayerRow({
           <button
             onClick={status.download}
             className="p-0.5 text-gray-300 hover:text-gray-600 transition-colors"
-            title={`Baixar CSV — ${def.label}`}
+            title={`Baixar CSV: ${def.label}`}
           >
             <DownloadIcon />
           </button>
@@ -133,6 +136,8 @@ export function LayerPanel({
   matchedAsns,
   selectedIx,
   date,
+  resumoScm,
+  pixCobertura,
 }: {
   state: MapState
   onChange: (s: MapState) => void
@@ -141,6 +146,10 @@ export function LayerPanel({
   matchedAsns?: number | null
   selectedIx: string | null
   date?: string
+  /** Contagens das outorgas SCM que chegaram (recorte aplicado), para o resumo por UF e a legenda. */
+  resumoScm?: ResumoScm | null
+  /** Cobertura do cadastro de PIX que a camada trouxe (texto gerado do dado, com fonte e data). */
+  pixCobertura?: PixCobertura | null
 }) {
   const set = (partial: Partial<MapState>) => onChange({ ...state, ...partial })
   const setOn = (id: LayerId, v: boolean) => set({ on: { ...state.on, [id]: v } })
@@ -273,7 +282,7 @@ export function LayerPanel({
                   className={`w-full ${inp}`}
                   disabled={ixpOptions.length === 0}
                 >
-                  <option value="">— sem filtro —</option>
+                  <option value="">Sem filtro</option>
                   {ixpOptions.map(ix => (
                     <option key={ix.code} value={ix.code}>{ix.name}, {ix.uf}</option>
                   ))}
@@ -308,7 +317,7 @@ export function LayerPanel({
               </div>
 
               {state.groups.length === 0 && (
-                <p className="text-xs text-gray-400">Sem filtros — todos os ASes.</p>
+                <p className="text-xs text-gray-400">Sem filtros: todos os ASes.</p>
               )}
 
               {state.groups.map((group, gi) => (
@@ -356,7 +365,7 @@ export function LayerPanel({
 
             {recorteActive && !recorteLayerOn && (
               <p className="text-xs text-aviso-600 bg-aviso-50 rounded px-2 py-1 leading-snug">
-                O recorte não afeta nenhuma camada ligada — ligue uma camada com o funil.
+                O recorte não afeta nenhuma camada ligada. Ligue uma camada com o funil.
               </p>
             )}
           </div>
@@ -375,8 +384,9 @@ export function LayerPanel({
               >
                 <option value="solid">Cor única</option>
                 <option value="visibility">Visibilidade IPv6/IPv4</option>
-                <option value="rpki">RPKI</option>
-                <option value="aspa">ASPA</option>
+                <option value="rpki">ROA (RPKI)</option>
+                <option value="aspa">ASPA (RPKI)</option>
+                <option value="rov">ROV (RPKI)</option>
                 <option value="porte">Porte da empresa</option>
                 <option value="pct_v6">% usuários IPv6</option>
                 <option value="outorga">Outorga SCM</option>
@@ -389,6 +399,30 @@ export function LayerPanel({
               <button onClick={() => set({ scmMode: 'com_asn' })} className={opBtn(state.scmMode === 'com_asn')}>com ASN</button>
               <button onClick={() => set({ scmMode: 'sem_asn' })} className={opBtn(state.scmMode === 'sem_asn')}>sem ASN</button>
             </div>
+            <label className="flex items-center gap-1.5 text-xs text-gray-600">
+              <span className="flex-shrink-0">Colorir por</span>
+              <select aria-label="Colorir as outorgas SCM por" value={state.scmColorBy} onChange={e => set({ scmColorBy: e.target.value as ScmColorBy })} className="border border-gray-200 rounded px-1 py-0.5 text-xs min-w-0">
+                <option value="asn">ASN no BGP</option>
+                <option value="sici">Declaração ao SICI{resumoScm?.mes ? ` em ${resumoScm.mes}` : ''}</option>
+              </select>
+            </label>
+            {resumoScm && (
+              <details className="text-xs text-gray-500" data-testid="resumo-scm-uf">
+                <summary className="cursor-pointer select-none">Resumo por UF do recorte</summary>
+                <table className="mt-1 w-full tabular-nums">
+                  <caption className="sr-only">Outorgas SCM por UF: total, com declaração ao SICI, sem declaração e com ASN</caption>
+                  <thead><tr className="text-gray-400"><th scope="col" className="text-left font-normal">UF</th><th scope="col" className="text-right font-normal" title="Outorgas SCM no recorte">Outorgas</th><th scope="col" className="text-right font-normal" title="Com acessos declarados ao SICI no mês de referência">Com decl.</th><th scope="col" className="text-right font-normal" title="Sem acessos declarados ao SICI no mês de referência">Sem decl.</th><th scope="col" className="text-right font-normal" title="Com ASN no BGP">Com ASN</th></tr></thead>
+                  <tbody>
+                    {resumoScm.porUf.map(u => <tr key={u.uf}><th scope="row" className="text-left font-normal">{u.uf}</th><td className="text-right">{u.total.toLocaleString('pt-BR')}</td><td className="text-right">{u.com.toLocaleString('pt-BR')}</td><td className="text-right">{u.sem.toLocaleString('pt-BR')}</td><td className="text-right">{u.comAsn.toLocaleString('pt-BR')}</td></tr>)}
+                  </tbody>
+                  <tfoot><tr className="border-t border-gray-200"><th scope="row" className="text-left font-normal">Total</th><td className="text-right">{resumoScm.total.toLocaleString('pt-BR')}</td><td className="text-right">{resumoScm.com.toLocaleString('pt-BR')}</td><td className="text-right">{resumoScm.sem.toLocaleString('pt-BR')}</td><td className="text-right">{resumoScm.comAsn.toLocaleString('pt-BR')}</td></tr></tfoot>
+                </table>
+                <p className="mt-1 leading-snug">Contagem das outorgas que o mapa recebeu com os filtros atuais. A UF é a da sede da outorga; sem declaração é só um fato sobre o mês {resumoScm.mes || 'de referência'}, não uma avaliação de cumprimento.{resumoScm.semInformacao > 0 && ` ${resumoScm.semInformacao.toLocaleString('pt-BR')} outorgas vêm sem o campo de declaração (snapshot antigo) e não entram em com nem sem.`}</p>
+              </details>
+            )}
+            <p className="text-xs text-gray-400 leading-snug" data-testid="nota-scm-sici">
+              O balão mostra os acessos declarados à Anatel no mês de referência do SICI (sistema Coleta de Dados, Resolução Anatel nº 774/2025). Sem acessos declarados é só um fato sobre a declaração: o mapa não avalia o cumprimento da norma.
+            </p>
             {recorteActive && state.scmMode !== 'com_asn' && (
               <p className="text-xs text-gray-400 leading-snug">
                 Outorgas sem ASN não são ASes: com filtros elas ficam de fora; só com proximidade, vale a localização da outorga.
@@ -452,11 +486,22 @@ export function LayerPanel({
 
         {/* Infraestrutura física */}
         <Section title="Infraestrutura física" open={open.infra} onToggle={() => toggleSection('infra')}>
-          {row('pix', selectedIx && (
-            <label className="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer">
-              <input type="checkbox" checked={state.pixOnlySelected} onChange={e => set({ pixOnlySelected: e.target.checked })} />
-              só do PTT selecionado ({selectedIx})
-            </label>
+          {row('pix', (
+            <>
+              {selectedIx && (
+                <label className="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer">
+                  <input type="checkbox" checked={state.pixOnlySelected} onChange={e => set({ pixOnlySelected: e.target.checked })} />
+                  só do PTT selecionado ({selectedIx})
+                </label>
+              )}
+              {pixCobertura && pixCobertura.locais_no_cadastro > 0 && (
+                <p className="text-xs text-gray-400 leading-snug" data-testid="pix-cobertura">
+                  {pixCobertura.locais_com_coordenadas.toLocaleString('pt-BR')} de {pixCobertura.locais_no_cadastro.toLocaleString('pt-BR')} {palavra(pixCobertura.locais_no_cadastro, 'local', 'locais')} do cadastro com coordenadas no mapa
+                  {' '}(fato: {pixCobertura.fonte}{pixCobertura.data_cadastro ? `, cadastro de ${pixCobertura.data_cadastro}` : ''}; snapshot {pixCobertura.snapshot_date}).
+                  {pixCobertura.ptts_sem_local.length > 0 && ` PTTs sem nenhum local no mapa: ${pixCobertura.ptts_sem_local.join(', ')}.`}
+                </p>
+              )}
+            </>
           ))}
           {row('submarine')}
           {row('terrestrial')}

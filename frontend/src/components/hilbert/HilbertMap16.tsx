@@ -14,8 +14,14 @@ import {
   block16ToSlash8,
   hexToRGB,
   mouseToBlock16,
+  opacidadeDensidade,
+  COR_ALOCADO_VISIVEL,
 } from './hilbert'
 import { ZoomModalDashV4 } from './IXPHilbertZoom'
+import { QuadrantesTeclado } from './QuadrantesTeclado'
+import { nomeAmpliar, prefixoQuadranteV4 } from './quadrantes'
+import { corLegivel } from '../../lib/contraste'
+import { palavra } from '../../lib/sintese'
 
 export type LayerKey = 'rir_br' | 'global_br' | 'global_all' | 'ixp_all' | 'rir_br_visible'
 
@@ -27,43 +33,47 @@ export interface HilbertLayerData {
   rir_br_visible: number[]
 }
 
-export const LAYER_META: Record<LayerKey, { label: string; color: string; description: string; legend: string }> = {
+/** Rótulo, cor e textos de uma camada do mapa. */
+export interface LayerMeta { label: string; color: string; description: string; legend: string }
+
+export const LAYER_META: Record<LayerKey, LayerMeta> = {
   rir_br: {
     label: 'Alocado Registro.br',
     color: '#3b82f6',
     description: 'Espaço IPv4 alocado ao Brasil pelo Registro.br/LACNIC',
-    legend: 'Prefixos IPv4 atribuídos a entidades brasileiras pelo Registro.br. Representa o espaço de endereçamento formalmente alocado ao Brasil — independente de estar sendo anunciado na Internet. Intensidade proporcional ao número de blocos /24 alocados no /16.',
+    legend: 'Prefixos IPv4 atribuídos a entidades brasileiras pelo Registro.br. Representam o espaço de endereçamento formalmente alocado ao Brasil, esteja ou não anunciado na Internet. A intensidade cresce com o número de blocos /24 alocados no /16, e todo /16 com dado aparece, mesmo com um só /24.',
   },
   global_br: {
-    label: 'ASNs BR — full table',
+    label: 'ASNs BR na tabela global',
     color: '#10b981',
     description: 'Prefixos de ASNs brasileiros visíveis na tabela global',
-    legend: 'Prefixos anunciados por ASNs brasileiros e observados na tabela de roteamento global. Mostra o espaço que organizações BR estão efetivamente anunciando ao mundo, seja ele alocado ao Brasil ou não.',
+    legend: 'Prefixos anunciados por ASNs brasileiros e observados na tabela de roteamento global. Mostra o espaço que as organizações brasileiras anunciam ao mundo, seja ele alocado ao Brasil ou não.',
   },
   global_all: {
-    label: 'Full table — todos',
+    label: 'Tabela global, todos',
     color: '#f59e0b',
     description: 'Todos os prefixos na tabela de roteamento global',
-    legend: 'Todos os prefixos IPv4 presentes na tabela de roteamento global, coletados de múltiplos peers em diferentes regiões. Representa o mapa completo da Internet IPv4 — o que é efetivamente roteável globalmente.',
+    legend: 'Todos os prefixos IPv4 presentes na tabela de roteamento global, coletados de vários peers em diferentes regiões. Representam o conjunto dos prefixos IPv4 visíveis globalmente nesses peers.',
   },
   ixp_all: {
     label: 'IXPs do IX.br',
     color: '#8b5cf6',
     description: 'Prefixos observados em qualquer IXP do IX.br',
-    legend: 'Prefixos observados em qualquer ponto de troca de tráfego (IXP) do IX.br. Representa o espaço de endereçamento presente no ecossistema de peering brasileiro — o que está sendo trocado dentro do Brasil.',
+    legend: 'Prefixos observados em qualquer ponto de troca de tráfego (IXP) do IX.br, isto é, o espaço de endereçamento que aparece anunciado nas interligações do IX.br.',
   },
   rir_br_visible: {
     label: 'Alocado BR + visível',
-    color: '#ef4444',
-    description: 'Espaço alocado ao Brasil que está presente na full table global',
-    legend: 'Interseção entre espaço alocado ao Brasil (Registro.br) e a tabela de roteamento global — calculado com precisão de bloco /24. Mostra o espaço efetivamente em uso: formalmente alocado ao Brasil E sendo anunciado na Internet.',
+    color: COR_ALOCADO_VISIVEL,
+    description: 'Espaço alocado ao Brasil que está presente na tabela de roteamento global',
+    legend: 'Interseção entre o espaço alocado ao Brasil (Registro.br) e a tabela de roteamento global, calculada com precisão de bloco /24. Mostra o espaço em uso: alocado ao Brasil e anunciado na Internet.',
   },
 }
 
 const CANVAS_PX = 512  // CSS pixels (canvas interno 2× para retina)
 const CELL = CANVAS_PX / 256  // 2px per cell
-const BR_RED: [number, number, number] = [0xef, 0x44, 0x44]  // #ef4444
-const DUAL_COLOR_LAYERS: LayerKey[] = ['global_br', 'global_all', 'ixp_all']
+/** Onde a camada ativa também é espaço alocado ao Brasil: o ciano de "alocado e visível". */
+const BR_RED: [number, number, number] = hexToRGB(COR_ALOCADO_VISIVEL)
+const DUAL_COLOR_LAYERS: readonly string[] = ['global_br', 'global_all', 'ixp_all']
 
 interface TooltipState {
   blockIdx: number
@@ -72,10 +82,20 @@ interface TooltipState {
 }
 
 interface HilbertMap16Props {
-  data: HilbertLayerData | null
-  activeLayer: LayerKey
+  /** Densidade (/24s por /16) de cada camada; as chaves são as de `layerMeta`. */
+  data: HilbertLayerData | Record<string, number[]> | null
+  activeLayer: LayerKey | string
   width?: number
   date?: string
+  /** Definição das camadas (padrão: as nacionais, `LAYER_META`). */
+  layerMeta?: Record<string, LayerMeta>
+  /** Camadas pintadas em ciano (alocado e visível) onde a camada `baseLayer` também tem dado (padrão: as nacionais). */
+  dualLayers?: readonly string[]
+  baseLayer?: string
+  /** Sem o detalhe /24 do zoom (que vem da API nacional): o /8 ampliado mostra só a densidade por /16. */
+  semDetalhe?: boolean
+  /** Nome acessível do canvas; sem ele o canvas fica como sempre foi. */
+  rotuloCanvas?: string
 }
 
 interface ZoomedBlock { sx: number; sy: number; slashEight: number }
@@ -85,7 +105,7 @@ function renderCanvas(
   canvasPx: number,
   density: number[] | null,
   overlayColor: string,
-  /** Se fornecido, blocos com rir_br > 0 são pintados em vermelho (#ef4444). */
+  /** Se fornecido, blocos com rir_br > 0 são pintados no ciano de "alocado e visível". */
   brDensity: number[] | null,
 ) {
   const cell = canvasPx / 256
@@ -96,8 +116,7 @@ function renderCanvas(
     for (let d = 0; d < 65536; d++) {
       const count = density[d]
       if (!count) continue
-      // opacity: minimum 0.18 for count=1, maximum 0.88 for count=256
-      const opacity = 0.18 + (count / 256) * 0.70
+      const opacity = opacidadeDensidade(count)
       const isBR = brDensity ? brDensity[d] > 0 : false
       const [cr, cg, cb] = isBR ? BR_RED : [or, og, ob]
       const { x, y } = GRID16[d]
@@ -116,7 +135,8 @@ function renderCanvas(
   ctx.putImageData(imgData, 0, 0)
 }
 
-export function HilbertMap16({ data, activeLayer, width = CANVAS_PX, date }: HilbertMap16Props) {
+export function HilbertMap16({ data: dataProp, activeLayer, width = CANVAS_PX, date, layerMeta = LAYER_META, dualLayers = DUAL_COLOR_LAYERS, baseLayer = 'rir_br', semDetalhe = false, rotuloCanvas }: HilbertMap16Props) {
+  const data = dataProp as Record<string, number[]> | null
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const [zoomedBlock, setZoomedBlock] = useState<ZoomedBlock | null>(null)
@@ -133,16 +153,21 @@ export function HilbertMap16({ data, activeLayer, width = CANVAS_PX, date }: Hil
     return active
   }, [density])
 
+  const quadrantes = useMemo(() => [...slash8WithData].map((idx) => {
+    const { sx, sy, block } = SLASH8_GRID[idx]
+    return { col: sx, lin: sy, nome: nomeAmpliar(prefixoQuadranteV4(block)), aoAbrir: () => setZoomedBlock({ sx, sy, slashEight: block }) }
+  }), [slash8WithData])
+
   // Render whenever data or layer changes
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    const color = LAYER_META[activeLayer].color
-    const brDensity = data && DUAL_COLOR_LAYERS.includes(activeLayer) ? data.rir_br : null
+    const color = layerMeta[activeLayer].color
+    const brDensity = data && dualLayers.includes(activeLayer) ? data[baseLayer] ?? null : null
     renderCanvas(ctx, CANVAS_PX, density, color, brDensity)
-  }, [data, activeLayer, density])
+  }, [data, activeLayer, density, layerMeta, dualLayers, baseLayer])
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -189,6 +214,7 @@ export function HilbertMap16({ data, activeLayer, width = CANVAS_PX, date }: Hil
           ref={canvasRef}
           width={CANVAS_PX}
           height={CANVAS_PX}
+          {...(rotuloCanvas ? { role: 'img', 'aria-label': rotuloCanvas } : {})}
           style={{
             width,
             height: width,
@@ -224,7 +250,7 @@ export function HilbertMap16({ data, activeLayer, width = CANVAS_PX, date }: Hil
                 <rect x={sx * 16} y={sy * 16} width={16} height={16}
                   fill="none" stroke="#334155" strokeWidth={0.35} strokeOpacity={0.40} />
                 {hasData && <rect x={sx * 16} y={sy * 16} width={16} height={16}
-                  fill="none" stroke="#ef4444" strokeWidth={1.2} strokeOpacity={0.30} />}
+                  fill="none" stroke="#1e293b" strokeWidth={1.2} strokeOpacity={0.55} />}
                 <text
                   x={sx * 16 + 8}
                   y={sy * 16 + 8}
@@ -245,12 +271,14 @@ export function HilbertMap16({ data, activeLayer, width = CANVAS_PX, date }: Hil
           })}
         </svg>
 
+        <QuadrantesTeclado lado={16} quadrantes={quadrantes} rotulo="Quadrantes do mapa IPv4, use as setas" />
+
         {tooltip !== null && (() => {
           const { blockIdx, cssX, cssY } = tooltip
           const count = density?.[blockIdx] ?? 0
           const slash8 = block16ToSlash8(blockIdx)
-          const isBR = DUAL_COLOR_LAYERS.includes(activeLayer) && (data?.rir_br[blockIdx] ?? 0) > 0
-          const dotColor = isBR ? '#ef4444' : LAYER_META[activeLayer].color
+          const isBR = dualLayers.includes(activeLayer) && (data?.[baseLayer]?.[blockIdx] ?? 0) > 0
+          const dotColor = corLegivel(isBR ? COR_ALOCADO_VISIVEL : layerMeta[activeLayer].color)
           return (
             <div
               className="absolute z-10 bg-white border border-gray-200 rounded shadow-md px-2 py-1.5 text-xs pointer-events-none"
@@ -266,10 +294,10 @@ export function HilbertMap16({ data, activeLayer, width = CANVAS_PX, date }: Hil
               {count > 0 ? (
                 <div className="mt-0.5 space-y-0.5">
                   <div style={{ color: dotColor }}>
-                    {count} /24{count !== 1 ? 's' : ''} — {LAYER_META[activeLayer].label}
+                    {count} {palavra(count, 'bloco', 'blocos')} /24: {layerMeta[activeLayer].label}
                   </div>
                   {isBR && (
-                    <div className="text-xs" style={{ color: '#ef4444' }}>
+                    <div className="text-xs" style={{ color: corLegivel(COR_ALOCADO_VISIVEL) }}>
                       ● alocado Registro.br
                     </div>
                   )}
@@ -289,7 +317,8 @@ export function HilbertMap16({ data, activeLayer, width = CANVAS_PX, date }: Hil
         sy={zoomedBlock.sy}
         slashEight={zoomedBlock.slashEight}
         activeLayer={activeLayer}
-        layerColor={LAYER_META[activeLayer].color}
+        layerColor={layerMeta[activeLayer].color}
+        semDetalhe={semDetalhe}
         density={density}
         date={date}
         onClose={() => setZoomedBlock(null)}

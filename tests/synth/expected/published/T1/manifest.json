@@ -2,40 +2,40 @@
  "checks": {
   "asn_names": {
    "anterior_pct_hifen": 0.0,
-   "anterior_total": 60,
+   "anterior_total": 61,
    "limite_pct": 3.0,
    "limite_pontos_hifen": 15.0,
    "pct_hifen": 0.0,
    "status": "ok",
-   "total": 60,
+   "total": 61,
    "variacao_pct": 0.0,
    "variacao_pontos_hifen": 0.0
   },
   "asns_br": {
-   "anterior": 36,
+   "anterior": 37,
    "limite_pct": 1.0,
    "status": "ok",
-   "valor": 36,
+   "valor": 37,
    "variacao_pct": 0.0
   },
   "pdb_registrados": {
    "limite_pct": 20.0,
-   "pct_dos_asns_br": 50.0,
+   "pct_dos_asns_br": 48.6,
    "status": "ok",
    "valor": 18
   },
   "prefixos_v4": {
-   "anterior": 76,
+   "anterior": 77,
    "limite_pct": 3.0,
    "status": "ok",
-   "valor": 76,
+   "valor": 77,
    "variacao_pct": 0.0
   },
   "prefixos_v6": {
-   "anterior": 43,
+   "anterior": 44,
    "limite_pct": 3.0,
    "status": "ok",
-   "valor": 43,
+   "valor": 44,
    "variacao_pct": 0.0
   },
   "ptt_coletados": {
@@ -44,18 +44,18 @@
    "status": "ok"
   },
   "vrps": {
-   "anterior": 78,
+   "anterior": 80,
    "limite_pct": 5.0,
    "status": "ok",
-   "valor": 78,
+   "valor": 80,
    "variacao_pct": 0.0
   }
  },
  "coleta": "completa",
  "coleta_ok": true,
  "comparado_com": "2026-09-13",
- "ft_space_v4": 49152,
- "ft_space_v6": 66490920078804604608839680,
+ "ft_space_v4": 49408,
+ "ft_space_v6": 67699845898419233783545856,
  "fulltable_v4_status": "ok",
  "fulltable_v6_status": "ok",
  "geolite2_version": "2026-09",
@@ -71,10 +71,16 @@
  ],
  "ixps_failed": [],
  "layout_version": 1,
- "m3_prefixes_v4": 76,
- "m3_prefixes_v6": 43,
- "registro_br_prefixes_v4": 76,
- "registro_br_prefixes_v6": 43,
+ "m3_prefixes_v4": 77,
+ "m3_prefixes_v6": 44,
+ "privacidade": {
+  "criterio": "natureza jurídica 213-5 (empresário individual) ou MEI",
+  "pessoa_natural": 1,
+  "posicao": "municipio",
+  "titulares": 2
+ },
+ "registro_br_prefixes_v4": 77,
+ "registro_br_prefixes_v6": 44,
  "registro_br_status": "ok",
  "rules": {
   "agregacao_elevada": 1,
@@ -89,7 +95,7 @@
   "prefixo_inalcancavel": 1,
   "prefixos_filtraveis": 1,
   "prepend_excessivo": 1,
-  "ptt_proximo_sem_participar": 1,
+  "ptt_proximo_sem_participar": 2,
   "roa_maxlength_folgado": 1,
   "rpki_cobertura_parcial": 1,
   "rpki_invalido": 1,
@@ -101,7 +107,7 @@
   "sessao_rs_down": 1,
   "single_homed": 2
  },
- "rules_version": "raf3c4934",
+ "rules_version": "r424e89a5",
  "snapshot_date": "2026-09-20",
  "sources": [
   {
@@ -146,6 +152,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -305,6 +312,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -314,6 +322,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -363,6 +372,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -452,6 +462,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -501,6 +512,7 @@
   },
   {
    "as_of": null,
+   "ativa": false,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -510,6 +522,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -529,6 +542,7 @@
   },
   {
    "as_of": null,
+   "ativa": false,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -538,6 +552,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -607,6 +622,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -616,6 +632,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -755,6 +772,7 @@
   },
   {
    "as_of": null,
+   "ativa": true,
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
@@ -853,6 +871,6 @@
    "versao": null
   }
  ],
- "total_asns_br": 36,
- "total_asns_global": 60
+ "total_asns_br": 37,
+ "total_asns_global": 61
 }

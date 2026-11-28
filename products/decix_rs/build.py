@@ -10,7 +10,7 @@ Estende o `external-ixps` (que só tem os membros declarados no PeeringDB) com o
     primeiro salto do AS_PATH nas rotas do PTT): aqui é sessão BGP com o route server, e o campo `criterio` diz isso. Quem peer só bilateralmente não aparece;
   * `asn_origin`: ASNs de origem (último do AS_PATH) das rotas lidas por vizinho em rodízio (nível 3). **É um piso**: a leitura é limitada por vizinho e por rodada, e
     a cobertura (`rotas.cobertura`, `rotas.parcial`) diz quantos vizinhos foram lidos por inteiro. Sem leitura não há ASN de origem (não é "zero");
-  * `membros`: por ASN, o nome do LG, as sessões up e down por família e as rotas recebidas; o cruzamento com o PeeringDB (`peeringdb`: cadastrado sem sessão e sessão sem cadastro);
+  * `membros`: por ASN, o nome do LG, as sessões up e down por família, as rotas recebidas e `br` (ASN delegado ao Brasil; vale também para quem só tem sessão down); o cruzamento com o PeeringDB (`peeringdb`: cadastrado sem sessão e sessão sem cadastro);
   * `comparacao_cidade`: o PTT do IX.br da mesma cidade, o DE-CIX e, em São Paulo, o Equinix cadastrado no PeeringDB: contagens, interseção dos ASNs diretos e os ASNs com
     sessão no DE-CIX que não são diretos no IX.br. Os critérios diferem (sessão no route server, primeiro salto, cadastro): a comparação é de conjuntos de ASNs, não de tráfego.
 
@@ -124,7 +124,7 @@ def calcular(sess_doc: dict, rotas_doc: Optional[dict], br: set[int], ixbr: dict
             "asn_direct": sorted(direct), "br_asns_direct": sorted(direct & br),
             "asn_origin": sorted(origens), "br_asns_origin": sorted(set(origens) & br),
             "rotas": {**leitura, "parcial": parcial, "cobertura": cob or None, "origens_por_asn_lidas": {str(a): origens[a] for a in sorted(origens)}},
-            "membros": [mem[a] for a in sorted(mem)],
+            "membros": [{**mem[a], "br": a in br} for a in sorted(mem)],
             "peeringdb": ({"cadastrados": len(pdb), "cadastrados_sem_sessao_up": sorted(set(pdb) - direct)[:LIMITE_LISTA], "sessao_up_sem_cadastro": sorted(direct - set(pdb))[:LIMITE_LISTA],
                            "cadastrados_sem_sessao_up_total": len(set(pdb) - direct), "sessao_up_sem_cadastro_total": len(direct - set(pdb))} if pdb else None),
             "comparacao_cidade": comp,

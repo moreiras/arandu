@@ -105,6 +105,7 @@ class EtapaInline(_Base):
     memoria_mb: Optional[int] = Field(default=None, ge=1)    # ver Step.memoria_mb
     continua: bool = False                                    # ver Step.continua
     destinos: list[str] = Field(default_factory=list)         # ver Step.destinos
+    aceita_force: bool = False                                # ver Step.aceita_force
 
 
 class Source(_Base):
@@ -116,6 +117,8 @@ class Source(_Base):
     arquivo: Optional[str] = None                  # arquivo em config/ (curada)
     publicavel: bool                               # False: nunca chega a published/, API ou MCP
     exposicao: Literal["aberta", "login", "nenhuma"] = "aberta"   # nível de acesso do que é servido; 'login' = só usuário logado
+    decisao_exposicao: Optional[str] = None        # por que a exposição é a que é, quando é decisão do projeto (D9); só com exposicao=aberta
+    atribuicao: Optional[str] = None               # a atribuição exigida pela fonte, como deve aparecer em quem a republica
     descricao: str
     origem: Optional[Origem] = None
     cadencia: CadenciaFonte
@@ -159,6 +162,8 @@ class Source(_Base):
             raise ValueError("publicavel=false exige exposicao=nenhuma")
         if self.publicavel and self.exposicao == "nenhuma":
             raise ValueError("exposicao=nenhuma exige publicavel=false")
+        if self.decisao_exposicao and self.exposicao != "aberta":
+            raise ValueError("'decisao_exposicao' só vale com exposicao=aberta")
         if self.tipo == "bruta" and self.origem is None:
             raise ValueError("fonte bruta exige 'origem'")
         if self.tipo == "derivada" and not self.entradas:
@@ -256,6 +261,9 @@ class Step(_Base):
     # Hosts que a etapa consulta além do `origem.url` das fontes dela (que entra sozinho). Cortesia por destino: nunca duas consultas
     # ao mesmo host ao mesmo tempo (lock por host em data/ops/destinos/, entre o pipeline e a trilha contínua).
     destinos: list[str] = Field(default_factory=list)
+    # O módulo da etapa aceita `--force` (refazer o que já existe) e `arandu run --force` o repassa. Só declare se o argparse do módulo
+    # tem a opção e ela vale para os `args` da etapa: tests/unit/test_arandu_force.py confere. Etapa sem ele já refaz tudo a cada execução.
+    aceita_force: bool = False
     descricao: str = ""
 
     @field_validator("id")
@@ -271,6 +279,8 @@ class Step(_Base):
             raise ValueError("etapa worker exige 'modulo'")
         if self.runner == "host" and not self.comando:
             raise ValueError("etapa host exige 'comando'")
+        if self.runner == "host" and self.aceita_force:
+            raise ValueError("etapa de host não recebe --force: 'aceita_force' só vale para etapa worker")
         if self.politica_falha == "usar_ultima_valida" and not self.reaproveita:
             raise ValueError("usar_ultima_valida exige 'reaproveita'")
         return self

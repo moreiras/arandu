@@ -23,8 +23,10 @@ def fake(version="1.1.5", tools=TOOLS, contacts=401, coleta_ok=True, drop=(), mc
         if p == "/health":
             return 200, {}, json.dumps({"status": "ok", "version": version, "latest_snapshot": "2026-10-11"}).encode()
         if p == "/api/v1/snapshots":
+            return 401, {}, b'{"login_required": true}'
+        if p == "/api/v1/brasil/snapshots":
             return 200, {}, json.dumps({"snapshots": ["2026-10-11"], "latest": "2026-10-11"}).encode()
-        if p == "/api/v1/snapshots/2026-10-11":
+        if p == "/api/v1/brasil/snapshots/2026-10-11":
             return 200, {}, json.dumps({"manifest": {"pipeline_version": version, "coleta_ok": coleta_ok,
                                                       "coleta": "completa" if coleta_ok else "parcial",
                                                       "checks": {"vrps": {"status": "ok" if coleta_ok else "falha"}}}}).encode()
@@ -93,3 +95,16 @@ def test_snapshot_parcial_reprova_a_sanidade_de_coleta():
 
 def test_contrato_do_mcp_tem_ao_menos_52_tools_visiveis():
     assert pdc.contract_tools() >= 52     # piso: sobe a cada tool nova
+
+
+def test_paginas_verificadas_sao_rotas_do_spa():
+    """Desde o 404 real (PT-29), página que não é rota do SPA dá 404: a lista do pós-implantação tem de citar rotas que existem."""
+    import re
+    from pathlib import Path
+    from scripts import post_deploy_check as pdc
+    raiz = Path(__file__).resolve().parents[2]
+    main = (raiz / "frontend" / "src" / "main.tsx").read_text(encoding="utf-8")
+    rotas = set(re.findall(r'path="([^":*]+)"', main))
+    for p in pdc.PAGINAS:
+        if p != "/":
+            assert p.strip("/").split("/")[0] in rotas, p

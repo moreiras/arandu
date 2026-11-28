@@ -1,5 +1,6 @@
-import type { RoutingAnalysis } from '../../types/routingAnalysis'
+import { composicaoPorPrefixo, type RoutingAnalysis } from '../../types/routingAnalysis'
 import { Tip } from './BgpShared'
+import { moasMedido } from '../../features/prefixo/blocks/MoasBloco'
 
 interface Props { data: RoutingAnalysis }
 
@@ -32,7 +33,23 @@ function Card({ label, value, sub, tooltip, accent = 'gray' }: {
   )
 }
 
+/** MOAS dos prefixos brasileiros (IPv6 · IPv4): número só com a coleta capaz; zero é "nenhum observado"; sem ela, "não medido". */
+function CardMoas({ data }: Props) {
+  const tooltip = 'Prefixos brasileiros (em bloco do Registro.br) observados com mais de um AS de origem nos coletores da tabela global. É fato observado; a causa não é medida (veja a aba MOAS).'
+  if (!moasMedido(data)) {
+    return <Card accent="purple" label="MOAS (prefixos BR)" value="não medido" sub="a coleta deste snapshot guardou uma origem por prefixo" tooltip={tooltip} />
+  }
+  const p = data.moas_resumo!.prefixos
+  const n = (a: 'v6' | 'v4') => (p[a] ? fmt(p[a]!.br) : '—')
+  const global = (['v6', 'v4'] as const).reduce((s, a) => s + (p[a]?.global ?? 0), 0)
+  return (
+    <Card accent="purple" label="MOAS (prefixos BR, IPv6 · IPv4)" value={`${n('v6')} · ${n('v4')}`}
+      sub={`${fmt(global)} prefixos com origem múltipla na tabela inteira`} tooltip={tooltip} />
+  )
+}
+
 export function SummaryCards({ data }: Props) {
+  const porPrefixo = composicaoPorPrefixo(data)
   const v4 = data.summary.v4
   const v6 = data.summary.v6
   const ms_v4 = data.more_specifics.v4
@@ -57,7 +74,7 @@ export function SummaryCards({ data }: Props) {
           label="Rotas BR (IPv6)"
           value={fmt(v6.pbr_routes)}
           sub={`${v6.pbr_pct.toFixed(2)}% da tabela global`}
-          tooltip="Rotas na tabela de roteamento global cujo ASN de origem ou prefixo são alocados ao Brasil pelo Registro.br, para a família IPv6."
+          tooltip={porPrefixo ? "Rotas IPv6 na tabela de roteamento global com prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio não define." : "Rotas IPv6 na tabela global com prefixo alocado pelo Registro.br ou origem num ASN da lista de origens do Registro.br (regra anterior à atual, como este snapshot foi gerado)."}
         />
         <Card
           accent="blue"
@@ -96,7 +113,7 @@ export function SummaryCards({ data }: Props) {
           label="Rotas BR (IPv4)"
           value={fmt(v4.pbr_routes)}
           sub={`${v4.pbr_pct.toFixed(2)}% da tabela global`}
-          tooltip="Rotas na tabela de roteamento global cujo ASN de origem ou prefixo são alocados ao Brasil pelo Registro.br, para a família IPv4."
+          tooltip={porPrefixo ? "Rotas IPv4 na tabela de roteamento global com prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio não define." : "Rotas IPv4 na tabela global com prefixo alocado pelo Registro.br ou origem num ASN da lista de origens do Registro.br (regra anterior à atual, como este snapshot foi gerado)."}
         />
         <Card
           accent="green"
@@ -130,19 +147,13 @@ export function SummaryCards({ data }: Props) {
 
       {/* Linha global */}
       <div className="grid grid-cols-2 gap-3">
-        <Card
-          accent="purple"
-          label="MOAS detectados"
-          value={fmt(data.moas.length)}
-          sub="prefixos com múltiplas origens"
-          tooltip="Multiple Origin AS: prefixos anunciados por mais de um AS de origem diferente. Pode ser legítimo (anycast, CDN) ou indicar sequestro de rota (BGP hijack). Merece verificação caso a caso."
-        />
+        <CardMoas data={data} />
         <Card
           accent="gray"
           label="ASNs BR visíveis na tabela"
           value={`${fmt(data.br_asns_visible ?? 0)} / ${fmt(data.br_asns_registered ?? 0)}`}
-          sub="visíveis de alocados pelo Registro.br"
-          tooltip="Sistemas autônomos brasileiros (IPv6 ou IPv4) que aparecem como originadores de pelo menos uma rota na tabela global, sobre o total de ASNs alocados pelo Registro.br. Diferença indica ASNs sem anúncios visíveis nos coletores utilizados."
+          sub="visíveis dos ASNs brasileiros (delegação do LACNIC)"
+          tooltip="Sistemas autônomos brasileiros (delegados pelo LACNIC ao Brasil) que aparecem como originadores de pelo menos uma rota (IPv6 ou IPv4) na tabela global, sobre o total deles. Diferença indica ASNs sem anúncios visíveis nos coletores utilizados."
         />
       </div>
     </div>

@@ -77,7 +77,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -194,7 +195,8 @@
         "tentativas": 3,
         "espera_s": 300,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -285,7 +287,8 @@
         "tentativas": 3,
         "espera_s": 300,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -368,7 +371,8 @@
         "tentativas": 3,
         "espera_s": 300,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -500,7 +504,8 @@
         "tentativas": 3,
         "espera_s": 300,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -590,7 +595,8 @@
         "tentativas": 3,
         "espera_s": 300,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -689,7 +695,8 @@
         "tentativas": 3,
         "espera_s": 300,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -778,7 +785,8 @@
         "tentativas": 3,
         "espera_s": 300,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -1033,7 +1041,7 @@
       "modulo": "sources.anatel_sici.collect",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Acessos em serviço declarados mensalmente por prestadora (CNPJ), município, velocidade, tecnologia, meio e tipo de cliente (PF/PJ). Leitura incremental do ZIP de ~1 GB por HTTP Range; só baixa o ano corrente quando há mês novo e mantém cache imutável por mês.",
+      "descricao": "Acessos em serviço declarados mensalmente por prestadora (CNPJ), município, velocidade, tecnologia, meio e tipo de cliente (PF/PJ). Leitura incremental do ZIP de ~1 GB por HTTP Range; só baixa o ano corrente quando há mês novo e mantém cache imutável por mês. O nome \"SICI\" é o de uso do projeto e dos dados abertos; a declaração mensal das prestadoras é feita hoje no sistema Coleta de Dados da Anatel (Resolução Anatel nº 774/2025, que revogou a Resolução nº 712/2019), e os textos do site citam essa base vigente.",
       "origem": {
         "url": "https://www.anatel.gov.br/dadosabertos/paineis_de_dados/acessos/acessos_banda_larga_fixa.zip",
         "formato": "zip/csv (~1 GB; leitura por HTTP Range)",
@@ -1143,7 +1151,7 @@
           "sensivel": false
         }
       ],
-      "limites": "Autodeclarado; ausência pode ser omissão, não inexistência. Um CNPJ pode ter vários ASNs (acessos_compartilhados).",
+      "limites": "Autodeclarado; a ausência de declaração de um CNPJ num mês diz só que não há linha dele naquele mês, não que não tenha acessos. Um CNPJ pode ter vários ASNs (acessos_compartilhados).",
       "retencao": {
         "bruto": "cache incremental (1 arquivo por mês, imutável)",
         "normalizado": "52 semanas"
@@ -1664,7 +1672,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 1,
       "uso_comercial_efetivo": "nao_verificado"
@@ -1747,7 +1756,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 1,
       "uso_comercial_efetivo": "nao_verificado"
@@ -2204,7 +2214,8 @@
         "tentativas": 2,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -2286,7 +2297,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 1,
       "uso_comercial_efetivo": "nao_verificado"
@@ -2376,7 +2388,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 1,
       "uso_comercial_efetivo": "nao_verificado"
@@ -2467,7 +2480,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 1,
       "uso_comercial_efetivo": "nao_verificado"
@@ -2549,7 +2563,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": false
       },
       "nao_verificado": 1,
       "uso_comercial_efetivo": "nao_verificado"
@@ -2639,7 +2654,8 @@
         "tentativas": 3,
         "espera_s": 600,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -2731,7 +2747,8 @@
         "tentativas": 3,
         "espera_s": 120,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -2831,7 +2848,8 @@
         "tentativas": 3,
         "espera_s": 120,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -2931,7 +2949,8 @@
         "tentativas": 3,
         "espera_s": 120,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -3009,7 +3028,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -3022,6 +3042,8 @@
       "modulo": "sources.cloudflare_radar.collect",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24): o que a fonte alimenta é servido sem login na interface, na API e no MCP, salvo o que está dito a seguir, e a abertura é intencional, não um padrão esquecido. A licença é CC BY-NC 4.0 (uso comercial restrito): a atribuição é obrigatória em todo derivado e a questão do uso não comercial segue em aberto (ver pendências).",
+      "atribuicao": "Cloudflare Radar (radar.cloudflare.com), CC BY-NC 4.0.",
       "descricao": "Séries do Cloudflare Radar para o Brasil: percentual de IPv6 das requisições HTTP de pessoas por ASN (rodízio de dias: todos os ASNs do Brasil conhecidos pelo Radar, ~9,2 mil), participação no tráfego e velocidade/latência dos ASNs de topo, vazamentos e sequestros de BGP dos últimos 28 dias com ASN do Brasil e a consulta de quedas e anomalias do país. Requer token de conta com `Account → Radar → Read`.",
       "origem": {
         "url": "https://api.cloudflare.com/client/v4/radar/",
@@ -3122,7 +3144,7 @@
       "modulo": "sources.cnpj_geo.enrich",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Para cada CNPJ das organizações BR, obtém dados cadastrais (BrasilAPI) e geocodifica o endereço (Nominatim), com cache persistente em geo_cache/cnpj.json.gz (o primeiro run leva horas).",
+      "descricao": "Para cada CNPJ das organizações BR, obtém dados cadastrais (BrasilAPI) e geocodifica o endereço (Nominatim), com cache persistente em geo_cache/cnpj.json.gz (o primeiro run leva horas). `brasilapi_not_found` expira em 30 dias (enrichment.cnpj_geo.nao_encontrado_ttl_days) e é reconsultado. Sem UF pela BrasilAPI, a UF da sede vem do SICI (UF de mais acessos no detalhe por município) e, depois, dos prefixos do ASN no DB-IP (inferida); identificador que não é CNPJ válido marca sede fora do Brasil.",
       "origem": {
         "url": "https://brasilapi.com.br/api/cnpj/v1/{cnpj}",
         "formato": "JSON (dados cadastrais do CNPJ) + Nominatim",
@@ -3139,7 +3161,10 @@
       },
       "politica_falha": "opcional",
       "entradas": [
-        "rdap"
+        "rdap",
+        "anatel_sici",
+        "registro_br",
+        "prefix_geo"
       ],
       "saidas": {
         "bruto": [],
@@ -3223,6 +3248,16 @@
             "asn_docs → asns/{asn}.json#geo_org"
           ],
           "sensivel": true
+        },
+        {
+          "nome": "orgs[asn].uf_fonte / uf_evidencia / sede_exterior",
+          "tipo": "str|dict|bool",
+          "significado": "Origem da UF da sede: \"brasilapi\" (cadastro), \"sici\" (UF de mais acessos declarados à Anatel pelo CNPJ ou pela raiz, no detalhe por município) ou \"dbip_prefixos\" (inferida: UF da maioria dos prefixos alocados ao ASN, no DB-IP; `uf_evidencia` traz quantos prefixos e quantos caem na UF; no SICI, os acessos totais e os da UF). `sede_exterior: true` quando o campo cnpj não é um CNPJ válido (dígitos verificadores), sem UF.",
+          "tratamento": "Derivado a cada execução; não entra no cache do CNPJ. Coordenadas não mudam: SICI e DB-IP dão só a UF.",
+          "publicado_em": [
+            "asn_docs → asns/{asn}.json#geo_org"
+          ],
+          "sensivel": false
         },
         {
           "nome": "orgs[asn].lat / lon / geo_confidence / geo_source",
@@ -3331,7 +3366,8 @@
         "tentativas": 3,
         "espera_s": 300,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "permitido"
@@ -3588,7 +3624,7 @@
       "arquivo": "config/curada_marcas_operadoras.yaml",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Tabela curada que liga o nome da marca ou da prestadora, como aparece no RQUAL e nas reclamações da Anatel, à raiz do CNPJ (8 dígitos). Feita à mão com a razão social e o nome fantasia das outorgas da Anatel e os grupos do SICI; marca fora da tabela só casa por nome fantasia único (regra automática, rotulada) e, sem casamento, fica sem CNPJ. Usada também pelo Consumidor.gov.br.",
+      "descricao": "Tabela curada que liga o nome da marca ou da prestadora, como aparece no RQUAL e nas reclamações da Anatel, à raiz do CNPJ (8 dígitos). Feita à mão com a razão social e o nome fantasia das outorgas da Anatel e os grupos do SICI; marca fora da tabela só casa por nome fantasia único (regra automática, rotulada) e, sem casamento, fica sem CNPJ. Usada também pelo Consumidor.gov.br e pelo vínculo ASN ↔ CNPJ (decisão D5), em que `marca` liga as raízes de uma mesma marca e `asns_estrangeiros` traz AS de fora do Brasil da marca.",
       "origem": {
         "formato": "YAML mantido à mão em config/",
         "licenca": "Curadoria do projeto (dados públicos; nada de pessoa física)",
@@ -3627,6 +3663,14 @@
             "qualidade → qualidade/rqual.json.gz#prestadoras",
             "qualidade → qualidade/reclamacoes.json.gz#marcas"
           ],
+          "sensivel": false
+        },
+        {
+          "nome": "asns_estrangeiros[].marca / raizes / asns / base / data",
+          "tipo": "str / lista / lista / str / data",
+          "significado": "AS de fora do Brasil ligado pela marca a uma operadora brasileira (raízes), com o que sustenta o vínculo e a data da conferência.",
+          "tratamento": "Vínculo `estrangeiro` do índice ASN ↔ CNPJ (decisão D5), lido pela API (`api/services/operadoras.py`); a seção `marcas` dá o vínculo `marca`. Selo inferido; o AS estrangeiro não entra nas somas de rede da operadora.",
+          "publicado_em": [],
           "sensivel": false
         }
       ],
@@ -3902,7 +3946,8 @@
         "espera_s": 60,
         "memoria_mb": 160,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 2,
       "uso_comercial_efetivo": "nao_verificado"
@@ -3915,7 +3960,7 @@
       "modulo": "sources.fulltable_routeviews.collect",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Baixa RIBs MRT TABLE_DUMP_V2 (RFC 6396) de vários coletores RouteViews e RIPE RIS, processa em streaming e grava prefixos únicos, origem por prefixo e grafo de adjacências de AS-PATH, com o recorte das rotas brasileiras. Não guarda os dumps (raw vazio).",
+      "descricao": "Baixa RIBs MRT TABLE_DUMP_V2 (RFC 6396) de vários coletores RouteViews e RIPE RIS, processa em streaming e grava prefixos únicos, origem por prefixo e grafo de adjacências de AS-PATH, com o recorte das rotas brasileiras, e os prefixos com mais de uma origem observada (MOAS) com as origens por coletor. Não guarda os dumps (raw vazio).",
       "origem": {
         "url": "http://archive.routeviews.org/{coletor}/bgpdata/{AAAA.MM}/RIBS/rib.{data}.{hora}.bz2; https://data.ris.ripe.net/{rrc}/{AAAA.MM}/bview.{data}.{hora}.gz",
         "formato": "MRT TABLE_DUMP_V2 (bz2/gz)",
@@ -3943,6 +3988,7 @@
           "summary/aspath-adj-{afi}.json.gz",
           "summary/aspaths-{afi}/{coletor}.tsv.gz",
           "summary/br-routes-{afi}.json.gz",
+          "summary/origins-multi-{afi}.json.gz",
           "summary/fulltable_manifest.json"
         ],
         "publicado": [],
@@ -4029,6 +4075,17 @@
           "sensivel": false
         },
         {
+          "nome": "origins-multi-{afi}.prefixos[prefixo][asn]",
+          "tipo": "list[str]",
+          "significado": "Prefixos com duas ou mais origens (último AS do AS-PATH) entre todas as rotas de todos os coletores (MOAS); para cada origem, os coletores em que algum ponto de observação a viu. Só entram os prefixos com 2+ origens.",
+          "tratamento": "Fato observado, sem causa. A origem de um AS_SET final é o último ASN do conjunto (não ordenado). `coletores` lista os coletores que entraram na família; arquivo presente com `prefixos` vazio é nenhum MOAS observado entre eles. Licença e termos os da fonte (RouteViews CC BY 4.0; RIPE RIS não verificado).",
+          "publicado_em": [
+            "routing_analysis → routing_analysis.json#moas",
+            "routing_analysis → routing_analysis.json#moas_resumo"
+          ],
+          "sensivel": false
+        },
+        {
           "nome": "fulltable_manifest.{v6,v4}.sources",
           "tipo": "list[str]",
           "significado": "URLs dos dumps efetivamente usados em cada AFI.",
@@ -4037,7 +4094,7 @@
           "sensivel": false
         }
       ],
-      "limites": "Visão agregada de poucos coletores (6 v6/7 v4); não vê tudo da Internet e a escolha de AS-PATH por prefixo é determinística, não 'o' caminho real. Dump de horário diferente por coletor (00h/02h).",
+      "limites": "Visão agregada de poucos coletores (7 v6/8 v4, ver COLLECTORS); não vê tudo da Internet e a escolha de AS-PATH por prefixo é determinística, não 'o' caminho real. Dump de horário diferente por coletor (00h/02h), então uma troca de origem entre os horários dos dumps aparece como MOAS.",
       "retencao": {
         "normalizado": "52 semanas"
       },
@@ -4052,6 +4109,7 @@
           "normalized:summary/prefix-set-{afi}.json.gz",
           "normalized:summary/aspath-adj-{afi}.json.gz",
           "normalized:summary/br-routes-{afi}.json.gz",
+          "normalized:summary/origins-multi-{afi}.json.gz",
           "normalized:summary/fulltable_manifest.json"
         ],
         "sempre_coletar": false
@@ -4329,7 +4387,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 2,
       "uso_comercial_efetivo": "nao_verificado"
@@ -4444,7 +4503,8 @@
         "tentativas": 1,
         "espera_s": 0,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": false
       },
       "nao_verificado": 3,
       "uso_comercial_efetivo": "nao_verificado"
@@ -4536,7 +4596,8 @@
         "tentativas": 2,
         "espera_s": 120,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 2,
       "uso_comercial_efetivo": "nao_verificado"
@@ -4614,7 +4675,7 @@
           "sensivel": false
         }
       ],
-      "limites": "As listas do Registro.br só têm a versão atual: o histórico anterior à nossa coleta (junho de 2026) não existe, e `primeira_vez_visto` de registros antigos é a primeira data coletada. O log do LACNIC tem as datas de transferência.",
+      "limites": "As listas do Registro.br só têm a versão atual: o histórico anterior à nossa coleta (iniciada em 2026-11-01; `resumo.primeira_data_coletada`) não existe, e `primeira_vez_visto` de registros antigos é a primeira data coletada. O log do LACNIC tem as datas de transferência.",
       "retencao": {
         "normalizado": "52 semanas"
       },
@@ -4630,7 +4691,8 @@
         "tentativas": 2,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 2,
       "uso_comercial_efetivo": "nao_verificado"
@@ -4697,7 +4759,8 @@
         "tentativas": 2,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 5,
       "uso_comercial_efetivo": "nao_verificado"
@@ -4759,7 +4822,8 @@
         "tentativas": 2,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 2,
       "uso_comercial_efetivo": "nao_verificado"
@@ -4855,7 +4919,8 @@
         "tentativas": 3,
         "espera_s": 600,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 1,
       "uso_comercial_efetivo": "nao_verificado"
@@ -5056,7 +5121,8 @@
         "espera_s": 120,
         "memoria_mb": 320,
         "continua": true,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 2,
       "uso_comercial_efetivo": "nao_verificado"
@@ -5204,7 +5270,8 @@
         "espera_s": 60,
         "memoria_mb": 256,
         "continua": true,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 2,
       "uso_comercial_efetivo": "nao_verificado"
@@ -5650,7 +5717,8 @@
         "espera_s": 600,
         "memoria_mb": 128,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": false
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "restrito"
@@ -5663,6 +5731,8 @@
       "modulo": "sources.ooni_bloqueios.collect",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24): o que a fonte alimenta é servido sem login na interface, na API e no MCP, salvo o que está dito a seguir, e a abertura é intencional, não um padrão esquecido. A licença é CC BY-NC-SA 4.0 (uso comercial restrito): os agregados derivados saem sob a mesma licença, com atribuição em todo canal; a questão do NC segue em aberto (ver pendências).",
+      "atribuicao": "OONI, Open Observatory of Network Interference (ooni.org), CC BY-NC-SA 4.0; agregados derivados sob a mesma licença.",
       "descricao": "Medições de rede do OONI (Open Observatory of Network Interference) feitas por sondas de voluntários no Brasil, lidas do bucket público de dados abertos `ooni-data-eu-fra` (Amazon Open Data) e agregadas por ASN × teste × dia EM FLUXO: o bruto é descartado, nada de medição por sonda, `report_id`, input, IP da sonda ou nome de rede. Fase A: testes leves (whatsapp, telegram, signal, facebookmessenger, tor, psiphon), todos os arquivos do dia. Fase B: webconnectivity por AMOSTRA (3 horas UTC por dia, teto de 3 GB por execução). O veredito é o da própria sonda (ooni/spec), não o do backend do OONI: não é prova de censura.",
       "origem": {
         "url": "https://ooni-data-eu-fra.s3.amazonaws.com/",
@@ -5747,7 +5817,8 @@
         "tentativas": 2,
         "espera_s": 300,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "restrito"
@@ -5760,7 +5831,7 @@
       "modulo": "sources.peeringdb_contacts.collect",
       "publicavel": true,
       "exposicao": "login",
-      "descricao": "Coleta /api/poc (pontos de contato) de visibilidade Public das redes BR já presentes em peeringdb_networks. Os de visibilidade Users (restritos pelo dono da rede a usuários do PeeringDB) não são pedidos nem servidos. Dado de pessoa: nunca sai em rota pública nem no MCP; é servido apenas ao usuário logado, com cota, e NÃO é copiado para published/ (AUP). O bruto não é gravado: só o manifesto das requisições.",
+      "descricao": "Coleta /api/poc (pontos de contato) de visibilidade Public das redes BR já presentes em peeringdb_networks. Os de visibilidade Users (restritos pelo dono da rede a usuários do PeeringDB) não são pedidos nem servidos. Dado de pessoa: nunca sai em rota pública nem em consulta aberta do MCP; é servido ao usuário logado, com cota, e, no MCP, só com chave de conta, pelas tools `asn_contatos` e `operadora_contatos` (uma entidade por chamada, na mesma cota de contatos), e NÃO é copiado para published/ (AUP). O bruto não é gravado: só o manifesto das requisições.",
       "origem": {
         "url": "https://www.peeringdb.com/api/poc",
         "formato": "JSON (API REST, depth=1)",
@@ -5862,6 +5933,8 @@
       "modulo": "sources.peeringdb_fac.collect",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24; PTT externo revisto em 2026-11-25): o que a fonte alimenta é servido sem login na interface, na API e no MCP, e a abertura é intencional, não um padrão esquecido. Dado do PeeringDB: o projeto publica atributos e agregados por rede e por instalação, sem contatos.",
+      "atribuicao": "Fonte: PeeringDB",
       "descricao": "Instalações (`fac`) do Brasil e as dos PTTs externos já cadastrados, com os vínculos de redes (`netfac`, só instalações do Brasil), de PTTs (`ixfac`) e de carriers (`carrierfac`), os carriers, os campus e os atributos de peering de cada rede do Brasil que está no PeeringDB (`net`, em lotes de 500 ASNs). Cerca de 30 requisições por coleta, uma por vez, com pausa de 1,5 s. Escopo restrito ao Brasil e às instalações dos PTTs cadastrados (sem dump mundial). Os campos de contato (`*_email`, `*_phone`) e `notes` NÃO são mantidos, porque o normalizador usa lista branca e o bruto não é gravado (só o manifesto das requisições).",
       "origem": {
         "url": "https://www.peeringdb.com/api/fac",
@@ -5957,7 +6030,8 @@
         "tentativas": 3,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 1,
       "uso_comercial_efetivo": "restrito"
@@ -5970,6 +6044,8 @@
       "modulo": "sources.peeringdb_intl_geo.enrich",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24; PTT externo revisto em 2026-11-25): o que a fonte alimenta é servido sem login na interface, na API e no MCP, e a abertura é intencional, não um padrão esquecido. Mistura OpenStreetMap (ODbL 1.0, via Nominatim) e coordenadas de organização do PeeringDB; o projeto publica só a posição por ASN, sem contatos.",
+      "atribuicao": "Fonte: PeeringDB. Geocodificação: © colaboradores do OpenStreetMap, ODbL 1.0 (Nominatim).",
       "descricao": "Posição de ASNs não brasileiros: coordenadas da organização no PeeringDB (org_coords) ou centroide da cidade via Nominatim.",
       "origem": {
         "url": "https://nominatim.openstreetmap.org/search",
@@ -6053,7 +6129,9 @@
       "modulo": "sources.peeringdb_ixps.collect",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Para os IXPs externos configurados e para os 40 IXPs do IX.br, consulta /api/netixlan do PeeringDB e lista os ASNs presentes em cada um; cruza o cadastro do PeeringDB com o do IX.br.",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24; PTT externo revisto em 2026-11-25): o que a fonte alimenta é servido sem login na interface, na API e no MCP, e a abertura é intencional, não um padrão esquecido. Dado do PeeringDB. A lista de IXPs externos com contagens de membros, o detalhe de cada PTT externo (`/external-ixps/{code}`) e o comparador com `ext:` são servidos sem login (consulta medida), como as demais superfícies do PeeringDB. Os membros dos PTTs do IX.br seguem abertos (origem: IX.br).",
+      "atribuicao": "Fonte: PeeringDB",
+      "descricao": "Para os IXPs externos configurados e para os IXPs do IX.br, consulta /api/netixlan do PeeringDB e lista os ASNs presentes em cada um; cruza o cadastro do PeeringDB com o do IX.br.",
       "origem": {
         "url": "https://www.peeringdb.com/api/netixlan?ixlan_id={id}",
         "formato": "JSON (API REST)",
@@ -6155,6 +6233,8 @@
       "modulo": "sources.peeringdb_networks.collect",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24; PTT externo revisto em 2026-11-25): o que a fonte alimenta é servido sem login na interface, na API e no MCP, e a abertura é intencional, não um padrão esquecido. Dado do PeeringDB: o projeto publica atributos por rede (política de peering, tipo, as-set), sem contatos.",
+      "atribuicao": "Fonte: PeeringDB",
       "descricao": "Para os ASNs brasileiros do LACNIC, consulta /api/net?asn__in= em lotes e extrai política de peering, tipo de rede, tráfego declarado, IRR as-set e site.",
       "origem": {
         "url": "https://www.peeringdb.com/api/net",
@@ -6456,7 +6536,7 @@
       "modulo": "sources.rdap_contatos.collect",
       "publicavel": true,
       "exposicao": "login",
-      "descricao": "Consulta `GET https://rdap.registro.br/autnum/{asn}` (RDAP, RFC 9083) em rodízio lento, um ASN por vez, e guarda o e-mail e o `handle` dos contatos `administrative` e `abuse`. Dado de contato: nunca em rota pública nem no MCP; é servido apenas ao usuário logado (`/asns/{asn}/contacts`) e NÃO é copiado para published/. A resposta do servidor fica incompleta (sem e-mails, HTTP 200) sob ritmo alto; cada resposta tem a completude verificada e a incompleta não conta como leitura. Não confundir com `rdap` (mapa derivado ASN→nome/CNPJ, sem consulta externa).",
+      "descricao": "Consulta `GET https://rdap.registro.br/autnum/{asn}` (RDAP, RFC 9083) em rodízio lento, um ASN por vez, e guarda o e-mail e o `handle` dos contatos `administrative` e `abuse`. Dado de contato: nunca em rota pública nem em consulta aberta do MCP; é servido ao usuário logado (`/asns/{asn}/contacts`) e, no MCP, só com chave de conta, pela tool `asn_contatos` (um ASN por chamada, na cota de contatos da conta, a mesma do site), e NÃO é copiado para published/. A resposta do servidor fica incompleta (sem e-mails, HTTP 200) sob ritmo alto; cada resposta tem a completude verificada e a incompleta não conta como leitura. Não confundir com `rdap` (mapa derivado ASN→nome/CNPJ, sem consulta externa).",
       "origem": {
         "url": "https://rdap.registro.br/autnum/",
         "formato": "JSON RDAP (RFC 9083; entidades `registrant`, `administrative`, `abuse` com `vcardArray`)",
@@ -6500,7 +6580,7 @@
           "nome": "contatos[asn].contatos[].email",
           "tipo": "str",
           "significado": "E-mail do contato, em minúsculas.",
-          "tratamento": "Só via /asns/{asn}/contacts com login; nunca em log, rota pública nem MCP.",
+          "tratamento": "Só via /asns/{asn}/contacts com login, ou pela tool `asn_contatos` do MCP com chave de conta (um ASN por chamada, na cota de contatos); nunca em log, rota pública nem consulta aberta do MCP.",
           "publicado_em": [
             "asn_docs → /api/v1/asns/{asn}/contacts"
           ],
@@ -6552,7 +6632,8 @@
         "tentativas": 1,
         "espera_s": 0,
         "continua": true,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 3,
       "uso_comercial_efetivo": "nao_verificado"
@@ -6655,7 +6736,8 @@
         "tentativas": 2,
         "espera_s": 60,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 1,
       "uso_comercial_efetivo": "nao_verificado"
@@ -6771,7 +6853,7 @@
       "modulo": "sources.registro_br.collect",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Compilação diária do NIC.br/Registro.br de ASNs com nome da organização, CNPJ e prefixos IP originados (whois público). Fonte do universo de prefixos alocados ao Brasil e do vínculo ASN↔CNPJ.",
+      "descricao": "Arquivo de origens do NIC.br/Registro.br, compilação diária de todos os ASNs aptos a originar prefixos brasileiros, inclusive ASes estrangeiros que receberam prefixos brasileiros, com nome da organização, CNPJ e prefixos IP originados (whois público). Fonte do universo de prefixos alocados ao Brasil e do vínculo ASN↔CNPJ.",
       "origem": {
         "url": "https://ftp.registro.br/pub/numeracao/origin/nicbr-asn-blk-latest.txt",
         "formato": "texto delimitado por | (ASN|Org|CNPJ|prefixos...)",
@@ -7083,6 +7165,8 @@
       "modulo": "sources.scm_geo.enrich",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24): o que a fonte alimenta é servido sem login na interface, na API e no MCP, salvo o que está dito a seguir, e a abertura é intencional, não um padrão esquecido. Posição geocodificada da sede das outorgas (endereço do cadastro da Anatel), com a licença ODbL 1.0 do OpenStreetMap; a atribuição é obrigatória.",
+      "atribuicao": "Fonte: Anatel. Geocodificação: © colaboradores do OpenStreetMap, ODbL 1.0 (Nominatim).",
       "descricao": "Geocodifica o endereço da sede de cada outorga SCM (endereço completo → CEP → município) com cache persistente em geo_cache/scm.json.gz, adicionando lat/lon e rótulo de confiança.",
       "origem": {
         "url": "https://nominatim.openstreetmap.org/search",
@@ -7171,6 +7255,8 @@
       "modulo": "sources.seac_geo.enrich",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24): o que a fonte alimenta é servido sem login na interface, na API e no MCP, salvo o que está dito a seguir, e a abertura é intencional, não um padrão esquecido. Posição geocodificada da sede das outorgas (endereço do cadastro da Anatel), com a licença ODbL 1.0 do OpenStreetMap; a atribuição é obrigatória.",
+      "atribuicao": "Fonte: Anatel. Geocodificação: © colaboradores do OpenStreetMap, ODbL 1.0 (Nominatim).",
       "descricao": "Geocodifica o endereço da sede de cada outorga SEAC (endereço completo → CEP → município) com cache persistente em geo_cache/seac.json.gz, adicionando lat/lon e rótulo de confiança.",
       "origem": {
         "url": "https://nominatim.openstreetmap.org/search",
@@ -7445,7 +7531,8 @@
         "espera_s": 0,
         "memoria_mb": 544,
         "continua": false,
-        "destinos": []
+        "destinos": [],
+        "aceita_force": true
       },
       "nao_verificado": 0,
       "uso_comercial_efetivo": "nao_verificado"
@@ -7458,6 +7545,8 @@
       "modulo": "sources.smp_geo.enrich",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24): o que a fonte alimenta é servido sem login na interface, na API e no MCP, salvo o que está dito a seguir, e a abertura é intencional, não um padrão esquecido. Posição geocodificada da sede das outorgas (endereço do cadastro da Anatel), com a licença ODbL 1.0 do OpenStreetMap; a atribuição é obrigatória.",
+      "atribuicao": "Fonte: Anatel. Geocodificação: © colaboradores do OpenStreetMap, ODbL 1.0 (Nominatim).",
       "descricao": "Geocodifica o endereço da sede de cada outorga SMP (endereço completo → CEP → município) com cache persistente em geo_cache/smp.json.gz, adicionando lat/lon e rótulo de confiança.",
       "origem": {
         "url": "https://nominatim.openstreetmap.org/search",
@@ -7567,7 +7656,8 @@
         "anatel_scm",
         "anatel_smp",
         "anatel_stfc",
-        "anatel_seac"
+        "anatel_seac",
+        "receita_cnpj"
       ],
       "saidas": {
         "bruto": [],
@@ -7623,6 +7713,25 @@
           "sensivel": false
         },
         {
+          "nome": "by_cnpj[cnpj].grupo_inferivel / motivo",
+          "tipo": "bool / str",
+          "significado": "`false` com `motivo` = `sa_quadro_sem_acionistas` nas sociedades anônimas (natureza jurídica 2046 e 2054 da Receita, `receita_cnpj`): o quadro da Receita de S.A. traz diretoria e conselho, não acionistas, e não gera ligação. Ausente nas demais empresas.",
+          "tratamento": "Decisão P8: grupo não inferido pelo quadro de S.A.; a ligação que vem do quadro de outra empresa em que a S.A. é sócia com participação continua. Comandita por ações (2097) fica como pendência, sem caso no universo. Sem nomes.",
+          "publicado_em": [
+            "grupos_societarios → grupos_societarios.json.gz#by_cnpj"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "efeito_da_regra.sociedades_anonimas_sem_inferencia",
+          "tipo": "int",
+          "significado": "Quantas raízes de CNPJ do universo são S.A. e ficam sem inferência pelo quadro (P8).",
+          "publicado_em": [
+            "grupos_societarios → grupos_societarios.json.gz#efeito_da_regra"
+          ],
+          "sensivel": false
+        },
+        {
           "nome": "by_cnpj[cnpj].holdings_externas",
           "tipo": "list[dict]",
           "significado": "Cadastro completo (BrasilAPI) das controladoras fora do universo de outorgas.",
@@ -7662,6 +7771,8 @@
       "modulo": "sources.stfc_geo.enrich",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24): o que a fonte alimenta é servido sem login na interface, na API e no MCP, salvo o que está dito a seguir, e a abertura é intencional, não um padrão esquecido. Posição geocodificada da sede das outorgas (endereço do cadastro da Anatel), com a licença ODbL 1.0 do OpenStreetMap; a atribuição é obrigatória.",
+      "atribuicao": "Fonte: Anatel. Geocodificação: © colaboradores do OpenStreetMap, ODbL 1.0 (Nominatim).",
       "descricao": "Geocodifica o endereço da sede de cada outorga STFC (endereço completo → CEP → município) com cache persistente em geo_cache/stfc.json.gz, adicionando lat/lon e rótulo de confiança.",
       "origem": {
         "url": "https://nominatim.openstreetmap.org/search",
@@ -7750,6 +7861,8 @@
       "modulo": "sources.telegeography_cables.collect",
       "publicavel": true,
       "exposicao": "aberta",
+      "decisao_exposicao": "Aberta por decisão do projeto (D9, 2026-11-24): o que a fonte alimenta é servido sem login na interface, na API e no MCP, salvo o que está dito a seguir, e a abertura é intencional, não um padrão esquecido. A licença é CC BY-SA 4.0 conforme o coletor declara, com atribuição mantida na interface (mapTheme.ts); não foi verificada na origem (ver pendências).",
+      "atribuicao": "TeleGeography, Submarine Cable Map (https://www.submarinecablemap.com), CC BY-SA 4.0 conforme declarado no coletor.",
       "descricao": "Cabos submarinos e pontos de aterragem do Submarine Cable Map (API v3).",
       "origem": {
         "url": "https://www.submarinecablemap.com/api/v3/",
@@ -7901,6 +8014,109 @@
         }
       ],
       "cenarios_de_teste": [],
+      "pendencias": []
+    },
+    {
+      "id": "area_influencia_ptt",
+      "nome": "Área de influência observada dos PTTs do IX.br",
+      "descricao": "Por PTT e em quatro visões (influência provável e alcance, cada uma para só os ASNs diretamente conectados ou para todos os que anunciam prefixo próprio no PTT), a que distância atuam as operadoras que aparecem nele, medida pelos acessos de banda larga fixa do SICI por município. Traz P50, P80 e P90 da distância ponderada por acessos, a mediana por operadora, as faixas por município e o PTT principal de cada município. Inferência, não cobertura de rede.",
+      "modulo": "products.area_influencia_ptt.build",
+      "entradas": [
+        {
+          "source": "anatel_sici"
+        },
+        {
+          "source": "lg_ixbr"
+        },
+        {
+          "source": "curada_pix"
+        },
+        {
+          "source": "ibge_malha_municipal"
+        }
+      ],
+      "chaves_de_juncao": [
+        "ibge",
+        "asn",
+        "cnpj",
+        "ixp"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [
+          "territorio/area_influencia_ptt.json.gz"
+        ],
+        "fragmentos": []
+      },
+      "campos": [
+        {
+          "nome": "ptts[code].visoes[diretos|todos|alcance_diretos|alcance_todos]",
+          "tipo": "dict",
+          "significado": "Operadoras (CNPJs), municípios e acessos atribuídos ao PTT; P50, P80 e P90 da distância em km (peso por acessos); mediana por operadora (cada operadora conta 1); municípios e acessos por faixa; e, por município, os acessos atribuídos e a faixa (1 até o P50, 2 até o P80, 3 além). `null` quando nenhuma operadora é atribuída ao PTT na visão. As visões `alcance_*` valem só por PTT (não entram em `municipios` nem em `totais`).",
+          "tratamento": "INFERIDO. Em `diretos` e `todos`, os acessos de cada par (município, CNPJ) vão para o PTT mais próximo entre os que o CNPJ enxerga na visão (união dos PTTs dos ASNs ligados ao CNPJ pelo SICI); cada acesso conta uma vez, mesmo num CNPJ com vários ASNs. Linha reta do centroide do município ao PIX mais próximo. Sem exclusão de operadoras. Em `alcance_diretos` e `alcance_todos` (mesma participação de `diretos` e `todos`) não há disputa, e todo par (município, CNPJ) cuja operadora está no PTT entra no alcance dele, mesmo com outro PTT mais próximo, e um município pode estar no alcance de vários PTTs (os acessos contam em cada um, sem somar entre PTTs); percentis e faixas pesam pelos acessos do alcance total. Nenhum nome de operadora é publicado, só contagens.",
+          "publicado_em": [
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts[code].pix",
+          "tipo": "dict",
+          "significado": "Quantos PIX do PTT têm coordenada no cadastro, quantos foram posicionados no centroide do município do endereço e quantos no da sede, se o posicionamento é aproximado, e os pontos usados no cálculo.",
+          "tratamento": "PIX sem coordenada em `config/pix.yaml` vai para o centroide do município do endereço; sem endereço reconhecível, para o da sede do PTT. PTT sem PIX no cadastro usa a sede.",
+          "publicado_em": [
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "municipios[diretos|todos][ibge]",
+          "tipo": "list",
+          "significado": "[PTT principal, faixa nesse PTT, acessos atribuídos ao principal, acessos atribuídos no município, nº de PTTs que recebem acessos do município]. Principal é o PTT com mais acessos do município.",
+          "tratamento": "INFERIDO. Município sem operadora atribuída a PTT na visão não consta.",
+          "publicado_em": [
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#municipios"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "municipios_nomes[ibge]",
+          "tipo": "str",
+          "significado": "\"Nome/UF\" dos municípios que aparecem nas listas, para a tabela de alternativa textual ao mapa.",
+          "publicado_em": [
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#municipios_nomes"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "totais[diretos|todos]",
+          "tipo": "dict",
+          "significado": "Acessos do SICI no país, atribuídos a algum PTT, sem PTT visível para a operadora e em município sem centroide; CNPJs com mais de um ASN.",
+          "publicado_em": [
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#totais"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts_com_pix_aproximado / faixas / metodo / limites / fontes / natureza / snapshot_date / generated_at",
+          "tipo": "list / dict / str",
+          "significado": "PTTs com algum PIX posicionado por centroide, definição das faixas, método em texto, limites, o mês do SICI e o rótulo de natureza.",
+          "publicado_em": [
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#ptts_com_pix_aproximado",
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#faixas",
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#metodo",
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#limites",
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#fontes",
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#natureza",
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#snapshot_date",
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#generated_at"
+          ],
+          "sensivel": false
+        }
+      ],
+      "cenarios_de_teste": [],
+      "limites": "Mostra onde as operadoras que aparecem no PTT declaram acessos ao SICI, não onde a rede delas chega nem por onde passa o tráfego. O mês do SICI difere da data do snapshot. O vínculo CNPJ ↔ ASN é o do SICI (registro do ASN); operadora sem ASN ligado fica de fora. Distância em linha reta, sem considerar rodovias ou fibra.",
       "pendencias": []
     },
     {
@@ -8057,7 +8273,7 @@
           "nome": "relacoes[].estrato / p_calibrada",
           "tipo": "str / float ou null",
           "significado": "Só em p2c. `estrato` é a evidência independente do elo vista do provedor inferido: `ambos` (CAIDA concorda e a tripla está confirmada), `so_caida`, `so_tripla`, `conflito` (um confirma e o outro contradiz) ou `sem_evidencia`. `p_calibrada` é a taxa de acerto observada contra o ASPA (régua sem o ASPA como entrada) nesse estrato e família de endereço, só para `ambos` e `so_caida` com `n_vps` > 0; nos demais é null.",
-          "tratamento": "Medido: ECE da `p_calibrada` por validação cruzada por ASN de 0,0005 (v6) e 0,010 (v4); `so_tripla` tem 38 eventos e não é calibrável. CAIDA e tripla vêm dos mesmos coletores do ARC: são independentes do prior de distância ao clique, não dos dados de caminho. O ASPA tende a subestimar por omissão. Tabela e data em `estratos` do documento.",
+          "tratamento": "Medido: ECE da `p_calibrada` por validação cruzada por ASN de 0,0005 (v6) e 0,010 (v4); `so_tripla` tem 38 eventos e não é calibrável. CAIDA e tripla vêm dos mesmos coletores do ARC: são independentes do prior de distância ao clique, não dos dados de caminho. O ASPA tende a subestimar por ausência de registros. Tabela e data em `estratos` do documento.",
           "publicado_em": [
             "as_relationships → as_relationships.json.gz#relacoes"
           ],
@@ -9960,7 +10176,7 @@
         {
           "nome": "ixps[ixp].membros[]",
           "tipo": "list",
-          "significado": "Por ASN, o nome do LG (organização), sessões up e down por família e rotas recebidas pelo route server.",
+          "significado": "Por ASN, o nome do LG (organização), sessões up e down por família, rotas recebidas pelo route server e se o ASN é brasileiro.",
           "tratamento": "Rótulo público do LG; nunca contatos.",
           "publicado_em": [
             "decix_rs → decix_rs/ixps.json.gz#ixps"
@@ -10081,7 +10297,7 @@
         }
       ],
       "cenarios_de_teste": [],
-      "limites": "Cruza declaração (SICI, sem erro amostral) com estimativa amostral (TIC Domicílios): a classe sai do intervalo de 95% da razão e fica `indeterminado` com CV acima de 30%. Diferença entre demanda e oferta é divergência entre fontes com definições e períodos diferentes, não erro nem omissão das prestadoras.",
+      "limites": "Cruza declaração (SICI, sem erro amostral) com estimativa amostral (TIC Domicílios): a classe sai do intervalo de 95% da razão e fica `indeterminado` com CV acima de 30%. Diferença entre demanda e oferta é divergência entre fontes com definições e períodos diferentes, não erro nem ausência de declaração das prestadoras.",
       "pendencias": []
     },
     {
@@ -10488,7 +10704,7 @@
         {
           "nome": "n_ixd / n_ixm",
           "tipo": "int",
-          "significado": "PTTs onde o AS é par direto observado (ixps_direct) e onde é membro cadastrado (ixp_member_codes).",
+          "significado": "PTTs onde o AS tem sessão com o route server observada (ixps_direct) e onde é membro cadastrado (ixp_member_codes).",
           "publicado_em": [],
           "sensivel": false
         },
@@ -10501,9 +10717,18 @@
           "sensivel": false
         },
         {
-          "nome": "n_roa / rpki_valid / rpki_invalid / rpki_not_found",
+          "nome": "n_roa / n_aspa / rpki_valid / rpki_invalid / rpki_not_found",
           "tipo": "int",
-          "significado": "ROAs do AS e prefixos por estado de validação RPKI.",
+          "significado": "ROAs do AS, objetos ASPA publicados por ele e prefixos por estado de validação RPKI (etapa de saúde).",
+          "tratamento": "Ausentes quando o documento não traz o campo-fonte nem passou pela etapa de saúde (hoje, os ASNs estrangeiros); ausência de cobertura nunca vira zero.",
+          "publicado_em": [],
+          "sensivel": false
+        },
+        {
+          "nome": "tem_roa_list / tem_rpki_validation / tem_aspa_providers / tem_saude",
+          "tipo": "bool",
+          "significado": "Presença do campo-fonte no documento publicado (roa_list, rpki_validation, aspa_providers) e se o documento passou pela etapa de saúde (tem alerts), que grava esses campos sempre que há algo a dizer. Um campo está coberto quando está presente ou tem_saude é verdadeiro.",
+          "tratamento": "Linha gravada antes dos marcadores (regra 1) é refeita do documento publicado antes de servir de comparação; sem documento, fica sem cobertura.",
           "publicado_em": [],
           "sensivel": false
         },
@@ -10541,14 +10766,14 @@
           "nome": "events/{date}.jsonl.gz (id, data, tipo, entidade, chave, de, para, janela, estado, confirmado, confirmado_em, revertido_em, destaque, detalhe)",
           "tipo": "dict",
           "significado": "Diferença observada entre este snapshot e o anterior com histórico. estado é pendente até o novo estado persistir por `janela` snapshots (contando o de origem), depois confirmado; revertido se um snapshot seguinte o desmente. Tipos e janelas (snapshots) — asn_novo/asn_sumido 2; ixp_entrada/ixp_saida (cadastral) 1; ixp_entrada_observada/ixp_saida_observada 2; provedor_novo/provedor_perdido 3; mudanca_origem 2; roa_ganho/roa_perdido 1; aspa_ganho/aspa_perdido 1; rpki_invalido_novo/rpki_invalido_resolvido 2; outorga_nova 1, outorga_baixa 2; alerta_novo/alerta_resolvido 2.",
-          "tratamento": "Snapshot de coleta parcial não gera evento negativo e não confirma nem desmente evento. Evento observado de PTT só se o PTT foi coletado por inteiro nos dois snapshots. Alertas só se comparam com o mesmo rules_version. mudanca_origem exige origem única (sem MOAS) e uma ponta brasileira; destaque quando o novo estado é RPKI inválido. provedor_* é inferência (ARC). O evento descreve a diferença, sem causa nem intenção, e leva só a chave (ASN, PTT, CNPJ, prefixo), nunca nome de empresa.",
+          "tratamento": "Regra versionada (eventos_regra no índice; 2 desde 2026-11-24). roa_*, aspa_* e rpki_invalido_* só se geram, confirmam ou desmentem com o campo-fonte coberto nos dois snapshots (na regra 1 a ausência contava como zero, e em 2026-07-05 o fim da cobertura de roa_list dos ASNs estrangeiros virou 50.127 roa_perdido). Snapshot de coleta parcial não gera evento negativo e não confirma nem desmente evento. Evento observado de PTT só se o PTT foi coletado por inteiro nos dois snapshots. Alertas só se comparam com o mesmo rules_version. mudanca_origem exige origem única (sem MOAS) e uma ponta brasileira; destaque quando o novo estado é RPKI inválido. provedor_* é inferência (ARC). O evento descreve a diferença, sem causa nem intenção, e leva só a chave (ASN, PTT, CNPJ, prefixo), nunca nome de empresa.",
           "publicado_em": [],
           "sensivel": false
         },
         {
           "nome": "index.json",
           "tipo": "dict",
-          "significado": "Snapshots com histórico, estado da coleta (coleta, coleta_ok), PTTs coletados e falhos, rules_version, linhas, sha256 do conteúdo e built_at.",
+          "significado": "Snapshots com histórico, estado da coleta (coleta, coleta_ok), PTTs coletados e falhos, rules_version, linhas, sha256 do conteúdo, eventos_regra (versão da regra de eventos), eventos_regenerados_em (quando a camada foi refeita por `python -m products.history.regenerar_eventos`) e built_at.",
           "publicado_em": [],
           "sensivel": false
         }
@@ -10861,7 +11086,7 @@
         {
           "nome": "subasignacoes[] / eventos[] / ignoradas",
           "tipo": "lista",
-          "significado": "Registros (bloco, receptor, início, fim, validações com True, False ou null, em conformidade e pendentes) e eventos subasignacao_inicio e subasignacao_fim vistos entre snapshots.",
+          "significado": "Registros (bloco, receptor, início, fim, verificações feitas pelo OBINT com True, False ou null (não são decisão do Registro.br nem do LACNIC), `em_conformidade` (todas as verificações com True) e pendentes) e eventos subasignacao_inicio e subasignacao_fim vistos entre snapshots.",
           "tratamento": "Vazio até a fonte oficial existir. Esquema hipotético.",
           "publicado_em": [
             "ipv4_subasig → ipv4/subasignacoes.json.gz#subasignacoes",
@@ -11445,8 +11670,8 @@
         {
           "nome": "brasil / por_faixa_porte / por_uf",
           "tipo": "dict",
-          "significado": "ASNs e usuários do recorte, ASNs participantes, % dos ASNs e % dos usuários estimados do APNIC; recorte com menos de 5 participantes vem `suprimido`.",
-          "tratamento": "Comparação de prontidão (participantes × não participantes) só no total e por porte, com pelo menos 5 ASNs com índice em cada lado.",
+          "significado": "ASNs e usuários do recorte, ASNs participantes, % dos ASNs e % dos usuários estimados do APNIC; `n_asns_com_dado` (ASNs participantes), `peso_top1` (parcela do maior ASN participante nos usuários dos participantes) e `avisos` (`poucos_casos` com menos de 5; `maior_integrante` com 30% ou mais). Nenhum recorte é suprimido (D6); só snapshots anteriores trazem células `suprimido`.",
+          "tratamento": "Comparação de prontidão (participantes × não participantes) só no total e por porte, com o n e os avisos de cada lado.",
           "publicado_em": [
             "manrs_agregado → manrs/resumo.json.gz#brasil",
             "manrs_agregado → manrs/resumo.json.gz#por_faixa_porte",
@@ -11457,7 +11682,7 @@
         {
           "nome": "atribuicao / fonte / regras / limites / natureza",
           "tipo": "dict",
-          "significado": "A frase de atribuição exigida pelos termos, a fonte com data da medição, a regra de supressão e as limitações.",
+          "significado": "A frase de atribuição exigida pelos termos, a fonte com data da medição, as regras dos avisos e as limitações.",
           "publicado_em": [
             "manrs_agregado → manrs/resumo.json.gz#atribuicao",
             "manrs_agregado → manrs/resumo.json.gz#fonte",
@@ -12554,6 +12779,125 @@
       "pendencias": []
     },
     {
+      "id": "prefixos_ptt",
+      "nome": "Prefixos de cada AS nos PTTs do IX.br",
+      "descricao": "Por AS e por PTT do IX.br, família por família (IPv6 antes de IPv4): dos prefixos que o AS origina na tabela global, quantos o route server recebe direto do AS, quantos também ou só por outros vizinhos (e quais), quantos aparecem cobertos por um agregado menos específico, quantos faltam e quantos estão na amostra de rejeitados; rotas rejeitadas por sessão (exatas) e por motivo, e o perfil por communities (INFERIDO) do rs_policy. Família sem leitura do looking glass é \"sem dado\", nunca \"ausente\".",
+      "modulo": "products.prefixos_ptt.build",
+      "entradas": [
+        {
+          "product": "bgp_ixp_normalizado"
+        },
+        {
+          "source": "fulltable_routeviews"
+        },
+        {
+          "source": "ixbr_alice"
+        },
+        {
+          "product": "rs_policy"
+        }
+      ],
+      "chaves_de_juncao": [
+        "asn",
+        "ixp",
+        "prefixo"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [
+          "prefixos_ptt/meta.json",
+          "prefixos_ptt/asns/{asn}.json.gz"
+        ],
+        "fragmentos": []
+      },
+      "campos": [
+        {
+          "nome": "ptts[].familias[afi]",
+          "tipo": "dict",
+          "significado": "Por família, o tamanho do universo (prefixos originados pelo AS na tabela global) e a contagem por estado (direto, direto_e_terceiros, so_terceiros, coberto_por_agregado, rejeitado, ausente, sem_dado), os prefixos fora do universo, os vizinhos que levam prefixos do AS (vizinhos_terceiros), o estado da sessão no route server e se o AS aparece como vizinho no looking glass.",
+          "tratamento": "Rotas do looking glass do PTT (leitura completa da tabela do route server); família sem arquivo na data = sem_dado. Coberto = um menos específico aparece no PTT, de qualquer origem (a origem vai no item).",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts[].prefixos[]",
+          "tipo": "list",
+          "significado": "Um item por prefixo do universo (e por prefixo visto fora dele): p (prefixo), f (família), e (estado), via (outros vizinhos que levam o prefixo), agregado e agregado_origem (o menos específico que cobre), rejeicao (códigos dos motivos), fora_universo.",
+          "tratamento": "`rejeitado` só para prefixos na amostra do rs_policy (até 5 por motivo); um rejeitado fora da amostra aparece como ausente. Communities por prefixo não são coletadas.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts[].rejeicoes",
+          "tipo": "dict",
+          "significado": "Rotas filtradas pelo route server por família (das sessões do Alice, exatas; o maior número entre os route servers) e os motivos do rs_policy, com motivos_status ok, sem_dado (vizinho não lido no rodízio) ou sem_rejeicao.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts[].communities",
+          "tipo": "dict",
+          "significado": "Perfil por communities do rs_policy (aberto, seletivo ou restritivo, INFERIDO), critério, ações por classe com a maior fração e os 5 primeiros alvos; status sem_dado quando o AS tem sessão e as rotas recebidas não foram lidas.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "asn",
+          "tipo": "int",
+          "significado": "Número do AS.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#asn"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "snapshot_date",
+          "tipo": "str",
+          "significado": "Data do snapshot em que o artefato foi gerado.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#snapshot_date",
+            "prefixos_ptt → prefixos_ptt/meta.json#snapshot_date"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "generated_at",
+          "tipo": "str",
+          "significado": "Instante UTC em que o artefato foi gerado.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#generated_at",
+            "prefixos_ptt → prefixos_ptt/meta.json#generated_at"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "meta",
+          "tipo": "dict",
+          "significado": "Cabeçalho: ASes com arquivo (asns), PTTs e famílias com leitura do looking glass (ptts_com_leitura), estados possíveis, definição do universo e o que não é coletado por prefixo (communities_por_prefixo, rejeitados_por_prefixo).",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/meta.json#asns",
+            "prefixos_ptt → prefixos_ptt/meta.json#ptts_com_leitura",
+            "prefixos_ptt → prefixos_ptt/meta.json#estados",
+            "prefixos_ptt → prefixos_ptt/meta.json#universo",
+            "prefixos_ptt → prefixos_ptt/meta.json#communities_por_prefixo",
+            "prefixos_ptt → prefixos_ptt/meta.json#rejeitados_por_prefixo"
+          ],
+          "sensivel": false
+        }
+      ],
+      "cenarios_de_teste": [],
+      "pendencias": []
+    },
+    {
       "id": "prontidao",
       "nome": "Prontidão em segurança de roteamento por ASN",
       "descricao": "Índice de 0 a 100 por ASN do Brasil em quatro pilares (filtragem, anti-spoofing, coordenação e validação global), com classe (pronto, em progresso, atrasado, sem dados), os componentes e as regras versionadas. Medições e fatos de terceiros com fonte e data; não é veredito sobre a empresa e não usa o nome de nenhuma iniciativa.",
@@ -12608,7 +12952,7 @@
           "nome": "brasil / por_uf / por_faixa_porte / por_operadora",
           "tipo": "dict",
           "significado": "Por grupo (país, UF, porte por usuários estimados do APNIC, operadora), ASNs por classe, média ponderada pelos usuários estimados, mediana e cobertura de cada pilar.",
-          "tratamento": "Agregados; não há lista nominal dos piores. Operadora = raiz do CNPJ do ASN.",
+          "tratamento": "Agregados, nenhum recorte suprimido (D6). Cada um traz `n_asns_com_dado`, `peso_top1` (parcela do ASN com mais usuários entre os que têm índice) e `avisos` (`poucos_casos` com menos de 5; `maior_integrante` com 30% ou mais); `medicoes[componente]` traz os mesmos três campos. `classes_com_rov` e `classes_sem_rov` separam as classes por haver ROV medido (a soma é `classes`). A lista por ASN é outra visão, pública e com ordem padrão por ASN (`prontidao_asn`). Operadora = raiz do CNPJ do ASN.",
           "publicado_em": [
             "prontidao → prontidao/asns.json.gz#por_uf",
             "prontidao → prontidao/asns.json.gz#por_faixa_porte",
@@ -12984,7 +13328,7 @@
           "nome": "rov.ufs[uf] / brasil",
           "tipo": "dict",
           "significado": "Usuários estimados, os com medida de ROV e os atrás de ASNs que validam ROV, por UF da sede do ASN.",
-          "tratamento": "ESTIMATIVA. Fração de testes da APNIC em que o AS valida ROV (mínimo de 100 amostras) × usuários estimados; a UF é a da sede do ASN.",
+          "tratamento": "ESTIMATIVA. Fração de testes da APNIC em que o AS valida ROV (mínimo de 100 amostras) × usuários estimados; a UF é a da sede do ASN. Nenhuma UF é suprimida (D6) e cada uma traz `n_asns_com_dado` (ASNs com medida), `peso_top1` (parcela do maior ASN nos usuários com medida) e `avisos` (`poucos_casos` com menos de 5; `maior_integrante` com 30% ou mais).",
           "publicado_em": [
             "rede_territorio → territorio/rede_territorio.json.gz#rov"
           ],
@@ -13415,7 +13759,7 @@
     {
       "id": "routing_analysis",
       "nome": "Análise de roteamento BGP do Brasil",
-      "descricao": "Composição do espaço BR na tabela global (estrito, só origem, só prefixo), distribuição de tamanhos, mais-específicos, agregação possível, cobertura do Registro.br, MOAS e prefixos específicos demais.",
+      "descricao": "Composição do espaço BR na tabela global (estrito, só origem, só prefixo), distribuição de tamanhos, mais-específicos, agregação possível, cobertura do Registro.br, prefixos específicos demais e origem múltipla (MOAS) dos prefixos brasileiros.",
       "modulo": "products.routing_analysis.build",
       "entradas": [
         {
@@ -13469,12 +13813,22 @@
           "sensivel": false
         },
         {
-          "nome": "moas",
-          "tipo": "list",
-          "significado": "Prefixos com mais de uma origem observada.",
-          "tratamento": "Pode ser legítimo (anycast, DDoS mitigation).",
+          "nome": "moas[].prefix / afi / origins / br_origins / origens[].asn / origens[].coletores / origens[].coletores_nomes / origens[].asn_br",
+          "tipo": "list[dict]",
+          "significado": "Prefixos brasileiros (contidos em bloco do Registro.br) com mais de um AS de origem observado nos coletores da tabela global, com cada origem, se o ASN está na lista de origens do Registro.br e quantos (e quais) coletores a viram. IPv6 antes de IPv4.",
+          "tratamento": "Fato observado (de `origins-multi-{afi}`), sem rótulo de causa. Até `moas_resumo.lista_limite` entradas (`lista_truncada`). Nulo, com o motivo em `moas_indisponivel`, quando a coleta do snapshot guardou uma origem por prefixo.",
           "publicado_em": [
             "routing_analysis → routing_analysis.json#moas"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "moas_resumo.prefixos.{v6,v4}.global / br; moas_resumo.coletores.{v6,v4}",
+          "tipo": "dict",
+          "significado": "Prefixos com 2+ origens por família, na tabela inteira e só os brasileiros, e os coletores que entraram; família sem `origins-multi` fica nula. Traz também `definicao`, `como_ler` (causas só como hipótese) e `limites`.",
+          "tratamento": "Zero com o resumo presente é nenhum MOAS observado entre esses coletores; resumo nulo é não medido.",
+          "publicado_em": [
+            "routing_analysis → routing_analysis.json#moas_resumo"
           ],
           "sensivel": false
         },
@@ -13608,7 +13962,7 @@
         {
           "nome": "saude.{v6,v4}.mais_especificos / filtraveis; saude.moas",
           "tipo": "dict",
-          "significado": "Totais de saúde da tabela para o Panorama técnico (mais-específicos, prefixos filtráveis, MOAS), copiados da análise completa.",
+          "significado": "Totais de saúde da tabela para o Panorama técnico (mais-específicos, prefixos filtráveis, MOAS), copiados da análise completa. `saude.moas.{v6,v4}` = {prefixos, prefixos_br, coletores}; nulo, com o motivo em `saude.moas_indisponivel`, quando não medido.",
           "publicado_em": [
             "routing_analysis → routing_analysis_resumo.json#saude"
           ],
@@ -13970,7 +14324,7 @@
           "nome": "por_uf / por_faixa_porte / brasil",
           "tipo": "dict",
           "significado": "Contagem de ASNs, mediana e média ponderada de ROV e DNSSEC e distribuição em faixas neutras (até 10, 10 a 90, acima de 90), por UF e por porte (usuários estimados do APNIC; a faixa de acessos declarados ao SICI do CNPJ fica em `faixa_acessos_sici` de cada ASN).",
-          "tratamento": "Só ASNs com pelo menos 100 amostras; não é ranking de empresas.",
+          "tratamento": "Só ASNs com pelo menos 100 amostras; não é ranking de empresas. Nenhum recorte é suprimido (D6) com `rov` e `dnssec` trazem `n_asns_com_dado`, `peso_top1` (parcela do ASN com mais amostras) e `avisos` (`poucos_casos` com menos de 5; `maior_integrante` com 30% ou mais).",
           "publicado_em": [
             "seguranca_asn → seguranca/asns.json.gz#por_uf"
           ],
@@ -14406,6 +14760,9 @@
         },
         {
           "source": "socios_grupos"
+        },
+        {
+          "source": "anatel_smp"
         }
       ],
       "chaves_de_juncao": [
@@ -14422,7 +14779,7 @@
           "sici_indicadores.json.gz",
           "sici_serie_municipio.json.gz",
           "mercado_grupos.json.gz",
-          "omissao_sici.json.gz"
+          "sem_declaracao_sici.json.gz"
         ],
         "fragmentos": []
       },
@@ -14499,7 +14856,7 @@
           "nome": "ufs[uf] / municipios[ibge] / brasil",
           "tipo": "dict",
           "significado": "Acessos, HHI, número de operadoras, líder, variações, ganho e perda do ano.",
-          "tratamento": "HHI sobre acessos declarados.",
+          "tratamento": "HHI sobre acessos declarados. Nada é suprimido (D6) e `avisos` traz `poucos_casos` com menos de 5 operadoras; a parcela do líder (`lider.share`) fica à vista e não gera aviso próprio, por ser parte da medida. Nos mercados por grupo, `acessos`, `n_cnpjs`, `n_grupos`, `avisos_cnpj` e `avisos_grupo` (e `lider_grupo_share` na UF) dão a base de cada HHI.",
           "publicado_em": [
             "sici_indicadores → sici_indicadores.json.gz#municipios"
           ],
@@ -14520,7 +14877,7 @@
           "significado": "Outorga SCM sem acessos declarados no mês e a classe pelos usuários estimados dos ASNs do CNPJ.",
           "tratamento": "Usuários APNIC são estimativa (medição estatística); a classe nao_comparavel é CNPJ sem ASN.",
           "publicado_em": [
-            "sici_indicadores → omissao_sici.json.gz#itens"
+            "sici_indicadores → sem_declaracao_sici.json.gz#itens"
           ],
           "sensivel": false
         },
@@ -14530,16 +14887,26 @@
           "significado": "Outro CNPJ do mesmo grupo societário declarou acessos no mês.",
           "tratamento": "Evidência para quem lê a linha; grupo parcial não prova controle.",
           "publicado_em": [
-            "sici_indicadores → omissao_sici.json.gz#itens"
+            "sici_indicadores → sem_declaracao_sici.json.gz#itens"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "itens[cnpj].rede_virtual_origem",
+          "tipo": "str",
+          "significado": "CNPJ da prestadora de origem quando o CNPJ é credenciado de rede virtual (MVNO) no SMP; os acessos do credenciado são declarados pela prestadora de origem (RGST, Resolução Anatel nº 777/2025).",
+          "tratamento": "Fato do contrato vigente na Anatel (dataset de competição); ausente quando não há contrato. Só o CNPJ da origem é publicado.",
+          "publicado_em": [
+            "sici_indicadores → sem_declaracao_sici.json.gz#itens"
           ],
           "sensivel": false
         },
         {
           "nome": "por_uf",
           "tipo": "dict",
-          "significado": "Contagem por UF das outorgas sem declaração, por classe, e soma dos usuários estimados.",
+          "significado": "Contagem por UF das outorgas sem declaração, por classe, e soma dos usuários estimados; `grupo_declarou` conta os CNPJs em que outro CNPJ do grupo declarou e `credenciadas_rede_virtual` os credenciados de rede virtual.",
           "publicado_em": [
-            "sici_indicadores → omissao_sici.json.gz#por_uf"
+            "sici_indicadores → sem_declaracao_sici.json.gz#por_uf"
           ],
           "sensivel": false
         },
@@ -14549,7 +14916,7 @@
           "significado": "Data do snapshot e mês de referência da declaração.",
           "publicado_em": [
             "sici_indicadores → sici_indicadores.json.gz#mes_referencia",
-            "sici_indicadores → omissao_sici.json.gz#mes_referencia"
+            "sici_indicadores → sem_declaracao_sici.json.gz#mes_referencia"
           ],
           "sensivel": false
         },
@@ -14586,6 +14953,7 @@
         }
       ],
       "cenarios_de_teste": [],
+      "limites": "\"Sem declaração ao SICI em AAAA-MM\" quer dizer só que o CNPJ tem outorga SCM e não há acessos dele declarados naquele mês de referência; não indica causa nem intenção. A causa só aparece onde há dado e com selo (\"outro CNPJ do grupo declarou\", inferido do quadro societário). Nome anterior (D12), mantido como alias por um período e a remover depois de duas versões: arquivo `omissao_sici.json.gz` (os snapshots publicados antes de 2026-11 só têm este), collection `omissao_sici`, rota `GET /omissao-sici` e visão `?visao=omissao`. A API avisa com `Deprecation` e `aviso_depreciacao`; o MCP, com `aviso_obsoleta`.",
       "pendencias": []
     },
     {
@@ -15358,6 +15726,7 @@
       "memoria_mb": 256,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Rodízio diário de até 1.500 ASNs (três consultas de contagem por ASN com serviço, 1,1 s entre consultas). O estado do rodízio vem do normalizado anterior; se a coleta falhar (chave ausente ou recusada), copia o último arquivo válido para a data."
     },
     {
@@ -15392,6 +15761,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: serviços observados pelo Shodan por ASN (com a data da leitura do rodízio), serviços em portas de risco por classe, CVEs se o plano as tiver, e agregado derivado por UF, com a cobertura declarada. Lê o normalizado da fonte `shodan_exposicao`; sem ele não gera nada. Só contagens, sem lista de IPs, sem ranking de ASN."
     },
     {
@@ -15422,6 +15792,7 @@
       "memoria_mb": 544,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/siasg_contratos.yaml."
     },
     {
@@ -15451,6 +15822,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/receita_cnpj.yaml."
     },
     {
@@ -15480,6 +15852,7 @@
       "replay": false,
       "continua": true,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/rdap_contatos.yaml."
     },
     {
@@ -15509,6 +15882,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/peeringdb_fac.yaml."
     },
     {
@@ -15538,6 +15912,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/ooni_bloqueios.yaml."
     },
     {
@@ -15568,6 +15943,7 @@
       "memoria_mb": 128,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Etapa declarada em catalog/sources/manrs_participantes.yaml."
     },
     {
@@ -15598,6 +15974,7 @@
       "memoria_mb": 256,
       "continua": true,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/ixbr_alice_rotas.yaml."
     },
     {
@@ -15628,6 +16005,7 @@
       "memoria_mb": 320,
       "continua": true,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/ixbr_alice.yaml."
     },
     {
@@ -15657,6 +16035,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/irr_route_objects.yaml."
     },
     {
@@ -15686,6 +16065,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/ipv4_vigia.yaml."
     },
     {
@@ -15715,6 +16095,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/ipv4_subasignacao.yaml."
     },
     {
@@ -15744,6 +16125,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/ipv4_listas.yaml."
     },
     {
@@ -15773,6 +16155,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/ipv4_delegated.yaml."
     },
     {
@@ -15802,6 +16185,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Etapa declarada em catalog/sources/ioda_outages.yaml."
     },
     {
@@ -15831,6 +16215,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/ibge_censo_pnad.yaml."
     },
     {
@@ -15861,6 +16246,7 @@
       "memoria_mb": 160,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/decix_alice.yaml."
     },
     {
@@ -15890,6 +16276,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/consumidor_gov.yaml."
     },
     {
@@ -15919,6 +16306,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/cgu_ceis_cnep.yaml."
     },
     {
@@ -15948,6 +16336,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/cetic_tic_provedores_tabelas.yaml."
     },
     {
@@ -15977,6 +16366,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/cetic_tic_domicilios_tabelas.yaml."
     },
     {
@@ -16006,6 +16396,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/cetic_tic_domicilios_microdados.yaml."
     },
     {
@@ -16035,6 +16426,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/caida_spoofer.yaml."
     },
     {
@@ -16064,6 +16456,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Etapa declarada em catalog/sources/caida_asrel.yaml."
     },
     {
@@ -16093,6 +16486,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/caida_asrank.yaml."
     },
     {
@@ -16122,6 +16516,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/caida_as2org.yaml."
     },
     {
@@ -16151,6 +16546,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/bogons.yaml."
     },
     {
@@ -16180,6 +16576,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/bndes_operacoes.yaml."
     },
     {
@@ -16209,6 +16606,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/apnic_irov.yaml."
     },
     {
@@ -16238,6 +16636,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/apnic_dnssec.yaml."
     },
     {
@@ -16267,6 +16666,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/anatel_satelites.yaml."
     },
     {
@@ -16296,6 +16696,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/anatel_rqual.yaml."
     },
     {
@@ -16325,6 +16726,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/anatel_reclamacoes.yaml."
     },
     {
@@ -16354,6 +16756,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/anatel_pdff.yaml."
     },
     {
@@ -16383,6 +16786,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/anatel_multas.yaml."
     },
     {
@@ -16412,6 +16816,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/anatel_fust.yaml."
     },
     {
@@ -16441,6 +16846,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/anatel_erbs.yaml."
     },
     {
@@ -16470,6 +16876,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/abusech.yaml."
     },
     {
@@ -16504,6 +16911,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: instalações do PeeringDB, vínculos, atributos das redes e portas dos PTTs externos. Roda sozinho; lê o normalizado da fonte e o índice de ASNs."
     },
     {
@@ -16538,6 +16946,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: contagens por ASN do Brasil de servidores C2 do Feodo Tracker (abuse.ch). Sem IPs. Roda sozinho; lê o normalizado da fonte."
     },
     {
@@ -16572,6 +16981,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: organização de cada ASN do Brasil (CAIDA, via AS Rank), irmãos e cobertura. Roda sozinho; lê o normalizado da fonte e o índice de ASNs."
     },
     {
@@ -16611,6 +17021,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: cruza o cadastro de telecom da Receita (estabelecimentos, empresas, Simples) com o SICI, por operadora (matriz, estabelecimentos por situação, porte, Simples e MEI, e a presença física por município: onde há estabelecimento ativo × onde a empresa declara acessos) e por mercado (entradas e baixas de empresas de telecom por ano e UF, empresas ativas por UF e porte). Sem e-mail, telefone, rua nem CEP; empresário individual sem razão social nem nome fantasia. O `cnpj_geo` (BrasilAPI) segue como está por um ciclo."
     },
     {
@@ -16645,6 +17056,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: janela de medições do OONI agregadas por ASN × teste, só célula com 10 ou mais medições. Roda sozinho; lê o normalizado da fonte `ooni_bloqueios` (a coleta vem ativa por decisão do mantenedor, `OONI_ATIVO=0` a desliga; sem o normalizado o passo não gera nada)."
     },
     {
@@ -16684,6 +17096,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: reúne, por raiz de CNPJ, as operações de financiamento do BNDES (total contratado e desembolsado, por ano e UF, e as últimas operações) e as sanções do CEIS e do CNEP (vigentes e encerradas na data do snapshot). Registro de fonte oficial, sem julgamento: o BNDES em valores nominais da data da contratação, a sanção na data do arquivo da CGU; sem ligação entre as duas partes. Pessoa física nunca entra."
     },
     {
@@ -16718,6 +17131,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: IPv6 por ASN (com a data da leitura do rodízio), participação no tráfego e velocidade dos ASNs de topo, papéis nos eventos de BGP dos últimos 28 dias e agregado derivado por UF, com a cobertura declarada. Lê o normalizado da fonte `cloudflare_radar`; sem ele não gera nada. Sem ranking de ASN."
     },
     {
@@ -16752,7 +17166,45 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: resultados de itens publicados no PNCP por raiz de CNPJ (valor homologado sem os itens cancelados, órgãos, UF, ano, esfera, modalidade e objeto resumido), por município do órgão comprador e o resumo nacional, com a data da leitura de cada raiz e a cobertura do rodízio. Lê o normalizado da fonte `siasg_contratos`; sem ele não gera nada. Ausência não é zero; sem ranking de fornecedor."
+    },
+    {
+      "id": "prefixos_ptt",
+      "nome": "Prefixos de cada AS nos PTTs do IX.br",
+      "ordem": -82,
+      "runner": "worker",
+      "modulo": "products.passos",
+      "args": [
+        "--passo",
+        "prefixos_ptt",
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [],
+      "produtos": [],
+      "parcial": [
+        "prefixos_ptt"
+      ],
+      "refresca": [],
+      "depois_de": [
+        "asn_indice",
+        "bgp_ixp",
+        "fulltable_routeviews",
+        "rs_policy"
+      ],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": true,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": false,
+      "descricao": "Passo do build do snapshot: cruza os prefixos que cada AS origina na tabela global com as rotas do looking glass de cada PTT (vizinho e origem do AS_PATH), as rotas filtradas das sessões do Alice e o rs_policy publicado, e grava um arquivo por AS em prefixos_ptt/asns/. Lê um PTT por vez; para snapshots já publicados, `python -m products.prefixos_ptt.build --date AAAA-MM-DD`."
     },
     {
       "id": "consumidor",
@@ -16790,6 +17242,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: agrega as reclamações finalizadas de operadoras no Consumidor.gov.br por empresa, UF, município (casado ao código IBGE pelo nome), assunto e grupo de problema, com índice de solução, tempo médio de resposta e nota média só com base mínima, e liga a empresa ao CNPJ pela tabela curada de marcas (mais os apelidos do Consumidor.gov.br). Só agregados; sem ranking."
     },
     {
@@ -16829,6 +17282,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: consolida o RQUAL (série nacional e por UF, último resultado por município) e as reclamações da Anatel (por marca, serviço, UF, município e assunto), liga prestadoras e marcas ao CNPJ pela tabela curada `config/curada_marcas_operadoras.yaml` (mais o nome fantasia único das outorgas, rotulado) e calcula a taxa de reclamações por mil acessos só onde há volume. Sem ranking."
     },
     {
@@ -16862,6 +17316,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: decodifica as communities pelo dicionário do snapshot e publica rejeições por PTT e ASN, política de roteamento (perfil inferido), explorador de communities, grafo declarado \"não exporto para\" e linhas para o /query. Roda sozinho; lê só os normalizados do `ixbr_alice` e do `ixbr_alice_rotas`."
     },
     {
@@ -16894,7 +17349,8 @@
       "replay": true,
       "continua": false,
       "destinos": [],
-      "descricao": "Passo do build do snapshot: participação de ASNs e usuários do Brasil em organizações do programa de operadores do MANRS, por UF e porte, e comparação agregada da prontidão. Só agregados, com atribuição e supressão de recortes com menos de 5 ASNs participantes (termos do MANRS)."
+      "aceita_force": false,
+      "descricao": "Passo do build do snapshot: participação de ASNs e usuários do Brasil em organizações do programa de operadores do MANRS, por UF e porte, e comparação agregada da prontidão. Só agregados, com atribuição (termos do MANRS); nenhum recorte é suprimido: o recorte com menos de 5 ASNs participantes, ou com um ASN de peso grande, sai com aviso."
     },
     {
       "id": "prontidao",
@@ -16928,6 +17384,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Passo do build do snapshot: calcula o índice de prontidão por ASN do Brasil em quatro pilares (filtragem, anti-spoofing, coordenação e validação global) com as regras versionadas em products/prontidao/regras.yaml, e os agregados por UF, porte e operadora. Roda depois de saude_asn (precisa da validação RPKI de cada prefixo); lê o produto seguranca_asn, o Spoofer, os IRRs, os ASPAs e os documentos de ASN."
     },
     {
@@ -16965,6 +17422,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: consolida os compromissos do FUST por município, UF, programa e edital (com o casamento com o IBGE), as multas constituídas por empresa de SCM, SMP, STFC e SeAC, o quadro de faixas de frequência (PDFF) e os satélites com direito de exploração. Roda sozinho; lê só o normalizado."
     },
     {
@@ -16998,6 +17456,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: publica o estado das sub-asignações (política LAC-2025-5). Sem a bitácora oficial sai com `ativa: false`, o aviso \"aguardando a publicação oficial\" e o estado do vigia de diretórios; com a fonte ativada, cada registro recebe as validações da política e o indicador de anúncios de terceiros com e sem registro oficial."
     },
     {
@@ -17031,6 +17490,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: classifica cada bloco IPv4 do Brasil (anunciado, parcial, ROA sem anúncio, não anunciado, em recuperação), conta quantas tabelas de origem distintas seguidas sem anúncio foram observadas e avalia os sinais de uso por terceiros S1 a S4 (S5 a S7 ainda sem fonte). Hipótese, nunca \"aluguel\"; \"não anunciado\" não é \"sem uso\". Lê o estado do delegated, a tabela de origens do snapshot, os ROAs e o histórico de mudanças de origem."
     },
     {
@@ -17066,6 +17526,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: agrupa as transferências do Registro.br e do LACNIC em operações (mesmo dia e mesmas partes), casa o bloco com o ASN do snapshot, resume o mercado por ano, direção e tamanho, lista os recursos em recuperação e publica os blocos IPv4 do Brasil com o estado atual no delegated. Roda sozinho; lê o normalizado das listas e o estado de data/ipv4/."
     },
     {
@@ -17102,6 +17563,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: consolida as estações do SMP licenciadas por município, UF e operadora (gerações 2G a 5G, municípios com estação e com 5G, estações por 10 mil habitantes), com o casamento com o IBGE e o CNPJ e a sanidade contra o SICI móvel. Roda sozinho; lê o que o sici_movel e as outorgas deixaram em published/."
     },
     {
@@ -17136,6 +17598,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: cruza as estimativas da TIC Domicílios (banda larga fixa por UF, com erro-padrão), os domicílios projetados do IBGE e os acessos fixos de pessoa física do SICI, e publica a razão oferta ÷ demanda e o mercado não visto, com intervalo. Roda sozinho; lê o que a penetração e o cetic deixaram em published/."
     },
     {
@@ -17191,8 +17654,10 @@
         "registrobr_listas",
         "route_servers",
         "rs_policy",
+        "prefixos_ptt",
         "as2org",
         "abuso_agregado",
+        "area_influencia_ptt",
         "bloqueios",
         "radar",
         "contratos",
@@ -17214,6 +17679,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Última etapa do build: monta manifest.json, checks de coleta, sources[], rules_version, o detalhe do snapshot e os checksums de TODOS os arquivos publicados. A API só lista datas com manifest.json: o snapshot aparece quando termina."
     },
     {
@@ -17249,6 +17715,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: publica as tabelas oficiais da TIC Domicílios e da TIC Provedores, em formato longo, lidas do normalizado, e as estimativas por UF dos microdados da TIC Domicílios, com a validação contra as tabelas. Roda sozinho; pesquisa sem normalizado fica sem artefato."
     },
     {
@@ -17283,6 +17750,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: cruza as sessões BGP vistas no Alice-LG (ixbr_alice) com o cadastro de membros do IX.br (ixbr_api) e publica um bloco por PTT e outro por ASN. Roda sozinho; lê os normalizados e o raw de membros."
     },
     {
@@ -17321,6 +17789,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: reúne ROV e DNSSEC (APNIC), AS Rank (CAIDA) e bogons por ASN do Brasil, com agregados por UF e faixa de porte. Roda sozinho; lê os arquivos normalizados das fontes e o que os passos anteriores deixaram em published/."
     },
     {
@@ -17355,6 +17824,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: acessos fixos do SICI sobre os domicílios do Censo 2022 e o mercado não visto (domicílios com internet pela PNAD menos acessos de pessoa física). Roda sozinho; lê o que os anteriores deixaram em published/ e os arquivos normalizados do IBGE."
     },
     {
@@ -17380,7 +17850,8 @@
         "sici",
         "outorgas_scm",
         "grupos_societarios",
-        "asn_indice"
+        "asn_indice",
+        "outorgas_demais"
       ],
       "somente_se_executou": [],
       "politica_falha": "opcional",
@@ -17391,6 +17862,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: share, HHI, variações, declínio e outorgas SCM sem declaração, com os usuários estimados (APNIC). Roda sozinho; lê o que os anteriores deixaram em published/ e o cache mensal do SICI."
     },
     {
@@ -17424,6 +17896,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Grupos societários. Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17461,6 +17934,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Acessos SICI móveis. Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17497,6 +17971,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Camadas de infraestrutura física. Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17540,6 +18015,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Outorgas SMP, STFC e SeAC. Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17583,6 +18059,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Outorgas SCM (já com o SICI). Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17620,6 +18097,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Acessos SICI fixos (fragmentos de ASN e de SCM). Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17660,6 +18138,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Mapas GeoJSON de prefixos e ASNs. Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17706,6 +18185,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Nomes de ASNs (asns/names.json). Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17752,6 +18232,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Caminhos de IXP por ASN (fragmento ixp_paths). Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17787,6 +18268,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Presença de CDNs nos IXPs. Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17826,6 +18308,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: IXPs externos do PeeringDB. Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17864,6 +18347,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Resumo do snapshot (summary.json). Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17904,6 +18388,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Densidade Hilbert v6 e v4. Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17943,6 +18428,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Índice de IXPs (ixps/index.json). Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -17990,6 +18476,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: Índice de ASNs (asns/index.json) e conjuntos de prefixos. Roda sozinho; lê o que os anteriores deixaram em published/ e build/intermediarios/."
     },
     {
@@ -18024,6 +18511,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Passo do build do snapshot: indexa os ASNs do Brasil por município (operadora que declara acessos no SICI, sede do CNPJ e prefixos geolocalizados pelo DB-IP) e guarda, por ASN, os PTTs (direto e indireto), os carregadores observados e os provedores de trânsito inferidos. Alimenta GET /regiao e a página de município com raio. Inferência, com os limites no artefato."
     },
     {
@@ -18060,6 +18548,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Passo do build do snapshot: cruza as sessões e as rotas lidas nos route servers do DE-CIX (decix_alice) com os documentos do IX.br da mesma cidade e com os membros do PeeringDB (external-ixps), e publica por PTT (decix-sp, decix-rj) os ASNs diretos (sessão no route server), os originadores (piso), os membros e a comparação por cidade. Sem o normalizado do `decix_alice` (ou com bloqueio registrado) não gera nada."
     },
     {
@@ -18095,7 +18584,44 @@
       "replay_se_publicado": "territorio/rede_territorio.json.gz",
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Passo do build do snapshot: cruza o SICI (acessos por município e CNPJ) com a adoção de IPv6 e os usuários dos ASNs (APNIC), o ROV medido pela APNIC e os provedores de trânsito inferidos, e publica o IPv6 estimado por município, os usuários atrás de ROV por UF e a dependência de trânsito. Estimativas e inferências, com a suposição e a cobertura à vista."
+    },
+    {
+      "id": "area_influencia_ptt",
+      "nome": "Área de influência observada dos PTTs",
+      "ordem": -46,
+      "runner": "worker",
+      "modulo": "products.area_influencia_ptt.build",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [],
+      "produtos": [
+        "area_influencia_ptt"
+      ],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [
+        "sici",
+        "asn_indice",
+        "ixp_indice",
+        "metricas_ixp_asn"
+      ],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": true,
+      "replay_se_publicado": "territorio/area_influencia_ptt.json.gz",
+      "continua": false,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Passo do build do snapshot: atribui os acessos de banda larga fixa do SICI de cada município e operadora (CNPJ) ao PTT mais próximo entre os que a operadora enxerga, em duas visões (ASNs diretamente conectados, ou todos os que anunciam prefixo próprio no PTT), e publica P50, P80 e P90 da distância, a mediana por operadora, as faixas por município e o PTT principal de cada município. Inferência, com o método e os PTTs de PIX aproximado à vista."
     },
     {
       "id": "anatel_outorgas",
@@ -18124,6 +18650,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Baixa o CSV nacional uma vez por data; SCM, SMP, STFC e SeAC (que o filtram) rodam depois; se esta etapa não rodou, o primeiro coletor baixa."
     },
     {
@@ -18153,6 +18680,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Só guarda o bruto comprimido."
     },
     {
@@ -18182,6 +18710,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Só guarda o bruto comprimido."
     },
     {
@@ -18211,6 +18740,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18240,6 +18770,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18269,6 +18800,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18298,6 +18830,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18325,12 +18858,13 @@
       "so_com_only": false,
       "pesada": true,
       "replay": false,
-      "memoria_mb": 3328,
+      "memoria_mb": 3411,
       "continua": false,
       "destinos": [
         "archive.routeviews.org",
         "data.ris.ripe.net"
       ],
+      "aceita_force": true,
       "descricao": "Cada família (v6, v4) grava seu próprio manifesto: numa retentativa só a que falhou é refeita."
     },
     {
@@ -18361,6 +18895,7 @@
       "memoria_mb": 160,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18391,6 +18926,7 @@
       "memoria_mb": 160,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18421,6 +18957,7 @@
       "memoria_mb": 160,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18450,6 +18987,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18479,6 +19017,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18508,6 +19047,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18537,6 +19077,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18567,6 +19108,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18597,6 +19139,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18627,6 +19170,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18656,6 +19200,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18685,6 +19230,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18714,6 +19260,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18743,6 +19290,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18772,6 +19320,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18801,6 +19350,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18830,6 +19380,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": ""
     },
     {
@@ -18859,6 +19410,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": ""
     },
     {
@@ -18888,6 +19440,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -18917,6 +19470,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": ""
     },
     {
@@ -18946,6 +19500,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": ""
     },
     {
@@ -18975,6 +19530,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": ""
     },
     {
@@ -19004,6 +19560,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": ""
     },
     {
@@ -19033,6 +19590,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -19063,6 +19621,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Gera ixps/{ixp}.json e asns/{asn}.json; a etapa saude_asn completa os documentos de ASN com RPKI e alertas."
     },
     {
@@ -19094,6 +19653,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Lê normalized/{ixp}/ produzidos pela etapa bgp_ixp (dependência de um produto, por isso explícita)."
     },
     {
@@ -19131,6 +19691,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Baixa só se a última coleta tiver 30 dias ou mais; senão (ou se falhar) copia receita_socios.json.gz da última coleta."
     },
     {
@@ -19160,6 +19721,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -19191,6 +19753,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Lê data/cache/rpki/vrps.json, gravado por scripts/rpki-avulso.sh antes do worker. Precisa vir antes do índice de ASNs (que nasce com has_rpki), da análise BGP e de saude_asn6b: todos usam os VRPs (achado do replay, 1.1.5.4)."
     },
     {
@@ -19232,6 +19795,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Índices, mapas, mercado, manifesto e checksums. ixps/index.json e _aggregate.json saem daqui."
     },
     {
@@ -19266,6 +19830,7 @@
       "replay_se_publicado": "routing_analysis.json",
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Usa asns/index.json já publicado (etapa asn_indice)."
     },
     {
@@ -19295,6 +19860,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": ""
     },
     {
@@ -19329,6 +19895,7 @@
       "replay_se_publicado": "bgp_stability.json",
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -19360,6 +19927,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": ""
     },
     {
@@ -19392,6 +19960,7 @@
       "replay_se_publicado": "bgp_stability_deep.json",
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -19444,6 +20013,7 @@
       "replay": true,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Completa asns/{asn}.json (alerts, roa_list, rpki_validation, aspa_*) e atualiza checks do manifesto. Não fatal: a API calcula sob demanda."
     },
     {
@@ -19481,6 +20051,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Roda no host (compose exec), por scripts/host-steps.sh, enquanto o arandu roda no container."
     },
     {
@@ -19520,6 +20091,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -19555,6 +20127,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -19588,6 +20161,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": ""
     },
     {
@@ -19618,6 +20192,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Rodízio diário de até 1.400 ASNs (IPv6) mais as listas de topo, os eventos de BGP e a consulta de quedas. O estado do rodízio vem do normalizado anterior; se a coleta falhar, copia o último arquivo válido para a data."
     },
     {
@@ -19647,6 +20222,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": false,
       "descricao": "Manual: `arandu run --only lacnic_historico` baixa até 500 arquivos novos do delegated-extended; o log de transferências se roda pelo módulo (`--tipo transfers`)."
     },
     {
@@ -19689,6 +20265,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Infere provedor/cliente/par entre ASNs com ao menos um brasileiro, usando a rampa dos route servers do IX.br, os caminhos dos coletores com VP, o ASPA e o CAIDA como prior. Rótulo de nível e probabilidade em cada elo."
     },
     {
@@ -19721,6 +20298,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Séries por ASN (e agregadas por PTT, operadora e UF) e log de eventos derivados do snapshot publicado. Camada derivada em data/history/, fora de published/. Não fatal, pois o snapshot já está publicado."
     },
     {
@@ -19752,6 +20330,7 @@
       "replay": false,
       "continua": false,
       "destinos": [],
+      "aceita_force": true,
       "descricao": "Lê as relações inferidas (ARC v2) e publica a concentração do trânsito por UF e o cone de clientes por ASN. Roda sozinho, depois de as_relationships."
     }
   ]

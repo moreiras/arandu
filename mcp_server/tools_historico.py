@@ -50,7 +50,7 @@ def historico_serie(
     usuários). Sem `metrica`, devolve as linhas inteiras (`metrics` escolhe colunas de ASN: users, prefixes_v4, ixps, roa, rpki, alertas…).
     Com `metrica` (ex.: `users`, `p4`, `n_roa`, `n_asns`), devolve só esse valor por data e a variação do primeiro ao último ponto (tendência).
     Usuários são estimativas da APNIC; nas séries de operadora e UF, `users_ma4` é a média dos últimos 28 dias. Coluna ausente = sem dado
-    naquele snapshot (ex.: provedores antes do bloco de relações), nunca zero. O histórico começou a ser guardado em 2026-10 e pode ter poucos pontos.
+    naquele snapshot (ex.: provedores antes do bloco de relações), nunca zero. As datas com histórico estão em historico_snapshots.
 
     Args:
         escopo: asn:N | ixp:código | operadora:cnpj | uf:XX | brasil.
@@ -92,7 +92,8 @@ def historico_mudancas(
     culpa nem motivo. `estado`: `confirmado` (padrão; o novo estado persistiu pela janela), `pendente`, `revertido` ou `todos`.
 
     Eventos de provedor (`provedor_novo`, `provedor_perdido`) vêm de uma inferência (ARC v1), saem com `natureza: "inferido"` e variam entre
-    snapshots: diga "provável" e prefira não citá-los como fato. `resumo=True` devolve só as contagens por tipo e estado. `comparar=AAAA-MM-DD`
+    snapshots: diga "provável" e prefira não citá-los como fato. `resumo=True` devolve só as contagens por tipo e estado, com os mesmos filtros
+    `tipo`, `uf` e `asn` da listagem. `comparar=AAAA-MM-DD`
     devolve a variação agregada (Brasil) entre essa data e `ate` (padrão: o snapshot com histórico mais recente), com o resumo dos eventos entre elas.
 
     Args:
@@ -113,5 +114,5 @@ def historico_mudancas(
             raise ValueError("Ainda não há snapshot com histórico.")
         return _chama(h.diferenca, comparar, final)
     if resumo:
-        return _chama(h.mudancas_resumo, de, ate)
+        return _chama(h.mudancas_resumo, de, ate, tipo, uf, asn)
     return _chama(h.mudancas, de, ate, tipo, uf, asn, estado, max(1, min(limit, 500)), 0)

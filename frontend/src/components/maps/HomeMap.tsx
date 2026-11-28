@@ -1,4 +1,5 @@
 import { escapar } from '../../lib/html'
+import { comGeometria } from '../../lib/geo'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -200,7 +201,7 @@ export function HomeMap({ date, height, className, title, ixpIndex, brAsnsInFt }
           `<hr style="border:none;border-top:1px solid #eee;margin:3px 0"/>` +
           `<span style="font-size:0.85em;color:#444">` +
           `👥 ${escapar(fmtBR(doc.apnic_users))} usuários estimados${escapar(usersV6)}<br/>` +
-          `🔗 IXPs: ${escapar(fmtBR(doc.ixps_direct?.length))} direto · ${escapar(fmtBR(doc.ixps_origin?.length))} originando<br/>` +
+          `🔗 IXPs: ${escapar(fmtBR(doc.ixps_direct?.length))} com sessão no RS · ${escapar(fmtBR(doc.ixps_origin?.length))} originando<br/>` +
           `↕ BGP: ${fmtBR(doc.upstreams?.length)} upstreams · ${fmtBR(doc.downstreams?.length)} downstreams` +
           `</span>`
         )
@@ -304,10 +305,10 @@ export function HomeMap({ date, height, className, title, ixpIndex, brAsnsInFt }
     const pixFeatures = data.features.filter(f => f.properties?.role === 'pix')
 
     ;(map.getSource('asns') as maplibregl.GeoJSONSource)?.setData({
-      type: 'FeatureCollection', features: asnFeatures,
+      type: 'FeatureCollection', features: comGeometria(asnFeatures),
     })
     ;(map.getSource('pix') as maplibregl.GeoJSONSource)?.setData({
-      type: 'FeatureCollection', features: pixFeatures,
+      type: 'FeatureCollection', features: comGeometria(pixFeatures),
     })
   }, [data, ready])
 

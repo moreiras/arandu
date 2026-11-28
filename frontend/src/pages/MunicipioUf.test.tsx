@@ -73,16 +73,16 @@ beforeEach(() => {
     http.get('*/api/v1/map/pix', () => HttpResponse.json(pix)),
     http.get('*/api/v1/regiao', ({ request }) => HttpResponse.json(regiao(new URL(request.url).searchParams.get('ibges')!.split(',')))),
     http.get('*/municipios-centroides.json', () => HttpResponse.json(centroides)),
-    http.get('*/api/v1/snapshots/:date', () => HttpResponse.json({ date: '2026-09-20', summary: null, manifest: { sources: [{ id: 'anatel_sici', as_of: '2026-08', frescor: 'ok' }] } })),
+    http.get('*/api/v1/brasil/snapshots/:date', () => HttpResponse.json({ date: '2026-09-20', summary: null, manifest: { sources: [{ id: 'anatel_sici', as_of: '2026-08', frescor: 'ok' }] } })),
   )
 })
 
 describe('registro de blocos de município e UF', () => {
   it('município: painel → mercado fixo → mercado móvel → rede → infraestrutura', () => {
-    expect(blocosDe('municipio').map((b) => b.id)).toEqual(['painel', 'penetracao', 'semelhantes', 'mercado-fixo', 'mercado-grupos', 'serie-mercado', 'indicadores', 'mercado-movel', 'estacoes-smp', 'fust', 'qualidade', 'reclamacoes', 'consumidor', 'contratos', 'rede-territorio', 'rede', 'regiao-provedores', 'regiao-ptts', 'regiao-transito', 'regiao-carregadores', 'regiao-prontidao', 'infraestrutura'])
+    expect(blocosDe('municipio').map((b) => b.id)).toEqual(['painel', 'penetracao', 'semelhantes', 'mercado-fixo', 'mercado-grupos', 'serie-mercado', 'indicadores', 'mercado-movel', 'estacoes-smp', 'quem-atende', 'fust', 'qualidade', 'reclamacoes', 'consumidor', 'contratos', 'rede-territorio', 'rede', 'regiao-provedores', 'regiao-ptts', 'regiao-transito', 'regiao-carregadores', 'regiao-prontidao', 'infraestrutura'])
   })
-  it('UF: painel → PTTs → municípios → sem PTT → operadoras → linha do tempo', () => {
-    expect(blocosDe('uf').map((b) => b.id)).toEqual(['painel', 'mapa-municipios', 'posicao', 'penetracao', 'tic-domicilios', 'demanda-oferta', 'estacoes-smp', 'fust', 'empresas-telecom', 'qualidade', 'reclamacoes', 'consumidor', 'prontidao', 'rede-territorio', 'transito', 'radar', 'exposicao', 'ptts', 'mercado-grupos', 'municipios', 'sem-ptt', 'operadoras', 'linha-do-tempo'])
+  it('UF: síntese → painel → PTTs → municípios → sem PTT → operadoras → linha do tempo', () => {
+    expect(blocosDe('uf').map((b) => b.id)).toEqual(['painel', 'sintese', 'mapa-municipios', 'posicao', 'penetracao', 'tic-domicilios', 'demanda-oferta', 'estacoes-smp', 'fust', 'empresas-telecom', 'declaracao-sici', 'qualidade', 'reclamacoes', 'usuarios-sede', 'consumidor', 'prontidao', 'rede-territorio', 'transito', 'radar', 'exposicao', 'ptts', 'mercado-grupos', 'municipios', 'sem-ptt', 'operadoras', 'linha-do-tempo'])
   })
 })
 
@@ -190,7 +190,7 @@ describe('página de município com raio', () => {
     expect(screen.getByTestId('banner-agregado')).toHaveTextContent('2 municípios')
     expect(screen.getByTestId('resumo-raio')).toHaveTextContent('2 municípios num raio de 30 km')
     // Fibra Vix: 600 (Vitória) + 300 (Vila Velha) = 900 de 1.500 acessos (60%)
-    const linha = screen.getByRole('link', { name: 'Fibra Vix' }).closest('tr')!
+    const linha = screen.getAllByRole('link', { name: 'Fibra Vix' })[0].closest('tr')!
     expect(within(linha).getByText('900')).toBeInTheDocument()
     expect(within(linha).getByText('60%')).toBeInTheDocument()
     expect(screen.getByTestId('mapa-raio-falso')).toHaveTextContent('2+0')
@@ -241,12 +241,19 @@ describe('página de UF', () => {
     const semPtt = screen.getByRole('region', { name: 'Municípios a mais de 100 km de um PTT' })
     expect(within(semPtt).getByRole('link', { name: 'Distante' })).toHaveAttribute('href', '/municipio/3203205')
     expect(within(semPtt).queryByRole('link', { name: 'Vitória' })).toBeNull()      // Vitória tem PTT a poucos km
-    expect(screen.getByRole('heading', { name: 'Maiores operadoras com sede na UF' })).toBeInTheDocument()
-    expect(await screen.findByText('Usuários estimados')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Operadoras na UF' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Usuários estimados (APNIC) por sede do ASN' })).toBeInTheDocument()      // saiu do topo (UF 5.5): vive no bloco da aba Rede
     expect(screen.getByText('345.678')).toBeInTheDocument()
     expect(screen.getByText('78,5%')).toBeInTheDocument()
     // gráfico de faixas de distância: 9.000 acessos a até 50 km e 300 a mais de 100 km
-    expect(screen.getByRole('img', { name: /até 50 km: 97%.*100–300 km: 3%/ })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /até 50 km: 97%.*100 a 300 km: 3%/ })).toBeInTheDocument()
+  })
+
+  it('a aba Rede traz os usuários estimados em ASNs sediados na UF, com o aviso de que contam na UF da sede', async () => {
+    montar('/uf/:uf', '/uf/es?aba=rede', <UFPage />)
+    expect(await screen.findByRole('heading', { name: 'Usuários estimados (APNIC) por sede do ASN' })).toBeInTheDocument()
+    expect(screen.getByText('345.678')).toBeInTheDocument()
+    expect(screen.getByText(/Conta na UF da sede do ASN; não é a população conectada/)).toBeInTheDocument()
   })
 
   it('faz uma única chamada de dados à API para a UF (perfil), sem as rotas antigas nem o PIX', async () => {
@@ -258,7 +265,7 @@ describe('página de UF', () => {
       http.get('*/api/v1/map/pix', () => { chamadas.push('pix'); return HttpResponse.json(pix) }),
     )
     montar('/uf/:uf', '/uf/es', <UFPage />)
-    await screen.findByRole('heading', { name: 'Maiores operadoras com sede na UF' })
+    await screen.findByRole('heading', { name: 'Operadoras na UF' })
     expect(chamadas).toEqual(['/api/v1/ufs/ES'])
   })
 

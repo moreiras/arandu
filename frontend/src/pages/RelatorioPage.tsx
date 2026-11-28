@@ -3,15 +3,20 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { useQuery } from '@tanstack/react-query'
 import { fetchASNsLote, fetchGrupo, fetchMunicipioPerfil, fetchOperadoraPerfil } from '../services/api'
 import { useActiveDate } from '../hooks/useSnapshot'
+import { EstadoDados, ehErroDeAcessoOuFalha } from '../components/ui/EstadoDados'
 import { DESCRICAO_SELO, ROTULO_SELO, type Selo } from '../components/entidade'
-import { linkPermanente, montarCitacao } from '../components/entidade/citacao'
+import { avisoLinkCitacao, linkPermanente, montarCitacao } from '../components/entidade/citacao'
+import { useFontes } from '../hooks/entidades/entidades'
+import { useAppStore } from '../store/app'
 import { compararAs, compararMunicipios, compararOperadoras, type Comparacao } from '../features/comparar/entidades'
 import { sinteseAs } from '../features/asn/sintese'
 import { sinteseOperadora } from '../features/operadora/sintese'
+import { derivarOperadora, type OperadoraCtx } from '../features/operadora/contexto'
 import { sinteseMunicipio } from '../features/municipio/sintese'
 import type { GrupoDetalhe } from '../types/api'
 import { SITE } from '../lib/site'
@@ -19,6 +24,12 @@ import { asnValido, cnpjValido } from '../lib/identificadores'
 
 interface Relatorio { titulo: string; subtitulo?: string; frases: Array<{ id: string; texto: string; selo: Selo }>; quadro: Comparacao; fontes: string[]; snapshot: string | null; caminho: string }
 const COR_SELO = { fato: 'bg-fato-600', inferido: 'bg-inferido-600', estimado: 'bg-estimado-600' } as const
+const TEXTO_SELO = { fato: 'text-fato-700', inferido: 'text-inferido-700', estimado: 'text-estimado-700' } as const
+
+/** Selo em texto (WCAG 1.4.1): a cor do ponto é reforço; o rótulo fica visível na tela, no leitor de tela e no papel sem fundos. */
+function SeloTexto({ selo }: { selo: Selo }) {
+  return <span className={`mr-1.5 rounded border border-current px-1 text-xs font-medium uppercase leading-4 ${TEXTO_SELO[selo]}`} title={DESCRICAO_SELO[selo]} data-selo={selo}>{ROTULO_SELO[selo]}</span>
+}
 const TIPOS = ['asn', 'operadora', 'municipio', 'grupo'] as const
 type Tipo = (typeof TIPOS)[number]
 const n = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 0 })
@@ -45,7 +56,9 @@ async function carregar(tipo: Tipo, id: string, date?: string): Promise<Relatori
     const p = await fetchOperadoraPerfil(id, date)
     if (!p) return null
     const nome = p.indicadores?.empresa ?? p.scm?.empresa ?? p.smp?.empresa ?? p.cnpj
-    const ctx = { data: p.scm ? { ...p.scm, snapshot_date: p.snapshot_date, cnpj: p.cnpj } : undefined, dataMovel: p.smp ?? undefined, indicadores: p.indicadores, hasScm: !!p.scm, hasStfc: !!p.stfc, hasSeac: !!p.seac, hasSici: !!p.scm?.acessos, b2cPct: 0 } as any
+    // mesma derivação da página (`derivarOperadora`): outorga só com registro, B2C sobre os acessos fixos declarados
+    const fontes = { data: p.scm ?? undefined, dataMovel: p.smp ?? undefined, dataStfc: p.stfc ?? undefined, dataSeac: p.seac ?? undefined }
+    const ctx = { ...fontes, data: p.scm ? { ...p.scm, snapshot_date: p.snapshot_date, cnpj: p.cnpj } : undefined, indicadores: p.indicadores, ...derivarOperadora(fontes) } as unknown as OperadoraCtx
     return { titulo: nome, subtitulo: `CNPJ ${p.cnpj}`, frases: sinteseOperadora(nome, ctx), quadro: compararOperadoras([p]), fontes: ['anatel_sici', 'anatel_outorgas', 'registro_br'], snapshot: p.snapshot_date, caminho: `/operadora/${p.cnpj}` }
   }
   if (tipo === 'municipio') {
@@ -55,7 +68,7 @@ async function carregar(tipo: Tipo, id: string, date?: string): Promise<Relatori
     return { titulo: `${p.nome}/${p.uf}`, subtitulo: `IBGE ${p.ibge}`, frases: sinteseMunicipio(p.nome, ctx), quadro: compararMunicipios([p]), fontes: ['anatel_sici', 'ibge_censo_pnad', 'curada_pix'], snapshot: p.snapshot_date, caminho: `/municipio/${p.ibge}` }
   }
   const g = await fetchGrupo(id, date)
-  const nome = g.cnpjs[0]?.empresa || g.grupo_id
+  const nome = g.nome || g.cnpjs[0]?.empresa || g.grupo_id
   return { titulo: g.tamanho > 1 ? `Grupo de ${nome}` : nome, subtitulo: `${g.empresas} empresa${g.empresas === 1 ? '' : 's'}`, frases: [], quadro: quadroGrupo(g), fontes: ['anatel_sici', 'receita_cnpj', 'registro_br'], snapshot: g.snapshot_date, caminho: `/grupo/${g.grupo_id}` }
 }
 
@@ -67,15 +80,21 @@ export function RelatorioPage() {
   const { tipo: t, id = '' } = useParams()
   const tipo = (TIPOS as readonly string[]).includes(t ?? '') ? (t as Tipo) : null
   const date = useActiveDate()
+  const { fontes: fontesDoSnapshot } = useFontes()
+  const atuais = useAppStore((s) => s.snapshotsAtuais)
   // identificador que a API recusaria (400/422, registrados no console) cai direto em "sem dado"
   const idValido = tipo === 'operadora' ? cnpjValido(id) : tipo === 'asn' ? asnValido(id) : !!id
   const q = useQuery({ queryKey: ['relatorio', tipo, id, date], enabled: !!tipo && idValido, queryFn: () => carregar(tipo!, id, date ?? undefined), staleTime: 10 * 60 * 1000, retry: false })
   if (!tipo) return <p className="text-sm text-gray-500">Relatório disponível para AS, operadora, município e grupo.</p>
   if (q.isLoading) return <div className="h-64 bg-gray-50 rounded animate-pulse" />
+  // Login (snapshot histórico), orçamento, taxa ou rede: o relatório não carregou, o que não diz nada sobre a entidade.
+  if (q.isError && ehErroDeAcessoOuFalha(q.error)) return <EstadoDados variante="pagina" erro={q.error} oQue="o relatório" aoTentarDeNovo={() => void q.refetch()} className="mx-auto max-w-3xl" />
   const r = q.data
   if (!r) return <p className="text-sm text-gray-500">Sem dado para esta entidade neste snapshot. <Link to="/" className="text-primario-600 hover:underline">Voltar ao início</Link></p>
   const url = linkPermanente(window.location.origin, r.caminho, '', r.snapshot)
-  const citacao = montarCitacao({ entidade: r.titulo, bloco: 'Relatório de uma página', fontes: r.fontes, snapshot: r.snapshot, url, acessoEm: new Date() })
+  // A citação leva os indicadores do quadro, o snapshot e as fontes com as datas: o link só abre sem login enquanto o snapshot é um dos dois mais recentes (D3).
+  const valores = r.quadro.linhas.filter((l) => l.celulas[0]).map((l) => ({ rotulo: l.rotulo, valor: String(l.celulas[0]) }))
+  const citacao = montarCitacao({ entidade: r.titulo, bloco: 'Relatório de uma página', valores, fontes: r.fontes, fontesEntradas: fontesDoSnapshot, snapshot: r.snapshot, url, acessoEm: new Date() })
   return (
     <article className="mx-auto max-w-3xl space-y-4 text-sm" data-testid="relatorio">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -89,14 +108,14 @@ export function RelatorioPage() {
       </header>
       {r.frases.length > 0 && (
         <section aria-label="Síntese"><ul className="space-y-1">
-          {r.frases.map((f) => <li key={f.id} className="flex gap-2"><span className={`mt-1.5 h-2 w-2 flex-shrink-0 rounded-full ${COR_SELO[f.selo]}`} aria-hidden="true" /><span><span className="sr-only">{ROTULO_SELO[f.selo]}: </span>{f.texto}</span></li>)}
+          {r.frases.map((f) => <li key={f.id} className="flex gap-2"><span className={`mt-1.5 h-2 w-2 flex-shrink-0 rounded-full ${COR_SELO[f.selo]}`} aria-hidden="true" /><span><SeloTexto selo={f.selo} />{f.texto}</span></li>)}
         </ul></section>
       )}
       <section aria-label="Indicadores"><table className="w-full text-sm" data-tabela="grade"><tbody>
         {r.quadro.linhas.map((l) => (
           <tr key={l.id} className="border-b border-gray-100 align-top">
             <th scope="row" className="w-1/2 py-1 pr-3 text-left font-normal text-gray-700">
-              <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${COR_SELO[l.selo]}`} title={DESCRICAO_SELO[l.selo]} aria-hidden="true" />{l.rotulo}
+              <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${COR_SELO[l.selo]}`} aria-hidden="true" /><SeloTexto selo={l.selo} />{l.rotulo}
               {l.nota && <span className="block text-xs text-gray-400">{l.nota}</span>}
             </th>
             <td className="py-1 tabular-nums">{l.celulas[0] ?? '—'}</td>
@@ -104,8 +123,9 @@ export function RelatorioPage() {
         ))}
       </tbody></table></section>
       <footer className="space-y-1 border-t border-gray-300 pt-2 text-xs text-gray-600">
-        <p><span className="font-medium">Selos:</span> fato (declarado ou medido na fonte), inferido (derivado por regra, pode estar errado) e estimado (amostragem ou modelo). Cada linha tem o seu.</p>
+        <p><span className="font-medium">Selos:</span> fato (declarado pela fonte ou medido diretamente), inferido (deduzido de outros dados por uma regra pública; pode não corresponder à realidade) e estimado (valor aproximado, obtido por amostragem ou modelo). Cada linha tem o seu.</p>
         <p><span className="font-medium">Citar:</span> {citacao}</p>
+        <p data-testid="aviso-link-citacao">{avisoLinkCitacao(r.snapshot, atuais)}</p>
       </footer>
     </article>
   )

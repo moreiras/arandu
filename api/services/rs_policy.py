@@ -22,7 +22,8 @@ LIMITES = ("Declaração por communities e decisão do route server no instante 
 
 
 def _meta(doc: dict) -> dict:
-    return {"snapshot_date": doc["snapshot_date"], "coletado_nivel2": doc.get("coletado_nivel2"), "coletado_nivel3": doc.get("coletado_nivel3"), "fonte": doc.get("fonte"),
+    return {"snapshot_date": doc["snapshot_date"], "coletado_nivel2": doc.get("coletado_nivel2"), "coletado_nivel3": doc.get("coletado_nivel3"),
+            "cobertura_total_nivel2": doc.get("cobertura_total_nivel2"), "cobertura_total_nivel3": doc.get("cobertura_total_nivel3"), "rs_pulados": doc.get("rs_pulados"), "fonte": doc.get("fonte"),
             "versao_alice": doc.get("versao_alice"), "parametros": doc.get("parametros"), "limites": LIMITES}
 
 
@@ -56,7 +57,8 @@ def _uso(e: dict, ixp: Optional[str]) -> dict:
     if not ixp:
         return e
     u = e["ixps"][ixp]
-    return {**{k: v for k, v in e.items() if k not in ("ixps", "asns_total", "rotas_total")}, "asns_total": u["asns"], "rotas_total": u["rotas"], "ixps": {ixp: u}}
+    return {**{k: v for k, v in e.items() if k not in ("ixps", "asns_total", "asns_soma_ptts", "ptts", "rotas_total")}, "asns_total": u["asns"], "asns_soma_ptts": u["asns"], "ptts": 1,
+            "rotas_total": u["rotas"], "ixps": {ixp: u}}
 
 
 def communities(doc: Optional[dict], q: Optional[str], ixp: Optional[str], classe: Optional[str], limit: int, offset: int) -> Optional[dict]:

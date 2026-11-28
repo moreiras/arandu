@@ -3,27 +3,30 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-/** Tabelas de ROA e ASPA, KPI e caixa de prefixos da página de CDN/CAP. */
-import { Link } from 'react-router-dom'
+/** Tabelas de ROA e ASPA e caixa de prefixos da página de CDN/CAP. */
+import { Link } from '../../components/layout/LinkDatado'
 import { useState } from 'react'
 import type { RoaEntry, AspaProviderEntry, AspaCustomerEntry } from '../../types/api'
-import { corLegivel } from '../../lib/contraste'
+import { TA_COLORS } from '../asn/ui'
+import { palavra } from '../../lib/sintese'
 
 export function fmtN(n: number | null | undefined): string {
   return n == null ? '—' : n.toLocaleString('pt-BR')
 }
 
-export const TA_COLORS: Record<string, string> = {
-  lacnic:  'bg-ok-100 text-ok-800',
-  ripe:    'bg-primario-100 text-primario-800',
-  arin:    'bg-alerta-100 text-alerta-800',
-  apnic:   'bg-v6-100 text-v6-800',
-  afrinic: 'bg-aviso-100 text-aviso-800',
-}
+export { TA_COLORS }
 
+/** Família de IP do bloco: a cor só identifica a família (tokens `v6`/`v4` do tema), nunca o valor. */
+export type Familia = 'v6' | 'v4'
+const FAMILIA = {
+  v6: { marca: 'bg-v6-500', texto: 'text-v6-700' },
+  v4: { marca: 'bg-v4-500', texto: 'text-v4-700' },
+} as const
+
+/** Estado RPKI por forma em um só tom (cor não expressa juízo): cheio = válido, vazado = inválido, claro = sem ROA. O texto vai junto. */
 export const RPKI_DOT: Record<string, string> = {
-  valid:     'bg-ok-500',
-  invalid:   'bg-perigo-500',
+  valid:     'bg-gray-700',
+  invalid:   'bg-white ring-1 ring-inset ring-gray-700',
   not_found: 'bg-gray-300',
 }
 
@@ -52,12 +55,13 @@ function RoaAgregado({ roaList }: { roaList: RoaEntry[] }) {
   )
 }
 
-export function RoaTable({ title, accent, roaList }: { title: string; accent: string; roaList: RoaEntry[] }) {
+export function RoaTable({ title, familia, roaList }: { title: string; familia: Familia; roaList: RoaEntry[] }) {
+  const cor = FAMILIA[familia]
   return (
     <div>
       <h3 className="text-sm font-semibold text-gray-800 mb-1.5 flex items-center gap-2">
-        <span className="inline-block w-3 h-3 rounded-sm" style={{ background: accent }} />
-        {title} ({roaList.length})
+        <span aria-hidden="true" className={`inline-block w-3 h-3 rounded-sm ${cor.marca}`} />
+        {title} ({fmtN(roaList.length)})
       </h3>
       {roaList.length === 0 ? (
         <div className="bg-gray-50 rounded border border-gray-200 p-4 flex items-center justify-center text-sm text-gray-400">
@@ -78,7 +82,7 @@ export function RoaTable({ title, accent, roaList }: { title: string; accent: st
           <div className="grid grid-cols-1 gap-y-0.5 p-3">
             {roaList.map((roa) => (
               <div key={`${roa.prefix}-${roa.maxLength}-${roa.ta}`} className="flex items-center gap-2">
-                <span style={{ color: accent }} className="flex-1">{roa.prefix}</span>
+                <span className={`${cor.texto} flex-1`}>{roa.prefix}</span>
                 <span className="text-gray-500 w-14 text-right">/{roa.maxLength}</span>
                 <span className={`inline-block px-1 rounded font-sans font-medium uppercase leading-4 ${TA_COLORS[roa.ta.toLowerCase()] ?? 'bg-gray-100 text-gray-600'}`}>
                   {roa.ta}
@@ -170,29 +174,18 @@ export function AspaCustomersTable({ aspaCustomers }: { aspaCustomers: AspaCusto
   )
 }
 
-// ─── KPI ──────────────────────────────────────────────────────────────────────
-
-export function Kpi({ value, label, sub, color }: { value: string; label: string; sub?: string; color: string }) {
-  return (
-    <div className="px-3 py-1">
-      <div className="text-2xl sm:text-3xl font-extrabold tabular-nums leading-none" style={{ color: corLegivel(color) }}>{value}</div>
-      <div className="text-xs sm:text-xs text-gray-700 mt-1 leading-tight font-medium">{label}</div>
-      {sub && <div className="text-xs text-gray-400 leading-tight">{sub}</div>}
-    </div>
-  )
-}
-
 // ─── caixa de prefixos ──────────────────────────────────────────────────────
 
 export function PrefixBox({
-  title, accent, rirCount, prefixes, rpkiValidation,
+  title, familia, rirCount, prefixes, rpkiValidation,
 }: {
   title: string
-  accent: string
+  familia: Familia
   rirCount: number
   prefixes: string[]
   rpkiValidation?: Record<string, string>
 }) {
+  const cor = FAMILIA[familia]
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? prefixes : prefixes.slice(0, 60)
   // Validação RPKI sempre exibida para todo prefixo — sem ROA cobrindo conta como "sem ROA".
@@ -205,26 +198,16 @@ export function PrefixBox({
   return (
     <div>
       <h3 className="text-sm font-semibold text-gray-800 mb-1.5 flex items-center gap-2 flex-wrap">
-        <span className="inline-block w-3 h-3 rounded-sm" style={{ background: accent }} />
+        <span aria-hidden="true" className={`inline-block w-3 h-3 rounded-sm ${cor.marca}`} />
         {title} ({fmtN(prefixes.length)})
         <span className="text-xs font-normal text-gray-400">· {fmtN(rirCount)} no Registro.br</span>
         {prefixes.length > 0 && (
           <span className="flex items-center gap-2 ml-auto">
-            {counts.valid > 0 && (
-              <span className="inline-flex items-center gap-1 text-xs font-normal text-ok-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-ok-500" />{counts.valid} válido{counts.valid !== 1 ? 's' : ''}
+            {(['valid', 'invalid', 'not_found'] as const).filter((k) => counts[k] > 0).map((k) => (
+              <span key={k} className="inline-flex items-center gap-1 text-xs font-normal text-gray-600">
+                <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${RPKI_DOT[k]}`} />{fmtN(counts[k])} {k === 'valid' ? palavra(counts[k], 'válido', 'válidos') : k === 'invalid' ? palavra(counts[k], 'inválido', 'inválidos') : 'sem ROA'}
               </span>
-            )}
-            {counts.invalid > 0 && (
-              <span className="inline-flex items-center gap-1 text-xs font-normal text-perigo-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-perigo-500" />{counts.invalid} inválido{counts.invalid !== 1 ? 's' : ''}
-              </span>
-            )}
-            {counts.not_found > 0 && (
-              <span className="inline-flex items-center gap-1 text-xs font-normal text-gray-500">
-                <span className="w-1.5 h-1.5 rounded-full bg-gray-300" />{counts.not_found} sem ROA
-              </span>
-            )}
+            ))}
           </span>
         )}
       </h3>
@@ -237,8 +220,10 @@ export function PrefixBox({
               const rpkiStatus = rpkiValidation?.[p] ?? 'not_found'
               return (
                 <div key={p} className="flex items-center gap-1.5">
-                  <span style={{ color: accent }}>{p}</span>
+                  <span className={cor.texto}>{p}</span>
                   <span
+                    role="img"
+                    aria-label={`RPKI: ${RPKI_LABEL[rpkiStatus] ?? 'sem ROA'}`}
                     title={RPKI_LABEL[rpkiStatus]}
                     className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${RPKI_DOT[rpkiStatus] ?? 'bg-gray-300'}`}
                   />
@@ -254,7 +239,7 @@ export function PrefixBox({
         </button>
       )}
       {prefixes.length > 0 && (
-        <p className="text-xs text-gray-400 mt-1">Ponto = status RPKI (verde = válido, vermelho = inválido, cinza = sem ROA cobrindo)</p>
+        <p className="text-xs text-gray-400 mt-1">Ponto = estado RPKI (cheio = válido, vazado = inválido, claro = sem ROA cobrindo)</p>
       )}
     </div>
   )

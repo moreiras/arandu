@@ -3,14 +3,10 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { useQuery } from '@tanstack/react-query'
-import { Kpi } from '../../components/ui'
-import { chaves, IMUTAVEL } from '../../hooks/entidades/chaves'
-import { useActiveDate } from '../../hooks/useSnapshot'
-import { useAppStore } from '../../store/app'
-import { fetchAcessosStats, fetchSnapshot } from '../../services/api'
-import { montarKpis, type KpiHome } from './kpisBrasilEmNumeros'
-import { KpisSegurancaPais } from '../panorama/IndicadoresBrasil'
+import { GrupoFontes, Kpi } from '../../components/ui'
+import type { KpiHome } from './kpisBrasilEmNumeros'
+import { useKpisHome } from './useKpisHome'
+import { ComoLerNumerosPais, KpisSegurancaPais } from '../panorama/IndicadoresBrasil'
 
 function Faixa({ titulo, itens, cor }: { titulo: string; itens: KpiHome[]; cor: string }) {
   return (
@@ -18,32 +14,29 @@ function Faixa({ titulo, itens, cor }: { titulo: string; itens: KpiHome[]; cor: 
       <h3 className={`text-xs font-semibold uppercase tracking-wide mb-1.5 ${cor}`}>{titulo}</h3>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {itens.map((k) => (
-          <Kpi key={k.id} rotulo={k.estimado ? `${k.rotulo} (estimativa)` : k.rotulo} valor={k.valor} tom={k.tom} variacao={k.variacao} fonte={k.fonte} dataRef={k.dataRef} />
+          <Kpi key={k.id} rotulo={k.estimado ? `${k.rotulo} (estimativa)` : k.rotulo} valor={k.valor} tom={k.tom} variacao={k.variacao} selo={k.selo} fonte={k.fonte} dataRef={k.dataRef} />
         ))}
       </div>
     </div>
   )
 }
 
-/** "O Brasil em números": rede (resumo do snapshot) e mercado (SICI). A variação compara com o snapshot anterior e com o mês anterior da série; o tooltip do valor traz fonte e data. */
+/** "O Brasil em números": rede (resumo do snapshot) e mercado (SICI). A variação compara com o snapshot anterior e com o mês anterior da série. Fonte e data de cada número ficam no bloco recolhido "Fontes e datas destes números". */
 export function BrasilEmNumeros() {
-  const date = useActiveDate()
-  const latest = useAppStore((s) => s.latestSnapshot)
-  const atual = useQuery({ queryKey: chaves.snapshot(date), queryFn: () => fetchSnapshot(date!), enabled: !!date, ...IMUTAVEL, retry: false })
-  // Snapshot anterior: o que o manifesto diz ter sido usado na comparação (`comparado_com`); sem ele, os indicadores saem sem variação (nunca inventada).
-  const anteriorData = (atual.data?.manifest as { comparado_com?: string | null } | null)?.comparado_com ?? null
-  const anterior = useQuery({ queryKey: chaves.snapshot(anteriorData), queryFn: () => fetchSnapshot(anteriorData!), enabled: !!anteriorData, ...IMUTAVEL, retry: false })
-  const sici = useQuery({ queryKey: ['sici-stats-home', date], queryFn: () => fetchAcessosStats(date ?? undefined, 1), enabled: !!date, ...IMUTAVEL, retry: false })
-  const { rede, mercado } = montarKpis(atual.data?.summary, anterior.data?.summary, sici.data, date ?? latest)
+  const { kpis: { rede, mercado }, data } = useKpisHome()
   return (
     <section aria-labelledby="numeros-titulo" className="space-y-3">
       <h2 id="numeros-titulo" className="text-titulo-3 text-gray-900">O Brasil em números</h2>
-      <Faixa titulo="Rede" itens={rede} cor="text-v4-700" />
-      <Faixa titulo="Mercado" itens={mercado} cor="text-mercado-700" />
-      <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide mb-1.5 text-tecnico-700">IPv6 e segurança</h3>
-        <KpisSegurancaPais />
-      </div>
+      <GrupoFontes snapshot={data} comoLer={<ComoLerNumerosPais />}>
+        <div className="space-y-3">
+          <Faixa titulo="Rede" itens={rede} cor="text-v4-700" />
+          <Faixa titulo="Mercado" itens={mercado} cor="text-mercado-700" />
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide mb-1.5 text-tecnico-700">IPv6 e segurança</h3>
+            <KpisSegurancaPais />
+          </div>
+        </div>
+      </GrupoFontes>
     </section>
   )
 }

@@ -90,6 +90,9 @@ class LojaFalsa:
     def scm_asn_set(self, d):
         return frozenset({64501})
 
+    def em_operacao_scm_resumo(self, d):
+        return {"total": 1, "so_sici": 1, "so_apnic": 0, "ambos": 0, "fora": 2, "base": 3}
+
     def asn_index(self, d):
         return [{"asn": 64501, "is_br": True}, {"asn": 64999, "is_br": True}, {"asn": 1, "is_br": False}]
 
@@ -134,6 +137,7 @@ def test_stats_com_blocos_e_erros():
     assert list(r)[:6] == ["snapshot_date", "total", "unique_cnpjs", "geolocated", "matched_asns", "cnpjs_with_asn"]
     assert (r["total_asns_br"], r["as_with_scm"], r["as_without_scm"], r["geolocated"], r["cnpjs_with_asn"]) == (2, 1, 1, 2, 1)
     assert r["by_uf"] == {"SP": 2, "RJ": 1, "??": 1} and r["top_municipios"][0] == {"municipio": "Campinas", "uf": "SP", "count": 2}
+    assert r["em_operacao"]["total"] == 1 and r["em_operacao"]["natureza"] == "inferido" and "APNIC" in r["em_operacao"]["criterios"]
     assert c.get("/scms/stats", params={"date": "vazio"}).status_code == 404
 
 

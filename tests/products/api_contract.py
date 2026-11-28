@@ -82,6 +82,7 @@ PATH_OVERRIDE = {
     "/api/v1/external-ixps/{code}": {"code": "ext_code"},
     "/api/v1/acessos-movel/municipio/{ibge}": {"ibge": "ibge_movel"},
     "/api/v1/asns/{asn}/politica": {"asn": "asn_politica"},
+    "/api/v1/asns/{asn}/prefixos-ptt": {"asn": "asn_politica"},
     "/api/v1/asns/{asn}/bloqueios": {"asn": "asn_bloqueios"},
     "/api/v1/asns/{asn}/radar": {"asn": "asn_radar"},
     "/api/v1/asns/{asn}/exposicao": {"asn": "asn_exposicao"},
@@ -100,9 +101,11 @@ PATH_PARAMS = {"fac_id": "fac_id", "code": "code", "asn": "asn", "n": "asn", "cn
 # consulta obrigatória por rota (os valores de `{x}` vêm de `discover`)
 QUERY = {
     "/api/v1/territorio/mapa": {"indicador": "penetracao"},
+    "/api/v1/territorio/infra-proximos": {"lat": -23.55, "lon": -46.63},
     "/api/v1/qualidade/mapa": {"servico": "Banda Larga Fixa", "indicador": "IND4"},
     "/api/v1/busca": {"q": "Arandurápolis"},
     "/api/v1/snapshots/diff": {"a": "{d0}", "b": "{date}"},
+    "/api/v1/cdns/mudancas": {"a": "{d0}", "b": "{date}"},
     "/api/v1/ixps/{code}/hilbert/v4/detail": {"slash8": 200},
     "/api/v1/hilbert/v4/detail": {"slash8": 200},
     "/api/v1/ixp-compare/members": {"ixps": "{codes}"},

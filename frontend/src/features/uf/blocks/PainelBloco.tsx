@@ -3,33 +3,44 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
+import { useQuery } from '@tanstack/react-query'
+import { fetchUfs } from '../../../services/api'
+import { useActiveDate } from '../../../hooks/useSnapshot'
+import { referenciaUf } from '../referenciasUf'
 import type { BlocoProps } from '../../entidade/registry'
 import type { MunicipioUf, UfCtx } from '../contexto'
 import { KPI, fmt } from '../../municipio/ui'
 import { RAIO_SEM_PTT_KM } from '../contexto'
 
 export function PainelBloco({ dados }: BlocoProps<UfCtx>) {
-  const { ixps, municipios, totais, operadorasTotal, semCentroides } = dados
+  const { ixps, municipios, totais, operadorasTotal, operadorasPresentesTotal, semCentroides } = dados
+  // a mesma consulta e a mesma chave do bloco "A UF entre as 27": nada é buscado duas vezes; sem `/ufs` os cartões ficam sem a linha de referência
+  const date = useActiveDate()
+  const q = useQuery({ queryKey: ['ufs', date], queryFn: () => fetchUfs(date ?? undefined), staleTime: 10 * 60 * 1000, retry: false })
+  const ref = (id: Parameters<typeof referenciaUf>[2]) => referenciaUf(q.data?.items, dados.uf, id)
+  const pen = dados.territorio?.penetracao
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
-        <KPI label="PTTs" value={fmt(ixps.length)} hint="IX.br na UF" />
-        <KPI label="Acessos fixos" value={fmt(totais.acessos)} hint={`${fmt(totais.municipios)} municípios com banda larga`} />
-        <KPI label="Fibra" value={totais.fibra_pct == null ? '—' : `${totais.fibra_pct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`} hint="dos acessos fixos (FTTH/FTTB)" />
-        <KPI label="Usuários estimados" value={fmt(totais.usuarios)} hint={`${fmt(totais.asns)} ASNs BR sediados (APNIC)`} />
-        <KPI label="Operadoras" value={fmt(operadorasTotal)} hint="com sede na UF e acesso declarado" />
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+        <KPI label="Acessos fixos" value={fmt(totais.acessos)} hint={totais.acessos == null ? 'sem SICI neste snapshot' : `${fmt(totais.municipios)} municípios com banda larga`} referencia={ref('acessos')} />
+        <KPI label="Fibra" value={totais.fibra_pct == null ? '—' : `${totais.fibra_pct.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`} hint="dos acessos fixos (FTTH/FTTB)" referencia={ref('fibra')} />
+        {pen != null && <KPI label="Acessos por 100 domicílios" value={(pen * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} hint="estimativa: acessos declarados ÷ domicílios projetados" referencia={ref('penetracao')} />}
+        <KPI label="PTTs" value={fmt(ixps.length)} hint="IX.br na UF" referencia={ref('ptts')} />
+        <KPI label="ASNs com sede na UF" value={fmt(totais.asns)} hint="ASNs brasileiros; a UF é a da sede da organização" referencia={ref('asns')} />
+        <KPI label="Operadoras com acesso na UF" value={fmt(operadorasPresentesTotal)} hint={`CNPJs com acesso fixo declarado na UF; ${fmt(operadorasTotal)} com sede na UF`} />
       </div>
       {!semCentroides && <FaixasDistancia municipios={municipios} />}
     </div>
   )
 }
 
-/** Faixas de distância em linha reta ao PTT mais próximo: onde ficam os acessos fixos (e quantos municípios) em relação ao ponto de troca. */
+/** Faixas de distância em linha reta ao PTT mais próximo: onde ficam os acessos fixos (e quantos municípios) em relação ao ponto de troca.
+ * Escala de um só tom, do claro (perto) ao escuro (longe): a cor ordena as faixas sem sugerir alerta (PT-30). */
 export const FAIXAS_KM: Array<{ ate: number; rotulo: string; cor: string }> = [
-  { ate: 50, rotulo: 'até 50 km', cor: 'bg-mercado-500' },
-  { ate: RAIO_SEM_PTT_KM, rotulo: '50–100 km', cor: 'bg-ok-400' },
-  { ate: 300, rotulo: '100–300 km', cor: 'bg-aviso-400' },
-  { ate: Infinity, rotulo: 'mais de 300 km', cor: 'bg-perigo-500' },
+  { ate: 50, rotulo: 'até 50 km', cor: 'bg-tecnico-200' },
+  { ate: RAIO_SEM_PTT_KM, rotulo: '50 a 100 km', cor: 'bg-tecnico-400' },
+  { ate: 300, rotulo: '100 a 300 km', cor: 'bg-tecnico-600' },
+  { ate: Infinity, rotulo: 'mais de 300 km', cor: 'bg-tecnico-800' },
 ]
 
 export function agruparPorFaixa(municipios: MunicipioUf[]): Array<{ rotulo: string; cor: string; acessos: number; municipios: number }> {

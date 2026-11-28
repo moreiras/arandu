@@ -3,34 +3,29 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { MetGroup, MetCell, PctCell, num, pct } from '../ui'
+import { RELACAO_PTT } from '../../../lib/universos'
+import { MetGroup, MetCell, PctCell, num } from '../ui'
 import type { BlocoProps } from '../../entidade/registry'
 import type { PttCtx } from '../contexto'
 
 export function IndicadoresAsBloco({ dados }: BlocoProps<PttCtx>) {
-  const { v4, v6, par, dir, dif, org, cbrAsns, cftAsns, totalBrASNs, totalGlobalASNs } = dados
+  const { v4, v6, par, dir, org, cbrAsns, cftAsns, totalBrASNs, totalGlobalASNs } = dados
   return (
     <MetGroup title="AS" borderClass="border-gray-200" titleClass="text-gray-500">
       <MetCell
         label="Participantes"
         value={num(par)}
-        tooltip="Membros registrados neste IXP no dashboard IX.br — inclui participantes que não usam Route Servers"
+        tooltip="Membros registrados neste IXP no dashboard do IX.br, incluindo os participantes que não usam route servers"
       />
       <MetCell
-        label="Peers diretos"
+        label={RELACAO_PTT.asnsSessaoRs}
         value={num(dir)}
-        tooltip="ASNs em peering direto com o Route Server deste IXP — união de v6 e v4"
-      />
-      <MetCell
-        label="Participantes vs diretos"
-        value={dif != null ? pct(dif, 1) : '—'}
-        tooltip="(Participantes − Peers diretos) / Peers diretos — quantos participantes a mais em relação aos peers diretos"
-        color={dif != null ? (dif > 50 ? 'text-aviso-600' : 'text-gray-700') : undefined}
+        tooltip="ASNs com sessão com o route server deste PTT (união de IPv6 e IPv4)"
       />
       <MetCell
         label="Originadores"
         value={num(org)}
-        tooltip="ASNs que originam algum prefixo visível neste IXP — aprox. o maior entre IPv6 e IPv4"
+        tooltip="ASNs que originam algum prefixo visível neste IXP (aproximadamente o maior valor entre IPv6 e IPv4)"
       />
       <PctCell
         label="Cobertura Registro.br"

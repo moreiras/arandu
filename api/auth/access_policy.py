@@ -30,6 +30,8 @@ LOGIN = "login"
 
 # Prévia de lista para anônimo: 1ª página, até este nº de linhas.
 PREVIEW_LIMIT = 100
+# Snapshots "atuais": os mais recentes, os únicos que abrem sem login (`recent_dates` em api/auth/access.py e `GET /brasil/snapshots`).
+N_DATAS_ATUAIS = 2
 # coleções da consulta genérica que são histórico: sem login, só a partir dos snapshots atuais (aqui e em api/auth/previa.py)
 COLECOES_HISTORICO = frozenset({"eventos", "series_asn"})
 
@@ -49,13 +51,16 @@ class Classification:
 _OPEN_PATTERNS: Sequence[str] = (
     r"/busca",                        # busca universal da barra (toda página); índice só com PJ e recursos de rede
     r"/brasil/indicadores",           # agregados do país na home (página de entrada)
-    r"/snapshots",
-    r"/snapshots/[^/]+",
+    r"/brasil/destaques",             # os números fixos dos destaques e do "O que mudou" da home (no lugar de `/query/*` genérico, que fica medido)
+    r"/brasil/snapshots",             # as datas atuais: seletor, "dados de", home; a lista inteira (`/snapshots`) é `login`
+    r"/brasil/snapshots/[^/]+",       # resumo e manifesto de um snapshot; data fora das atuais cai em `login` pela regra de histórico
     r"/feed/mudancas\.atom",          # só confirmados e só as datas atuais, então não abre a série antiga
     r"/ixps",
     r"/ixps/estimated-users",
+    r"/ixps/area-influencia",         # área de influência observada dos PTTs por município (aba do mapa de /ixps); leve, lê só o artefato publicado
+    r"/ixps/[^/]+/area-influencia",   # a mesma, recortada por PTT (bloco da página do PTT)
     r"/ixps/[^/]+/hilbert/v4/detail",
-    r"/external-ixps",
+    r"/external-ixps",                # a lista com contagens; o detalhe `/external-ixps/{code}` é `metered`
     r"/asns/ix-presence",
     r"/hilbert/v4",
     r"/hilbert/v4/detail",
@@ -85,6 +90,11 @@ _OPEN_PATTERNS: Sequence[str] = (
     r"/grupos",
     r"/grupos/[^/]+/prefixos-geo",
     r"/schema",
+    r"/limites",                      # os tetos de uso em vigor (D9): a página /dados e os scripts leem; igual para todos
+    r"/cdns/presence",                # resumo de presença de CDNs (aba Resumo do panorama)
+    r"/prontidao/resumo",             # agregado do país, UFs e porte (sem lista nominal)
+    r"/rpki/summary",                 # ASes com ROA e ASPA (cartão do snapshot e panorama)
+    r"/history/brasil/series",        # série nacional inteira (só totais do Brasil, sem entidade); `classify` a trata antes da regra de histórico
 )
 
 # ── Listas paginadas: 1ª página (≤ PREVIEW_LIMIT) aberta; além disso, login ──
@@ -92,10 +102,12 @@ _PAGED_PATTERNS: Sequence[str] = (r"/asns", r"/scms", r"/smps", r"/stfcs", r"/se
 
 # Listas de alto valor em páginas avançadas: a prévia continua `metered` (a página
 # é medida); só ampliar (limit/page acima da prévia) exige login.
-_PAGED_METERED_PATTERNS: Sequence[str] = (r"/acessos/divergencias", r"/acessos/divergencias/scm", r"/ranking/operadoras", r"/ranking/municipios", r"/omissao-sici", r"/territorio/ranking", r"/seguranca/resumo", r"/ranking/route-servers", r"/communities", r"/ixps/[^/]+/rejeicoes", r"/ipv4/transferencias", r"/ipv4/espaco", r"/ipv4/uso-por-terceiros", r"/multas/empresas", r"/espectro/faixas", r"/satelites/direitos", r"/prontidao/asns", r"/reclamacoes/marcas", r"/consumidor/marcas", r"/facilities")
+# `/omissao-sici` é o alias (nome antigo, D12) de `/sem-declaracao-sici`: mesma classe de acesso
+_PAGED_METERED_PATTERNS: Sequence[str] = (r"/acessos/divergencias", r"/acessos/divergencias/scm", r"/ranking/operadoras", r"/ranking/municipios", r"/sem-declaracao-sici", r"/omissao-sici", r"/territorio/ranking", r"/seguranca/resumo", r"/ranking/route-servers", r"/communities", r"/ixps/[^/]+/rejeicoes", r"/asns/[^/]+/prefixos-ptt", r"/ixps/[^/]+/participantes", r"/grupos/[^/]+/municipios", r"/ipv4/transferencias", r"/ipv4/espaco", r"/ipv4/uso-por-terceiros", r"/multas/empresas", r"/espectro/faixas", r"/satelites/direitos", r"/prontidao/asns", r"/reclamacoes/marcas", r"/consumidor/marcas", r"/facilities")
 
 # ── Login: contatos e o que é de alto valor ──────────────────────────────────
-_LOGIN_PATTERNS: Sequence[str] = (r"/.*/contacts",)
+# `/snapshots` e `/snapshots/{data}` (D9): a lista inteira de datas e o resumo de qualquer data. As páginas de entrada usam `/brasil/snapshots`.
+_LOGIN_PATTERNS: Sequence[str] = (r"/.*/contacts", r"/snapshots", r"/snapshots/[^/]+")
 
 # ── Cache na borda (Cloudflare) para rotas `metered` ─────────────────────────
 # A borda não passa pelo gate: o que ela guarda é entregue a quem já esgotou o orçamento. Rota `metered` sai com
@@ -117,8 +129,14 @@ _BORDA_PATTERNS: Sequence[str] = (
     r"/routing-analysis",
 )
 
+# ── OAuth 2.1 do MCP (api/auth/oauth_router.py): fora de `/api/v1`, sempre abertas ──
+# O protocolo exige que metadados, registro, token e revogação respondam sem cookie; o /authorize e a tela de consentimento pedem o login
+# por conta própria (redirecionam ao `/login`). Por isso não passam pelo gate nem pelo orçamento de páginas avançadas.
+_OAUTH_PATTERNS: Sequence[str] = (r"/oauth/(authorize|token|register|revoke|pedido|consentimento)", r"/\.well-known/oauth-authorization-server",
+                                  r"/\.well-known/oauth-protected-resource(/.*)?")
+
 # Rotas que não carregam snapshot (não se aplica a regra de histórico).
-_NO_HISTORY_PATTERNS: Sequence[str] = (r"/snapshots", r"/schema")
+_NO_HISTORY_PATTERNS: Sequence[str] = (r"/snapshots", r"/brasil/snapshots", r"/schema")
 
 
 def _compile(patterns: Sequence[str]) -> list[re.Pattern]:
@@ -131,7 +149,8 @@ _PAGED_METERED = _compile(_PAGED_METERED_PATTERNS)
 _LOGIN = _compile(_LOGIN_PATTERNS)
 _NO_HISTORY = _compile(_NO_HISTORY_PATTERNS)
 _BORDA = _compile(_BORDA_PATTERNS)
-_HISTORICO = _compile((r"/history/.+", r"/changes", r"/changes/summary", r"/snapshots/diff"))
+_OAUTH = _compile(_OAUTH_PATTERNS)
+_HISTORICO = _compile((r"/history/.+", r"/changes", r"/changes/summary", r"/snapshots/diff", r"/cdns/mudancas"))
 
 
 def _matches(patterns: Sequence[re.Pattern], path: str) -> bool:
@@ -183,6 +202,8 @@ def classify(
     para o cliente que ainda tem o `latest` antigo em cache). Datas fora disso são
     histórico → `login`. `None` = desconhecido: a regra de histórico não se aplica.
     """
+    if _matches(_OAUTH, path):
+        return Classification(OPEN, "oauth")
     if not path.startswith(_API + "/"):
         return Classification(OPEN, "fora-da-api")
     rel = path[len(_API):]
@@ -190,31 +211,41 @@ def classify(
     if rel.startswith("/acessos/") and query.get("servico") == "movel":
         rel = "/acessos-movel/" + rel[len("/acessos/"):]
 
-    if _matches(_LOGIN, rel):
-        return Classification(LOGIN, "contatos")
-
     # Perfil com a série histórica inteira (`include=historico_completo`): exige login. `include=historico` traz só as datas atuais, a
     # mesma resposta para todos; o bloco não depende de quem pede, então a URL pode ser guardada pelo nginx e pelo cache da API.
     if "historico_completo" in {p.strip() for p in (query.get("include") or "").split(",")}:
         return Classification(LOGIN, "historico")
 
+    # Série nacional (PT-28, decisão do mantenedor): só totais do Brasil, sem entidade, então a série inteira é aberta e a resposta é a
+    # mesma para qualquer nível de acesso (o nginx e o cache da API guardam por URL). Séries por ASN, PTT, UF e operadora seguem a regra abaixo.
+    if rel == "/history/brasil/series":
+        return Classification(OPEN, "serie-nacional")
+
     # Histórico (séries e eventos): a consulta precisa começar num snapshot atual; sem `from` ou com `from` mais antigo é a
     # série inteira, que exige login. `/snapshots/diff` compara duas datas, ambas atuais. Antes da regra de `/snapshots/{data}`, que o capturaria.
     if _matches(_HISTORICO, rel):
         if recent_dates:
-            pedidas = [query.get("a"), query.get("b")] if rel == "/snapshots/diff" else [query.get("from")]
-            if rel == "/snapshots/diff":
+            compara_datas = rel in ("/snapshots/diff", "/cdns/mudancas")
+            pedidas = [query.get("a"), query.get("b")] if compara_datas else [query.get("from")]
+            if compara_datas:
                 fora = any(d not in recent_dates for d in pedidas)
             else:
                 fora = not pedidas[0] or pedidas[0] < min(recent_dates)
             if fora:
                 return Classification(LOGIN, "historico")
+        if rel == "/changes/summary" and recent_dates:
+            return Classification(OPEN, "historico-recente-resumo")      # contagens agregadas da janela atual, sem linhas: entrada (Home, /mudancas)
         return Classification(METERED, "historico-recente")
+
+    # Contatos e `/snapshots*`: sempre `login`. Depois do histórico, porque `/snapshots/diff` (duas datas atuais) é
+    # `metered` e o padrão `/snapshots/[^/]+` o capturaria.
+    if _matches(_LOGIN, rel):
+        return Classification(LOGIN, "snapshots" if rel.startswith("/snapshots") else "contatos")
 
     # Histórico: snapshot que não é um dos atuais.
     if recent_dates:
         date: Optional[str] = None
-        if rel.startswith("/snapshots/"):
+        if rel.startswith("/snapshots/") or rel.startswith("/brasil/snapshots/"):
             date = rel.rsplit("/", 1)[-1]
         elif not _matches(_NO_HISTORY, rel):
             date = query.get("date")
@@ -231,7 +262,7 @@ def classify(
             if (_e_int(lim) and lim > PREVIEW_LIMIT) or (_e_int(pag) and pag > 1) or (_e_int(off) and off > 0):
                 return Classification(LOGIN, "lista-expandida")
             if recent_dates and rel.split("/")[2] in COLECOES_HISTORICO:
-                inicio = corpo.get("de") or query.get("date")
+                inicio = corpo.get("de")          # só `de` restringe as linhas (api/services/consultas.py); `date` não: a série não depende dele
                 if not (isinstance(inicio, str) and inicio >= min(recent_dates)):
                     return Classification(LOGIN, "historico")
 

@@ -6,12 +6,16 @@
 """
 Análise da tabela BGP global com foco em ASNs e prefixos brasileiros (P_BR).
 
+Rota brasileira (P_BR) = prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio não define (decisão D4). Rota de
+ASN da lista de origens do Registro.br em espaço de outro RIR fica em `pbr_composition.{afi}.asn_br_fora_de_bloco`, fora do total.
+
 Inputs (normalized/{date}/summary/):
   origin-prefixes-{afi}.json.gz  — {str(asn): [prefixos]}
   registro_br.json.gz            — {asns: [{asn, name, cnpj, prefixes_v4, prefixes_v6}]}
   prefix-set-{afi}.json.gz       — [prefixo, ...]
   routes-{afi}.json.gz           — stats globais
   br-routes-{afi}.json.gz        — rotas BR com AS_PATH e communities (opcional, Fase 2)
+  origins-multi-{afi}.json.gz    — prefixos com 2+ origens, por coletor (MOAS; sem ele `moas` sai nulo com o motivo)
 
 Output:
   published/{date}/routing_analysis.json
@@ -25,11 +29,12 @@ import sys
 from pathlib import Path
 from typing import Optional
 from core.common import configure_logging, data_dir, normalized_path, now_iso, published_path, read_json_gz, today_str
+from core.moas import MOTIVO as MOAS_MOTIVO
 
 from products.routing_analysis.agregacao import _aggregation_savings_by_origin, _aggregation_table  # noqa: F401
 from products.routing_analysis.as_path import _as_path_stats, _community_stats, _hygiene_issues, _top_prependers, _upstream_diversity  # noqa: F401
 from products.routing_analysis.cobertura import _global_comparison, _moas_analysis, _registro_br_coverage, _too_specific  # noqa: F401
-from products.routing_analysis.mais_especificos import _analyze_more_specifics, _classify_pbr, _prefix_length_hist, _top_asns_more_specifics  # noqa: F401
+from products.routing_analysis.mais_especificos import _analyze_more_specifics, _classify_pbr, _prefix_length_hist, _top_asns_more_specifics, asns_brasileiros, separar_rota_br  # noqa: F401
 from products.routing_analysis.rpki import _build_rpki_index, _rpki_status  # noqa: F401
 from products.routing_analysis import resumo as resumo_rotas
 from products.routing_analysis.util import _AS_TRANS, _NO_ADVERTISE, _NO_EXPORT, _PRIVATE_AS_RANGES, _PrefixTrie, _is_blackhole_candidate, _is_private_as, _is_private_community, _net_span, _safe_prefixlen, _union_span, normalize_path  # noqa: F401
@@ -63,7 +68,7 @@ def run(date_str: str, base: Path, log) -> bool:
     # Índice de nomes de ASN (published/{date}/asns/index.json se disponível)
     asn_names = _load_asn_names(pub, log)
 
-    br_asns = {a["asn"] for a in registro_br.get("asns", [])}
+    br_asns = asns_brasileiros(_safe_load(norm / "lacnic_delegated.json.gz", log, "lacnic_delegated"), registro_br)
 
     log.info("inputs loaded",
              origin_asns_v4=len(op_v4), origin_asns_v6=len(op_v6),
@@ -72,8 +77,11 @@ def run(date_str: str, base: Path, log) -> bool:
 
     # ---- Classificação P_BR ----
     log.info("classifying pbr routes")
-    pbr_v4, pbr_v6 = _classify_pbr(op_v4, op_v6, registro_br)
-    log.info("pbr classified", pbr_v4=len(pbr_v4), pbr_v6=len(pbr_v6))
+    todas_v4, todas_v6 = _classify_pbr(op_v4, op_v6, registro_br, br_asns)
+    # Rota brasileira = prefixo em bloco do Registro.br (D4); origem BR fora de bloco vai para a contagem à parte.
+    pbr_v4, fora_v4 = separar_rota_br(todas_v4)
+    pbr_v6, fora_v6 = separar_rota_br(todas_v6)
+    log.info("pbr classified", pbr_v4=len(pbr_v4), pbr_v6=len(pbr_v6), fora_de_bloco_v4=len(fora_v4), fora_de_bloco_v6=len(fora_v6))
 
     # ---- Sumário ----
     def _summary(pbr: list[dict], prefix_set: list, routes_stats: dict, afi: str) -> dict:
@@ -96,26 +104,30 @@ def run(date_str: str, base: Path, log) -> bool:
         "v6": _summary(pbr_v6, ps_v6, rt_v6, "v6"),
     }
 
-    # ASNs BR visíveis (união IPv4+IPv6, sem dupla contagem) vs. total registrado
-    br_origin_v4 = {r["origin_as"] for r in pbr_v4 if r["is_origin_br"]}
-    br_origin_v6 = {r["origin_as"] for r in pbr_v6 if r["is_origin_br"]}
+    # ASNs da lista de origens do Registro.br visíveis como origem de qualquer rota (união IPv4+IPv6, sem dupla contagem) vs. total registrado
+    br_origin_v4 = {r["origin_as"] for r in todas_v4 if r["is_origin_br"]}
+    br_origin_v6 = {r["origin_as"] for r in todas_v6 if r["is_origin_br"]}
     br_asns_visible    = len(br_origin_v4 | br_origin_v6)
     br_asns_registered = len(br_asns)
 
     # ---- Composição P_BR ----
-    def _composition(pbr: list[dict]) -> dict:
-        strict      = [r for r in pbr if r["is_origin_br"] and r["is_prefix_br"]]
-        origin_only = [r for r in pbr if r["is_origin_br"] and not r["is_prefix_br"]]
-        prefix_only = [r for r in pbr if not r["is_origin_br"] and r["is_prefix_br"]]
+    # strict_br + prefix_only_br = total (soma das categorias igual ao total de rotas brasileiras). `asn_br_fora_de_bloco` (alias antigo:
+    # `origin_only_br`) é apoio: rota de ASN da lista de origens do Registro.br em espaço de outro RIR, fora do total (D4).
+    def _composition(pbr: list[dict], fora: list[dict]) -> dict:
+        strict      = [r for r in pbr if r["is_origin_br"]]
+        prefix_only = [r for r in pbr if not r["is_origin_br"]]
+        apoio = {"routes": len(fora), "asns": len({r["origin_as"] for r in fora}), "fora_do_total": True}
         return {
             "strict_br":      {"routes": len(strict),      "asns": len({r["origin_as"] for r in strict})},
-            "origin_only_br": {"routes": len(origin_only), "asns": len({r["origin_as"] for r in origin_only})},
             "prefix_only_br": {"routes": len(prefix_only), "asns": len({r["origin_as"] for r in prefix_only})},
+            "total":          {"routes": len(pbr),         "asns": len({r["origin_as"] for r in pbr})},
+            "asn_br_fora_de_bloco": apoio,
+            "origin_only_br": dict(apoio),
         }
 
     pbr_composition = {
-        "v4": _composition(pbr_v4),
-        "v6": _composition(pbr_v6),
+        "v4": _composition(pbr_v4, fora_v4),
+        "v6": _composition(pbr_v6, fora_v6),
     }
 
     # ---- Histograma prefix length ----
@@ -155,8 +167,7 @@ def run(date_str: str, base: Path, log) -> bool:
     rpki_index = _build_rpki_index(vrp_list)
     reg_coverage = _registro_br_coverage(pbr_v4, pbr_v6, registro_br, asn_names, cnpj_by_asn, rpki_index)
 
-    # ---- MOAS ----
-    log.info("computing moas")
+    # Trie do Registro.br (usada pelos prefixos específicos demais)
     reg_trie_v4 = _PrefixTrie()
     reg_trie_v6 = _PrefixTrie()
     for asn_obj in registro_br.get("asns", []):
@@ -167,7 +178,12 @@ def run(date_str: str, base: Path, log) -> bool:
     reg_trie_v4._build()
     reg_trie_v6._build()
 
-    moas = _moas_analysis(op_v4, op_v6, br_asns, reg_trie_v4, reg_trie_v6)
+    # ---- MOAS ----
+    # `origins-multi-{afi}` só existe em coleta que guarda todas as origens; família sem ele fica nula (não é "zero MOAS")
+    log.info("computing moas")
+    origens_multi = {afi: _safe_load(norm / f"origins-multi-{afi}.json.gz", log, f"origins-multi-{afi}") for afi in ("v6", "v4")}
+    moas, moas_resumo = _moas_analysis(origens_multi, reg_trie_v4, reg_trie_v6, br_asns, asn_names)
+    del origens_multi
 
     # ---- Too specific ----
     log.info("computing too-specific prefixes")
@@ -229,7 +245,10 @@ def run(date_str: str, base: Path, log) -> bool:
         "top_asns_more_specifics": top_ms,
         "aggregation_by_asn":  agg_table,
         "registro_br_coverage": reg_coverage,
+        # MOAS: lista dos prefixos brasileiros e resumo; nulo, com o motivo, sem `origins-multi` (core/moas.py)
         "moas":                 moas,
+        "moas_resumo":          moas_resumo,
+        **({"moas_indisponivel": MOAS_MOTIVO} if moas_resumo is None else {}),
         "too_specific":         too_specific,
         "global_comparison":    global_comparison,
         "as_path_stats":        as_path_stats_out,
@@ -244,7 +263,7 @@ def run(date_str: str, base: Path, log) -> bool:
     # Resumo de poucos KB para o Panorama técnico (a API não carrega os ~14 MB para servir os totais).
     resumo_rotas.gravar(pub, resumo_rotas.montar(
         date_str, pbr_v4, pbr_v6, rpki_index, summary=summary, more_specifics=more_specifics,
-        too_specific=too_specific, moas=moas, vrps=len(vrp_list)))
+        too_specific=too_specific, moas_resumo=moas_resumo, vrps=len(vrp_list), fora_de_bloco={"v4": len(fora_v4), "v6": len(fora_v6)}))
     log.info("routing_analysis written", path=str(out_path),
              pbr_v4=len(pbr_v4), pbr_v6=len(pbr_v6),
              has_path_data=has_path_data)

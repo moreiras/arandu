@@ -34,6 +34,19 @@ describe('explorador de communities', () => {
     await waitFor(() => expect(pedidos.some((p) => p.includes('q=64510'))).toBe(true))
   })
 
+  it('COMM-E1: mostra membros distintos e PTTs, e rotula as rotas como soma por PTT', async () => {
+    const multi = { ...item, community: '65000:6939', asns_total: 1, asns_soma_ptts: 2, ptts: 2, rotas_total: 84,
+      ixps: { sp: { asns: 1, rotas: 42, top: [{ asn: 262901, rotas: 42 }] }, ce: { asns: 1, rotas: 42, top: [{ asn: 262901, rotas: 42 }] } } }
+    server.use(http.get('*/api/v1/communities', () => HttpResponse.json(resp([multi]))))
+    montar()
+    await waitFor(() => expect(screen.getByText('65000:6939')).toBeTruthy())
+    expect(screen.getByText('Membros')).toBeTruthy()
+    expect(screen.getByText('Rotas (soma por PTT)')).toBeTruthy()
+    const linha = screen.getByText('65000:6939').closest('tr') as HTMLElement
+    const celulas = Array.from(linha.querySelectorAll('td')).map((td) => td.textContent)
+    expect(celulas.slice(2, 5)).toEqual(['1', '2', '84'])
+  })
+
   it('sem resultado diz que não achou nas rotas coletadas; erro da API vira aviso, não erro cru', async () => {
     server.use(http.get('*/api/v1/communities', () => HttpResponse.json(resp([]))))
     montar()
@@ -44,5 +57,18 @@ describe('explorador de communities', () => {
     server.use(http.get('*/api/v1/communities', () => HttpResponse.json({ detail: 'x' }, { status: 404 })))
     montar()
     await waitFor(() => expect(screen.getByText(/ainda não estão disponíveis neste snapshot/)).toBeTruthy())
+  })
+
+  it('COMM-E4: mostra a cobertura do rodízio (lidos, herdados, sem leitura, idade) e avisa quando o snapshot não a registrou', async () => {
+    const cobertura = { elegiveis: 5472, coletados: 2645, herdados: 2800, lidos_na_rodada: 2645, sem_leitura: 27, idade_max_dias: 29, pulados_lentos: 0 }
+    server.use(http.get('*/api/v1/communities', () => HttpResponse.json({ ...resp([item]), cobertura_total_nivel3: cobertura })))
+    const { unmount } = montar()
+    await waitFor(() => expect(screen.getByTestId('cobertura-communities')).toBeTruthy())
+    expect(screen.getByTestId('cobertura-communities').textContent).toContain('2.645 de 5.472 vizinhos lidos nesta rodada, 2.800 mantidos de rodadas anteriores, 27 sem leitura (leitura mais antiga com 29 dias)')
+    unmount()
+    server.use(http.get('*/api/v1/communities', () => HttpResponse.json(resp([item]))))
+    montar()
+    await waitFor(() => expect(screen.getByTestId('cobertura-communities')).toBeTruthy())
+    expect(screen.getByTestId('cobertura-communities').textContent).toContain('não foi registrada neste snapshot')
   })
 })

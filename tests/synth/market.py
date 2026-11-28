@@ -17,9 +17,12 @@ def _org(asn: AS) -> dict:
 
 
 def operators(world: World) -> list[dict]:
-    """Operadoras (CNPJ único): as dos ASNs BR (CNPJ compartilhado conta uma vez) + 8 sem ASN."""
+    """Operadoras (CNPJ único): as dos ASNs BR (CNPJ compartilhado conta uma vez) + 8 sem ASN. O AS registrado em filial (cenário 10)
+    não gera operadora: a outorga e o SICI são da matriz."""
     seen: dict[str, dict] = {}
     for a in sorted(world.ases.values(), key=lambda x: x.asn):
+        if a.is_br and a.cnpj[8:12] != "0001":
+            continue
         if a.is_br and a.cnpj not in seen:
             o = _org(a)
             o["asns"] = [a.asn]
@@ -31,7 +34,16 @@ def operators(world: World) -> list[dict]:
         c = make_cnpj(200 + k)
         seen[c] = {"cnpj": c, "razao_social": f"Provedor Sem ASN {k + 1} Ltda", "nome_fantasia": f"SemASN{k + 1}",
                    "municipio": m[1], "uf": m[2], "codigo_ibge": m[0], "lat": m[3], "lon": m[4], "asns": []}
-    return list(seen.values())
+    ops = list(seen.values())
+    for o in ops[-8:][1:3]:                               # cenário 12 (P8): SemASN2 e SemASN3 são S.A. (natureza 2054 em `receita.receita_cnpj`)
+        o["razao_social"] = o["razao_social"].replace(" Ltda", " S.A.")
+        o["sociedade_anonima"] = True
+    return ops
+
+
+def sociedades_anonimas(world: World) -> list[dict]:
+    """As S.A. do cenário 12 (a 1ª também é sócia com participação da Ltda `operators(world)[-8]`)."""
+    return [o for o in operators(world) if o.get("sociedade_anonima")]
 
 
 def outorga_record(op: dict, i: int, servico: str) -> dict:
@@ -53,6 +65,13 @@ def outorgas(world: World) -> dict[str, list[dict]]:
         out["stfc"].append(outorga_record(op, i, "171 - SERVICO TELEFONICO FIXO COMUTADO"))
     for i, op in enumerate(ops[34:37]):
         out["smp"].append(outorga_record(op, i, "010 - SERVIÇO MOVEL PESSOAL"))
+    # credenciada de rede virtual sem outorga SMP própria (com ASN e SCM, sem SICI móvel): o registro que
+    # `sources.anatel_smp.collect._apply_rede_virtual` acrescenta; não é outorga SMP (OPERADORA-E8/E9, OPERADORAS-E2)
+    cred, host = ops[33], ops[34]
+    out["smp"].append({**outorga_record(cred, 3, ""), "data_outorga": "", "num_servico": "",
+                       "situacao": "Credenciada de Rede Virtual (sem outorga SMP própria)",
+                       "rede_virtual": {"papel": "credenciada", "prestadora_origem_cnpj": host["cnpj"],
+                                        "prestadora_origem_nome": host["razao_social"]}})
     return out
 
 
@@ -135,7 +154,7 @@ def _socio(ident, nome, doc, qual="49"):
 
 def receita_socios(world: World) -> dict:
     """Quadro societário sintético. Cenário 4: quadro idêntico (64506/64507), holding comum externa (64508/64509),
-    controle exclusivo (64511 → 65536)."""
+    controle exclusivo (64511 → 65536). Cenário 11: diretor e presidente em comum sem participação (não ligam)."""
     by_basico: dict[str, list[dict]] = {}
     by_asn = {a.asn: a for a in world.ases.values() if a.is_br}
 
@@ -151,6 +170,17 @@ def receita_socios(world: World) -> dict:
     by_basico[basico(64508)] = [_socio("1", "HOLDING EXEMPLO PARTICIPACOES SA", holding), _socio("2", "Carla Exemplo Lima", "***333333**")]
     by_basico[basico(64509)] = [_socio("1", "HOLDING EXEMPLO PARTICIPACOES SA", holding), _socio("2", "Diego Exemplo Rocha", "***444444**")]
     by_basico[basico(65536)] = [_socio("1", by_asn[64511].name, basico(64511))]     # 64511 controla 65536 com exclusividade
+    # cenário 11 (D5): as duas últimas operadoras sem ASN têm o mesmo diretor (10) e o mesmo presidente (16), sem participação: não formam grupo
+    for op in operators(world)[-2:]:
+        by_basico[op["cnpj"][:8]] += [_socio("2", "Diretor Exemplo Comum", "***555555**", "10"), _socio("2", "Presidente Exemplo Comum", "***666666**", "16")]
+    # cenário 12 (P8): o quadro da S.A. traz só gestão (diretor 10, presidente 16, conselheiro 08), igual nas duas: não liga. A 1ª S.A. é sócia (22) com
+    # participação da Ltda SemASN1, que mantém o sócio pessoa física dela: a ligação vem do quadro da Ltda e continua.
+    sa1, sa2 = sociedades_anonimas(world)
+    gestao = [_socio("2", "Diretor SA Comum", "***777777**", "10"), _socio("2", "Presidente SA Comum", "***888888**", "16"), _socio("2", "Conselheiro SA Comum", "***999999**", "08")]
+    by_basico[sa1["cnpj"][:8]] = [dict(s) for s in gestao]
+    by_basico[sa2["cnpj"][:8]] = [dict(s) for s in gestao]
+    ltda = operators(world)[-8]
+    by_basico[ltda["cnpj"][:8]] += [_socio("1", sa1["razao_social"], sa1["cnpj"][:8], "22")]
     return {"snapshot_date": world.instant, "generated_at": "2026-01-01T00:00:00+00:00", "dump_reference": "2026-09",
             "parts_processed": 1, "target_cnpj_basicos": len(by_basico), "matched_cnpj_basicos": len(by_basico),
             "by_cnpj_basico": by_basico}
@@ -248,7 +278,11 @@ def satelites(world: World, d: str) -> dict:
                 dr("SATELITE BRASILEIRO SA", "BR-SAT 2", "-65KaB", "65ºO", "Ka", "Brasileiro", "operação comercial", "2020-05-10", "2026-01-31", False),
                 dr("CONSTELACAO NOVA INC", "Sistema Novo", "SMB-X", "NGEO", "Q/V", "Estrangeiro", "pendente licença", None, None, False)]
     ngeo = [{"cnpj": "04399863000134", "prestadora": "IRIDIUM SERVIÇOS DE SATÉLITES S.A", "lancamento": "2017-01-14", "estacao": "IRD", "objeto": "Iridium", "status": "OPERAÇÃO COMERCIAL",
-             "orbita": "BAIXA (LEO)", "planos": 6, "constelacao": 66}]
+             "orbita": "BAIXA (LEO)", "planos": 6, "constelacao": 66, "agenda_ano": 2026, "nu_estacao": "900001"}]
+    # REGULATORIO-E1: um sistema com um registro por ano de agenda (satélites declarados crescendo) e uma cópia exata da origem
+    for ano, qt in ((2024, 120), (2025, 480), (2026, 960), (2026, 960)):
+        ngeo.append({"cnpj": None, "prestadora": "CONSTELACAO NOVA INC", "lancamento": "2024-02-01", "estacao": "CNV", "objeto": "Sistema Novo LEO",
+                     "status": "OPERAÇÃO COMERCIAL", "orbita": "BAIXA (LEO)", "planos": 12, "constelacao": qt, "agenda_ano": ano, "nu_estacao": "900002"})
     operando = [{"satelite": "ALFA-1", "posicao": "3ºO", "bandas": "C, Ku", "tipo": "Estrangeiro", "operadora": "OPERADORA SAT ALFA LTD"},
                 {"satelite": "BR-SAT 2", "posicao": "65ºO", "bandas": "Ka", "tipo": "Brasileiro", "operadora": "SATELITE BRASILEIRO SA"}]
     return {"snapshot_date": d, "generated_at": "2026-01-01T00:00:00+00:00", "fonte": "sintético", "url": "", "data_arquivo": "Mon, 02 Nov 2026 10:30:10 GMT", "sha256": "0" * 64,
@@ -428,7 +462,16 @@ def rs_rotas(world: World, rs_doc: dict) -> tuple[dict, dict]:
     cob = {code: {"elegiveis": len(por_ptt[code]), "coletados": sum(1 for v in filt if v["ixp"] == code), "herdados": 0} for code in codigos}
     cob3 = {code: {"elegiveis": len(por_ptt[code]), "coletados": sum(1 for v in rec if v["ixp"] == code), "herdados": 0} for code in codigos}
     cab = {"snapshot_date": "2026-01-01", "generated_at": gerado, "fonte": "sintético", "versao_alice": "6.1.0", "page_size": 250, "requisicoes_da_rodada": len(filt) + len(rec), "orcamento": 4000}
-    return {**cab, "nivel": 2, "cobertura": cob, "vizinhos": filt}, {**cab, "nivel": 3, "ptts": codigos, "cobertura": cob3, "vizinhos": rec}
+
+    def rodizio(cb: dict) -> dict:
+        """Forma de `cobertura_rodizio` do coletor: lidos + herdados + sem leitura = elegíveis; idade da leitura mais antiga (dias) só onde houve leitura."""
+        por = {c: {"elegiveis": v["elegiveis"], "lidos_na_rodada": v["coletados"], "herdados": 0, "sem_leitura": v["elegiveis"] - v["coletados"],
+                  "idade_max_dias": 0 if v["coletados"] else None, "pulados_lentos": 0} for c, v in cb.items()}
+        tot = {k: sum(v[k] for v in por.values()) for k in ("elegiveis", "lidos_na_rodada", "herdados", "sem_leitura", "pulados_lentos")}
+        idades = [v["idade_max_dias"] for v in por.values() if v["idade_max_dias"] is not None]
+        return {"total": {**tot, "idade_max_dias": max(idades) if idades else None}, "por_ptt": por}
+    return ({**cab, "nivel": 2, "cobertura": cob, "cobertura_rodizio": rodizio(cob), "vizinhos": filt},
+            {**cab, "nivel": 3, "ptts": codigos, "cobertura": cob3, "cobertura_rodizio": rodizio(cob3), "vizinhos": rec})
 
 
 def route_servers(world: World) -> tuple[dict, dict]:

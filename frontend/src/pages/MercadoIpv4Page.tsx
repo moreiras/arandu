@@ -3,14 +3,16 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { fetchIpv4Espaco, fetchIpv4Subasignacoes, fetchIpv4Mercado, fetchIpv4Recuperacao, fetchIpv4Transferencias, fetchIpv4UsoPorTerceiros } from '../services/api'
 import type { Ipv4Direcao, Ipv4Operacao } from '../types/api'
 import { CLASSES_ESPACO } from '../features/ipv4/blocos'
 import { useOrdenacao } from '../lib/ordenacao'
 import { ThOrdenavel } from '../components/ui/ThOrdenavel'
+import { EstadoDados, ehErroDeAcessoOuFalha } from '../components/ui/EstadoDados'
 
 const ABAS = [
   { id: 'transferencias', rotulo: 'Transferências' },
@@ -23,25 +25,40 @@ const DIRECOES: Record<Ipv4Direcao, string> = { br_br: 'Brasil → Brasil', br_e
 const TAMANHOS: Record<string, string> = { ate_24: 'até /24', '22_a_23': '/23 a /22', '20_a_21': '/21 a /20', '19_ou_maior': '/19 ou maior' }
 import { formatarData } from '../lib/datas'
 import { BarraDeAbas } from '../features/entidade/EntityPage'
+import { useActiveDate } from '../hooks/useSnapshot'
+import { manterData } from '../lib/dataAtiva'
 
 /** Ordem dos tipos de recurso no resumo da recuperação: IPv6 antes de IPv4. */
 const ORDEM_TIPO: Record<string, number> = { asn: 0, bloco6: 1, bloco: 2 }
 const inteiro = (v?: number | null) => (v == null ? '—' : Math.round(v).toLocaleString('pt-BR'))
 const data = formatarData
 
+/**
+ * Filtros e página de uma aba na URL (`?aba=espaco&uf=RJ&p=2&date=…`): o endereço reabre a mesma lista no mesmo snapshot.
+ * Mudar um filtro volta à primeira página.
+ */
+function useFiltrosNaUrl() {
+  const [sp, setSp] = useSearchParams()
+  const valor = (k: string) => sp.get(k) ?? ''
+  const muda = (k: string, v: string) => { const x = new URLSearchParams(sp); if (v) x.set(k, v); else x.delete(k); if (k !== 'p') x.delete('p'); setSp(x, { replace: true }) }
+  const page = Math.max(1, Number(sp.get('p') ?? 1) || 1)
+  const setPage = (n: number) => muda('p', n > 1 ? String(n) : '')
+  return { valor, muda, page, setPage }
+}
+
 function Parte({ p }: { p: Ipv4Operacao['origem'] }) {
   return <span>{p.nome ?? '—'}<span className="text-gray-400"> · {p.pais ?? '?'}</span></span>
 }
 
 function Transferencias() {
-  const [ano, setAno] = useState('')
-  const [direcao, setDirecao] = useState('')
-  const [q, setQ] = useState('')
-  const [page, setPage] = useState(1)
-  const mercado = useQuery({ queryKey: ['ipv4-mercado'], queryFn: fetchIpv4Mercado, staleTime: 10 * 60 * 1000, retry: false })
+  const date = useActiveDate() ?? undefined
+  const { valor, muda, page, setPage } = useFiltrosNaUrl()
+  const ano = valor('ano'), direcao = valor('direcao'), q = valor('q')
+  const setAno = (v: string) => muda('ano', v), setDirecao = (v: string) => muda('direcao', v), setQ = (v: string) => muda('q', v)
+  const mercado = useQuery({ queryKey: ['ipv4-mercado', date], queryFn: () => fetchIpv4Mercado(date), staleTime: 10 * 60 * 1000, retry: false })
   const lista = useQuery({
-    queryKey: ['ipv4-transferencias', ano, direcao, q, page], retry: false, staleTime: 10 * 60 * 1000,
-    queryFn: () => fetchIpv4Transferencias({ ano: ano || undefined, direcao: direcao || undefined, q: q || undefined, limit: 25, page }),
+    queryKey: ['ipv4-transferencias', date, ano, direcao, q, page], retry: false, staleTime: 10 * 60 * 1000,
+    queryFn: () => fetchIpv4Transferencias({ date, ano: ano || undefined, direcao: direcao || undefined, q: q || undefined, limit: 25, page }),
   })
   const m = mercado.data
   const anos = m ? Object.keys(m.por_ano).sort().reverse() : []
@@ -57,6 +74,7 @@ function Transferencias() {
   const total = lista.data?.total ?? 0
   return (
     <div className="space-y-4">
+      {mercado.isError && ehErroDeAcessoOuFalha(mercado.error) && <EstadoDados erro={mercado.error} oQue="o resumo das transferências" />}
       {m && (
         <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
           <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
@@ -86,13 +104,14 @@ function Transferencias() {
       <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm text-gray-600 flex flex-col">Ano
-            <select value={ano} onChange={(e) => { setAno(e.target.value); setPage(1) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todos</option>{anos.map((a) => <option key={a} value={a}>{a}</option>)}</select></label>
+            <select value={ano} onChange={(e) => { setAno(e.target.value) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todos</option>{anos.map((a) => <option key={a} value={a}>{a}</option>)}</select></label>
           <label className="text-sm text-gray-600 flex flex-col">Direção
-            <select value={direcao} onChange={(e) => { setDirecao(e.target.value); setPage(1) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todas</option>{(Object.keys(DIRECOES) as Ipv4Direcao[]).map((d) => <option key={d} value={d}>{DIRECOES[d]}</option>)}</select></label>
+            <select value={direcao} onChange={(e) => { setDirecao(e.target.value) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todas</option>{(Object.keys(DIRECOES) as Ipv4Direcao[]).map((d) => <option key={d} value={d}>{DIRECOES[d]}</option>)}</select></label>
           <label className="text-sm text-gray-600 flex flex-col">Parte
-            <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="nome" className="border border-gray-300 rounded px-2 py-1.5 text-sm" /></label>
+            <input value={q} onChange={(e) => { setQ(e.target.value) }} placeholder="nome" className="border border-gray-300 rounded px-2 py-1.5 text-sm" /></label>
         </div>
-        <div className="overflow-x-auto">
+        {lista.isError && <EstadoDados erro={lista.error} oQue="a lista de transferências" mensagem="A lista de transferências não está publicada neste snapshot." aoTentarDeNovo={() => void lista.refetch()} />}
+        <div className="overflow-x-auto" hidden={lista.isError}>
           <table className="text-xs min-w-full">
             <thead className="text-gray-500"><tr><th className="text-left px-2 py-1">Data</th><th className="text-left px-2 py-1">Origem</th><th className="text-left px-2 py-1">Destino</th><th className="text-right px-2 py-1">Blocos</th><th className="text-right px-2 py-1">Endereços</th>
               <th className="text-left px-2 py-1">ASN atual</th><th className="text-left px-2 py-1">Visto na lista</th></tr></thead>
@@ -110,7 +129,7 @@ function Transferencias() {
         </div>
         <div className="flex items-center gap-3 text-sm text-gray-600">
           <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="px-2 py-1 border border-gray-300 rounded disabled:opacity-40">Anterior</button>
-          <span>{inteiro(total)} operações · página {page} de {Math.max(1, Math.ceil(total / 25))}</span>
+          {!lista.isError && <span>{inteiro(total)} operações · página {page} de {Math.max(1, Math.ceil(total / 25))}</span>}
           <button disabled={page * 25 >= total} onClick={() => setPage(page + 1)} className="px-2 py-1 border border-gray-300 rounded disabled:opacity-40">Próxima</button>
         </div>
       </section>
@@ -118,8 +137,16 @@ function Transferencias() {
   )
 }
 
+/** Aba sem dado: carregando, erro com causa ou "não publicado" (só para 404); antes a aba sumia em branco. */
+function EstadoAba({ q, oQue }: { q: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }; oQue: string }) {
+  if (q.isLoading) return <EstadoDados estado="carregando" />
+  if (!q.isError) return null
+  return <EstadoDados erro={q.error} oQue={oQue} mensagem={`Sem dado publicado neste snapshot para ${oQue}.`} aoTentarDeNovo={() => void q.refetch()} />
+}
+
 function Recuperacao() {
-  const q = useQuery({ queryKey: ['ipv4-recuperacao'], queryFn: fetchIpv4Recuperacao, staleTime: 10 * 60 * 1000, retry: false })
+  const date = useActiveDate() ?? undefined
+  const q = useQuery({ queryKey: ['ipv4-recuperacao', date], queryFn: () => fetchIpv4Recuperacao(date), staleTime: 10 * 60 * 1000, retry: false })
   const TIPO_ROTULO: Record<string, string> = { bloco: 'IPv4', bloco6: 'IPv6', asn: 'ASN' }
   const itens = useOrdenacao(q.data?.em_recuperacao.itens, {
     tipo: (i) => TIPO_ROTULO[i.tipo] ?? i.tipo,
@@ -134,7 +161,7 @@ function Recuperacao() {
     recuperacao: (m) => q.data?.eventos_por_mes[m].recuperacao ?? 0,
     liberacao: (m) => q.data?.eventos_por_mes[m].liberacao ?? 0,
   })
-  if (!q.data) return null
+  if (!q.data) return <EstadoAba q={q} oQue="os recursos em recuperação" />
   const r = q.data
   const meses = porMes.ordenados.slice(0, 18)
   return (
@@ -174,10 +201,11 @@ function Recuperacao() {
 }
 
 function EspacoSemUso() {
-  const [classe, setClasse] = useState('')
-  const [uf, setUf] = useState('')
-  const [page, setPage] = useState(1)
-  const q = useQuery({ queryKey: ['ipv4-espaco', classe, uf, page], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4Espaco({ classe: classe || undefined, uf: uf || undefined, limit: 25, page }) })
+  const date = useActiveDate() ?? undefined
+  const { valor, muda, page, setPage } = useFiltrosNaUrl()
+  const classe = valor('classe'), uf = valor('uf')
+  const setClasse = (v: string) => muda('classe', v), setUf = (v: string) => muda('uf', v)
+  const q = useQuery({ queryKey: ['ipv4-espaco', date, classe, uf, page], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4Espaco({ date, classe: classe || undefined, uf: uf || undefined, limit: 25, page }) })
   const d = q.data
   const classes = useMemo(() => Object.entries(d?.resumo.por_classe ?? {}), [d])
   const porClasse = useOrdenacao(classes, {
@@ -186,7 +214,7 @@ function EspacoSemUso() {
     enderecos: ([, v]) => v.enderecos,
     pct: ([, v]) => v.enderecos,
   })
-  if (!d) return null
+  if (!d) return <EstadoAba q={q} oQue="o espaço IPv4 alocado" />
   const r = d.resumo
   const ufs = Object.keys(r.por_uf).filter((u) => u !== 'sem_asn').sort()
   return (
@@ -210,9 +238,9 @@ function EspacoSemUso() {
       <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm text-gray-600 flex flex-col">Situação
-            <select value={classe} onChange={(e) => { setClasse(e.target.value); setPage(1) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todas</option>{Object.entries(CLASSES_ESPACO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <select value={classe} onChange={(e) => { setClasse(e.target.value) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todas</option>{Object.entries(CLASSES_ESPACO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="text-sm text-gray-600 flex flex-col">UF do titular
-            <select value={uf} onChange={(e) => { setUf(e.target.value); setPage(1) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todas</option>{ufs.map((u) => <option key={u} value={u}>{u}</option>)}</select></label>
+            <select value={uf} onChange={(e) => { setUf(e.target.value) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todas</option>{ufs.map((u) => <option key={u} value={u}>{u}</option>)}</select></label>
         </div>
         <div className="overflow-x-auto">
           <table className="text-xs min-w-full">
@@ -240,12 +268,13 @@ function EspacoSemUso() {
 }
 
 function UsoPorTerceiros() {
-  const [sinal, setSinal] = useState('')
-  const [confianca, setConfianca] = useState('')
-  const [page, setPage] = useState(1)
-  const q = useQuery({ queryKey: ['ipv4-uso', sinal, confianca, page], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4UsoPorTerceiros({ sinal: sinal || undefined, confianca: confianca || undefined, limit: 25, page }) })
+  const date = useActiveDate() ?? undefined
+  const { valor, muda, page, setPage } = useFiltrosNaUrl()
+  const sinal = valor('sinal'), confianca = valor('confianca')
+  const setSinal = (v: string) => muda('sinal', v), setConfianca = (v: string) => muda('confianca', v)
+  const q = useQuery({ queryKey: ['ipv4-uso', date, sinal, confianca, page], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4UsoPorTerceiros({ date, sinal: sinal || undefined, confianca: confianca || undefined, limit: 25, page }) })
   const d = q.data
-  if (!d) return null
+  if (!d) return <EstadoAba q={q} oQue="o uso por terceiros" />
   return (
     <div className="space-y-4">
       <section className="bg-aviso-50 border border-aviso-200 rounded-lg p-3 text-sm text-aviso-900">
@@ -263,9 +292,9 @@ function UsoPorTerceiros() {
       <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm text-gray-600 flex flex-col">Sinal
-            <select value={sinal} onChange={(e) => { setSinal(e.target.value); setPage(1) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todos</option>{['S1', 'S2', 'S3', 'S4'].map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+            <select value={sinal} onChange={(e) => { setSinal(e.target.value) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todos</option>{['S1', 'S2', 'S3', 'S4'].map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
           <label className="text-sm text-gray-600 flex flex-col">Confiança
-            <select value={confianca} onChange={(e) => { setConfianca(e.target.value); setPage(1) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todas</option>{['alta', 'media', 'baixa'].map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
+            <select value={confianca} onChange={(e) => { setConfianca(e.target.value) }} className="border border-gray-300 rounded px-2 py-1.5 text-sm"><option value="">todas</option>{['alta', 'media', 'baixa'].map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
         </div>
         <ul className="text-xs divide-y divide-gray-100">
           {d.items.map((i) => (
@@ -288,43 +317,64 @@ function UsoPorTerceiros() {
 
 const VALIDACOES_ROTULO: Record<string, string> = { receptor_origina: 'origina', tem_roa: 'ROA', tamanho: '/24 a /22', receptor_ipv6: 'IPv6', prazo_3_anos: '3 anos', nao_infra_critica: 'não crítica' }
 
-/** Sub-asignações (aluguel regulado, LAC-2025-5): enquanto não houver bitácora oficial, explica o que falta e mostra o vigia dos diretórios; com a fonte, lista os registros com as validações. */
+/** Consulta das sub-asignações (aluguel regulado, LAC-2025-5); a aba só existe quando há fonte oficial. */
+function useSubasignacoes() {
+  const date = useActiveDate() ?? undefined
+  return useQuery({ queryKey: ['ipv4-subasignacoes', date], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4Subasignacoes({ date, limit: 100 }) })
+}
+
+/** Sem fonte oficial não há aba (IPV4-E15): um quadro curto ao fim de Transferências diz o que a política prevê, onde está a fonte oficial e quando a varredura procurou. */
+function QuadroSubasignacoes() {
+  const d = useSubasignacoes().data
+  if (!d || !d.aguardando) return null
+  return (
+    <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-1 text-sm text-gray-700" data-testid="quadro-subasignacoes">
+      <h2 className="text-base font-semibold text-gray-900">Sub-asignações (aluguel regulado)</h2>
+      <p>{d.politica.nome}: {d.politica.estado}. Fonte oficial: {d.politica.fonte_oficial}. Nenhum arquivo oficial encontrado até a varredura de {data(d.vigia.ultima_varredura)}.</p>
+      {d.aviso && <p className="text-xs text-gray-500">{d.aviso}</p>}
+      {d.vigia.alertas_30_dias.length > 0 && <ul className="text-xs text-gray-600 list-disc ml-5">{d.vigia.alertas_30_dias.map((a, i) => <li key={i}>{data(a.data)}: {a.tipo.replace('_', ' ')} {a.nome ?? a.padrao ?? ''} <span className="text-gray-400">{a.url}</span></li>)}</ul>}
+    </section>
+  )
+}
+
+/** Com fonte oficial: os registros e, por verificação, só o agregado (quantos sim, não e sem dado). Nada por receptor, nenhuma "conformidade" total. */
 function Subasignacoes() {
-  const q = useQuery({ queryKey: ['ipv4-subasignacoes'], retry: false, staleTime: 10 * 60 * 1000, queryFn: () => fetchIpv4Subasignacoes({ limit: 100 }) })
+  const q = useSubasignacoes()
   const d = q.data
-  if (!d) return null
+  if (!d) return <EstadoAba q={q} oQue="as sub-asignações" />
+  const chaves = Object.keys(d.validacoes)
+  const conta = (k: string, v: boolean | null) => d.items.filter((s) => (s.validacoes[k] ?? null) === v).length
   return (
     <div className="space-y-4">
-      {d.aguardando && (
-        <section className="bg-aviso-50 border border-aviso-200 rounded-lg p-4 space-y-2 text-sm text-aviso-900">
-          <h2 className="text-base font-semibold">Aguardando a publicação oficial</h2>
-          <p>{d.aviso}</p>
-        </section>
-      )}
       <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-2">
         <h2 className="text-base font-semibold text-gray-900">Vigia dos diretórios</h2>
-        <p className="text-sm text-gray-600">Última varredura: {data(d.vigia.ultima_varredura)}. {d.vigia.alertas_30_dias.length === 0 ? 'Nenhum arquivo novo nem mudança de formato nos últimos 30 dias.' : `${d.vigia.alertas_30_dias.length} alertas nos últimos 30 dias:`}</p>
-        {d.vigia.alertas_30_dias.length > 0 && <ul className="text-xs text-gray-600 list-disc ml-5">{d.vigia.alertas_30_dias.map((a, i) => <li key={i}>{data(a.data)}: {a.tipo.replace('_', ' ')} {a.nome ?? a.padrao ?? ''} <span className="text-gray-400">{a.url}</span></li>)}</ul>}
+        <p className="text-sm text-gray-600">Última varredura: {data(d.vigia.ultima_varredura)}. {d.vigia.alertas_30_dias.length === 0 ? 'Nenhum arquivo novo nem mudança de formato nos últimos 30 dias.' : `${d.vigia.alertas_30_dias.length} alertas nos últimos 30 dias.`}</p>
         <p className="text-xs text-gray-500">{d.politica.nome}: {d.politica.estado}. Fonte oficial: {d.politica.fonte_oficial}.</p>
       </section>
-      {!d.aguardando && (
-        <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
-          <p className="text-sm text-gray-700">{d.total} sub-asignações. Anúncios de terceiros: {d.indicador_terceiros.com_registro ?? '—'} com registro oficial e {d.indicador_terceiros.sem_registro ?? '—'} sem. {d.indicador_terceiros.nota}</p>
-          <table className="text-xs min-w-full">
-            <thead className="text-gray-500"><tr><th className="text-left px-2 py-1">Bloco</th><th className="text-left px-2 py-1">Receptor</th><th className="text-left px-2 py-1">Período</th>{Object.keys(d.validacoes).map((k) => <th key={k} className="text-center px-2 py-1" title={d.validacoes[k]}>{VALIDACOES_ROTULO[k] ?? k}</th>)}</tr></thead>
-            <tbody>
-              {d.items.map((s) => (
-                <tr key={s.id} className="border-t border-gray-100">
-                  <td className="px-2 py-1">{s.bloco}</td><td className="px-2 py-1"><Link to={`/asn/${s.receptor_asn}`} className="text-primario-600 hover:underline">AS{s.receptor_asn}</Link></td>
-                  <td className="px-2 py-1 whitespace-nowrap">{data(s.inicio)} a {s.fim ? data(s.fim) : 'em aberto'}</td>
-                  {Object.keys(d.validacoes).map((k) => <td key={k} className="px-2 py-1 text-center">{s.validacoes[k] === true ? 'sim' : s.validacoes[k] === false ? 'não' : <span className="text-gray-400">sem dado</span>}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-      {d.esquema_hipotetico && <p className="text-xs text-gray-500">O esquema dos registros é hipotético até o formato oficial ser conhecido; as validações aceitam "sem dado" e nunca inventam resultado.</p>}
+      <section className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
+        <p className="text-sm text-gray-700">{d.total} sub-asignações. Anúncios de terceiros: {d.indicador_terceiros.com_registro ?? '—'} com registro oficial e {d.indicador_terceiros.sem_registro ?? '—'} sem. {d.indicador_terceiros.nota}</p>
+        <h3 className="text-sm font-semibold text-gray-900">Verificações feitas pelo OBINT (não são decisão do Registro.br nem do LACNIC)</h3>
+        <table className="text-xs min-w-full" aria-label="Verificações feitas pelo OBINT, agregadas">
+          <thead className="text-gray-500"><tr><th scope="col" className="text-left px-2 py-1">Verificação</th><th scope="col" className="text-right px-2 py-1">Sim</th><th scope="col" className="text-right px-2 py-1">Não</th><th scope="col" className="text-right px-2 py-1">Sem dado</th></tr></thead>
+          <tbody>{chaves.map((k) => (
+            <tr key={k} className="border-t border-gray-100"><td className="px-2 py-1" title={d.validacoes[k]}>{VALIDACOES_ROTULO[k] ?? k}</td>
+              <td className="px-2 py-1 text-right tabular-nums">{conta(k, true)}</td><td className="px-2 py-1 text-right tabular-nums">{conta(k, false)}</td><td className="px-2 py-1 text-right tabular-nums">{conta(k, null)}</td></tr>
+          ))}</tbody>
+        </table>
+        <table className="text-xs min-w-full">
+          <caption className="sr-only">Sub-asignações registradas</caption>
+          <thead className="text-gray-500"><tr><th scope="col" className="text-left px-2 py-1">Bloco</th><th scope="col" className="text-left px-2 py-1">Receptor</th><th scope="col" className="text-left px-2 py-1">Período</th></tr></thead>
+          <tbody>
+            {d.items.map((s) => (
+              <tr key={s.id} className="border-t border-gray-100">
+                <td className="px-2 py-1">{s.bloco}</td><td className="px-2 py-1"><Link to={`/asn/${s.receptor_asn}`} className="text-primario-600 hover:underline">AS{s.receptor_asn}</Link></td>
+                <td className="px-2 py-1 whitespace-nowrap">{data(s.inicio)} a {s.fim ? data(s.fim) : 'em aberto'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      {d.esquema_hipotetico && <p className="text-xs text-gray-500">O esquema dos registros é hipotético até o formato oficial ser conhecido; as verificações aceitam "sem dado" e nunca inventam resultado.</p>}
     </div>
   )
 }
@@ -335,17 +385,20 @@ function Subasignacoes() {
  */
 export function MercadoIpv4Page() {
   const [params, setParams] = useSearchParams()
-  const aba = ABAS.some((a) => a.id === params.get('aba')) ? params.get('aba')! : 'transferencias'
-  const meta = useQuery({ queryKey: ['ipv4-mercado'], queryFn: fetchIpv4Mercado, staleTime: 10 * 60 * 1000, retry: false })
+  const sub = useSubasignacoes()
+  const abas = sub.data && !sub.data.aguardando ? ABAS : ABAS.filter((a) => a.id !== 'subasignacoes')        // sem fonte oficial, sem aba (IPV4-E15)
+  const aba = abas.some((a) => a.id === params.get('aba')) ? params.get('aba')! : 'transferencias'
+  const date = useActiveDate() ?? undefined
+  const meta = useQuery({ queryKey: ['ipv4-mercado', date], queryFn: () => fetchIpv4Mercado(date), staleTime: 10 * 60 * 1000, retry: false })
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-titulo-1 text-gray-900">Mercado secundário de IPv4</h1>
         <p className="text-sm text-gray-500">Transferências de blocos IPv4 com o Brasil, recursos em recuperação e o ciclo de vida de cada bloco. Fontes: Registro.br e LACNIC.</p>
       </div>
-      <BarraDeAbas abas={ABAS} ativa={aba} aoEscolher={(id) => setParams({ aba: id })} rotulo="Seções do Mercado IPv4" />
+      <BarraDeAbas abas={abas} ativa={aba} aoEscolher={(id) => setParams(manterData(params, { aba: id }))} rotulo="Seções do Mercado IPv4" />
       <div role="tabpanel" id={`painel-${aba}`} aria-labelledby={`aba-${aba}`} className="space-y-5">
-      {aba === 'transferencias' && <Transferencias />}
+      {aba === 'transferencias' && <><Transferencias /><QuadroSubasignacoes /></>}
       {aba === 'recuperacao' && <Recuperacao />}
       {aba === 'espaco' && <EspacoSemUso />}
       {aba === 'terceiros' && <UsoPorTerceiros />}

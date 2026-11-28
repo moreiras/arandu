@@ -7,7 +7,7 @@
 import { MAP_COLORS } from '../../components/maps/mapTheme'
 
 export interface AsnFeature {
-  geometry: { coordinates: [number, number] } // [lon, lat]
+  geometry: { coordinates: [number, number] } | null // [lon, lat]; nula quando a regra de pessoa natural não tem centróide
   properties: {
     asn: number; name: string
     cnpj?: string; razao_social?: string; nome_fantasia?: string
@@ -16,17 +16,17 @@ export interface AsnFeature {
 }
 
 export interface PrefixFeature {
-  geometry: { coordinates: [number, number] } // [lon, lat]
+  geometry: { coordinates: [number, number] } | null // [lon, lat]; nula quando a regra de pessoa natural não tem centróide
   properties: { prefix_count?: number; ip_version?: number; origin_asn?: number; city?: string; uf?: string }
 }
 
 export interface PixFeature {
-  geometry: { coordinates: [number, number] } // [lon, lat]
+  geometry: { coordinates: [number, number] } | null // [lon, lat]; nula quando a regra de pessoa natural não tem centróide
   properties: { ixp_code?: string; name?: string; ixp_name?: string }
 }
 
 export interface ScmGeoFeature {
-  geometry: { coordinates: [number, number] }
+  geometry: { coordinates: [number, number] } | null
   properties: {
     cnpj: string
     razao_social: string
@@ -36,6 +36,11 @@ export interface ScmGeoFeature {
     has_asn: boolean
     asns: number[] | string
     situacao?: string
+    /** Declarou acessos no mês de referência do SICI (ausente em snapshot antigo). */
+    sici_ativo?: boolean
+    sici_mes_referencia?: string
+    /** Tecnologia predominante declarada pela empresa ao SICI (nacional, por CNPJ; não é a do município). */
+    sici_tecnologia?: string
   }
 }
 
@@ -45,6 +50,7 @@ export interface Entity {
   key: string
   cnpj?: string
   asns: number[]          // todos os ASNs conhecidos do CNPJ (ou o próprio AS)
+  asnsNoRaio: number[]    // os que aparecem no raio (sede ou prefixo): contagem, etiquetas e CSV usam estes (LOC-E3)
   name: string
   city?: string; uf?: string
   fromHq: boolean         // sede de AS dentro do raio
@@ -88,6 +94,8 @@ export const SCM_HQ_COLOR = MAP_COLORS.scmWithAsn // SCM com AS
 export const CNPJ_COLOR = MAP_COLORS.cnpj  // cor do CNPJ nos tooltips
 export const SICI_COLOR = MAP_COLORS.sici  // usuários declarados ao SICI, por município
 export const SCM_SEM_AS_COLOR = MAP_COLORS.scmWithoutAsn
+// Selo "SCM" com texto branco: a cor do mapa (#a855f7) dá 3,96:1; esta (purple-700) passa de 4,5:1 (NBR 17225 5.11.3).
+export const SCM_SELO = '#7e22ce'
 
 export function prefixColor(afi: number, own: boolean): string {
   if (afi === 6) return own ? V6_STRONG : V6_WEAK
@@ -122,3 +130,6 @@ export const IX_TAG_CLASS: Record<TipoTag, string> = {
 
 export const BR_STATES_URL = '/br-states.geojson'
 export const EMPTY_FC: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+
+/** ASNs de uma entidade que valem para o raio: os vistos no raio; para entidade só de SCM/SICI (nenhum ASN no raio), os do CNPJ. */
+export const asnsDoRaio = (e: Entity): number[] => (e.asnsNoRaio.length ? e.asnsNoRaio : e.asns)

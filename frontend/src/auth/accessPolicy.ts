@@ -9,8 +9,11 @@
 export type RouteAccess = 'open' | 'metered' | 'login'
 
 const OPEN_EXACT = new Set([
-  '/', '/login', '/sobre', '/privacidade', '/uso-aceitavel', '/acessibilidade', '/mapa-do-site', '/dados', '/fontes', '/estados',
+  '/', '/login', '/sobre', '/privacidade', '/uso-aceitavel', '/acessibilidade', '/mapa-do-site', '/glossario', '/dados', '/fontes', '/estados',
   '/ixps', '/ases', '/operadoras', '/scms', '/smps', '/stfcs', '/seacs', '/grupos',
+  // consentimento do OAuth do MCP: aberta para mostrar os erros do pedido; a decisão exige login (401 abre o modal). As rotas
+  // /oauth/* e /.well-known/oauth-* da API são `open` no servidor (fora de /api/v1).
+  '/autorizar',
 ])
 
 const LOGIN_EXACT = new Set(['/snapshots', '/perfil'])
@@ -29,7 +32,7 @@ export const LOGIN_REASONS: Record<string, string> = {
   historico: 'Para consultar snapshots anteriores e a evolução no tempo, entre com sua conta.',
   contatos: 'Os contatos só são exibidos para usuários logados.',
   exportar: 'Para exportar os dados em CSV, entre com sua conta.',
-  esgotado: 'O tempo de uso das páginas avançadas sem login acabou. Entre para continuar.',
+  esgotado: 'O tempo de uso das páginas avançadas sem login acabou. Entre gratuitamente para continuar.',
   geral: 'Entre com sua conta para continuar.',
 }
 

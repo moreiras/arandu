@@ -4,9 +4,9 @@ Gerado por `python3 scripts/gen_cobertura.py` a partir do OpenAPI, do MCP, do fr
 Não edite à mão. Rota nova precisa de uma entrada em `serve/capabilities/_manuais.yaml` (ou de uma capacidade declarada); lacuna
 sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rotas que os substituem.
 
-- Rotas de dados (GET, não deprecated): **169**; com tool no MCP: **139**; consumidas pela interface: **137**.
+- Rotas de dados (GET, não deprecated): **182**; com tool no MCP: **145**; consumidas pela interface: **149**.
 - Pendências marcadas (`pendente:`): **0**; lacunas sem justificativa: **0**.
-- Tools do MCP geradas de capacidade declarada: **2** de 58.
+- Tools do MCP geradas de capacidade declarada: **2** de 59.
 
 | Rota | MCP | UI | Observação |
 |---|---|---|---|
@@ -21,7 +21,7 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /acessos/stats` | `historico_acessos` | ✔ |  |
 | `GET /analytics/operators/reach` | `operadora_alcance` | — | UI: sem tela própria hoje; atende o MCP e clientes externos |
 | `GET /asns` | `asn_lista` | ✔ |  |
-| `GET /asns/by-organization` | — | ✔ | MCP: ASNs do mesmo CNPJ: asn_detalhe traz same_cnpj_asns por AS; o ranking de CNPJs com vários ASNs sai de query(collection=asns, group_by=cnpj) |
+| `GET /asns/by-organization` | — | ✔ | MCP: ASNs do mesmo CNPJ: asn_detalhe traz same_cnpj_asns e same_raiz_asns por AS; o ranking de CNPJs ou raízes com vários ASNs sai de query(collection=asns, group_by=cnpj ou cnpj_root) |
 | `GET /asns/ix-presence` | `asn_ix_presence` | ✔ |  |
 | `GET /asns/names` | `asn_names` | ✔ |  |
 | `GET /asns/{asn}` | `asn_detalhe` | ✔ |  |
@@ -39,6 +39,7 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /asns/{asn}/paths` | `asn_rede` | ✔ |  |
 | `GET /asns/{asn}/peering` | `asn_peering` | — | UI: a página usa o mesmo bloco pelo ?include=peering do perfil |
 | `GET /asns/{asn}/politica` | `asn_politica` | — | UI: a página usa o mesmo bloco pelo ?include=politica_rs do perfil |
+| `GET /asns/{asn}/prefixos-ptt` | `asn_politica` | ✔ |  |
 | `GET /asns/{asn}/radar` | `asn_radar` | — | UI: a página usa o mesmo bloco pelo ?include=radar do perfil |
 | `GET /asns/{asn}/route-servers` | `query:rs_sessoes` | — | UI: a página usa o mesmo bloco pelo ?include=route_servers do perfil |
 | `GET /asns/{asn}/transito` | `query:transito_asn` | — | UI: a página usa o mesmo bloco pelo ?include=transito do perfil |
@@ -49,9 +50,13 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /bgp-stability/history` | `rota_estabilidade` | ✔ |  |
 | `GET /bgp-stability/overview` | `rota_estabilidade` | ✔ |  |
 | `GET /bgp-stability/summary` | `rota_estabilidade` | — | UI: a interface usa /bgp-stability/overview e /bgp-stability/history; o resumo atende clientes externos |
+| `GET /brasil/destaques` | — | ✔ | MCP: números fixos de apresentação dos destaques e do "O que mudou" da home, cada um o total de uma pergunta pronta; o MCP tem query com as mesmas coleções (operadoras, asns, acessos_municipio, eventos) e acessos_divergencias |
 | `GET /brasil/indicadores` | — | ✔ | MCP: resumo de apresentação da home e do Panorama técnico (agregados do país); o MCP tem query(collection=asns) com os usuários do APNIC por ASN, query(collection=seguranca_asn) e prontidao_agregado com os mesmos agregados, rota_rpki com a publicação de ROA/ASPA e rota_analise com a análise da tabela |
+| `GET /brasil/snapshots` | `historico_snapshots` | ✔ |  |
+| `GET /brasil/snapshots/{date_str}` | `historico_snapshots` | ✔ |  |
 | `GET /busca` | — | ✔ | MCP: busca da barra do site, agrupada por tipo. O MCP já resolve por nome com asn_lista(q), operadora_resolver e municipio_resolver, e está em 54 de 56 tools; uma tool de busca geral entra na revisão do MCP (nome de domínio a definir) |
 | `GET /cdns/alcance` | — | ✔ | MCP: estimativa de apresentação por CDN e UF; o MCP já tem cdn_presence e operator_reach, e o alcance por UF é uma conta sobre usuários estimados da APNIC que a interface rotula |
+| `GET /cdns/mudancas` | — | ✔ | MCP: diferença de cadastro de membros entre duas datas para a aba Mudanças de CDNs; o MCP tem cdn_presenca por data e historico_mudancas para os eventos de PTT |
 | `GET /cdns/presence` | `cdn_presenca` | ✔ |  |
 | `GET /cetic/estimativas` | `query:cetic_estimativas_uf` | ✔ |  |
 | `GET /cetic/estimativas/uf/{uf}` | `query:cetic_estimativas_uf` | — | UI: a página de UF usa o mesmo bloco pelo ?include=cetic do perfil |
@@ -84,11 +89,13 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /grupos` | `query:socios` | ✔ |  |
 | `GET /grupos/empresa/{cnpj}` | `operadora_grupo` | ✔ |  |
 | `GET /grupos/{grupo_id}` | `grupo_perfil` | ✔ |  |
+| `GET /grupos/{grupo_id}/municipios` | — | ✔ | MCP: tabela de apresentação da página de grupo (parcela, declarantes e HHI local por município, paginada); o MCP tem grupo_perfil e query(collection=acessos_municipio), com parcela, declarantes e HHI por CNPJ |
 | `GET /grupos/{grupo_id}/prefixos-geo` | — | ✔ | MCP: blob de visualização (GeoJSON); fora do MCP |
 | `GET /hilbert/v4` | `viz` | ✔ |  |
 | `GET /hilbert/v4/detail` | `viz` | ✔ |  |
 | `GET /hilbert/v6` | `viz` | ✔ |  |
 | `GET /history/asns/{asn}` | `historico_serie` | — | UI: a linha do tempo da página lê o bloco historico do perfil (include=historico), não esta rota |
+| `GET /history/brasil/series` | — | ✔ | MCP: séries nacionais de roteamento e segurança com a regra de comparabilidade, para o gráfico das páginas; o MCP já tem rota_analise e query:prontidao_agregado por data, e historico_serie para a entidade |
 | `GET /history/ixps/{code}` | `historico_serie` | — | UI: a linha do tempo da página lê o bloco historico do perfil (include=historico), não esta rota |
 | `GET /history/operadoras/{cnpj}` | `historico_serie` | — | UI: a linha do tempo da página lê o bloco historico do perfil (include=historico), não esta rota |
 | `GET /history/uf/{uf}` | `historico_serie` | — | UI: a linha do tempo da página lê o bloco historico do perfil (include=historico), não esta rota |
@@ -100,10 +107,12 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /ipv4/transferencias` | `query:transferencias_ipv4` | ✔ |  |
 | `GET /ipv4/transferencias/resumo` | `query:transferencias_ipv4` | ✔ |  |
 | `GET /ipv4/uso-por-terceiros` | `query:uso_por_terceiros_ipv4` | ✔ |  |
-| `GET /ixp-compare/members` | — | ✔ | MCP: a comparação sai de query(collection=asns) com ixps_direct contains X e ncontains Y (álgebra de conjuntos, ver as instruções) ou de ixp_participantes de cada PTT |
+| `GET /ixp-compare/members` | — | ✔ | MCP: a comparação sai de query(collection=asns) com ixps_sessao_rs contains X e ncontains Y (álgebra de conjuntos, ver as instruções) ou de ixp_participantes de cada PTT |
 | `GET /ixps` | `ixp_lista` | ✔ |  |
+| `GET /ixps/area-influencia` | `ixp_area_influencia` | ✔ |  |
 | `GET /ixps/estimated-users` | `ixp_usuarios` | ✔ |  |
 | `GET /ixps/{code}` | `ixp_detalhe` | ✔ |  |
+| `GET /ixps/{code}/area-influencia` | `ixp_area_influencia` | ✔ |  |
 | `GET /ixps/{code}/assinantes` | `ixp_assinantes` | ✔ |  |
 | `GET /ixps/{code}/estimated-users` | `ixp_usuarios` | ✔ |  |
 | `GET /ixps/{code}/facilities` | `facility_lista` | ✔ |  |
@@ -113,11 +122,13 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /ixps/{code}/hilbert/v6` | `viz` | ✔ |  |
 | `GET /ixps/{code}/members` | `ixp_participantes` | ✔ |  |
 | `GET /ixps/{code}/nearby` | `ixp_proximos` | — | UI: a interface usa /ixps/{code}/potential; a rota atende o MCP e clientes externos |
+| `GET /ixps/{code}/participantes` | — | ✔ | MCP: tabela de apresentação da página de PTT que junta cadastro, sessão com o route server, rejeição e CDNs; o MCP tem ixp_participantes (membros e peers), ixp_rejeicoes e query(collection=rs_sessoes) com os mesmos dados por consulta |
 | `GET /ixps/{code}/peers` | `ixp_participantes` | ✔ |  |
 | `GET /ixps/{code}/portas` | `ixp_portas` | ✔ |  |
 | `GET /ixps/{code}/potential` | `ixp_potencial` | ✔ |  |
 | `GET /ixps/{code}/rejeicoes` | `ixp_rejeicoes` | — | UI: a página usa o mesmo bloco pelo ?include=rejeicoes do perfil |
 | `GET /ixps/{code}/route-servers` | `query:rs_sessoes` | — | UI: a página usa o mesmo bloco pelo ?include=route_servers do perfil |
+| `GET /limites` | — | ✔ | MCP: tetos de uso do site e do próprio MCP, para quem escreve o cliente; não é dado do mapa e as instruções do MCP já estão no teto de tamanho |
 | `GET /map/asns` | `viz` | ✔ |  |
 | `GET /map/asns-overview` | `viz` | ✔ |  |
 | `GET /map/erbs` | `query:erbs_municipio` | ✔ |  |
@@ -131,20 +142,19 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /map/terrestrial-links` | `infra_proximos` | ✔ |  |
 | `GET /mercado/demanda-oferta` | `query:demanda_oferta` | ✔ |  |
 | `GET /mercado/grupos` | — | ✔ | MCP: resumo de apresentação do Panorama de mercado; o MCP já tem query(collection=municipios) e operadoras, e o HHI por grupo é uma inferência que a interface rotula |
-| `GET /mercado/maiores` | — | ✔ | MCP: resumo de apresentação (posição mês a mês e treemap); o MCP já tem top_operators e access_history, que dão os mesmos números por operadora, e o agrupamento por grupo é uma inferência que a interface rotula |
+| `GET /mercado/maiores` | — | ✔ | MCP: resumo de apresentação (posição mês a mês e treemap); o MCP já tem top_operators e access_history, que dão os mesmos números por operadora (a série somada por grupo, por_grupo, fica só na rota), e o agrupamento por grupo é uma inferência que a interface rotula |
 | `GET /multas/empresas` | `query:multas_empresa` | ✔ |  |
 | `GET /multas/resumo` | `query:multas_empresa` | ✔ |  |
 | `GET /municipios/{ibge}` | `municipio_detalhe` | ✔ |  |
-| `GET /omissao-sici` | `query:omissao_sici` | ✔ |  |
 | `GET /operadoras/{cnpj}` | `operadora_detalhe` | ✔ |  |
 | `GET /outorgas` | `outorga_lista` | ✔ |  |
 | `GET /outorgas/map` | — | ✔ | MCP: blob de visualização (GeoJSON); fora do MCP |
 | `GET /outorgas/stats` | — | ✔ | MCP: totais por serviço saem de outorga_lista (campo total, com servico=) e a quebra por UF, de query(collection=scms|smps|stfcs|seacs, group_by=uf) |
 | `GET /outorgas/{cnpj}` | `outorga_detalhe` | ✔ |  |
-| `GET /prefixes` | `rota_prefixos` | ✔ |  |
+| `GET /prefixes` | `rota_prefixos` | — | UI: lista bruta de prefixos para o MCP e clientes externos; a interface consulta prefixo a prefixo (/prefixes/{prefix}, /prefixes/lookup) |
 | `GET /prefixes/lookup` | `rota_prefixo` | ✔ |  |
 | `GET /prefixes/{prefix}` | `rota_prefixo` | ✔ |  |
-| `GET /prontidao/asns` | `query:prontidao_asn` | — | UI: a lista de ASes usa a coluna de /asns?include=prontidao; a rota fica desligada até a aprovação da metodologia |
+| `GET /prontidao/asns` | `query:prontidao_asn` | — | UI: a lista de ASes usa a coluna de /asns?include=prontidao; a rota é a mesma lista nominal pública (PRONTIDAO_LISTA_NOMINAL), com ordem padrão por ASN |
 | `GET /prontidao/resumo` | `query:prontidao_agregado` | ✔ |  |
 | `GET /qualidade/mapa` | — | ✔ | MCP: blob de visualização ({ibge: valor} de todos os municípios para o mapa); o MCP já tem query(collection=qualidade_uf) e o resumo do RQUAL, e a média entre prestadoras não é uma medida da Anatel |
 | `GET /qualidade/municipios/{ibge}` | — | — | MCP: o RQUAL por município (322 mil itens) não cabe numa coleção do /query; o MCP cobre o RQUAL por UF e prestadora em query(collection=qualidade_uf), e o detalhe municipal fica na API e na interface; UI: a página do município usa o mesmo dado pelo ?include=qualidade do perfil |
@@ -168,13 +178,16 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /satelites/resumo` | `query:satelites_direitos` | ✔ |  |
 | `GET /schema` | `describe_schema` | ✔ |  |
 | `GET /seguranca/resumo` | `query:seguranca_asn` | ✔ |  |
+| `GET /sem-declaracao-sici` | `query:sem_declaracao_sici` | ✔ |  |
 | `GET /snapshots` | `historico_snapshots` | ✔ |  |
 | `GET /snapshots/diff` | `historico_mudancas` | ✔ |  |
 | `GET /snapshots/{date_str}` | `historico_snapshots` | ✔ |  |
+| `GET /territorio/infra-proximos` | `infra_proximos` | ✔ |  |
 | `GET /territorio/mapa` | — | ✔ | MCP: blob de visualização ({ibge: valor} de todos os municípios para o mapa coroplético); o MCP já tem query(collection=municipios) e municipio_detalhe, que trazem os mesmos indicadores com filtro |
 | `GET /territorio/municipio/{ibge}/semelhantes` | — | ✔ | MCP: comparação de apresentação (municípios do mesmo porte); o MCP já tem query(collection=municipios), que filtra e ordena por domicílios, penetração e fibra |
 | `GET /territorio/ranking` | `query:municipios` | ✔ |  |
 | `GET /territorio/rede` | — | ✔ | MCP: resumo de apresentação por UF (estimativas e inferências com cobertura); o MCP já tem query(collection=municipios) e as tools de segurança de roteamento e de trânsito |
+| `GET /territorio/resumo` | — | ✔ | MCP: agregado de apresentação da síntese de /municipios (país ou UF, por distância ao PTT); o MCP já tem query(collection=municipios) com group_by sem_ptt_proximo e aggregate, que devolve os mesmos agregados com filtro |
 | `GET /transito/ufs` | `query:transito_uf` | — | UI: a página da UF usa o bloco pelo ?include=transito do perfil; a lista das 27 UFs só existe na API e no MCP |
 | `GET /transito/ufs/{uf}` | `query:transito_uf` | — | UI: a página da UF usa o detalhe pelo mesmo endpoint dentro do bloco de trânsito; o MCP traz as linhas pela coleção |
 | `GET /ufs` | `uf_detalhe` | ✔ |  |

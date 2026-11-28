@@ -207,6 +207,28 @@ def test_perfis_do_mcp_tem_a_mesma_forma_da_api(srv, api, ctx):
             run(srv.mcp.call_tool(tool, args))
 
 
+
+def test_asn_interconexao_mcp_e_rest_dizem_o_mesmo_e_o_carregador_e_o_par_do_ptt(srv, api):
+    """ASN-E1: o carregador é o último AS de cada caminho gravado (o par do PTT); MCP e REST devolvem o mesmo."""
+    from tests.products.api_contract import ALLOWED
+    vistos = 0
+    for item in api.get("/api/v1/asns", params={"limit": 100}, headers=ALLOWED).json()["items"]:
+        rest = api.get(f"/api/v1/asns/{item['asn']}/interconexao", headers=ALLOWED)
+        if rest.status_code != 200:
+            continue
+        r = rest.json()
+        assert call(srv, "asn_interconexao", {"asn": item["asn"]}) == r
+        doc = api.get(f"/api/v1/asns/{item['asn']}/paths", headers=ALLOWED).json()
+        for o in r["origem_sem_direto"]:
+            caminhos = (doc.get("ixp_paths") or {}).get(o["ixp"]) or []
+            ultimos = {c[-1] for c in caminhos if c}
+            assert {c["asn"] for c in o["carregadores"]} <= ultimos and item["asn"] not in {c["asn"] for c in o["carregadores"]}
+            if caminhos:
+                assert o["carregadores"], (item["asn"], o["ixp"])                         # caminho observado sempre tem quem entrega
+                vistos += 1
+    assert vistos, "o dataset sintético deveria ter um AS originando num PTT sem ser par direto, com caminho gravado"
+
+
 def _keys_deep(x, found=None):
     found = set() if found is None else found
     if isinstance(x, dict):
@@ -343,6 +365,34 @@ def test_economic_group_por_cnpj_e_por_id_e_ixp_assinantes(srv, api, ctx):
         call(srv, "ixp_assinantes", {"code": "zz"})
 
 
+def test_ixp_area_influencia_bate_com_a_rota_e_recusa_visao_invalida(srv, api, ctx):
+    """Por PTT, por município e o resumo nacional são os mesmos números da REST; a lista de municípios é cortada em `limit`; sem nome de operadora."""
+    import pytest
+    from mcp.server.fastmcp.exceptions import ToolError
+    from tests.products.api_contract import ALLOWED
+    code = ctx["code"]
+    rota = api.get(f"/api/v1/ixps/{code}/area-influencia", params={"date": ctx["date"]}, headers=ALLOWED).json()
+    t = call(srv, "ixp_area_influencia", {"code": code, "limit": 2})
+    assert t["ixp"] == code and t["pix"] == rota["pix"] and set(t["visoes"]) == {"diretos", "todos", "alcance_diretos", "alcance_todos"}
+    for v, r in t["visoes"].items():
+        if r:
+            assert r["p50_km"] == rota["visoes"][v]["p50_km"] and r["municipios_total"] == len(rota["visoes"][v]["municipios_faixa"]) and len(r["municipios_faixa"]) <= 2
+    nac = api.get("/api/v1/ixps/area-influencia", params={"date": ctx["date"], "visao": "diretos"}, headers=ALLOWED).json()
+    ibge, linha = next(iter(nac["municipios"].items()))
+    m = call(srv, "ixp_area_influencia", {"ibge": ibge})
+    assert m["visoes"]["diretos"] == linha and "todos" in m["visoes"] and m["natureza"] == "inferido"
+    r = call(srv, "ixp_area_influencia", {"visao": "diretos"})
+    assert r["visao"] == "diretos" and r["municipios_total"] == len(nac["municipios"]) and r["ptts"] == nac["ptts"] and "municipios" not in r
+    assert '"cnpj"' not in json.dumps([t, m, r]) and '"empresa"' not in json.dumps([t, m, r])
+    for v in ("alcance_diretos", "alcance_todos"):
+        a = call(srv, "ixp_area_influencia", {"code": code, "visao": v})
+        assert set(a["visoes"]) == {v} and (not a["visoes"][v] or a["visoes"][v]["p50_km"] == rota["visoes"][v]["p50_km"])
+    with pytest.raises(ToolError, match="visao inválida"):
+        call(srv, "ixp_area_influencia", {"visao": "x"})
+    with pytest.raises(ToolError, match="visao inválida"):
+        call(srv, "ixp_area_influencia", {"visao": "alcance_todos"})                    # o alcance só existe por PTT
+
+
 def test_get_prefix_por_ip_e_get_uf_sem_argumento_batem_com_as_rotas(srv, api, ctx):
     """`get_prefix(ip=)` é o /prefixes/lookup; `get_uf()` sem UF é o /ufs."""
     import pytest
@@ -414,7 +464,7 @@ def test_nomes_por_dominio_e_aliases_ocultos(srv):
     dominios = ("asn_", "ixp_", "rota_", "operadora_", "municipio_", "uf_", "outorga_", "infra_", "historico_", "geo_", "cdn_", "facility_", "grupo_")
     fora = sorted(n for n in visiveis if not n.startswith(dominios) and n not in {"query", "describe_schema", "viz"})
     assert fora == [], f"tool visível sem nome de domínio: {fora}"
-    assert len(visiveis) <= 58, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave)
+    assert len(visiveis) <= 59, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia)
     todas = set(srv.mcp._tool_manager._tools)
     assert set(srv.mcp.ocultas) == todas - visiveis
     for antigo in sorted(srv.mcp.ocultas):
@@ -481,7 +531,7 @@ def test_guia_so_cita_tools_visiveis_e_cobre_todas(srv):
     citadas = {n for _, tools, _ in guia.TAREFAS for n in tools}
     assert citadas <= visiveis, sorted(citadas - visiveis)
     assert visiveis - citadas <= guia.FORA_DO_GUIA, sorted(visiveis - citadas - guia.FORA_DO_GUIA)
-    assert set(guia.DETALHE_DA_COLLECTION.values()) <= visiveis
+    assert set(guia.DETALHE_DA_COLLECTION.values()) - {None} <= visiveis
     assert srv.mcp.instructions == guia.instrucoes()
 
 
@@ -491,7 +541,7 @@ def test_instrucoes_nao_aumentaram(srv):
     # `query`, que os modelos menores não achavam; em troca as descrições das tools caíram de ~42 mil para ~11 mil caracteres (teto do total abaixo)
     assert len(srv.mcp.instructions) <= 6500
     descricoes = sum(len(srv.mcp._tool_manager._tools[n].description or "") for n in tools_of(srv))
-    assert len(srv.mcp.instructions) + descricoes <= 18000, descricoes
+    assert len(srv.mcp.instructions) + descricoes <= 18200, descricoes
 
 
 def test_describe_schema_liga_tarefas_e_collections_a_tools(srv):
@@ -504,6 +554,16 @@ def test_describe_schema_liga_tarefas_e_collections_a_tools(srv):
     assert all((r.get("args") or {}).get("collection") == "scms" for r in um["receitas"])
     visiveis = set(tools_of(srv))
     assert {t for x in guia.tarefas() for t in x["tools"]} <= visiveis
+
+
+def test_mcp_ixps_membro_e_sessao_rs_na_collection_asns_com_alias_do_nome_antigo(srv):
+    """PT-15: `ixps_direct` do `query` era o cadastro de participantes; o MCP descreve os dois campos novos e avisa de quem usa o antigo."""
+    campos = {c["name"]: c for c in call(srv, "describe_schema", {"collection": "asns"})["campos"]}
+    assert {"ixps_membro", "ixps_sessao_rs"} <= set(campos) and campos["ixps_direct"]["description"].startswith("[obsoleto")
+    antigo = call(srv, "query", {"collection": "asns", "filter": {"field": "ixps_direct", "op": "exists", "value": True}, "limit": 1})
+    assert "ixps_membro" in antigo["aviso_obsoleta"]
+    novo = call(srv, "query", {"collection": "asns", "filter": {"field": "ixps_sessao_rs", "op": "exists", "value": True}, "limit": 1})
+    assert "aviso_obsoleta" not in novo
 
 
 def test_resources_por_entidade_e_prompts_tematicos(srv, ctx):
@@ -627,3 +687,73 @@ def test_toda_tool_e_anotada_como_so_leitura(srv):
     visiveis = run(srv.mcp.list_tools())
     assert all(t.annotations and t.annotations.readOnlyHint for t in visiveis)
 
+
+
+def test_collection_com_nome_antigo_responde_pela_nova_com_aviso(srv):
+    """D12: `omissao_sici` virou `sem_declaracao_sici`; o nome antigo é alias com `aviso_obsoleta` (query e describe_schema)."""
+    novo = call(srv, "query", {"collection": "sem_declaracao_sici", "limit": 5})
+    velho = call(srv, "query", {"collection": "omissao_sici", "limit": 5})
+    assert "aviso_obsoleta" not in novo and "sem_declaracao_sici" in velho["aviso_obsoleta"]
+    assert _sem_aviso(velho) == novo
+    d_novo, d_velho = call(srv, "describe_schema", {"collection": "sem_declaracao_sici"}), call(srv, "describe_schema", {"collection": "omissao_sici"})
+    assert d_velho["collection"] == "sem_declaracao_sici" and "aviso_obsoleta" in d_velho and "aviso_obsoleta" not in d_novo
+    assert "omissao_sici" not in call(srv, "describe_schema", {})["collections"]
+
+
+def test_pt19_agregacao_do_query_e_igual_na_rest_e_no_mcp(srv, api):
+    """PT-19 / TRANSV-E10: mesmo código na REST e no MCP; sort por alias, limit, page, `total_grupos` e `count` com campo."""
+    from tests.products.api_contract import ALLOWED
+    corpo = {"group_by": ["empresa"], "aggregate": [{"fn": "sum", "field": "acessos"}, {"fn": "count"}, {"fn": "count", "field": "asns", "as": "com_asns"}],
+             "sort": [{"field": "sum_acessos", "dir": "desc"}]}
+    todos = call(srv, "query", {"collection": "acessos_municipio", **corpo})
+    assert todos["total_grupos"] == len(todos["groups"]) > 2
+    soma = [g["sum_acessos"] for g in todos["groups"]]
+    assert soma == sorted(soma, reverse=True) and all(g["com_asns"] <= g["count"] for g in todos["groups"])
+    rest = api.post("/api/v1/query/acessos_municipio", json={**corpo, "limit": 2}, headers=ALLOWED).json()
+    mcp = call(srv, "query", {"collection": "acessos_municipio", **corpo, "limit": 2})
+    assert rest == mcp and len(rest["groups"]) == 2 and rest["total_grupos"] == todos["total_grupos"] and rest["groups"] == todos["groups"][:2]
+    p2 = api.post("/api/v1/query/acessos_municipio", json={**corpo, "limit": 2, "page": 2}, headers=ALLOWED).json()
+    assert p2["groups"] == todos["groups"][2:4] == call(srv, "query", {"collection": "acessos_municipio", **corpo, "limit": 2, "page": 2})["groups"]
+    ruim = api.post("/api/v1/query/acessos_municipio", json={**corpo, "sort": [{"field": "acessos"}]}, headers=ALLOWED)
+    assert ruim.status_code == 400 and "sum_acessos" in ruim.json()["detail"]
+
+
+def test_pt19_mes_referencia_do_sici_em_municipios_e_acessos_municipio(srv, api):
+    """PT-19 / TRANSV-E11: as duas collections trazem o mês do SICI, no schema e nas linhas, na REST e no MCP."""
+    from tests.products.api_contract import ALLOWED
+    d = srv._store.resolve_date(None)
+    mes = srv._store.sici_meta(d)["mes_referencia"]
+    assert re.fullmatch(r"\d{4}-\d{2}", mes)
+    for colecao in ("municipios", "acessos_municipio"):
+        assert any(c["name"] == "mes_referencia" for c in call(srv, "describe_schema", {"collection": colecao})["campos"]), colecao
+        linhas = call(srv, "query", {"collection": colecao, "limit": 5})["items"]
+        assert linhas and {r["mes_referencia"] for r in linhas} == {mes}, colecao
+        filtrado = call(srv, "query", {"collection": colecao, "filter": {"field": "mes_referencia", "op": "eq", "value": mes}, "limit": 1})
+        assert filtrado["total"] == call(srv, "query", {"collection": colecao, "limit": 1})["total"]
+        rest = api.post(f"/api/v1/query/{colecao}", json={"limit": 1}, headers=ALLOWED).json()
+        assert rest["items"][0]["mes_referencia"] == mes
+
+
+def test_describe_schema_traz_fonte_selo_e_licenca_e_indice_sem_truncar_o_aviso_do_sici(srv):
+    """PT-20 / TRANSV-E12 e E17: fonte, selo e licença por collection; "ixps" sem número fixo; aviso do SICI inteiro no índice."""
+    um = call(srv, "describe_schema", {"collection": "bloqueios_asn"})
+    assert um["selo"] == "fato" and um["uso_comercial_efetivo"] == "restrito" and [f["id"] for f in um["fontes"]] == ["ooni_bloqueios"]
+    todo = call(srv, "describe_schema", {})
+    assert set(todo["fonte_e_selo"]) == set(todo["collections"]) and todo["fonte_e_selo"]["bloqueios_asn"]["uso_comercial"] == "restrito"
+    assert "mês de referência do SICI" in todo["collections"]["operadoras"] and not todo["collections"]["operadoras"].endswith("…")
+    assert not any(c.isdigit() for c in todo["collections"]["ixps"]), todo["collections"]["ixps"]
+    assert todo["ferramenta_detalhe"]["faixas_espectro"] is None
+
+
+def test_contatos_sem_conta_com_oauth_devolve_o_desafio_pela_cadeia_inteira(srv, monkeypatch):
+    """Com OAuth ligado, a tool que exige conta chamada sem ela devolve `isError` e o desafio `mcp/www_authenticate` (Apps SDK) e passa
+    intacta pela prévia, pela guarda de memória, pela identidade do site e pelo log de uso. O texto continua legível para quem ignora `_meta`."""
+    from mcp.types import CallToolResult
+
+    from mcp_server import tools_contatos as tc
+    monkeypatch.setenv("OAUTH_ATIVO", "1")
+    monkeypatch.setattr(tc, "_quem_chama", lambda: (None, "203.0.113.5"))
+    out = run(srv.mcp.call_tool("asn_contatos", {"asn": 1}))
+    assert isinstance(out, CallToolResult) and out.isError
+    assert out.structuredContent["contatos_liberados"] is False and "conta" in out.content[0].text
+    assert out.meta["mcp/www_authenticate"][0].startswith("Bearer ") and "resource_metadata=" in out.meta["mcp/www_authenticate"][0]

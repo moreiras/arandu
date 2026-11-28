@@ -3,13 +3,14 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import { Link } from 'react-router-dom'
+import { Link } from '../../../components/layout/LinkDatado'
 import type { BlocoProps } from '../../entidade/registry'
 import type { AsnCtx } from '../contexto'
 import { AtribuicaoPeeringDb, LinkInstalacao, SeloCadastro, dataCurta, fmtMbps, localDe, n } from '../../instalacoes/comum'
 import { SITE } from '../../../lib/site'
 import { useOrdenacao } from '../../../lib/ordenacao'
 import { ThOrdenavel } from '../../../components/ui/ThOrdenavel'
+import { palavra } from '../../../lib/sintese'
 
 const sim = (v: boolean | undefined) => (v == null ? '—' : v ? 'sim' : 'não')
 /** URL de looking glass ou route server informada pela rede: só http(s) vira link; telnet e ssh aparecem como texto (o navegador não os abre). */
@@ -60,7 +61,7 @@ export function InstalacoesAsnBloco({ dados }: BlocoProps<AsnCtx>) {
               <ul className="text-xs text-gray-700 space-y-0.5">
                 {pe.portas_externas.ptts.map((p) => (
                   <li key={p.ixp}>
-                    <Link to={`/ixp-externo/${p.ixp}`} className="text-primario-600 hover:underline">{p.ixp}</Link>: {n(p.portas)} porta(s), {p.velocidades_mbps.map(fmtMbps).join(' + ')}
+                    <Link to={`/ixp-externo/${p.ixp}`} className="text-primario-600 hover:underline">{p.ixp}</Link>: {n(p.portas)} {palavra(p.portas, 'porta', 'portas')}, {p.velocidades_mbps.map(fmtMbps).join(' + ')}
                     {p.portas > 1 ? ` (soma ${fmtMbps(p.capacidade_mbps)})` : ''}
                   </li>
                 ))}
@@ -74,14 +75,14 @@ export function InstalacoesAsnBloco({ dados }: BlocoProps<AsnCtx>) {
       {fac && (
         <div className="space-y-2" data-testid="facilities-asn">
           <p>
-            <span className="font-medium">{n(fac.total)} instalação(ões) do Brasil</span> em que a rede declara estar
+            <span className="font-medium">{n(fac.total)} {palavra(fac.total, 'instalação do Brasil', 'instalações do Brasil')}</span> em que a rede declara estar
             {pe ? <span className="text-xs text-gray-500"> (o cadastro informa {n(pe.instalacoes_declaradas)}, no Brasil e no exterior)</span> : null}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left text-gray-500 border-b border-gray-100">
-                  <ThOrdenavel {...props('nome')} className="py-1 pr-3 font-medium">Instalação</ThOrdenavel><ThOrdenavel {...props('local')} className="py-1 pr-3 font-medium">Local</ThOrdenavel><ThOrdenavel {...props('ptts')} className="py-1 pr-3 font-medium">PTTs</ThOrdenavel>
+                  <ThOrdenavel {...props('nome')} className="py-1 pr-3 font-medium">Instalação</ThOrdenavel><ThOrdenavel {...props('local')} className="py-1 pr-3 font-medium">Local</ThOrdenavel><ThOrdenavel {...props('ptts')} className="py-1 pr-3 font-medium">PTTs no prédio</ThOrdenavel>
                   <ThOrdenavel {...props('redes')} alinhar="right" className="py-1 pr-3 font-medium text-right">Redes</ThOrdenavel><ThOrdenavel {...props('desde')} className="py-1 pr-3 font-medium">Vínculo desde</ThOrdenavel><ThOrdenavel {...props('cadastro')} className="py-1 font-medium">Cadastro</ThOrdenavel>
                 </tr>
               </thead>

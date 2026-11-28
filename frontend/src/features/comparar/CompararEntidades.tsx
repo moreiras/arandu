@@ -4,11 +4,14 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../../components/layout/LinkDatado'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { fetchASNsLote, fetchBusca, fetchGrupoComparavel, fetchMunicipioPerfil, fetchOperadoraPerfil, type ItemBusca } from '../../services/api'
 import { useActiveDate } from '../../hooks/useSnapshot'
+import { manterData } from '../../lib/dataAtiva'
 import { CitarDado } from '../../components/entidade/CitarDado'
+import { EstadoDados, ehErroDeAcessoOuFalha } from '../../components/ui/EstadoDados'
 import { DESCRICAO_SELO, ROTULO_SELO } from '../../components/entidade'
 import { compararAs, compararGrupos, compararMunicipios, compararOperadoras, idValido, MAX_ENTIDADES, MIN_ENTIDADES, TIPOS, urlComparar, type Comparacao, type TipoComparacao } from './entidades'
 
@@ -91,7 +94,8 @@ export function CompararEntidades({ tipo }: { tipo: TipoGenerico }) {
   const date = useActiveDate()
   const [params, setParams] = useSearchParams()
   const ids = useMemo(() => (params.get('ids') ?? params.get(tipo) ?? '').split(',').map((x) => idValido(tipo, x)).filter((x): x is string => !!x).slice(0, MAX_ENTIDADES), [params, tipo])
-  const mudar = (novos: string[]) => setParams(() => { const p = new URLSearchParams(); p.set('tipo', tipo); if (novos.length) p.set('ids', novos.join(',')); return p }, { replace: true })
+  // Troca só `tipo` e `ids`: a data do snapshot (`?date=`) fica, senão a coluna nova viria do snapshot mais recente.
+  const mudar = (novos: string[]) => setParams((atuais) => manterData(atuais, novos.length ? { tipo, ids: novos.join(',') } : { tipo }), { replace: true })
 
   const asq = useQuery({ queryKey: ['comparar-as', ids, date], enabled: tipo === 'asn' && ids.length > 0, queryFn: () => fetchASNsLote(ids, { date: date ?? undefined }), staleTime: 10 * 60 * 1000 })
   const opq = useQueries({ queries: (tipo === 'operadora' ? ids : []).map((c) => ({ queryKey: ['comparar-op', c, date], queryFn: () => fetchOperadoraPerfil(c, date ?? undefined), staleTime: 10 * 60 * 1000 })) })
@@ -106,6 +110,13 @@ export function CompararEntidades({ tipo }: { tipo: TipoGenerico }) {
   if (tipo === 'operadora') { const ok = opq.map((q) => q.data).filter((d): d is NonNullable<typeof d> => !!d); comp = compararOperadoras(ok); faltam = ids.filter((c) => !ok.some((o) => o.cnpj === c)) }
   if (tipo === 'municipio') { const ok = muq.map((q) => q.data).filter((d): d is NonNullable<typeof d> => !!d); comp = compararMunicipios(ok); faltam = ids.filter((i) => !ok.some((o) => o.ibge === i)) }
   if (tipo === 'grupo') { const ok = grq.map((q) => q.data).filter((d): d is NonNullable<typeof d> => !!d); comp = compararGrupos(ok); faltam = ids.filter((i) => !ok.some((o) => o.grupo.grupo_id === i)) }
+  // Erro de acesso, de taxa ou de rede não é "sem dado": a entidade sai de `faltam` e o quadro avisa por que não carregou.
+  const porId: { isError: boolean; error: unknown; isPending: boolean }[] = tipo === 'operadora' ? opq : tipo === 'grupo' ? grq : tipo === 'municipio' ? muq : []
+  const bloqueados = tipo === 'asn' ? (asq.isError && ehErroDeAcessoOuFalha(asq.error) ? ids : []) : ids.filter((_, i) => porId[i]?.isError && ehErroDeAcessoOuFalha(porId[i].error))
+  const erroBloqueio = tipo === 'asn' ? (bloqueados.length ? asq.error : null) : porId.find((q) => q.isError && ehErroDeAcessoOuFalha(q.error))?.error
+  // Só falta quem já respondeu sem dado: entidade ainda carregando não é "sem dado" (o aviso piscava enquanto as consultas corriam).
+  const pendentes = tipo === 'asn' ? (asq.isPending && ids.length > 0 ? ids : []) : ids.filter((_, i) => porId[i]?.isPending)
+  faltam = faltam.filter((x) => !bloqueados.includes(x) && !pendentes.includes(x))
   const pronto = !!comp && comp.colunas.length >= MIN_ENTIDADES
   const rotuloTipo = TIPOS.find((t) => t.id === tipo)!.rotulo.toLowerCase()
   const snapshot = (asq.data?.snapshot_date ?? opq.find((q) => q.data)?.data?.snapshot_date ?? muq.find((q) => q.data)?.data?.snapshot_date ?? grq.find((q) => q.data)?.data?.grupo.snapshot_date) ?? date
@@ -114,6 +125,8 @@ export function CompararEntidades({ tipo }: { tipo: TipoGenerico }) {
     <div className="space-y-4" data-testid={`comparar-${tipo}`}>
       <Escolha tipo={tipo} ids={ids} aoMudar={mudar} />
       {faltam.length > 0 && <p className="text-sm text-aviso-700 bg-aviso-50 border border-aviso-200 rounded px-3 py-2" role="status">Sem dado neste snapshot para: {faltam.join(', ')}. {faltam.length > 0 && 'Elas ficam de fora do quadro.'}</p>}
+      {erroBloqueio != null && <EstadoDados erro={erroBloqueio} oQue={`os dados de ${bloqueados.join(', ')}`} />}
+      {erroBloqueio != null && bloqueados.length < ids.length && <p className="text-xs text-gray-600">Não carregados agora (ficam fora do quadro): {bloqueados.join(', ')}.</p>}
       {ids.length < MIN_ENTIDADES && <p className="text-sm text-gray-500">Escolha pelo menos {MIN_ENTIDADES} {rotuloTipo} para comparar (até {MAX_ENTIDADES}).</p>}
       {carregando && ids.length >= MIN_ENTIDADES && <div className="h-32 bg-gray-50 rounded animate-pulse" />}
       {pronto && !carregando && comp && (

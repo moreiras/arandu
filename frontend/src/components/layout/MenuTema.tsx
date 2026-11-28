@@ -5,8 +5,9 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useLocation } from 'react-router-dom'
-import { GRUPOS_MENU, ITENS_AVULSOS, grupoAtivo, itemAtivo, type GrupoMenu, type ItemMenu } from './menu'
+import { useLocation } from 'react-router-dom'
+import { Link } from './LinkDatado'
+import { GRUPOS_MENU, ITENS_AVULSOS, entradasMenu, grupoAtivo, itemAtivo, type GrupoMenu, type ItemMenu } from './menu'
 
 const BOTAO = 'text-xs sm:text-sm px-2 sm:px-3 py-1 sm:py-1.5 rounded transition-colors whitespace-nowrap flex items-center gap-1'
 const BOTAO_ATIVO = 'bg-primario-100 text-primario-700 font-medium'
@@ -65,7 +66,12 @@ export function MenuTema({ grupos = GRUPOS_MENU, avulsos = ITENS_AVULSOS }: { gr
 
   return (
     <>
-      {grupos.map((g) => {
+      {entradasMenu(grupos, avulsos).map((e) => {
+        if (e.tipo === 'avulso') {
+          const i = e.item
+          return <Link key={i.to} to={i.to} title={i.descricao} aria-label={i.rotulo} className={`${BOTAO} flex-shrink-0 ${itemAtivo(i, pathname, search) ? BOTAO_ATIVO : BOTAO_INATIVO}`}>{i.rotulo}</Link>
+        }
+        const g = e.grupo
         const ativo = grupoAtivo(g, pathname, search)
         return (
           <div key={g.id} className="relative flex-shrink-0">
@@ -111,9 +117,6 @@ export function MenuTema({ grupos = GRUPOS_MENU, avulsos = ITENS_AVULSOS }: { gr
           </div>
         )
       })}
-      {avulsos.map((i) => (
-        <Link key={i.to} to={i.to} title={i.descricao} aria-label={i.rotulo} className={`${BOTAO} flex-shrink-0 ${itemAtivo(i, pathname, search) ? BOTAO_ATIVO : BOTAO_INATIVO}`}>{i.rotulo}</Link>
-      ))}
     </>
   )
 }

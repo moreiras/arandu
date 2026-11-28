@@ -12,6 +12,13 @@ describe('routeAccess (espelho de api/auth/access_policy.py)', () => {
 
   it('histórico exige login', () => expect(routeAccess('/snapshots')).toBe('login'))
 
+  it('PTT externo não exige login (PT-12b, revisão da D9): a página é metered e a lista de PTTs é open', () => {
+    expect(routeAccess('/ixp-externo/decix-rj')).toBe('metered')
+    expect(routeAccess('/ixp-externo/decix-rj/')).toBe('metered')
+    expect(routeAccess('/ixps')).toBe('open')
+    expect(LOGIN_REASONS.externo).toBeUndefined()
+  })
+
   it.each(['/mapa', '/bgp', '/estatisticas', '/ixps/sp', '/ases/64496', '/operadora/123', '/comparar'])(
     'avançada %s é metered (rota não listada cai aqui)', (p) => expect(routeAccess(p)).toBe('metered'))
 })

@@ -17,8 +17,11 @@ import {
   block16ToSlash8,
   hexToRGB,
   mouseToBlock16,
+  opacidadeDensidade,
 } from './hilbert'
 import { ZoomModalV4 } from './IXPHilbertZoom'
+import { QuadrantesTeclado } from './QuadrantesTeclado'
+import { nomeAmpliar, prefixoQuadranteV4 } from './quadrantes'
 
 const CANVAS_PX = 512
 const CELL = CANVAS_PX / 256
@@ -38,7 +41,7 @@ function renderSingle(
   for (let d = 0; d < 65536; d++) {
     const count = density[d]
     if (!count) continue
-    const opacity = 0.18 + (count / 256) * 0.70
+    const opacity = opacidadeDensidade(count)
     const { x, y } = GRID16[d]
     for (let cy = 0; cy < CELL; cy++) {
       for (let cx = 0; cx < CELL; cx++) {
@@ -67,7 +70,7 @@ function renderDual(
     const total = ownCount + thirdCount
     if (!total) continue
 
-    const opacity = 0.18 + (Math.min(total, 256) / 256) * 0.70
+    const opacity = opacidadeDensidade(total)
     // Blend: blue × own_pct + orange × third_pct
     const ownPct = ownCount / total
     const thirdPct = 1 - ownPct
@@ -94,7 +97,7 @@ interface ZoomedBlock  { sx: number; sy: number; slashEight: number }
 interface IXPHilbert16Props {
   code: string
   date?: string
-  /** Lista de peers diretos para o dropdown */
+  /** Lista de ASNs com sessão no route server para o dropdown */
   peerList: number[]
   /** Peer selecionado externamente (sincroniza com a tabela) */
   selectedPeer: number | null
@@ -159,6 +162,11 @@ export function IXPHilbert16({
     })
     return active
   }, [activeDensity])
+
+  const quadrantes = useMemo(() => [...slash8WithData].map((idx) => {
+    const { sx, sy, block } = SLASH8_GRID[idx]
+    return { col: sx, lin: sy, nome: nomeAmpliar(prefixoQuadranteV4(block)), aoAbrir: () => setZoomedBlock({ sx, sy, slashEight: block }) }
+  }), [slash8WithData])
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -234,7 +242,7 @@ export function IXPHilbert16({
       ) : (
         <p className="text-xs text-gray-500">
           <span className="inline-block w-3 h-3 rounded-sm align-middle mr-1" style={{ background: COLOR_ALL }} />
-          Prefixos IPv4 anunciados neste IXP. Intensidade proporcional ao número de /24s no bloco /16.
+          Prefixos IPv4 anunciados neste IXP. A intensidade cresce com o número de /24 no bloco /16; todo bloco com dado aparece, mesmo com um só /24.
         </p>
       )}
 
@@ -284,7 +292,7 @@ export function IXPHilbert16({
                         fill="none" stroke="#334155" strokeWidth={0.35} strokeOpacity={0.40} />
                       {/* destaque vermelho sobreposto */}
                       {hasData && <rect x={sx * 16} y={sy * 16} width={16} height={16}
-                        fill="none" stroke="#ef4444" strokeWidth={1.2} strokeOpacity={0.30} />}
+                        fill="none" stroke="#1e293b" strokeWidth={1.2} strokeOpacity={0.55} />}
                       <text
                         x={sx * 16 + 8}
                         y={sy * 16 + 8}
@@ -304,6 +312,8 @@ export function IXPHilbert16({
                   )
                 })}
               </svg>
+
+              <QuadrantesTeclado lado={16} quadrantes={quadrantes} rotulo="Quadrantes do mapa IPv4, use as setas" />
 
               {/* Tooltip */}
               {tooltip !== null && (() => {
@@ -357,7 +367,7 @@ export function IXPHilbert16({
       </div>
 
       <p className="text-xs text-gray-400">
-        Cada célula = bloco /16. Clique em um bloco /8 destacado para ampliar. Use o dropdown ou a tabela para selecionar um peer.
+        Cada célula = bloco /16. Clique em um bloco /8 destacado, ou use Tab e Enter, para ampliar. Use o dropdown ou a tabela para selecionar um peer.
       </p>
 
       {zoomedBlock && (

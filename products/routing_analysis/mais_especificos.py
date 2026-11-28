@@ -16,13 +16,17 @@ def _classify_pbr(
     origin_prefixes_v4: dict,
     origin_prefixes_v6: dict,
     registro_br: dict,
+    br_asns: set[int] | None = None,
 ) -> tuple[list[dict], list[dict]]:
-    """Classifica todas as rotas em P_BR.
+    """Classifica as rotas com prefixo em bloco do Registro.br ou origem num ASN da lista de origens do Registro.br.
 
-    Retorna (pbr_routes_v4, pbr_routes_v6) — listas de dicts com campos:
+    Retorna (rotas_v4, rotas_v6) — listas de dicts com campos:
       prefix, afi, origin_as, is_origin_br, is_prefix_br
+    As rotas brasileiras (P_BR) são só as `is_prefix_br` (`separar_rota_br`); as de origem BR fora de bloco do Registro.br são
+    contadas à parte.
     """
-    br_asns = {a["asn"] for a in registro_br.get("asns", [])}
+    if br_asns is None:                       # sem a delegação LACNIC: a lista de origens do Registro.br (9.150 em 2026-11-22, 21 a mais que is_br)
+        br_asns = {a["asn"] for a in registro_br.get("asns", [])}
 
     # Trie de blocos alocados pelo Registro.br
     trie_v4 = _PrefixTrie()
@@ -60,6 +64,22 @@ def _classify_pbr(
     )
 
 
+def asns_brasileiros(lacnic_delegated: dict | None, registro_br: dict) -> set[int]:
+    """"ASN brasileiro" = delegação LACNIC com país BR (`is_br`), a mesma regra do índice de ASNs, dos PTTs e da home (D4). Sem o
+    arquivo da delegação, cai na lista de origens do Registro.br."""
+    br = (lacnic_delegated or {}).get("br_asns")
+    return {int(a) for a in br} if br else {a["asn"] for a in registro_br.get("asns", [])}
+
+
+def separar_rota_br(rotas: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(P_BR, ASN BR fora de bloco). Rota brasileira = prefixo contido em bloco alocado pelo Registro.br; a origem não define (D4).
+    A rota de ASN brasileiro (delegação LACNIC com país BR) em espaço de outro RIR (bloco legado ou transferido, por exemplo) não é rota
+    brasileira: fica numa contagem à parte, fora do total."""
+    pbr = [r for r in rotas if r["is_prefix_br"]]
+    fora = [r for r in rotas if not r["is_prefix_br"]]
+    return pbr, fora
+
+
 def _analyze_more_specifics(pbr_routes: list[dict]) -> tuple[dict, list[dict]]:
     """Detecta root prefixes e more specifics dentro de P_BR.
 
@@ -70,15 +90,33 @@ def _analyze_more_specifics(pbr_routes: list[dict]) -> tuple[dict, list[dict]]:
         trie.insert(r["prefix"], r)
     trie._build()
 
-    annotated = []
-    for r in pbr_routes:
+    # Profundidade: 0 na raiz, 1 num sub-bloco da raiz, 2 num sub-bloco de um mais específico... Calculada do menos para o mais
+    # específico, pela profundidade já conhecida do pai imediato (o valor guardado na trie é a rota original, sem `depth`).
+    def _rede(p: str):
+        try:
+            return ip_network(p, strict=False)
+        except ValueError:
+            return None
+
+    profundidade: dict = {}
+    pais: dict[int, dict | None] = {}
+    for i in sorted(range(len(pbr_routes)), key=lambda i: getattr(_rede(pbr_routes[i]["prefix"]), "prefixlen", 0)):
+        r = pbr_routes[i]
         parent = trie.find_less_specific(r["prefix"])
+        pais[i] = parent
+        rede = _rede(r["prefix"])
+        if rede is not None and rede not in profundidade:
+            profundidade[rede] = 0 if parent is None else profundidade.get(_rede(parent["prefix"]), 0) + 1
+
+    annotated = []
+    for i, r in enumerate(pbr_routes):
+        parent = pais[i]
         r2 = dict(r)
         r2["is_root"]      = parent is None
         r2["is_more_spec"] = parent is not None
         r2["same_origin"]  = (parent is not None and
                                r["origin_as"] == parent["origin_as"])
-        r2["depth"]        = 0 if parent is None else (parent.get("depth", 0) + 1)
+        r2["depth"]        = profundidade.get(_rede(r["prefix"]), 0)
         annotated.append(r2)
 
     n_root      = sum(1 for r in annotated if r["is_root"])

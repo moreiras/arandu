@@ -1,8 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
-import { fetchSnapshots, fetchSnapshot, fetchRpkiSummary, fetchOutorgasStats } from '../services/api'
-import { useActiveDate } from '../hooks/useSnapshot'
+import { Link } from '../components/layout/LinkDatado'
+import { fetchSnapshot, fetchRpkiSummary, fetchOutorgasStats } from '../services/api'
+import { useActiveDate, useSnapshots } from '../hooks/useSnapshot'
 import { useState } from 'react'
+import { NotaRevisao } from '../components/ui/NotaRevisao'
+import { CorrecoesNoChangelog } from '../components/ui/CorrecoesNoChangelog'
+import { rotuloDe } from '../lib/universos'
+import { ColetaSnapshot, IndicadoresSnapshot, type LinhaIndicador, type ManifestoSnapshot } from '../features/snapshots/ManifestoSnapshot'
 
 function fmtN(n: number | null | undefined): string {
   if (n == null) return '—'
@@ -14,15 +18,28 @@ function fmtLarge(n: number | null | undefined): string {
   return n.toLocaleString('pt-BR')
 }
 
+/** Cada indicador com a(s) fonte(s) do catálogo de que vem e a natureza do dado (IPv6 antes de IPv4). Os ids de fonte dão a data de `manifest.sources`. */
+function linhasDoSnapshot(sm: Record<string, any>, rpki: number | undefined, scm: number | undefined): LinhaIndicador[] {
+  return [
+    { label: rotuloDe('asnsLacnic'), valor: fmtN(sm.total_asns_br), fontes: ['lacnic_delegated'], selo: 'fato' },
+    { label: rotuloDe('asnsRegistroBr'), valor: fmtN(sm.registro_br_asns), fontes: ['registro_br'], selo: 'fato' },
+    { label: rotuloDe('asnsVisiveis'), valor: fmtN(sm.global_table?.br_asns_in_ft), fontes: ['fulltable_routeviews'], selo: 'fato' },
+    { label: 'ASN BR com prefixos IPv6 na full table', valor: fmtN(sm.br_asns_ft_v6), fontes: ['fulltable_routeviews'], selo: 'fato' },
+    { label: 'ASN BR com prefixos IPv4 na full table', valor: fmtN(sm.br_asns_ft_v4), fontes: ['fulltable_routeviews'], selo: 'fato' },
+    { label: rotuloDe('originadoresBr'), valor: fmtN(sm.ixp_aggregate?.br_asns_origin_union_count), fontes: ['lg_ixbr'], selo: 'fato' },
+    { label: 'ASN BR com cadastro no PeeringDB', valor: fmtN(sm.br_asns_peeringdb), fontes: ['peeringdb_networks'], selo: 'fato' },
+    { label: rotuloDe('usuariosPais'), valor: fmtLarge(sm.br_apnic_users_total), fontes: ['apnic_pop'], selo: 'estimado' },
+    { label: 'ASN com objetos RPKI', valor: fmtN(rpki), fontes: ['rpki_collector'], selo: 'fato' },
+    { label: 'ASNs brasileiros com coordenada da sede', valor: fmtN(sm.br_asns_geolocalized), fontes: ['cnpj_geo'], selo: 'inferido' },
+    { label: 'Outorgas SCM', valor: fmtN(scm), fontes: ['anatel_outorgas'], selo: 'fato' },
+  ]
+}
+
 export function Snapshots() {
   const date = useActiveDate()
   const [selected, setSelected] = useState<string | null>(null)
 
-  const { data: list, isLoading, isError } = useQuery({
-    queryKey: ['snapshots'],
-    queryFn: fetchSnapshots,
-    staleTime: Infinity, gcTime: Infinity,
-  })
+  const { data: list, isLoading, isError } = useSnapshots()
 
   const { data: detail } = useQuery({
     queryKey: ['snapshot-detail', selected],
@@ -61,7 +78,7 @@ export function Snapshots() {
       <div>
         <h1 className="text-titulo-1 text-gray-900">Snapshots</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Histórico de snapshots publicados. Cada snapshot é imutável após publicação.
+          Histórico de snapshots publicados. <CorrecoesNoChangelog />
         </p>
       </div>
 
@@ -71,9 +88,8 @@ export function Snapshots() {
         </div>
       ) : !list || list.count === 0 ? (
         <div className="text-center py-16">
-          <div className="text-3xl mb-3">📭</div>
           <p className="text-gray-500 text-sm">
-            Nenhum snapshot publicado. Execute o pipeline para gerar o primeiro snapshot.
+            Nenhum snapshot publicado até agora.
           </p>
         </div>
       ) : (
@@ -124,34 +140,14 @@ export function Snapshots() {
                 </div>
 
                 {detail.summary ? (
-                  <div className="grid grid-cols-2 gap-3 text-sm">
-                    {[
-                      { label: 'ASN alocados pelo Registro.br', value: fmtN(detail.summary.total_asns_br) },
-                      { label: 'ASN BR na full table', value: fmtN(detail.summary.global_table?.br_asns_in_ft) },
-                      { label: 'ASN BR no IX.br', value: fmtN(detail.summary.ixp_aggregate?.br_asns_origin_union_count) },
-                      { label: 'ASN BR com cadastro no PeeringDB', value: fmtN(detail.summary.br_asns_peeringdb) },
-                      { label: 'Usuários BR estimados (APNIC)', value: fmtLarge(detail.summary.br_apnic_users_total) },
-                      { label: 'ASN com objetos RPKI', value: fmtN(rpkiSummary?.br_asns_with_roa) },
-                      { label: 'ASN BR geolocalizados', value: fmtN(detail.summary.br_asns_geolocalized) },
-                      { label: 'Outorgas SCM', value: fmtN(scmStats?.total) },
-                    ].map((row) => (
-                      <div key={row.label} className="bg-gray-50 rounded p-2">
-                        <div className="text-xs text-gray-500">{row.label}</div>
-                        <div className="font-semibold text-gray-800">{row.value}</div>
-                      </div>
-                    ))}
-                  </div>
+                  <IndicadoresSnapshot sources={(detail.manifest as ManifestoSnapshot | null)?.sources} linhas={linhasDoSnapshot(detail.summary, rpkiSummary?.br_asns_with_roa, scmStats?.total)} />
                 ) : (
                   <p className="text-sm text-gray-400">
-                    summary.json não disponível neste snapshot (pipeline incompleto).
+                    Os totais deste snapshot não estão disponíveis.
                   </p>
                 )}
 
-                {detail.manifest && (
-                  <div className="text-xs text-gray-400 font-mono border-t border-gray-100 pt-3">
-                    Gerado em: {String(detail.manifest.generated_at ?? '—')}
-                  </div>
-                )}
+                {detail.manifest && <ColetaSnapshot m={detail.manifest as ManifestoSnapshot} />}
               </div>
             ) : (
               <div className="h-48 bg-gray-50 rounded-lg animate-pulse" />
@@ -159,6 +155,8 @@ export function Snapshots() {
           </div>
         </div>
       )}
+
+      <NotaRevisao />
     </div>
   )
 }

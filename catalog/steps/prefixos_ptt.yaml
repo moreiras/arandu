@@ -1,0 +1,22 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: prefixos_ptt
+nome: Prefixos de cada AS nos PTTs do IX.br
+ordem: -82
+modulo: products.passos
+args:
+- --passo
+- prefixos_ptt
+- --date
+- '{date}'
+parcial:
+- prefixos_ptt
+depois_de:
+- asn_indice
+- bgp_ixp
+- fulltable_routeviews
+- rs_policy
+politica_falha: opcional
+replay: true
+descricao: 'Passo do build do snapshot: cruza os prefixos que cada AS origina na tabela global com as rotas do looking glass de cada PTT (vizinho e origem do
+  AS_PATH), as rotas filtradas das sessões do Alice e o rs_policy publicado, e grava um arquivo por AS em prefixos_ptt/asns/. Lê um PTT por vez; para snapshots
+  já publicados, `python -m products.prefixos_ptt.build --date AAAA-MM-DD`.'

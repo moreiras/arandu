@@ -10,6 +10,7 @@ import { TvPorAssinaturaSection } from '../components/stats/TvPorAssinaturaSecti
 import { PaginaPanorama, type AbaPanorama } from '../features/panorama/PaginaPanorama'
 import { MaioresMercado } from '../features/mercado/MaioresMercado'
 import { ConcentracaoPanorama } from '../features/mercado/ConcentracaoPanorama'
+import { SinteseMercado } from '../features/mercado/BlocoSinteseMercado'
 import { useResumo } from '../features/panorama/useResumo'
 import { Navigate, useSearchParams } from 'react-router-dom'
 
@@ -22,8 +23,8 @@ const comData = (Secao: (p: { date?: string }) => JSX.Element | null) => functio
 export const ABAS_MERCADO: AbaPanorama[] = [
   { id: 'banda-larga-fixa', rotulo: 'Banda larga fixa', descricao: 'Acessos fixos declarados à Anatel (SICI): tecnologia, velocidade, maiores operadoras e evolução.', Conteudo: comData(BandaLargaFixaSection) },
   { id: 'banda-larga-movel', rotulo: 'Banda larga móvel', descricao: 'Acessos móveis (SMP) declarados à Anatel, por operadora e tecnologia.', Conteudo: comData(BandaLargaMovelSection) },
-  { id: 'telefonia-fixa', rotulo: 'Telefonia fixa', descricao: 'Acessos de telefonia fixa (STFC) declarados à Anatel.', Conteudo: comData(TelefoniaFixaSection) },
-  { id: 'tv-por-assinatura', rotulo: 'TV por assinatura', descricao: 'Assinantes de TV por assinatura (SeAC) declarados à Anatel.', Conteudo: comData(TvPorAssinaturaSection) },
+  { id: 'telefonia-fixa', rotulo: 'Telefonia fixa', descricao: 'Prestadoras com outorga de STFC no cadastro da Anatel. Esta página não traz acessos de STFC.', Conteudo: comData(TelefoniaFixaSection) },
+  { id: 'tv-por-assinatura', rotulo: 'TV por assinatura', descricao: 'Prestadoras com outorga de SeAC no cadastro da Anatel. Esta página não traz assinantes de SeAC.', Conteudo: comData(TvPorAssinaturaSection) },
   { id: 'maiores', rotulo: 'Maiores', descricao: 'Posição mês a mês das maiores operadoras de banda larga fixa e as maiores empresas ou grupos por acessos.', Conteudo: MaioresMercado },
   { id: 'concentracao', rotulo: 'Concentração', descricao: 'HHI do mercado fixo por CNPJ e por grupo econômico, por UF, e quantos municípios mudam de faixa.', Conteudo: ConcentracaoPanorama },
 ]
@@ -33,5 +34,5 @@ export function PanoramaMercado() {
   const [params] = useSearchParams()
   // A antiga aba "Grupos econômicos" (CNPJs com vários ASNs) não era de mercado nem de grupo econômico: foi para /ases (regra 8: nada some sem alias).
   if (params.get('aba') === 'grupos') return <Navigate to={ABA_GRUPOS_MOVIDA} replace />
-  return <PaginaPanorama titulo="Panorama de mercado" descricao="Acessos e operadoras de banda larga, telefonia e TV por assinatura, a partir do que as empresas declaram à Anatel. Reúne as seções de mercado de Estatísticas." abas={ABAS_MERCADO} />
+  return <PaginaPanorama titulo="Panorama de mercado" descricao="Acessos e operadoras de banda larga, telefonia e TV por assinatura, a partir do que as empresas declaram à Anatel. Reúne as seções de mercado de Estatísticas." abas={ABAS_MERCADO} topo={<SinteseMercado />} />
 }

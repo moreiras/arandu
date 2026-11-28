@@ -45,6 +45,7 @@ export function filtrarNoRaio(p: {
   const hqAsns = new Map<number, { name: string; city?: string; uf?: string }>()
 
   for (const f of asnGeo?.features ?? []) {
+    if (!f.geometry) continue
     const [flon, flat] = f.geometry.coordinates
     if (distKm(lat, lon, flat, flon) <= radius) {
       hqAsns.set(f.properties.asn, {
@@ -64,6 +65,7 @@ export function filtrarNoRaio(p: {
 
   if (showPrefixes) {
     for (const f of prefixGeo?.features ?? []) {
+      if (!f.geometry) continue
       const [flon, flat] = f.geometry.coordinates
       if (distKm(lat, lon, flat, flon) > radius) continue
       const asn = f.properties.origin_asn
@@ -123,6 +125,7 @@ export function pixNoRaio(markerPos: Ponto | null, radius: number, pixGeo?: { fe
   if (!markerPos) return out
   const [lat, lon] = markerPos
   for (const f of pixGeo?.features ?? []) {
+    if (!f.geometry) continue
     const [flon, flat] = f.geometry.coordinates
     if (distKm(lat, lon, flat, flon) <= radius) {
       out.push({ lat: flat, lon: flon, name: f.properties.name ?? '', ixpName: f.properties.ixp_name ?? '' })
@@ -136,6 +139,7 @@ export function scmsNoRaio(markerPos: Ponto | null, radius: number, scmGeo?: { f
   if (!markerPos) return []
   const [lat, lon] = markerPos
   return (scmGeo?.features ?? []).filter(f => {
+    if (!f.geometry) return false
     const [flon, flat] = f.geometry.coordinates
     return distKm(lat, lon, flat, flon) <= radius
   })
@@ -171,6 +175,55 @@ export function operadoresSici(municipios: MunicipioSici[]) {
     }
   }
   return [...byCnpj.values()].sort((a, b) => b.acessos - a.acessos)
+}
+
+export interface MercadoRaio {
+  acessos: number
+  operadoras: number
+  hhi: number
+  maiorParticipacao: number
+  linhas: { cnpj: string; empresa: string; acessos: number; participacao: number; municipios: number }[]
+}
+
+/**
+ * Mercado de banda larga fixa no raio (PT-26, localizador 5.4): por CNPJ, sobre os acessos declarados nos municípios cujo centro está no raio.
+ * Participação = acessos do CNPJ nesses municípios ÷ total desses municípios; HHI na mesma base (0 a 10.000). Cada linha é um CNPJ: empresas do mesmo
+ * grupo aparecem separadas. `null` sem acessos declarados no raio (nenhum número é inventado).
+ */
+export function mercadoNoRaio(municipios: MunicipioSici[]): MercadoRaio | null {
+  const linhas = operadoresSici(municipios)
+  const acessos = linhas.reduce((t, l) => t + l.acessos, 0)
+  if (!acessos) return null
+  const com = linhas.map(l => ({ ...l, participacao: (100 * l.acessos) / acessos }))
+  return {
+    acessos, operadoras: com.length,
+    hhi: Math.round(com.reduce((t, l) => t + l.participacao ** 2, 0)),
+    maiorParticipacao: Math.max(...com.map(l => l.participacao)),
+    linhas: com,
+  }
+}
+
+export interface InfoCnpjRaio { tecnologia: string; asns: number[]; outorgaScm: boolean }
+
+/**
+ * Colunas extras da tabela do raio (PT-26, localizador 5.4): por CNPJ, a tecnologia predominante que a empresa declara ao SICI (um dado nacional,
+ * lido da camada de outorgas SCM, não a do município), os ASNs ligados ao CNPJ (cadastro dos ASes e outorgas) e se há outorga SCM no snapshot.
+ * CNPJ que não está na camada SCM fica sem tecnologia (traço): o dado não existe ali, não é "nenhuma".
+ */
+export function infoPorCnpj(cnpjs: string[], scms: ScmGeoFeature[], cnpjAllAsns: Map<string, Set<number>>, scmCnpjs: Set<string>): Map<string, InfoCnpjRaio> {
+  const quer = new Set(cnpjs)
+  const tec = new Map<string, string>()
+  for (const f of scms) {
+    const p = f.properties
+    if (quer.has(p.cnpj) && !tec.has(p.cnpj) && p.sici_tecnologia) tec.set(p.cnpj, p.sici_tecnologia)
+  }
+  return new Map(cnpjs.map(c => [c, { tecnologia: tec.get(c) ?? '', asns: [...(cnpjAllAsns.get(c) ?? [])].sort((a, b) => a - b), outorgaScm: scmCnpjs.has(c) }]))
+}
+
+/** Outorgas SCM com sede no raio e quantas não têm acessos declarados no mês de referência (`sici_ativo === false`; sem o campo, não conta). */
+export function outorgasSemDeclaracaoNoRaio(scms: ScmGeoFeature[]): { total: number; semDeclaracao: number; cnpjsSemDeclaracao: number } {
+  const sem = scms.filter(f => f.properties.sici_ativo === false)
+  return { total: scms.length, semDeclaracao: sem.length, cnpjsSemDeclaracao: new Set(sem.map(f => f.properties.cnpj)).size }
 }
 
 /**
@@ -222,7 +275,7 @@ export function montarEntidades(p: {
       if (asn != null && !asns.includes(asn)) asns.push(asn)
       asns.sort((x, y) => x - y)
       e = {
-        key, cnpj, asns, name, city, uf,
+        key, cnpj, asns, asnsNoRaio: [], name, city, uf,
         fromHq: false, v4: false, v6: false,
         scm: !!cnpj && scmCnpjs.has(cnpj), scmHq: false,
       }
@@ -238,6 +291,7 @@ export function montarEntidades(p: {
     const cnpj = asnNameMap.get(a.asn)?.cnpj ?? asnToCnpj.get(a.asn)
     const e = get(cnpj, a.asn, a.name, a.city, a.uf)
     if (!e.asns.includes(a.asn)) { e.asns.push(a.asn); e.asns.sort((x, y) => x - y) }
+    if (!e.asnsNoRaio.includes(a.asn)) { e.asnsNoRaio.push(a.asn); e.asnsNoRaio.sort((x, y) => x - y) }
     e.fromHq ||= a.fromHq
     e.v4 ||= a.v4
     e.v6 ||= a.v6
@@ -268,8 +322,14 @@ export function montarEntidades(p: {
   return [...withAsn, ...withoutAsn]
 }
 
+/** `asns` conta ASNs distintos no raio (não entidades: um CNPJ com 13 ASNs contava "1 AS", LOC-E3); `cnpjsComAsn`, as entidades com
+ * algum ASN no raio; `scms`, as entidades com outorga SCM. */
 export function contagemEntidades(entities: Entity[]) {
-  return { asns: entities.filter(e => e.asns.length > 0).length, scms: entities.filter(e => e.scm).length }
+  return {
+    asns: new Set(entities.flatMap(e => e.asnsNoRaio)).size,
+    cnpjsComAsn: entities.filter(e => e.asnsNoRaio.length > 0).length,
+    scms: entities.filter(e => e.scm).length,
+  }
 }
 
 export interface GrupoCoord { lon: number; lat: number; asns: AsnDot[]; scms: ScmGeoFeature[] }
@@ -291,6 +351,7 @@ export function agruparPorCoordenada(p: {
   }
   if (p.showScms && p.markerPos) {
     for (const f of p.scmsInRadius) {
+      if (!f.geometry) continue
       const [lon, lat] = f.geometry.coordinates
       const key = `${lon},${lat}`
       if (!map.has(key)) map.set(key, { lon, lat, asns: [], scms: [] })
@@ -320,7 +381,7 @@ export type PresencaIx = { m: string[]; o: string[] }
  * Tags de participação por AS (membro), na ordem: mais próximo → principais → "algum outro IX" → "nenhum IX".
  */
 export function etiquetasIx(membros: string[], nearestIx: string | null, ixLabel: (code: string) => string): TagIx[] {
-  if (membros.length === 0) return [{ code: '', label: 'Nenhum IX', kind: 'none' }]
+  if (membros.length === 0) return [{ code: '', label: 'Não é participante de PTT', kind: 'none' }]
   const named = new Set<string>([...(nearestIx ? [nearestIx] : []), ...MAJOR_IX])
   const memberSet = new Set(membros)
   const tags: TagIx[] = []
@@ -333,7 +394,7 @@ export function etiquetasIx(membros: string[], nearestIx: string | null, ixLabel
     }
   }
   if (membros.some(c => !named.has(c))) {
-    tags.push({ code: '', label: 'Algum IX do IX.br', kind: 'other' })
+    tags.push({ code: '', label: 'Algum outro PTT do IX.br', kind: 'other' })
   }
   return tags
 }
@@ -351,4 +412,62 @@ export function contagensIx(filteredAsns: AsnNaLista[], ixOf: (asn: number) => P
     }
   }
   return { nearMember, nearOrigin, anyMember, otherNotNear }
+}
+
+export interface LinhaPtt {
+  code: string
+  /** distância em linha reta do ponto à cidade do PTT (inferido: coordenada aproximada da cidade) */
+  km: number
+  /** ASNs da lista no raio que constam do cadastro de participantes do PTT */
+  membros: number
+  /** ASNs da lista sem cadastro no PTT, mas com prefixos vistos nos route servers dele (podem chegar por trânsito de outro participante) */
+  soOriginados: number
+}
+
+export interface PresencaPtt {
+  total: number
+  linhas: LinhaPtt[]
+  /** PTT com mais membros entre as redes do raio (desempate pela menor distância); null se nenhuma rede do raio é membro de PTT */
+  referencia: LinhaPtt | null
+  /** PTT do IX.br mais próximo em linha reta, com membros ou não */
+  maisProximo: LinhaPtt | null
+  algumMembro: number
+  /** sem cadastro em PTT, com prefixos vistos em route server de algum PTT */
+  semSessaoComPrefixos: number
+  semSessaoSemPrefixos: number
+}
+
+/**
+ * Presença real das redes do raio nos PTTs (PT-25, localizador 5.1): para cada PTT, quantas das redes listadas são membros do cadastro de participantes e quantas
+ * só têm prefixos vistos nos route servers dele. O PTT de referência é o de mais membros (desempate pela distância), não o mais próximo em linha reta; os dois
+ * aparecem. O denominador é a lista do raio (ASNs distintos, sedes e presentes só por prefixo).
+ */
+export function presencaPorPtt(asns: number[], ixOf: (asn: number) => PresencaIx, ponto: Ponto | null, distancias: Array<{ code: string; km: number }>): PresencaPtt {
+  const unicos = [...new Set(asns)]
+  const membros = new Map<string, number>()
+  const originados = new Map<string, number>()
+  let algumMembro = 0, semComPrefixos = 0, semSemPrefixos = 0
+  for (const a of unicos) {
+    const { m, o } = ixOf(a)
+    const ms = new Set(m)
+    for (const c of ms) membros.set(c, (membros.get(c) ?? 0) + 1)
+    for (const c of new Set(o)) if (!ms.has(c)) originados.set(c, (originados.get(c) ?? 0) + 1)
+    if (ms.size > 0) algumMembro++
+    else if (o.length > 0) semComPrefixos++
+    else semSemPrefixos++
+  }
+  const km = new Map(distancias.map(d => [d.code, d.km]))
+  const codigos = new Set<string>([...membros.keys(), ...originados.keys(), ...distancias.slice(0, 1).map(d => d.code)])
+  const linhas: LinhaPtt[] = [...codigos]
+    .filter(c => km.has(c))
+    .map(c => ({ code: c, km: km.get(c)!, membros: membros.get(c) ?? 0, soOriginados: originados.get(c) ?? 0 }))
+    .sort((a, b) => b.membros - a.membros || a.km - b.km || b.soOriginados - a.soOriginados)
+  const comMembros = linhas.filter(l => l.membros > 0)
+  const maisProx = distancias[0]
+  return {
+    total: unicos.length, linhas: ponto ? linhas : [],
+    referencia: ponto && comMembros.length ? comMembros[0] : null,
+    maisProximo: ponto && maisProx ? (linhas.find(l => l.code === maisProx.code) ?? null) : null,
+    algumMembro, semSessaoComPrefixos: semComPrefixos, semSessaoSemPrefixos: semSemPrefixos,
+  }
 }

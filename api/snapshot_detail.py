@@ -82,13 +82,15 @@ def compute_detail(store: Any, date_str: str) -> Optional[dict]:
     except Exception:
         pass
 
-    # Provedores fixos/móveis ativos (SCM/SMP com ASN ou que informaram acessos ao
-    # SICI) e assinantes B2B/B2C (pessoa jurídica/física) declarados ao SICI.
+    # Provedores fixos em operação: a regra única do SCM (core/em_operacao.py), a mesma da lista, do filtro e do cartão de /operadoras.
+    # Provedores móveis em operação: só quem declarou acessos móveis ao SICI; o APNIC não separa serviço por ASN e atribuiria à outorga SMP o
+    # acesso fixo do mesmo CNPJ (ver o módulo). Assinantes B2B/B2C (pessoa jurídica/física) são os declarados ao SICI.
+    try:
+        summary["provedores_fixos_ativos"] = store.em_operacao_scm_resumo(date_str)["total"]
+    except Exception:
+        pass
     try:
         operadoras = store.operadora_index(date_str)
-        summary["provedores_fixos_ativos"] = sum(
-            1 for r in operadoras if r.get("com_asn") or r.get("ativo")
-        )
         summary["assinantes_b2b_fixos"] = sum(r.get("acessos_pj") or 0 for r in operadoras)
         summary["assinantes_b2c_fixos"] = sum(r.get("acessos_pf") or 0 for r in operadoras)
     except Exception:
@@ -97,7 +99,7 @@ def compute_detail(store: Any, date_str: str) -> Optional[dict]:
     try:
         operadoras_movel = store.operadora_movel_index(date_str)
         summary["provedores_moveis_ativos"] = sum(
-            1 for r in operadoras_movel if r.get("com_asn") or r.get("ativo")
+            1 for r in operadoras_movel if r.get("ativo") and (r.get("acessos") or 0) > 0
         )
         summary["assinantes_b2b_moveis"] = sum(r.get("acessos_pj") or 0 for r in operadoras_movel)
         summary["assinantes_b2c_moveis"] = sum(r.get("acessos_pf") or 0 for r in operadoras_movel)
@@ -130,6 +132,7 @@ def manifest_meta(manifest: Optional[dict], base: Optional[Path] = None, date_st
         "coleta": manifest.get("coleta"),
         "coleta_ok": manifest.get("coleta_ok"),
         "checks": manifest.get("checks"),
+        "comparado_com": manifest.get("comparado_com"),       # snapshot usado na variação da home
     }
 
 
@@ -141,6 +144,14 @@ def read_sidecar(base: Path, date_str: str) -> Optional[dict]:
     if not (isinstance(d, dict) and d.get("versao") == SIDECAR_VERSION and "summary" in d):
         return None
     d["summary"] = com_os_dois_nomes(d["summary"])     # detalhe gravado antes dos nomes `registro_br_` só tem os `m3_`
+    meta = d.get("manifest")
+    if isinstance(meta, dict) and "comparado_com" not in meta:
+        # Detalhe gravado antes de o campo ser repassado: completa na leitura, sem regravar o publicado.
+        try:
+            manifest = json.loads((Path(base) / "published" / date_str / "manifest.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            manifest = None
+        meta["comparado_com"] = manifest.get("comparado_com") if isinstance(manifest, dict) else None
     return d
 
 

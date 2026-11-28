@@ -14,7 +14,7 @@
   {
    "rotulo": "Tabela BGP",
    "caminho": "/bgp",
-   "descricao": "Análises da tabela global: agregação, MOAS e estabilidade"
+   "descricao": "Análises da tabela global: agregação, cobertura e estabilidade"
   },
   {
    "rotulo": "Segurança de roteamento",
@@ -107,14 +107,19 @@
    "descricao": "Indicadores de uso da Internet no Brasil"
   },
   {
+   "rotulo": "Explorar dados",
+   "caminho": "/explorar",
+   "descricao": "Filtre e cruze os conjuntos de dados"
+  },
+  {
    "rotulo": "O que mudou",
    "caminho": "/mudancas",
    "descricao": "Diferenças entre dois snapshots"
   },
   {
-   "rotulo": "Explorar dados",
-   "caminho": "/explorar",
-   "descricao": "Filtre e cruze os conjuntos de dados"
+   "rotulo": "Sobre",
+   "caminho": "/sobre",
+   "descricao": "O projeto, a licença e os créditos"
   },
   {
    "rotulo": "API e MCP",
@@ -127,19 +132,14 @@
    "descricao": "De onde vem cada dado, com data e frescor"
   },
   {
-   "rotulo": "Snapshots",
-   "caminho": "/snapshots",
-   "descricao": "Versões datadas e imutáveis dos dados"
-  },
-  {
-   "rotulo": "Sobre",
-   "caminho": "/sobre",
-   "descricao": "O projeto, a licença e os créditos"
-  },
-  {
    "rotulo": "Mapa do site",
    "caminho": "/mapa-do-site",
    "descricao": "Todas as páginas, por tema"
+  },
+  {
+   "rotulo": "Glossário",
+   "caminho": "/glossario",
+   "descricao": "Termos de Internet, mercado e regulação, e o sentido de cada expressão no site"
   },
   {
    "rotulo": "Comparar",
@@ -170,13 +170,13 @@
   "/municipios",
   "/localizador",
   "/uso-da-internet",
-  "/mudancas",
   "/explorar",
+  "/mudancas",
+  "/sobre",
   "/dados",
   "/fontes",
-  "/snapshots",
-  "/sobre",
   "/mapa-do-site",
+  "/glossario",
   "/comparar",
   "/privacidade",
   "/uso-aceitavel",

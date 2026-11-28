@@ -158,6 +158,31 @@ def test_compose_tetos_de_memoria_iguais_nos_tres_arquivos(arquivo):
     assert str(c["frontend"]["deploy"]["resources"]["limits"]["memory"]).lower() == "512m"
 
 
+@pytest.mark.parametrize("arquivo", ["docker-compose.exemplo.yml", "docker-compose.prod.yml", "docker-compose.no-nginx.yml"])
+def test_compose_api_e_mcp_recebem_a_chave_e_a_cota_de_mcp_nos_tres_arquivos(arquivo):
+    """A API publica o estado da chave em /api/v1/limites e escolhe o corpo do 429; o MCP a aplica. Se um dos dois ficasse sem `MCP_KEY_ATIVA` ou
+    `MCP_COTA_DIARIA`, a API diria que a chave está desligada com o MCP aplicando-a (ou o contrário). O efetivo de cada serviço é o do
+    `docker-compose.exemplo.yml` com o overlay por cima (as variáveis se fundem pelo nome)."""
+    import yaml
+
+    class _Carregador(yaml.SafeLoader):
+        pass
+    _Carregador.add_constructor("!reset", lambda carregador, no: None)
+
+    def env(arq, servico):
+        itens = yaml.load((ROOT / arq).read_text(), Loader=_Carregador)["services"].get(servico, {}).get("environment") or []
+        return {str(e).split("=", 1)[0]: str(e).split("=", 1)[1] for e in itens if "=" in str(e)}
+
+    for var in ("MCP_KEY_ATIVA", "MCP_COTA_DIARIA"):
+        efetivo = {sv: {**env("docker-compose.exemplo.yml", sv), **(env(arquivo, sv) if arquivo != "docker-compose.exemplo.yml" else {})} for sv in ("api", "mcp")}
+        assert var in efetivo["api"] and var in efetivo["mcp"], (arquivo, var)
+        assert efetivo["api"][var].startswith("${" + var + ":-") and efetivo["mcp"][var].startswith("${" + var + ":-"), (arquivo, var)
+        if arquivo != "docker-compose.exemplo.yml":
+            assert var in env(arquivo, "api"), (arquivo, var, "o overlay precisa repassar a variável à API")
+            if var in env(arquivo, "mcp"):
+                assert env(arquivo, "mcp")[var] == env(arquivo, "api")[var], (arquivo, var)
+
+
 def test_compose_exemplo_repassa_caches_e_arenas_a_api_e_ao_mcp():
     """O `.prod.yml` só vale com PROD_OVERRIDES=true: os tamanhos de cache e o MALLOC_ARENA_MAX do `.env` ficavam fora da API sem ele."""
     import yaml
@@ -311,7 +336,7 @@ def test_restart_safe_constroi_pelo_compose_para_levar_a_identidade_do_env():
     codigo = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
     assert "docker build" not in codigo
     assert '$COMPOSE_BASE build --no-cache "$servico"' in codigo
-    assert 'build_image "arandurape-frontend" frontend' in codigo and 'build_image "arandurape-api"      api' in codigo
+    assert 'build_image "$IMG_FRONT" frontend' in codigo and 'build_image "$IMG_API"   api' in codigo
 
 
 def test_vigia_de_usuario_aponta_para_o_socket_rootless_e_tem_o_mesmo_timer():
@@ -321,3 +346,15 @@ def test_vigia_de_usuario_aponta_para_o_socket_rootless_e_tem_o_mesmo_timer():
     assert "ExecStart=/usr/bin/env bash scripts/vigia-saude.sh" in svc
     corpo = lambda p: [l for l in p.read_text().splitlines() if not l.startswith("#")]
     assert corpo(ROOT / "docker" / "systemd" / "user" / "arandurape-vigia.timer") == corpo(ROOT / "docker" / "systemd" / "arandurape-vigia.timer")
+
+
+def test_restart_safe_marca_para_rollback_as_imagens_que_o_compose_usa():
+    """O ponto de rollback (:previous) e o build usam o nome de imagem declarado no compose da instância (ex. arandu-dev-api); com nome
+    fixo, a instância que usa outro nome ficava "sem rollback disponível" (visto na dev-arandu em 2026-11-26)."""
+    text = (ROOT / "restart-safe.sh").read_text()
+    assert "_imagem_do_servico api" in text and "_imagem_do_servico frontend" in text
+    usos = [l for l in text.splitlines() if ("arandurape-api" in l or "arandurape-frontend" in l) and not l.lstrip().startswith("#")]
+    assert all(":-arandurape-" in l for l in usos), usos      # só o valor padrão, quando o compose não declara imagem
+    for chamada in ('tag_as_previous "$IMG_API"', 'tag_as_previous "$IMG_FRONT"', 'build_image "$IMG_API"', 'build_image "$IMG_FRONT"',
+                    'for image in "$IMG_API" "$IMG_FRONT"'):
+        assert chamada in text, chamada

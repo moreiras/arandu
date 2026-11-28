@@ -24,14 +24,14 @@ def overview() -> str:
     return f"""# {SITE.nome}
 
 O {SITE.nome} mapeia a Internet brasileira a partir de dados de roteamento. Coleta
-semanalmente as tabelas BGP dos 39 looking glasses Telnet do IX.br e a tabela
+semanalmente as tabelas BGP dos looking glasses Telnet do IX.br e a tabela
 global (NIC.br/Registro.br e RouteViews), cruza com a base de ASNs e prefixos do
 Registro.br, e enriquece com PeeringDB, RPKI e estimativas de usuários do APNIC.
 
 Versão do sistema: **{app_version()}** · Snapshot mais recente disponível: **{d}**.
 
 ## Fontes de dados
-- **IX.br LGs (40 PTTs)** — rotas BGP observadas em cada ponto de troca.
+- **IX.br LGs** — rotas BGP observadas em cada ponto de troca.
 - **Registro.br** — prefixos IPv6/IPv4 atribuídos a ASNs brasileiros (autoritativo).
 - **LACNIC delegated** — ASNs alocados ao Brasil.
 - **Tabela global** — tabela de roteamento BGP completa (full table).
@@ -51,9 +51,18 @@ def glossario() -> str:
     """Conceitos-chave para interpretar os dados corretamente."""
     return com_identidade("""# Glossário Arandurape
 
-- **ASN direto vs. originador** — um AS é *direto* quando aparece no primeiro hop
-  do AS_PATH (faz peering físico no IXP); é *originador* quando seus prefixos são
-  visíveis no IXP, possivelmente via um upstream.
+- **Sessão em route server × membro × originador** — três conjuntos de ASNs de um PTT do
+  IX.br, de tamanhos muito diferentes. *Sessão com o route server* (`ixps_sessao_rs` na
+  collection `asns`, `ixps_direct` no documento do AS e `ixps_direct_count`): o AS aparece
+  como primeiro hop do AS_PATH no looking glass; não é peering bilateral. *Membro do
+  cadastro* (`ixps_membro`; `ixps_direct` da collection `asns` é o nome antigo dele):
+  consta na lista oficial de participantes, com ou sem sessão. *Originador*: seus
+  prefixos são visíveis no PTT, possivelmente via um upstream.
+
+- **ASN brasileiro** — `is_br`: os ASNs que o LACNIC delegou ao Brasil (alocados pelo
+  Registro.br). A lista de origens do Registro.br (`registro_br_asns`) reúne todos os ASes aptos a
+  originar prefixos brasileiros, inclusive ASes estrangeiros que receberam prefixos brasileiros, e por isso
+  tem mais ASNs; é a base da análise de rotas.
 
 - **Prefixos RIR vs. global** — `rir_prefixes` vêm do Registro.br (fonte
   autoritativa de alocação); `global_prefixes` são observados na tabela global e
@@ -91,8 +100,10 @@ def glossario() -> str:
 - **CAP** — Provedor de Aplicações de Conteúdo (Content/Application Provider),
   tratado junto com CDNs na matriz de presença.
 
-- **Usuários estimados** — estimativa de usuários finais BR visíveis por IXP,
-  derivada das estimativas de usuários por AS do APNIC Labs.
+- **Usuários estimados** — estimativa do APNIC Labs por AS. Por IXP, é a estimativa de
+  usuários alcançáveis (IPv4), ponderada pelo espaço visível no PTT, e não é aditiva: o
+  mesmo usuário conta em cada PTT onde o seu AS aparece (a soma dos PTTs passa de
+  três vezes o total do país). Por UF, vale a UF da sede do AS, não a de quem usa.
 
 - **SCM (Serviço de Comunicação Multimídia)** — serviço de telecomunicação
   (código 045 Anatel) que engloba provedores de acesso à internet (ISPs),
@@ -102,8 +113,9 @@ def glossario() -> str:
 
 - **Outorga SCM** — autorização regulatória (não é licença) concedida pela Anatel
   para prestar o SCM. Situação: ATI (ativa), EXT (extinta), SUS (suspensa).
-  Ter outorga NÃO significa estar operando: metade dos CNPJs licenciados não
-  declara nenhum acesso ao SICI (20.166 licenciados contra 9.776 operando).
+  Ter outorga NÃO significa estar operando: cerca de metade dos CNPJs com outorga SCM não
+  declara nenhum acesso fixo ao SICI. Os totais de declarantes dependem do universo (CNPJs
+  no SICI fixo, CNPJs com outorga SCM que declararam acesso fixo, ou fixo ou móvel).
 
 - **SICI (Sistema de Coleta de Informações)** — declaração mensal obrigatória das
   prestadoras à Anatel: quantos acessos em serviço, em que município, com que
@@ -138,7 +150,8 @@ def glossario() -> str:
   o CNPJ, e o nome comercial é o campo `empresa`.
 
 - **HHI** — índice de concentração do município (soma dos quadrados dos shares):
-  10000 é monopólio, abaixo de 1500 é competitivo. Cuidado: operadoras de satélite
+  10000 é monopólio; faixas do projeto: abaixo de 1500, 1500 a 2499, 2500 ou mais
+  (mesmos limiares do Guia H do CADE, 2016; o HHI municipal é cálculo do projeto). Cuidado: operadoras de satélite
   declaram acessos em quase todos os 5.570 municípios, então a CONTAGEM de
   operadores superestima a competição local — use share e HHI.
 """)
@@ -203,7 +216,7 @@ def recurso_tendencias() -> str:
 
 @mcp.resource(SITE.uri("seguranca/manrs"), mime_type="application/json")
 def recurso_manrs() -> str:
-    """Participação agregada de ASNs e usuários do Brasil no programa de operadores do MANRS (total, por porte e por UF; recortes com menos de 5 participantes suprimidos) e a comparação agregada de prontidão. Atribuição: "Provided by the MANRS with support from the Global Cyber Alliance"."""
+    """Participação agregada de ASNs e usuários do Brasil no programa de operadores do MANRS (total, por porte e por UF; nenhum recorte suprimido: os pequenos ou dominados por um ASN trazem `avisos`, `n_asns_com_dado` e `peso_top1`) e a comparação agregada de prontidão. Atribuição: "Provided by the MANRS with support from the Global Cyber Alliance"."""
     d = _resolve(None)
     return _json(_store.manrs_doc(d) or {"snapshot_date": d, "disponivel": False})
 

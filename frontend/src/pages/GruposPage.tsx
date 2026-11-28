@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Link } from '../components/layout/LinkDatado'
 import { useQuery } from '@tanstack/react-query'
 import {
   ScatterChart, Scatter, XAxis, YAxis, ZAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -10,6 +11,7 @@ import { AccessMunicipioMap } from '../components/acessos/AccessMunicipioMap'
 import { GrupoPrefixosGeoMap } from '../components/socios/GrupoPrefixosGeoMap'
 import { AsnBadge, OutorgaBadges } from '../components/OutorgaBadge'
 import type { GrupoSocietarioRow, GrupoClassificacao } from '../types/api'
+import { SeloSA } from '../features/grupo/SemInferenciaSA'
 import { useAuth } from '../auth/AuthContext'
 
 function fmtCnpj(c: string): string {
@@ -100,7 +102,7 @@ function ClassificacaoBadge({ c }: { c: GrupoClassificacao }) {
 function topEmpresas(grupo: GrupoSocietarioRow, n = 3): string {
   const nomes = grupo.cnpjs.slice(0, n).map(c => c.empresa || fmtCnpj(c.cnpj))
   const resto = grupo.cnpjs.length - nomes.length
-  return resto > 0 ? `${nomes.join(', ')} e mais ${resto}` : nomes.join(', ')
+  return resto > 0 ? `${nomes.join(', ')} e mais ${resto} ${resto === 1 ? 'CNPJ' : 'CNPJs'}` : nomes.join(', ')
 }
 
 interface ScatterPoint {
@@ -135,38 +137,40 @@ function ScatterDot({
   )
 }
 
-function CnpjChips({ grupo, onSelect }: { grupo: GrupoSocietarioRow; onSelect: () => void }) {
+/** Uma empresa por linha, com o nome quebrando em vez de truncar. `empresa` e `cnpj` já
+ *  chegam tratados pela API (rótulo de EI/MEI e CNPJ mascarado); aqui nada é recomposto. */
+function CnpjLista({ grupo, onSelect }: { grupo: GrupoSocietarioRow; onSelect: () => void }) {
   const [expanded, setExpanded] = useState(false)
   const { requireLogin } = useAuth()
-  const LIMIT = 6
+  const LIMIT = 5
   const shown = expanded ? grupo.cnpjs : grupo.cnpjs.slice(0, LIMIT)
   const resto = grupo.cnpjs.length - shown.length
   return (
-    <div className="flex flex-wrap gap-1">
-      {shown.map(c => (
-        <span
-          key={c.cnpj}
-          className="inline-flex items-center gap-1 bg-gray-50 hover:bg-primario-50 border border-gray-200 rounded px-1.5 py-0.5"
-        >
-          <Link
-            to={`/operadora/${c.cnpj}`}
-            title={fmtCnpj(c.cnpj)}
-            onClick={e => { e.stopPropagation(); onSelect() }}
-            className="text-xs text-gray-600 hover:text-primario-700 whitespace-nowrap"
-          >
-            {c.empresa || fmtCnpj(c.cnpj)}
-          </Link>
-          <OutorgaBadges flags={c} />
-          <AsnBadge asns={c.asns} />
-        </span>
-      ))}
+    <div>
+      <ul className="m-0 list-none space-y-1 p-0" aria-label={`Empresas do grupo ${nomeGrupo(grupo)}`}>
+        {shown.map(c => (
+          <li key={c.cnpj} className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
+            <Link
+              to={`/operadora/${c.cnpj}`}
+              title={fmtCnpj(c.cnpj)}
+              onClick={e => { e.stopPropagation(); onSelect() }}
+              className="min-w-0 break-words text-gray-700 hover:text-primario-700 hover:underline"
+            >
+              {c.empresa || fmtCnpj(c.cnpj)}
+            </Link>
+            <OutorgaBadges flags={c} />
+            <AsnBadge asns={c.asns} />
+          </li>
+        ))}
+      </ul>
       {resto > 0 && (
         <button
           type="button"
           onClick={e => { e.stopPropagation(); if (requireLogin('lista-expandida')) setExpanded(true) }}
-          className="text-xs text-primario-600 hover:underline px-1"
+          className="mt-1 inline-flex min-h-6 items-center text-xs text-primario-700 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primario-500"
         >
-          +{resto} outras
+          e mais {resto} {resto === 1 ? 'empresa' : 'empresas'}
+          <span className="sr-only">: mostrar todas as do grupo {nomeGrupo(grupo)}</span>
         </button>
       )}
     </div>
@@ -176,8 +180,8 @@ function CnpjChips({ grupo, onSelect }: { grupo: GrupoSocietarioRow; onSelect: (
 type SortField = 'nome' | 'classificacao' | 'tamanho' | 'assinantes' | 'usuarios_apnic' | 'visibilidade_bgp'
 
 const colacao = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
-/** O nome mostrado na coluna Grupo (a primeira empresa); é também o que a coluna ordena. */
-const nomeGrupo = (g: GrupoSocietarioRow) => g.cnpjs[0]?.empresa ?? g.grupo_id
+/** O nome mostrado na coluna Grupo, escolhido pela regra visível (`nome_regra_texto`: marca curada, senão o CNPJ com mais acessos no SICI); é também o que a coluna ordena. */
+const nomeGrupo = (g: GrupoSocietarioRow) => g.nome || g.cnpjs[0]?.empresa || g.grupo_id
 
 function SortHeader({
   field, label, align = 'right', sortField, sortDir, onSort,
@@ -316,7 +320,7 @@ export function GruposPage() {
     const q = norm(busca.trim())
     const qDigits = busca.replace(/\D/g, '')
     const filtrados = q
-      ? grupos.filter(g => g.cnpjs.some(c =>
+      ? grupos.filter(g => (g.asns ?? []).some(a => `as${a}` === q.replace(/\s/g, '') || String(a) === q) || g.cnpjs.some(c =>
           norm(c.empresa || '').includes(q)
           || (qDigits.length >= 4 && c.cnpj.includes(qDigits))
           || (c.asns ?? []).some(a => `as${a}` === q.replace(/\s/g, '') || String(a) === q)))
@@ -352,8 +356,14 @@ export function GruposPage() {
           Cruzamento de quadro societário entre operadoras (SCM/SMP/STFC/SeAC), a partir
           dos dados abertos de CNPJ da Receita Federal. {fmt(data.total_grupos ?? data.total)} grupos
           identificados neste snapshot ({date}), além de {fmt(data.total_individuais ?? 0)} empresas
-          individuais (sem sócio em comum com nenhuma outra operadora), listadas como grupos de
-          uma empresa só — sem percentual de participação (a Receita não divulga isso publicamente).
+          individuais (sem ligação societária com nenhuma outra operadora), listadas como grupos de
+          uma empresa só. Nenhum grupo traz percentual de participação, porque a Receita não o divulga publicamente.
+        </p>
+        <p className="text-xs text-gray-500 mt-1" data-testid="grupos-regras">
+          Só sócio com participação societária liga empresas: administrador, diretor e presidente sem participação não ligam (em sociedade anônima o quadro traz a diretoria, não os
+          acionistas). O grupo é inferido e reúne as empresas ligadas em cadeia; a força de cada ligação está na página do grupo. O nome do grupo vem da marca curada, se houver, e
+          senão do nome do CNPJ com mais acessos fixos declarados ao SICI: é um rótulo de navegação, não afirma controle de uma empresa sobre outra. O identificador do grupo é o menor CNPJ básico do
+          conjunto; links com identificadores antigos são redirecionados.
         </p>
       </div>
 
@@ -423,7 +433,7 @@ export function GruposPage() {
         <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-col">
           <div className="flex items-center justify-between flex-wrap gap-x-3 gap-y-1 mb-2">
             <h2 className="text-sm font-semibold text-gray-700">
-              Distribuição municipal {grupoEmFoco ? `— ${topEmpresas(grupoEmFoco, 1)}` : ''}
+              Distribuição municipal {grupoEmFoco ? `: ${topEmpresas(grupoEmFoco, 1)}` : ''}
             </h2>
             <span className="text-xs text-gray-400">
               {grupoEmFoco
@@ -453,7 +463,7 @@ export function GruposPage() {
         <StatCard label="Individuais com atividade" value={indicadores.individuaisAtivas} hint={pct(indicadores.individuaisAtivas, indicadores.individuais)} />
       </div>
       <p className="text-xs text-gray-400 mt-1.5">
-        Atividade = usuários (APNIC) &gt; 0, assinantes &gt; 0 ou visibilidade BGP — basta uma das três.
+        Atividade: usuários (APNIC) &gt; 0, assinantes &gt; 0 ou visibilidade BGP; basta uma dessas condições.
       </p>
 
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden mt-4">
@@ -464,23 +474,31 @@ export function GruposPage() {
             </h2>
             <p className="text-xs text-gray-400">
               Clique no nome para abrir a página do grupo, com indicadores técnicos e de mercado. Clique num cabeçalho para ordenar;
-              passe o mouse numa linha para vê-la no mapa e no gráfico acima e clique na linha para fixar a seleção.
+              clique na linha ou use "Ver no mapa" (Enter ou Espaço) para mostrá-la no mapa e no gráfico acima.
+            </p>
+            {/* anuncia a seleção feita pelo botão ou pelo clique (o mapa e o gráfico mudam fora do foco) */}
+            <p className="sr-only" aria-live="polite" data-testid="grupo-selecionado">
+              {(() => { const g = selectedId ? todos.find(x => x.grupo_id === selectedId) : null; return g ? `Grupo selecionado: ${nomeGrupo(g)}, ${g.tamanho} empresa${g.tamanho === 1 ? '' : 's'}` : '' })()}
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <input
-              type="search"
-              value={busca}
-              onChange={e => { setBusca(e.target.value); setLimite(PAGE_SIZE) }}
-              placeholder="Empresa, CNPJ ou ASN"
-              className="text-xs border border-gray-200 rounded px-2 py-1 w-48"
-            />
-            <div className="inline-flex rounded border border-gray-200 overflow-hidden text-xs">
+            <label className="flex items-center gap-1 text-xs text-gray-600">
+              Buscar
+              <input
+                type="search"
+                value={busca}
+                onChange={e => { setBusca(e.target.value); setLimite(PAGE_SIZE) }}
+                placeholder="Empresa, CNPJ ou ASN"
+                className="text-xs border border-gray-200 rounded px-2 py-1 w-48"
+              />
+            </label>
+            <div role="group" aria-label="Escopo da tabela" className="inline-flex rounded border border-gray-200 overflow-hidden text-xs">
               {(Object.keys(ESCOPO_LABEL) as Escopo[]).map(e => (
                 <button
                   key={e}
                   type="button"
                   onClick={() => { setEscopo(e); setLimite(PAGE_SIZE) }}
+                  aria-pressed={escopo === e}
                   className={`px-2 py-1 ${escopo === e ? 'bg-primario-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
                 >
                   {ESCOPO_LABEL[e]}
@@ -514,17 +532,24 @@ export function GruposPage() {
                     }`}
                   >
                     <td className="px-4 py-2.5 min-w-[12rem]">
-                      <Link to={`/grupo/${encodeURIComponent(g.grupo_id)}`} onClick={e => e.stopPropagation()} className="font-medium text-primario-700 hover:underline">
+                      <Link to={`/grupo/${encodeURIComponent(g.grupo_id)}`} onClick={e => e.stopPropagation()} title={g.nome_regra_texto ? `Nome do grupo: ${g.nome_regra_texto}` : undefined} className="font-medium text-primario-700 hover:underline">
                         {nomeGrupo(g)}
                       </Link>
-                      {g.cnpjs.length > 1 && <span className="ml-1 text-xs text-gray-500">e mais {g.cnpjs.length - 1}</span>}
+                      {/* GRUPO-E7: `tamanho` conta empresas (raízes de CNPJ); `cnpjs` traz matriz e filiais */}
+                      {g.grupo_inferivel === false && <SeloSA className="ml-2" />}
+                      {g.tamanho > 1 && <span className="ml-1 text-xs text-gray-500">e mais {g.tamanho - 1} {g.tamanho - 1 === 1 ? 'empresa' : 'empresas'}</span>}
+                      {/* O clique na linha não chega ao teclado: este botão faz a mesma seleção (WCAG 2.1.1). */}
+                      <button type="button" aria-pressed={isSelected} onClick={e => { e.stopPropagation(); setSelectedId(g.grupo_id) }}
+                        className="ml-2 inline-flex min-h-6 items-center text-xs text-primario-700 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primario-500">
+                        Ver no mapa<span className="sr-only">: {nomeGrupo(g)}</span>
+                      </button>
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap"><ClassificacaoBadge c={g.classificacao} /></td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{g.tamanho}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{fmt(g.assinantes)}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{fmt(g.usuarios_apnic)}</td>
                     <td className="px-4 py-2.5"><SimNao v={g.visibilidade_bgp} /></td>
-                    <td className="px-4 py-2.5"><CnpjChips grupo={g} onSelect={() => setSelectedId(g.grupo_id)} /></td>
+                    <td className="px-4 py-2.5 min-w-[18rem] sm:min-w-[22rem]"><CnpjLista grupo={g} onSelect={() => setSelectedId(g.grupo_id)} /></td>
                   </tr>
                 )
               })}
