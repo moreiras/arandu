@@ -93,6 +93,7 @@ def sair_de_todos(request: Request) -> JSONResponse:
     _acao(request)
     cfg, user = _conta(request)
     contas.sair_de_todos(cfg.data_dir, user["conta_id"])
+    oauth.revogar_da_conta(cfg.data_dir, user["conta_id"])     # decisão do mantenedor: os aplicativos conectados também saem
     sessao.limpar_cache()
     return _sair(JSONResponse({"ok": True}, headers=_SEM_CACHE))
 

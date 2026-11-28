@@ -502,3 +502,12 @@ def test_callbacks_fixos_fora_dos_limites_e_os_outros_limitados(ambiente, monkey
 def test_aviso_de_nome_que_imita_cliente_conhecido(nome, uri, aviso):
     from api.auth.oauth_router import nome_imita_conhecido
     assert nome_imita_conhecido(nome, uri) is aviso
+
+
+def test_sair_de_todos_desconecta_os_aplicativos(ambiente):
+    cli, dp, conta = ambiente
+    cid, t = _fluxo(cli, conta)
+    assert cli.post("/auth/perfil/sair-de-todos", headers={"X-Arandu-Acao": "1"}).status_code == 200
+    assert oauth.verificar_acesso(dp, t["access_token"], MCP) is None
+    assert cli.post("/oauth/token", data={"grant_type": "refresh_token", "refresh_token": t["refresh_token"], "client_id": cid}).json()["error"] == "invalid_grant"
+    assert oauth.concessoes_da_conta(dp, conta.conta_id) == []
