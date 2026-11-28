@@ -18,6 +18,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from mcp_server.instrucoes import _INSTRUCTIONS
+from core.common import app_version
 from core.site import SITE
 
 _MCP_ALLOWED_HOSTS = [
@@ -116,12 +117,16 @@ class _Servidor(FastMCP):
 mcp = _Servidor(
     SITE.mcp_esquema,                                  # nome do servidor
     instructions=_INSTRUCTIONS,
+    website_url=SITE.url,                              # `serverInfo.websiteUrl`: o "Site" que os clientes (ChatGPT, Claude) mostram
     transport_security=TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
         allowed_hosts=_MCP_ALLOWED_HOSTS,
         allowed_origins=_MCP_ALLOWED_ORIGINS,
     ),
 )
+# O FastMCP não repassa `version` ao servidor de baixo nível, que então anuncia a versão do pacote `mcp` em `serverInfo.version`;
+# a versão anunciada tem de ser a do site (arquivo VERSION), a mesma do /health.
+mcp._mcp_server.version = app_version()
 
 class _LojaAtual:
     """O `Store` do processo, lido de `mcp_server.app._store` a cada uso: há uma só por processo (cache lazy de snapshot, seguro para
