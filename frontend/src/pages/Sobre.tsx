@@ -7,6 +7,50 @@ import { LISTA_UNIVERSOS } from '../lib/universos'
 /** Ordem de exibição dos selos, do mais firme ao menos firme. Os textos vêm de `proveniencia.ts` (fonte única, a mesma dos KPIs e do relatório). */
 const SELOS: Selo[] = ['fato', 'estimado', 'inferido']
 
+/** Instituições de onde o projeto coleta dados (lista editorial, conferida contra `catalog/sources/`): as do ecossistema da Internet primeiro, depois reguladores e governo, depois as demais. */
+const INSTITUICOES: { grupo: string; itens: { nome: string; o_que: string; nota?: string }[] }[] = [
+  {
+    grupo: 'Ecossistema da Internet',
+    itens: [
+      { nome: 'NIC.br', o_que: 'Registro.br: origens de prefixos, listas de numeração e contatos de ASNs (RDAP); IX.br: looking glasses, route servers e cadastro de membros; Cetic.br: TIC Domicílios e TIC Provedores' },
+      { nome: 'LACNIC', o_que: 'delegações de ASNs e de IPv4 ao Brasil, histórico, transferências e infraestrutura crítica' },
+      { nome: 'APNIC', o_que: 'APNIC Labs: estimativas de usuários por AS e validação de RPKI e de DNSSEC por AS' },
+      { nome: 'RIPE NCC', o_que: 'RIPE RIS: tabelas BGP globais; nomes de ASNs' },
+      { nome: 'RouteViews (Universidade de Oregon)', o_que: 'tabelas e updates BGP' },
+      { nome: 'PeeringDB', o_que: 'redes, IXPs, instalações e contatos de redes brasileiras' },
+      { nome: 'CAIDA', o_que: 'AS Rank, relações entre ASNs, organização por ASN e testes de endereço de origem (Spoofer)' },
+      { nome: 'DE-CIX', o_que: 'route servers do Rio de Janeiro e de São Paulo' },
+      { nome: 'MANRS', o_que: 'participantes do programa de operadores, só agregados' },
+      { nome: 'IANA e Team Cymru', o_que: 'bogons' },
+      { nome: 'RADB (Merit) e TC IRR', o_que: 'objetos route e route6 dos ASNs brasileiros' },
+      { nome: 'NLnet Labs', o_que: 'Routinator, validação RPKI (ROAs e ASPA)' },
+    ],
+  },
+  {
+    grupo: 'Reguladores e governo',
+    itens: [
+      { nome: 'Anatel', o_que: 'outorgas (SCM, SMP, STFC, SeAC), acessos (SICI), estações, qualidade, reclamações, multas, satélites, FUST e atribuição de faixas' },
+      { nome: 'Governo federal', o_que: 'Receita Federal: cadastro e quadro societário do CNPJ; CGU: sanções (CEIS e CNEP); Compras.gov.br (PNCP): contratos; BNDES: financiamentos; Consumidor.gov.br: reclamações' },
+      { nome: 'IBGE', o_que: 'malhas municipal e rodoviária, Censo e PNAD' },
+      { nome: 'ANEEL', o_que: 'linhas de transmissão de alta tensão (SIGEL)' },
+    ],
+  },
+  {
+    grupo: 'Demais instituições',
+    itens: [
+      { nome: 'Cloudflare Radar', o_que: 'IPv6, tráfego, velocidade, BGP e quedas', nota: 'CC BY-NC 4.0' },
+      { nome: 'OONI', o_que: 'medições de interferência na rede, agregadas por AS', nota: 'CC BY-NC-SA 4.0' },
+      { nome: 'Shodan', o_que: 'contagens de serviços expostos por ASN' },
+      { nome: 'abuse.ch', o_que: 'Feodo Tracker: servidores de botnets, só contagens por ASN' },
+      { nome: 'DB-IP', o_que: 'geolocalização de prefixos' },
+      { nome: 'OpenStreetMap (Nominatim)', o_que: 'geocodificação de endereços de outorgas e de organizações internacionais' },
+      { nome: 'BrasilAPI', o_que: 'cadastro de CNPJ' },
+      { nome: 'TeleGeography', o_que: 'cabos submarinos', nota: 'CC BY-SA 4.0' },
+      { nome: 'ITU', o_que: 'enlaces terrestres de transmissão (BBmaps)' },
+    ],
+  },
+]
+
 export function Sobre() {
   return (
     <div className="max-w-3xl space-y-8">
@@ -172,363 +216,35 @@ export function Sobre() {
         <TetosDeUso />
       </section>
 
-      <section className="space-y-4">
+      <section className="space-y-4" data-testid="sobre-fontes">
         <h2 className="text-base font-semibold text-gray-800">Fontes de dados</h2>
         <p className="text-sm text-gray-600">
           Todos os dados utilizados são públicos e de livre acesso. Nenhuma informação privada
-          ou proprietária é coletada ou exibida.
+          ou proprietária é coletada ou exibida. Estas são as instituições de onde o {SITE.software} coleta dados; cada fonte, com
+          endereço, licença e cadência de coleta, está em <a href="/fontes" className="text-primario-600 hover:underline">Fontes e licenças</a>.
         </p>
 
-        <div className="space-y-3">
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">IX.br: Looking Glass Telnet (PTTs)</span>
-              <span className="text-xs text-gray-400">lg.{'{code}'}.ix.br:23</span>
-            </div>
-            <p className="text-xs text-gray-500">
-              Cada PTT do IX.br expõe um servidor Telnet de looking glass na porta 23, no host{' '}
-              <code className="font-mono bg-gray-100 px-0.5 rounded">lg.{'{code}'}.ix.br</code>{' '}
-              (ex: <code className="font-mono bg-gray-100 px-0.5 rounded">lg.sp.ix.br</code>,{' '}
-              <code className="font-mono bg-gray-100 px-0.5 rounded">lg.rj.ix.br</code>). O {SITE.software}
-              abre uma sessão Telnet em cada um dos PTTs ativos, executa o comando
-              da tabela BGP IPv6 conforme o firmware (FRR ou Quagga) e o{' '}
-              <code className="font-mono bg-gray-100 px-0.5 rounded">show ip bgp</code> (IPv4), e extrai a tabela BGP completa
-              dos route servers: prefixos anunciados, ASNs com sessão no route server, ASNs de origem e estatísticas de
-              cobertura por PTT.
-            </p>
+        {INSTITUICOES.map((g) => (
+          <div key={g.grupo} className="space-y-1">
+            <h3 className="text-sm font-semibold text-gray-700">{g.grupo}</h3>
+            <ul className="list-disc pl-5 space-y-1 text-sm text-gray-700">
+              {g.itens.map((i) => (
+                <li key={i.nome}>
+                  <span className="font-medium text-gray-800">{i.nome}</span> ({i.o_que}){i.nota ? <span className="text-xs text-gray-500">. {i.nota}</span> : null}
+                </li>
+              ))}
+            </ul>
           </div>
+        ))}
 
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">IX.br: Dashboard (membros registrados)</span>
-              <a href="https://dashboard.ix.br/generate_json?ixp=sp" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">dashboard.ix.br/generate_json</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Lista oficial de participantes cadastrados em cada PTT do IX.br, consultada via endpoint
-              público{' '}
-              <code className="font-mono bg-gray-100 px-0.5 rounded">dashboard.ix.br/generate_json?ixp={'{code}'}</code>.
-              Inclui membros bilaterais que trocam tráfego sem usar os Route Servers e,
-              por isso, não aparecem nas tabelas BGP coletadas via Telnet. Usada para identificar
-              membros registrados sem peering ativo e exibi-los nas páginas de PTT e AS.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">RouteViews</span>
-              <a href="https://archive.routeviews.org/bgpdata/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">archive.routeviews.org/bgpdata</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Projeto da Universidade de Oregon que disponibiliza dumps MRT das tabelas BGP
-              globais coletadas de múltiplos pontos de observação ao redor do mundo. Os arquivos
-              são baixados e processados para compor a visão da tabela de roteamento global
-              (full table), usada como referência para calcular cobertura de prefixos BR.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">RouteViews: Updates MRT (route-views.saopaulo)</span>
-              <a href="https://archive.routeviews.org/route-views.saopaulo/bgpdata/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">archive.routeviews.org/route-views.saopaulo</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Arquivos de <em>updates</em> BGP (formato MRT/BGP4MP) do coletor{' '}
-              <code className="font-mono bg-gray-100 px-0.5 rounded">route-views.saopaulo</code>,
-              com peers latino-americanos. Diferentemente dos dumps de tabela completa (RIBs), os
-              arquivos de update registram cada anúncio e retirada de rota ao longo do tempo,
-              gerados a cada 15 minutos. O {SITE.software} baixa os updates dos 7 dias anteriores ao
-              snapshot e os processa para calcular métricas de estabilidade BGP por AS e por
-              prefixo: eventos totais, flaps, atividade horária e diagnóstico de causa raiz para
-              os ASes mais ruidosos.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">RIPE RIS</span>
-              <a href="https://data.ris.ripe.net/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">data.ris.ripe.net</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Routing Information Service do RIPE NCC. Complementa o RouteViews com dumps MRT
-              de coletores adicionais, ampliando a cobertura geográfica da visão global de
-              roteamento.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">Registro.br: nicbr-asn-blk</span>
-              <a href="https://ftp.registro.br/pub/numeracao/origin/nicbr-asn-blk-latest.txt" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">ftp.registro.br/…/nicbr-asn-blk-latest.txt</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Arquivo pipe-delimitado publicado pelo NIC.br no FTP do Registro.br, com mapeamento
-              de ASN → nome da organização, CNPJ e blocos IPv6/IPv4 declarados. Formato:{' '}
-              <code className="font-mono bg-gray-100 px-0.5 rounded">AS{'{num}'}|Nome|CNPJ|prefixo1|…</code>.
-              Usada como referência canônica do espaço de endereçamento BR para calcular cobertura,
-              filtrar ASes e identificar prefixos nacionais.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">LACNIC: delegated-lacnic-extended</span>
-              <a href="https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-extended-latest" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">ftp.lacnic.net/…/delegated-lacnic-extended-latest</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Arquivo de delegações estendido do LACNIC, no formato RIR Statistics Exchange Format
-              (RFC 7682). O {SITE.software} extrai as linhas com{' '}
-              <code className="font-mono bg-gray-100 px-0.5 rounded">lacnic|BR|asn|…|allocated</code>{' '}
-              e{' '}
-              <code className="font-mono bg-gray-100 px-0.5 rounded">|assigned</code>{' '}
-              para determinar o conjunto autoritativo de ASNs brasileiros. Complementa o
-              nicbr-asn-blk do Registro.br, que mapeia prefixos mas pode incluir ASNs estrangeiros
-              com blocos BR alocados.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">PeeringDB</span>
-              <a href="https://www.peeringdb.com" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">peeringdb.com</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Base de dados colaborativa com informações sobre redes e pontos de troca de tráfego
-              globais. Usada para enriquecer dados de IXPs externos (membros, localização, tipo),
-              identificar presença de ASes em PTTs internacionais e geolocalizar redes estrangeiras.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">RIPE NCC: AS names</span>
-              <a href="https://ftp.ripe.net/ripe/asnames/asn.txt" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">ftp.ripe.net/ripe/asnames/asn.txt</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Arquivo <code className="font-mono bg-gray-100 px-0.5 rounded">asn.txt</code> compilado
-              pelo RIPE NCC a partir dos dados WHOIS dos cinco RIRs, com os nomes descritivos de
-              aproximadamente 121 mil ASes globais. Atualizado diariamente. Usado para exibir o nome
-              associado a cada número de sistema autônomo em toda a interface.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">APNIC Labs: estimativas de usuários</span>
-              <a href="https://stats.labs.apnic.net/aspop" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">stats.labs.apnic.net</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Estimativas de número de usuários de Internet por AS, derivadas de medições ativas
-              do APNIC Labs. Usadas para contextualizar o alcance de cada rede e calcular
-              percentuais de população atendida por PTT.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">MANRS: participantes do programa de operadores</span>
-              <a href="https://manrs.org/netops/participants/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">manrs.org</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Lista pública de organizações participantes do programa de operadores de rede do MANRS. Os termos do MANRS permitem divulgar dados de outras redes só de forma
-              agregada: o {SITE.nome} mostra apenas a participação de ASNs e usuários do Brasil por porte e UF (recortes com menos de 5 participantes ficam ocultos) e nunca
-              lista organizações nem marca ASNs. Provided by the MANRS with support from the Global Cyber Alliance. O MANRS e a GCA não endossam este uso.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">RPKI: Routinator (NLnet Labs)</span>
-              <a href="https://routinator.docs.nlnetlabs.nl/en/stable/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">routinator.docs.nlnetlabs.nl</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              ROAs (Route Origin Authorizations) coletados via Routinator, validador RPKI open
-              source do NLnet Labs. Usados para indicar o estado de validação RPKI de cada
-              prefixo: válido, inválido ou não coberto.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">DB-IP City Lite</span>
-              <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">IP Geolocation by DB-IP</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Base de geolocalização de IPs do DB-IP, sob licença Creative Commons Atribuição 4.0 (com dados do GeoNames).
-              Usada para associar o estado e o município a prefixos BR declarados no Registro.br, alimentando o mapa de
-              prefixos. O {SITE.nome} não serve a posição de cada prefixo ou IP: só agregados por ASN e município.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">Anatel: Outorgas SCM</span>
-              <a href="https://www.anatel.gov.br/dadosabertos/paineis_de_dados/outorga_e_licenciamento/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">anatel.gov.br</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Base de prestadoras autorizadas a operar o Serviço de Comunicação Multimídia (SCM)
-              publicada pela Anatel como dados abertos. Permite cruzar CNPJ de operadoras com
-              ASes brasileiros, exibir situação da outorga e localizar geograficamente as
-              prestadoras no mapa.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">Anatel: Outorgas SMP</span>
-              <a href="https://www.anatel.gov.br/dadosabertos/paineis_de_dados/outorga_e_licenciamento/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">anatel.gov.br</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Mesma base de outorgas da Anatel usada para SCM, filtrada pelo código de serviço
-              010 (Serviço Móvel Pessoal). Universo pequeno (dezenas de CNPJs: grandes operadoras
-              móveis, MVNOs e prestadoras de M2M), geolocalizado e cruzado com os ASes
-              brasileiros identificados, da mesma forma que as outorgas SCM. Cruzado também com o
-              conjunto de dados <a href="https://dados.gov.br/dados/conjuntos-dados/empresas-credenciadas-de-rede-virtual-do-servico-movel-pessoal-telefonia-movel"
-              target="_blank" rel="noopener noreferrer" className="text-primario-600 hover:underline">
-              Empresas Credenciadas de Rede Virtual</a>, que identifica quais operadoras são MVNO
-              puro (sem outorga própria, credenciadas a uma Prestadora Origem/host). Essas
-              credenciadas passam a aparecer mesmo sem outorga SMP própria.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">Anatel: Outorgas STFC</span>
-              <a href="https://www.anatel.gov.br/dadosabertos/paineis_de_dados/outorga_e_licenciamento/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">anatel.gov.br</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Mesma base de outorgas usada para SCM/SMP, filtrada pelo código de serviço 171
-              (Serviço Telefônico Fixo Comutado). O universo é bem maior que o do SMP e inclui
-              pequenos provedores de VoIP e de telefonia fixa; os CNPJs são geolocalizados e
-              cruzados com os ASes brasileiros identificados.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">Anatel: Outorgas SeAC</span>
-              <a href="https://www.anatel.gov.br/dadosabertos/paineis_de_dados/outorga_e_licenciamento/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">anatel.gov.br</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Mesma base de outorgas usada para SCM/SMP/STFC, filtrada pelo código de serviço
-              750 (Serviço de Acesso Condicionado, nome oficial da TV por assinatura no Brasil,
-              Lei 12.485/2011). Os CNPJs outorgados são geolocalizados e cruzados com os ASes
-              brasileiros identificados.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">Anatel: Acessos declarados ao SICI</span>
-              <a href="https://www.anatel.gov.br/dadosabertos/paineis_de_dados/acessos/" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">anatel.gov.br/dadosabertos/.../acessos</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              O SICI (Sistema de Coleta de Informações) é a declaração mensal obrigatória de toda
-              prestadora de telecomunicações à Anatel. O {SITE.software} baixa incrementalmente (via
-              HTTP Range, sem repetir o download do ZIP completo a cada semana) as bases de
-              acessos de banda larga fixa e de telefonia móvel: quantidade de acessos em serviço
-              por CNPJ, município, tecnologia, meio de acesso, velocidade contratada (fixa) ou
-              modalidade de cobrança e geração de rede, de 2G a 5G (móvel), e tipo de cliente
-              (PF/PJ). É dado mensal, então só é reprocessado quando a Anatel publica um mês novo.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">ITU BBmaps: Enlaces Terrestres</span>
-              <a href="https://bbmaps.itu.int/geoserver/itu-geocatalogue/wfs" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">bbmaps.itu.int</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Transmission Networks Geocatalogue da União Internacional de Telecomunicações
-              (ITU): enlaces terrestres de fibra óptica e micro-ondas, cobertura global, servidos
-              via WFS sem autenticação. Usado como camada de fundo no mapa, exibindo a
-              infraestrutura de transmissão terrestre por trás dos PTTs e ASes.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">TeleGeography: Submarine Cable Map</span>
-              <a href="https://www.submarinecablemap.com" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">submarinecablemap.com</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Traçado e metadados (proprietários, ano de entrada em operação, comprimento) de
-              cabos submarinos e seus pontos de aterrissagem, publicados pela TeleGeography sob
-              licença Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0). A atribuição é
-              mantida visível na UI sempre que a camada é exibida no mapa.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">SIGEL/ANEEL: Linhas de Transmissão</span>
-              <a href="https://sigel.aneel.gov.br" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">sigel.aneel.gov.br</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Sistema de Informações Georreferenciadas do Setor Elétrico da ANEEL: traçado das
-              linhas de transmissão de alta tensão da rede básica nacional (operada pelo ONS),
-              com tensão e extensão quando disponíveis. Relevante porque essas linhas
-              frequentemente carregam cabos OPGW (fibra óptica no cabo para-raios) usados também
-              para telecom. O SIGEL, porém, não indica quais linhas têm OPGW, então
-              a camada representa só a malha de alta tensão, sem afirmar essa presença.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">IBGE: Malha Rodoviária (BC250)</span>
-              <a href="https://www.ibge.gov.br/geociencias/cartas-e-mapas/bases-cartograficas-continuas.html"
-                target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">ibge.gov.br</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Base Cartográfica Contínua 1:250.000 (BC250) do IBGE: trechos de rodovia federais,
-              estaduais, municipais e particulares, com jurisdição, revestimento e sigla (quando
-              aplicável). Relevante porque faixas de domínio de rodovia frequentemente carregam
-              cabos de fibra óptica lançados por concessionárias ou operadoras. O IBGE, porém, não
-              indica quais trechos têm fibra, então a camada representa só a malha viária em si,
-              sem afirmar essa presença. Camada opcional em /mapa, com filtro por jurisdição e
-              pavimentação (não exibida por padrão, dado o volume de dados).
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 p-4 space-y-1">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-gray-800">BrasilAPI + OpenStreetMap Nominatim</span>
-              <a href="https://brasilapi.com.br/docs#tag/CNPJ" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">brasilapi.com.br/docs#CNPJ</a>
-              <span className="text-xs text-gray-400">/</span>
-              <a href="https://nominatim.openstreetmap.org/search" target="_blank" rel="noopener noreferrer"
-                className="text-xs text-primario-600 hover:underline">nominatim.openstreetmap.org/search</a>
-            </div>
-            <p className="text-xs text-gray-500">
-              Para ASes brasileiros com CNPJ identificado, a BrasilAPI fornece o endereço
-              cadastral da organização. O Nominatim (geocodificador do OpenStreetMap) converte
-              esse endereço em coordenadas geográficas, alimentando o mapa de ASes BR.
-            </p>
-          </div>
-
-        </div>
+        <p className="text-xs text-gray-500">
+          Geolocalização por IP:{' '}
+          <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" className="text-primario-600 hover:underline">IP Geolocation by DB-IP</a>
+          {' '}(DB-IP City Lite, Creative Commons Atribuição 4.0, com dados do GeoNames); o {SITE.nome} não serve a posição de cada prefixo ou IP, só agregados por ASN e município.
+          Geocodificação: &copy; colaboradores do OpenStreetMap, ODbL 1.0 (Nominatim). MANRS: provided by the MANRS with support from the Global Cyber Alliance; os termos
+          permitem divulgar dados de outras redes só de forma agregada, e o {SITE.nome} nunca lista organizações nem marca ASNs (recortes com menos de 5 participantes ficam ocultos);
+          o MANRS e a GCA não endossam este uso.
+        </p>
       </section>
 
       <section className="space-y-3">
