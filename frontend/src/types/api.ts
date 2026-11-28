@@ -1515,11 +1515,18 @@ export interface PaginatedSCMs {
   items: SCMRecord[]
 }
 
+/** Em operação (SCM), regra única do backend (`core/em_operacao.py`): inferido a partir do SICI fixo e dos usuários APNIC na raiz do CNPJ. */
+export interface EmOperacaoScm {
+  total: number; so_sici: number; so_apnic: number; ambos: number; fora: number; base: number
+  natureza: 'inferido'; criterios: string; fontes: string[]
+}
+
 export interface SCMStats {
   snapshot_date: string
   total: number
   unique_cnpjs: number
   geolocated: number
+  em_operacao?: EmOperacaoScm
   matched_asns: number
   cnpjs_with_asn: number
   total_asns_br: number
