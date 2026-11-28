@@ -10,7 +10,11 @@ traz `criterio`, `mes_referencia` e o link da metodologia. A ausência de declar
 """
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import Optional
+
+from core.avisos_agregado import avisos
+from core.hhi import faixa_hhi, hhi_de_acessos
 
 METODOLOGIA = "/fontes"          # a página Fontes lista o produto; o texto de leitura está na página Rankings
 
@@ -225,7 +229,28 @@ def _por_faixa(muns: list[dict], chave: str) -> dict:
     return out
 
 
-def resumo_mercado_grupos(doc: dict, hhi_nacional_cnpj: Optional[dict] = None) -> dict:
+def hhi_nacional_grupo(operadoras: Optional[dict], grupos: Optional[list[dict]]) -> Optional[dict]:
+    """HHI do país inteiro (banda larga fixa) por CNPJ e por **grupo econômico inferido**, calculado na leitura.
+
+    `operadoras` é o `operadoras` de `sici_indicadores` (acessos nacionais por CNPJ) e `grupos` o `grupos` de `grupos_societarios`: a mesma regra de grupo de
+    `calcular_mercado_grupos` (CNPJs de um grupo que não é `individual` contam como um; os demais valem por si). O HHI não soma entre recortes, por isso parte dos acessos
+    nacionais de cada CNPJ, não dos HHI por UF. Lido na requisição, vale também para snapshots publicados antes de o campo existir; `None` sem operadoras ou sem grupos."""
+    if not operadoras or grupos is None:
+        return None
+    grupo_de = {c: g["grupo_id"] for g in grupos if g.get("classificacao") != "individual" for c in g.get("cnpjs", [])}
+    por_cnpj = {c: o["acessos"] for c, o in operadoras.items() if o.get("acessos")}
+    por_grupo: dict[str, int] = defaultdict(int)
+    for c, a in por_cnpj.items():
+        por_grupo[grupo_de.get(c, c)] += a
+    h_c, h_g = hhi_de_acessos(por_cnpj), hhi_de_acessos(por_grupo)
+    if h_c is None or h_g is None:
+        return None
+    return {"hhi_cnpj": h_c, "hhi_grupo": h_g, "faixa_cnpj": faixa_hhi(h_c), "faixa_grupo": faixa_hhi(h_g), "acessos": sum(por_cnpj.values()),
+            "n_cnpjs": len(por_cnpj), "n_grupos": len(por_grupo), "avisos_grupo": avisos(len(por_grupo), com_peso=False),
+            "lider_grupo_share": round(100 * max(por_grupo.values()) / sum(por_grupo.values()), 2)}
+
+
+def resumo_mercado_grupos(doc: dict, hhi_nacional_cnpj: Optional[dict] = None, nacional_grupo: Optional[dict] = None) -> dict:
     """O que o Panorama de mercado mostra: faixas, quantos municípios mudam de faixa e o HHI por UF (sem a lista de municípios).
 
     PT-23: acrescenta, no país e em cada UF, quantos municípios ficam em cada faixa de HHI local (por CNPJ e por grupo inferido), calculado sobre `municipios` do documento,
@@ -239,6 +264,8 @@ def resumo_mercado_grupos(doc: dict, hhi_nacional_cnpj: Optional[dict] = None) -
     if hhi_nacional_cnpj:
         out["brasil"] = {"hhi_cnpj": hhi_nacional_cnpj.get("hhi"), "acessos": hhi_nacional_cnpj.get("acessos"), "n_cnpjs": hhi_nacional_cnpj.get("n_operadoras"),
                          "nota": "HHI do mercado fixo do país inteiro por CNPJ (cálculo do projeto, método diferente do local); o município é onde o cliente escolhe a operadora."}
+        if nacional_grupo:                                  # inferido; ausente se o snapshot não tem grupos societários
+            out["brasil"].update({k: nacional_grupo[k] for k in ("hhi_grupo", "faixa_cnpj", "faixa_grupo", "n_grupos", "lider_grupo_share", "avisos_grupo")})
     return out
 
 
