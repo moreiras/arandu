@@ -120,6 +120,23 @@ describe('página /operadoras', () => {
     expect(readFileSync(resolve(__dirname, '../features/operadoras/MapaAcessos.tsx'), 'utf-8')).toMatch(/<button type="button" aria-label="Fechar painel"/)
   })
 
+  it('SCM: o cartão "Em operação" no lugar de "Geolocalizadas", com o recorte, o selo Inferido e os dois critérios; os outros serviços seguem com "Geolocalizadas"', async () => {
+    const emOperacao = { total: 60, so_sici: 40, so_apnic: 5, ambos: 15, fora: 40, base: 100, natureza: 'inferido', fontes: ['Anatel (SICI)', 'Registro.br', 'APNIC Labs'],
+      criterios: 'Em operação (inferido) é o CNPJ com outorga SCM que declarou acessos fixos ao SICI, ou cujo ASN de mesma raiz de CNPJ tem usuários medidos pelo APNIC Labs.' }
+    server.use(http.get('*/api/v1/outorgas/stats', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('servico') === 'SCM' ? { ...stats, em_operacao: emOperacao } : stats)))
+    montar('/operadoras?servico=scm')
+    await screen.findByText('Prov')
+    expect(await screen.findByText('Em operação')).toBeInTheDocument()
+    expect(screen.queryByText('Geolocalizadas')).toBeNull()
+    const recorte = await screen.findByTestId('em-operacao-recorte')
+    expect(recorte).toHaveTextContent('Inferido')
+    expect(recorte).toHaveTextContent('40 só SICI, 5 só APNIC, 15 por ambos')
+    fireEvent.click(screen.getByRole('button', { name: 'Sobre: Em operação' }))
+    expect(await screen.findByText(/ASN de mesma raiz de CNPJ tem usuários medidos pelo APNIC Labs/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'SMP' }))
+    expect(await screen.findByText('Geolocalizadas')).toBeInTheDocument()
+  })
+
   it('?servico=stfc mostra a lista de STFC, sem filtro de operação e só com o mapa de sede', async () => {
     montar('/operadoras?servico=stfc')
     expect(await screen.findByRole('heading', { level: 1, name: 'Outorgas STFC' })).toBeInTheDocument()
