@@ -338,10 +338,10 @@ export function StatsOverview({ summary, date }: { summary: SnapshotSummary | nu
           <Kpi target={s?.registro_br_prefixes_v4} kind="plain" label="prefixos IPv4 alocados" sub="Registro.br" color="#0ea5e9" selo="fato" fonte="Registro.br" dataRef={ref} />
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-3 gap-y-2 divide-x divide-gray-200 mt-2 pt-2 border-t border-gray-100">
-          <Kpi target={s?.provedores_fixos_ativos} kind="plain" label="provedores fixos ativos" sub="SCM com ASN ou no SICI" color="#0ea5e9" selo="inferido" fonte="Anatel (SICI) e Registro.br" dataRef={ref} />
+          <Kpi target={s?.provedores_fixos_ativos} kind="plain" label="provedores fixos em operação" sub="SCM com acessos no SICI ou usuários APNIC na raiz do CNPJ" color="#0ea5e9" selo="inferido" fonte="Anatel (SICI) e Registro.br" dataRef={ref} />
           <Kpi target={s?.assinantes_b2b_fixos} label="assinantes B2B fixos" sub="pessoa jurídica" color="#0369a1" selo="fato" fonte="Anatel (SICI)" dataRef={ref} />
           <Kpi target={s?.assinantes_b2c_fixos} label="assinantes B2C fixos" sub="pessoa física" color="#0891b2" selo="fato" fonte="Anatel (SICI)" dataRef={ref} />
-          <Kpi target={s?.provedores_moveis_ativos} kind="plain" label="provedores móveis ativos" sub="SMP com ASN ou no SICI" color="#a78bfa" selo="inferido" fonte="Anatel (SICI) e Registro.br" dataRef={ref} />
+          <Kpi target={s?.provedores_moveis_ativos} kind="plain" label="provedores móveis em operação" sub="CNPJs com acessos móveis declarados ao SICI" color="#a78bfa" selo="fato" fonte="Anatel (SICI)" dataRef={ref} />
           <Kpi target={s?.assinantes_b2b_moveis} label="assinantes B2B móveis" sub="pessoa jurídica" color="#7c3aed" selo="fato" fonte="Anatel (SICI)" dataRef={ref} />
           <Kpi target={s?.assinantes_b2c_moveis} label="assinantes B2C móveis" sub="pessoa física" color="#8b5cf6" selo="fato" fonte="Anatel (SICI)" dataRef={ref} />
         </div>

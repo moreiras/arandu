@@ -329,8 +329,9 @@ export function fetchLimites(): Promise<Limites> {
 export function fetchSnapshot(date: string): Promise<SnapshotDetails> {
   return get(`/api/v1/brasil/snapshots/${date}`, { esquema: ESQUEMA_SNAPSHOT })
 }
-/** `esquema` 2: `sources[]` do manifesto ganhou `verificado_em`, `limite_dias` e `ativa` (PT-16). */
-const ESQUEMA_SNAPSHOT = 2
+/** `esquema` 2: `sources[]` do manifesto ganhou `verificado_em`, `limite_dias` e `ativa` (PT-16). `esquema` 3: `provedores_fixos_ativos` e `provedores_moveis_ativos`
+ *  do resumo foram recalculados (regra de "em operação"); o `?date=` imutável servia a série antiga. */
+const ESQUEMA_SNAPSHOT = 3
 
 /** Totais dos destaques da home e "O que mudou" na janela dos snapshots atuais: rota fixa e aberta (não gasta o orçamento anônimo). */
 export interface DestaquesHome {
