@@ -25,7 +25,7 @@ describe('/autorizar', () => {
     vi.stubGlobal('location', { ...window.location, assign: ir })
     let decisao: unknown = null
     server.use(
-      http.post('*/oauth/pedido', () => HttpResponse.json({ cliente: 'ChatGPT', host: 'chatgpt.com', recurso: 'https://site.example/mcp' })),
+      http.post('*/oauth/pedido', () => HttpResponse.json({ cliente: 'ChatGPT', host: 'chatgpt.com', recurso: 'https://site.example/mcp', registrado_em: '2026-11-20', aviso_nome: false })),
       http.post('*/oauth/consentimento', async ({ request }) => {
         expect(request.headers.get('X-Arandu-Acao')).toBe('1')
         decisao = await request.json()
@@ -35,10 +35,18 @@ describe('/autorizar', () => {
     montar('/autorizar?pedido=abc')
     expect(await screen.findByText('ChatGPT')).toBeInTheDocument()
     expect(screen.getByText('chatgpt.com')).toBeInTheDocument()
+    expect(screen.getByText('20/11/2026')).toBeInTheDocument()
+    expect(screen.getByText(/declarado pelo próprio aplicativo/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Autorizar' }))
     await waitFor(() => expect(ir).toHaveBeenCalledWith(destino))
     expect(decisao).toEqual({ pedido: 'abc', autorizar: true })
     vi.unstubAllGlobals()
+  })
+
+  it('nome que imita serviço conhecido com retorno variável traz o aviso', async () => {
+    server.use(http.post('*/oauth/pedido', () => HttpResponse.json({ cliente: 'ChatGPT', host: 'chatgpt.com', recurso: 'x', registrado_em: '2026-11-28', aviso_nome: true })))
+    montar('/autorizar?pedido=abc')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/conector criado por outra pessoa/)
   })
 
   it('erro do pedido é explicado em linguagem simples', () => {
