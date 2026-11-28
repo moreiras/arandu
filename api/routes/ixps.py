@@ -521,7 +521,7 @@ def ixp_estimated_users(
     summary="Indicadores de potencial de crescimento de um PTT",
     description="""
 Indicadores de quanto um PTT do IX.br ainda pode crescer. O raio vem em `raio_km`, com a origem em `raio_origem`: é único e
-nacional, a mediana, entre os PTTs do IX.br, do P50 da visão `alcance_diretos` de `/ixps/{code}/area-influencia` (`mediana_p50_alcance_diretos`);
+nacional, a mediana, entre os PTTs do IX.br, de `mediana_operadora_km` (distância mediana das operadoras diretamente conectadas, sem ponderar por acessos) da visão `alcance_diretos` de `/ixps/{code}/area-influencia` (`mediana_operadora_alcance_diretos`);
 sem esse produto na data vale 80 km (`padrao_80km`).
 
 - `nearby_asn_count` — ASes com sede ou prefixos anunciados a até `raio_km` de

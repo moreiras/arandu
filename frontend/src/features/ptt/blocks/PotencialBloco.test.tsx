@@ -12,9 +12,9 @@ const mostrar = (potential: object) => render(<PotencialBloco dados={{ potential
 
 describe('PotencialBloco', () => {
   it('mostra o raio medido, arredondado em km, e como ele é definido', () => {
-    const c = mostrar({ ...base, raio_km: 61.4, raio_origem: 'mediana_p50_alcance_diretos' })
+    const c = mostrar({ ...base, raio_km: 61.4, raio_origem: 'mediana_operadora_alcance_diretos' })
     expect(c.textContent).toContain('+ ASes op. perto (61 km)')
-    expect(c.textContent).toMatch(/mediana, entre os PTTs, da distância que cobre metade dos acessos/)
+    expect(c.textContent).toMatch(/mediana, entre os PTTs, da distância mediana das operadoras diretamente conectadas, sem ponderar por acessos/)
     expect(c.textContent).toMatch(/mesmo para todos os PTTs/)
     expect(c.textContent).not.toContain('80')
   })

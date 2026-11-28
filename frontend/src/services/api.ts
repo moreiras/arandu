@@ -511,9 +511,9 @@ export function fetchIXPEstimatedUsers(code: string, date?: string): Promise<IXP
 export interface IXPPotential {
   snapshot_date: string
   ixp: string
-  /** Raio único (km) do potencial e como foi definido: `mediana_p50_alcance_diretos` ou `padrao_80km` (sem área de influência na data). */
+  /** Raio único (km) do potencial e como foi definido: `mediana_operadora_alcance_diretos` ou `padrao_80km` (sem área de influência na data). */
   raio_km: number
-  raio_origem: 'mediana_p50_alcance_diretos' | 'padrao_80km'
+  raio_origem: 'mediana_operadora_alcance_diretos' | 'padrao_80km'
   nearby_asn_count: number
   v4_prefixes_24: number
   v6_prefixes_48: number
