@@ -59,8 +59,8 @@ function ClassesPorRov({ a }: { a: ProntidaoAgregado }) {
 
 function RodapeMetodo({ m }: { m: ProntidaoMeta }) {
   return (
-    <p className="text-xs text-gray-500">
-      Regras v{m.regras.versao} ({m.regras.hash}). {m.limites} <Link to="/seguranca-de-roteamento" className="text-primario-600 hover:underline">Metodologia e panorama</Link>.
+    <p className="text-xs text-gray-500" data-regras-versao={m.regras.versao} data-regras-hash={m.regras.hash}>
+      {m.limites} <Link to="/seguranca-de-roteamento" className="text-primario-600 hover:underline">Metodologia e panorama</Link>.
     </p>
   )
 }
