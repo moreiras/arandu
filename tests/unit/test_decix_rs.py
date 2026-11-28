@@ -68,6 +68,7 @@ def test_publica_diretos_originadores_membros_e_comparacao_da_cidade(tmp_path):
     assert sp["asn_origin"] == [64496, 64510, 64520, 64521] and sp["br_asns_origin"] == [64496, 64510, 64520]
     m = next(x for x in sp["membros"] if x["asn"] == 64496)
     assert m["up"] == 2 and m["v4"] == {"up": 1, "down": 0} and m["v6"] == {"up": 1, "down": 0} and m["recebidas"] == {"v4": 3, "v6": 2}
+    assert m["br"] is True and {x["asn"] for x in sp["membros"] if x["br"]} >= set(sp["br_asns_direct"])      # `br` também para quem só tem sessão down
     # origem é piso: um vizinho incompleto e um sem leitura tornam o conjunto parcial, e o documento diz isso
     assert sp["rotas"]["parcial"] is True and sp["rotas"]["vizinhos_lidos"] == 2 and sp["rotas"]["vizinhos_completos"] == 1 and sp["rotas"]["cobertura"]["sem_leitura"] == 1
     assert d["ixps"]["decix-rj"]["rotas"]["parcial"] is True and d["ixps"]["decix-rj"]["rotas"]["herdados"] == 1
