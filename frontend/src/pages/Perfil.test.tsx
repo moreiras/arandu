@@ -84,3 +84,13 @@ describe('/perfil, aplicativos conectados', () => {
     expect(await screen.findByText(/Nenhum aplicativo conectado/)).toBeInTheDocument()
   })
 })
+
+describe('/perfil, sair de todos', () => {
+  it('a confirmação avisa que os aplicativos conectados também saem', async () => {
+    server.use(http.get('*/auth/perfil', () => HttpResponse.json(perfilBase)), http.post('*/auth/perfil/sair-de-todos', () => HttpResponse.json({ ok: true })))
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: 'Sair de todos os dispositivos' }))
+    expect(confirmar).toHaveBeenCalledWith(expect.stringMatching(/aplicativos conectados/))
+  })
+})

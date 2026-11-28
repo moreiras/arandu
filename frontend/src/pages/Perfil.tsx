@@ -169,9 +169,9 @@ export function Perfil() {
       <section className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
         <h2 className="text-base font-semibold text-gray-800">Segurança da conta</h2>
         <div className="space-y-1">
-          <button type="button" disabled={sairDeTodos.isPending} onClick={() => sairDeTodos.mutate(undefined, { onSuccess: () => { window.location.href = '/login' } })}
+          <button type="button" disabled={sairDeTodos.isPending} onClick={() => { if (window.confirm('Sair de todos os dispositivos? Todas as sessões desta conta são encerradas e os aplicativos conectados (ChatGPT, Claude e outros) são desconectados.')) sairDeTodos.mutate(undefined, { onSuccess: () => { window.location.href = '/login' } }) }}
             className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Sair de todos os dispositivos</button>
-          <p className="text-xs text-gray-500">Encerra todas as sessões abertas desta conta, inclusive esta.</p>
+          <p className="text-xs text-gray-500">Encerra todas as sessões abertas desta conta, inclusive esta, e desconecta os aplicativos conectados.</p>
         </div>
         <div className="space-y-1">
           {excluir.data ? (
