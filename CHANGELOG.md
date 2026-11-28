@@ -20,6 +20,15 @@ parênteses remetem à análise.
   retrato regional mostra "Sede fora do Brasil" e diz de onde vem a UF onde não é o cadastro. Coordenadas já existentes não mudam; o
   SICI e o DB-IP só dão UF. Regerar o snapshot: `cnpj_geo` e as etapas que leem `geo_orgs` (ver `arandu plan`).
 
+- **Potencial dos PTTs com raio único nacional.** O "Potencial" de `/ixp/<id>` deixa de usar 80 km fixos em volta dos PIX e passa a usar um
+  raio único para todos os PTTs: a mediana, entre os PTTs do IX.br, do P50 da visão `alcance_diretos` da área de influência (todos os
+  municípios onde atuam as operadoras diretamente conectadas, sem descontar PTTs mais próximos, ponderado pelos acessos). O mesmo raio
+  vale para ASes perto, /48, /24 e usuários, e torna os PTTs comparáveis. Sem o produto `area_influencia_ptt` na data, o raio fica em 80 km e
+  a página diz isso. `GET /ixps/{code}/potential` (e `include=potencial`) ganha `raio_km` e `raio_origem` (`mediana_p50_alcance_diretos` ou
+  `padrao_80km`); rótulos, dicas e "Como ler" mostram o raio usado. O potencial é calculado na API, sobre o artefato publicado
+  (sem etapa nova nem mudança de snapshot), mas depende de `area_influencia_ptt` da data. `esquema` do perfil do PTT sobe para 5 (cache
+  imutável). `ixp_proximos` e `/ixps/{code}/nearby` seguem com `radius_km` padrão de 80 km, e as regras de 100 km de outros lugares não mudam.
+
 - **Alcance dos PTTs, sem disputa entre PTTs.** O mapa da área de influência na página de cada PTT ganha duas visões: o alcance dos
   diretamente conectados e o de todos que anunciam, com todos os municípios onde essas operadoras declaram acessos, sem descontar PTTs
   mais próximos (faixas P50, P80 e restantes sobre esse alcance). `/ixps/{code}/area-influencia` aceita `alcance_diretos` e
