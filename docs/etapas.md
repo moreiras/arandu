@@ -73,9 +73,9 @@ Ordem topológica a partir das `entradas` das fontes/produtos e de `depois_de`; 
 | 65 | `rdap` | `python -m sources.rdap.enrich --date {date}` | opcional | 1 | fonte rdap | registro_br |
 | 66 | `shodan_exposicao` | `python -m sources.shodan_exposicao.collect --date {date}` | usar_ultima_valida | 1 | fonte shodan_exposicao | rdap |
 | 67 | `rdap_contatos` | `python -m sources.rdap_contatos.collect --date {date}` | opcional | 1 | fonte rdap_contatos | rdap |
-| 68 | `cnpj_geo` | `python -m sources.cnpj_geo.enrich --date {date}` | opcional | 1 | fonte cnpj_geo | rdap |
-| 69 | `peeringdb_intl_geo` | `python -m sources.peeringdb_intl_geo.enrich --date {date}` | opcional | 1 | fonte peeringdb_intl_geo | ixbr_api, peeringdb_networks |
-| 70 | `prefix_geo` | `python -m sources.prefix_geo.enrich --date {date}` | opcional | 1 | fonte prefix_geo | registro_br |
+| 68 | `peeringdb_intl_geo` | `python -m sources.peeringdb_intl_geo.enrich --date {date}` | opcional | 1 | fonte peeringdb_intl_geo | ixbr_api, peeringdb_networks |
+| 69 | `prefix_geo` | `python -m sources.prefix_geo.enrich --date {date}` | opcional | 1 | fonte prefix_geo | registro_br |
+| 70 | `cnpj_geo` | `python -m sources.cnpj_geo.enrich --date {date}` | opcional | 1 | fonte cnpj_geo | anatel_sici, prefix_geo, rdap, registro_br |
 | 71 | `scm_geo` | `python -m sources.scm_geo.enrich --date {date}` | opcional | 1 | fonte scm_geo | anatel_scm |
 | 72 | `smp_geo` | `python -m sources.smp_geo.enrich --date {date}` | opcional | 1 | fonte smp_geo | anatel_smp |
 | 73 | `stfc_geo` | `python -m sources.stfc_geo.enrich --date {date}` | opcional | 1 | fonte stfc_geo | anatel_stfc |

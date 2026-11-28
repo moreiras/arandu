@@ -25,6 +25,7 @@ def sem_pausas(monkeypatch):
     monkeypatch.setattr(outorgas_geo, "NOMINATIM_DELAY", 0.0)
     monkeypatch.setattr(cnpj_geo, "NOMINATIM_URL", NOM)
     monkeypatch.setattr(cnpj_geo, "NOMINATIM_DELAY", 0.0)
+    monkeypatch.setattr(cnpj_geo, "BRASILAPI_DELAY", 0.0)
     monkeypatch.setattr(peeringdb_intl_geo, "NOMINATIM_URL", NOM)
     monkeypatch.setattr(peeringdb_intl_geo, "NOMINATIM_DELAY", 0.0)
     monkeypatch.setattr(peeringdb_intl_geo.time, "sleep", lambda s: None)
