@@ -10,6 +10,7 @@ import { Link } from '../../../components/layout/LinkDatado'
 import { EstadoDados } from '../../../components/ui/EstadoDados'
 import { HhiLocal } from '../../../components/ui/HhiLocal'
 import { LinhaProveniencia } from '../../../components/ui/Kpi'
+import { ComoLer } from '../../../components/ui/ComoLer'
 import { PreviaLista } from '../../../components/ui/PreviaLista'
 import { ThOrdenavel } from '../../../components/ui/ThOrdenavel'
 import { useActiveDate } from '../../../hooks/useSnapshot'
@@ -123,10 +124,10 @@ export function OndeAtuaGrupoBloco({ dados }: BlocoProps<GrupoCtx>) {
         </nav>
       )}
 
-      <div className="space-y-1 text-xs text-gray-600">
-        <p><b>Como ler.</b> {data.limites}</p>
+      <ComoLer>
+        <p>{data.limites}</p>
         <p>{NOTA_FAIXAS_HHI}</p>
-      </div>
+      </ComoLer>
     </div>
   )
 }
