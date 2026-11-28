@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import { Link } from './LinkDatado'
-import { GRUPOS_MENU, ITENS_AVULSOS, grupoAtivo, itemAtivo, type GrupoMenu, type ItemMenu } from './menu'
+import { GRUPOS_MENU, ITENS_AVULSOS, entradasMenu, grupoAtivo, itemAtivo, type GrupoMenu, type ItemMenu } from './menu'
 
 /**
  * Gaveta do celular (☰), aberta pelo botão do cabeçalho de uma linha. Traz o login e o seletor de snapshot (`topo`) e os grupos
@@ -55,7 +55,12 @@ export function GavetaMenu({ topo, grupos = GRUPOS_MENU, avulsos = ITENS_AVULSOS
             {topo && <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 px-4 py-3">{topo}</div>}
             <nav aria-label="Menu (gaveta)" className="flex-1 px-2 py-2">
               <Link to="/" className="block min-h-11 rounded px-3 py-2.5 text-sm text-gray-800 hover:bg-gray-100">Início</Link>
-              {grupos.map((g) => {
+              {entradasMenu(grupos, avulsos).map((e) => {
+                if (e.tipo === 'avulso') {
+                  const i = e.item
+                  return <Link key={i.to} to={i.to} className={`block min-h-11 rounded px-3 py-2.5 text-sm ${itemAtivo(i, pathname, search) ? 'bg-primario-100 font-medium text-primario-700' : 'text-gray-800 hover:bg-gray-100'}`}>{i.rotulo}</Link>
+                }
+                const g = e.grupo
                 const aberto = grupo === g.id
                 const ativo = grupoAtivo(g, pathname, search)
                 return (
@@ -73,9 +78,6 @@ export function GavetaMenu({ topo, grupos = GRUPOS_MENU, avulsos = ITENS_AVULSOS
                   </div>
                 )
               })}
-              {avulsos.map((i) => (
-                <Link key={i.to} to={i.to} className={`block min-h-11 rounded px-3 py-2.5 text-sm ${itemAtivo(i, pathname, search) ? 'bg-primario-100 font-medium text-primario-700' : 'text-gray-800 hover:bg-gray-100'}`}>{i.rotulo}</Link>
-              ))}
             </nav>
           </div>
         </div>,

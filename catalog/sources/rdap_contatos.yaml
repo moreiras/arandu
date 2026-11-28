@@ -6,8 +6,7 @@ ativa: true
 modulo: sources.rdap_contatos.collect
 publicavel: true
 exposicao: login
-descricao: 'Consulta `GET https://rdap.registro.br/autnum/{asn}` (RDAP, RFC 9083) em rodízio lento, um ASN por vez, e guarda o e-mail e o `handle` dos contatos `administrative` e `abuse`. Dado de contato: nunca em
-  rota pública nem no MCP; é servido apenas ao usuário logado (`/asns/{asn}/contacts`) e NÃO é copiado para published/. A resposta do servidor fica incompleta (sem e-mails, HTTP 200) sob ritmo alto; cada resposta
+descricao: 'Consulta `GET https://rdap.registro.br/autnum/{asn}` (RDAP, RFC 9083) em rodízio lento, um ASN por vez, e guarda o e-mail e o `handle` dos contatos `administrative` e `abuse`. Dado de contato: nunca em rota pública nem em consulta aberta do MCP; é servido ao usuário logado (`/asns/{asn}/contacts`) e, no MCP, só com chave de conta, pela tool `asn_contatos` (um ASN por chamada, na cota de contatos da conta, a mesma do site), e NÃO é copiado para published/. A resposta do servidor fica incompleta (sem e-mails, HTTP 200) sob ritmo alto; cada resposta
   tem a completude verificada e a incompleta não conta como leitura. Não confundir com `rdap` (mapa derivado ASN→nome/CNPJ, sem consulta externa).'
 origem:
   url: https://rdap.registro.br/autnum/
@@ -40,7 +39,7 @@ campos:
 - nome: contatos[asn].contatos[].email
   tipo: str
   significado: E-mail do contato, em minúsculas.
-  tratamento: Só via /asns/{asn}/contacts com login; nunca em log, rota pública nem MCP.
+  tratamento: Só via /asns/{asn}/contacts com login, ou pela tool `asn_contatos` do MCP com chave de conta (um ASN por chamada, na cota de contatos); nunca em log, rota pública nem consulta aberta do MCP.
   publicado_em:
   - asn_docs → /api/v1/asns/{asn}/contacts
   sensivel: true

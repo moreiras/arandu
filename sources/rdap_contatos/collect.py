@@ -17,8 +17,7 @@ HTTP 200 (sem os e-mails, ~150 B menor); em rajada o servidor fecha a conexão. 
 
 Guarda o mínimo: papel, e-mail e `handle` do contato. Sem nome, endereço, telefone nem `legalRepresentative`.
 
-DADO DE CONTATO: o arquivo fica em `normalized/` (nunca copiado para `published/`) e só é servido ao usuário logado (`/asns/{asn}/contacts`);
-nunca em rota pública nem no MCP. Nenhum e-mail vai para log.
+DADO DE CONTATO: o arquivo fica em `normalized/` (nunca copiado para `published/`) e só é servido ao usuário logado (`/asns/{asn}/contacts`) ou, no MCP, com chave de conta pela tool `asn_contatos` (um ASN por chamada, na cota de contatos); nunca em rota pública. Nenhum e-mail vai para log.
 
 Universo: ASNs de `normalized/{data}/summary/orgs.json.gz` (Registro.br). Estado do rodízio: o `rdap_contatos.json.gz` da rodada anterior.
 Normalizado: data/normalized/{date}/summary/rdap_contatos.json.gz
@@ -269,7 +268,7 @@ def _documento(date_str: str, asns: list[int], lidos: dict, execucao: dict) -> d
     datas = sorted(v["em"] for v in validos)
     return {
         "snapshot_date": date_str, "fetched_at": now_iso(), "fonte": BASE_URL, "dado_de_contato": True,
-        "aviso": "DADO DE CONTATO: só para usuário logado; nunca em rota pública nem no MCP; não copiar para published/.",
+        "aviso": "DADO DE CONTATO: só para usuário logado (no MCP, só com chave, pela tool asn_contatos); nunca em rota pública; não copiar para published/.",
         "cobertura": {"asns_no_universo": len(asns), "com_leitura_valida": len(validos), "completos": sum(1 for v in validos if v.get("status") == "completo"),
                       "parcial_confirmado": sum(1 for v in validos if v.get("status") == "parcial_confirmado"),
                       "nao_encontrado": sum(1 for v in validos if v.get("status") == "nao_encontrado"),

@@ -82,8 +82,6 @@ export function Snapshots() {
         </p>
       </div>
 
-      <NotaRevisao />
-
       {isError ? (
         <div className="text-center py-16 text-perigo-500 text-sm">
           Erro ao carregar lista de snapshots. Verifique a conexão com a API.
@@ -157,6 +155,8 @@ export function Snapshots() {
           </div>
         </div>
       )}
+
+      <NotaRevisao />
     </div>
   )
 }

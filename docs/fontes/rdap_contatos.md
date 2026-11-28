@@ -4,7 +4,7 @@
 
 `rdap_contatos` · tipo **bruta** · ativa
 
-Consulta `GET https://rdap.registro.br/autnum/{asn}` (RDAP, RFC 9083) em rodízio lento, um ASN por vez, e guarda o e-mail e o `handle` dos contatos `administrative` e `abuse`. Dado de contato: nunca em rota pública nem no MCP; é servido apenas ao usuário logado (`/asns/{asn}/contacts`) e NÃO é copiado para published/. A resposta do servidor fica incompleta (sem e-mails, HTTP 200) sob ritmo alto; cada resposta tem a completude verificada e a incompleta não conta como leitura. Não confundir com `rdap` (mapa derivado ASN→nome/CNPJ, sem consulta externa).
+Consulta `GET https://rdap.registro.br/autnum/{asn}` (RDAP, RFC 9083) em rodízio lento, um ASN por vez, e guarda o e-mail e o `handle` dos contatos `administrative` e `abuse`. Dado de contato: nunca em rota pública nem em consulta aberta do MCP; é servido ao usuário logado (`/asns/{asn}/contacts`) e, no MCP, só com chave de conta, pela tool `asn_contatos` (um ASN por chamada, na cota de contatos da conta, a mesma do site), e NÃO é copiado para published/. A resposta do servidor fica incompleta (sem e-mails, HTTP 200) sob ritmo alto; cada resposta tem a completude verificada e a incompleta não conta como leitura. Não confundir com `rdap` (mapa derivado ASN→nome/CNPJ, sem consulta externa).
 
 ## Resumo
 
@@ -38,7 +38,7 @@ Consulta `GET https://rdap.registro.br/autnum/{asn}` (RDAP, RFC 9083) em rodízi
 | Campo | Tipo | Significado | Tratamento | Publicado em |
 |---|---|---|---|---|
 | `contatos[asn].contatos[].papel` | str | Papel do contato no RDAP (`administrative` ou `abuse`). | — | asn_docs → /api/v1/asns/{asn}/contacts |
-| `contatos[asn].contatos[].email` ⚠️ dado pessoal/contato | str | E-mail do contato, em minúsculas. | Só via /asns/{asn}/contacts com login; nunca em log, rota pública nem MCP. | asn_docs → /api/v1/asns/{asn}/contacts |
+| `contatos[asn].contatos[].email` ⚠️ dado pessoal/contato | str | E-mail do contato, em minúsculas. | Só via /asns/{asn}/contacts com login, ou pela tool `asn_contatos` do MCP com chave de conta (um ASN por chamada, na cota de contatos); nunca em log, rota pública nem consulta aberta do MCP. | asn_docs → /api/v1/asns/{asn}/contacts |
 | `contatos[asn].contatos[].handle` ⚠️ dado pessoal/contato | str | Identificador do contato no Registro.br (pode identificar pessoa física; mantenedor decide se fica). | Só via login. | — |
 | `contatos[asn].em / tentou_em / status / incompletas` | dict | Data da última leitura VÁLIDA (`em`; nula se só houve respostas incompletas), data da última tentativa, situação (`completo`, `parcial_confirmado`, `nao_encontrado`, `incompleto`) e quantas respostas incompletas em ritmo saudável o ASN acumulou. | Incompleta não conta como leitura válida: a leitura anterior continua valendo com a data dela. `parcial_confirmado` = faltou e-mail em duas consultas com a fonte respondendo bem (ausência real, não degradação). | asn_docs → /api/v1/asns/{asn}/contacts |
 | `cobertura` | dict | ASNs no universo (Registro.br), com leitura válida, completos, parcial confirmado, não encontrados, só incompletos, datas da leitura mais antiga e mais recente. | Declarada ("N de M ASNs com contato lido; leitura mais antiga em AAAA-MM-DD"); ASN sem leitura não é ASN sem contato. | asn_docs → /api/v1/asns/{asn}/contacts |
