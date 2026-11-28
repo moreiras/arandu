@@ -3,8 +3,9 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import type { PerfilMunicipio, SiciOperador, ErbsMunicipio, FustMunicipio, IndicadoresMunicipio, TerritorioMunicipio, SiciMunicipioDetalhe, MovelMunicipioDetalhe, ErbsGeracoes } from '../../types/api'
+import type { PerfilMunicipio, FixoGruposMunicipio, LinhaFixoGrupo, SiciOperador, ErbsMunicipio, FustMunicipio, IndicadoresMunicipio, TerritorioMunicipio, SiciMunicipioDetalhe, MovelMunicipioDetalhe, ErbsGeracoes } from '../../types/api'
 import type { MunicipioCtx } from './contexto'
+import { faixaHhi } from '../../lib/referencias'
 
 type Fixo = NonNullable<PerfilMunicipio['fixo']>
 type Movel = NonNullable<PerfilMunicipio['movel']>
@@ -46,6 +47,35 @@ function agregarFixo(central: PerfilMunicipio, rotulo: string, itens: Fixo[]): S
     acessos: soma(itens.map((f) => f.acessos)), pf: soma(itens.map((f) => f.pf)), pj: soma(itens.map((f) => f.pj)), capacidade_mbps: soma(itens.map((f) => f.capacidade_mbps)),
     operadores: j.operadores, operadores_count: j.operadores.length, hhi: j.hhi, share_maior: j.shareMaior,
     ...(comFibra.length && acessosComFibra ? { fibra, fibra_pct: r1((100 * fibra) / acessosComFibra) } : {}),
+  }
+}
+
+/** Junta o mercado fixo por grupo dos municípios do conjunto: soma as linhas de mesmo `id` (e as empresas de mesmo CNPJ) e refaz participação e HHI sobre o total. */
+function agregarFixoGrupos(itens: FixoGruposMunicipio[]): FixoGruposMunicipio | undefined {
+  if (itens.length === 0) return undefined
+  const por = new Map<string, LinhaFixoGrupo>()
+  for (const l of itens.flatMap((i) => i.linhas)) {
+    const a = por.get(l.id)
+    if (!a) { por.set(l.id, { ...l, asns: [...l.asns], empresas: l.empresas.map((e) => ({ ...e, asns: [...e.asns] })) }); continue }
+    a.acessos += l.acessos
+    for (const n of l.asns) if (!a.asns.includes(n)) a.asns.push(n)
+    for (const e of l.empresas) {
+      const x = a.empresas.find((y) => y.cnpj === e.cnpj)
+      if (x) x.acessos += e.acessos
+      else a.empresas.push({ ...e, asns: [...e.asns] })
+    }
+  }
+  const total = soma([...por.values()].map((l) => l.acessos))
+  const pct = (v: number) => (total ? Math.round((10000 * v) / total) / 100 : 0)
+  const linhas = [...por.values()].sort((x, y) => y.acessos - x.acessos || x.id.localeCompare(y.id)).map((l) => ({
+    ...l, share: pct(l.acessos), n_empresas: l.tipo === 'grupo' ? l.empresas.length : 1, asns: l.asns.sort((p, q) => p - q),
+    empresas: l.empresas.sort((x, y) => y.acessos - x.acessos || x.cnpj.localeCompare(y.cnpj)).map((e) => ({ ...e, share: pct(e.acessos) })),
+  }))
+  const hhi = total ? Math.round(soma(linhas.map((l) => ((100 * l.acessos) / total) ** 2))) : null
+  return {
+    ...itens[0], acessos: total, n_unidades: linhas.length, n_grupos: linhas.filter((l) => l.tipo === 'grupo').length,
+    n_cnpjs: new Set(linhas.flatMap((l) => (l.tipo === 'grupo' ? l.empresas.map((e) => e.cnpj) : [l.id]))).size,
+    hhi_grupo: hhi, faixa_grupo: hhi == null ? null : faixaHhi(hhi), linhas,
   }
 }
 
@@ -159,14 +189,14 @@ export const rotuloConjunto = (n: number) => `${n.toLocaleString('pt-BR')} ${n =
  * por 10 mil habitantes, variação) sobre o total do conjunto; não mistura o que não se soma (distância ao PTT fica do município central).
  * Município sem perfil (sem acesso declarado) simplesmente não contribui. `perfis[0]` é o município central.
  */
-export function agregarMunicipios(perfis: Array<PerfilMunicipio | null | undefined>): Pick<MunicipioCtx, 'fixo' | 'movel' | 'territorio' | 'erbs' | 'fust' | 'indicadores'> | null {
+export function agregarMunicipios(perfis: Array<PerfilMunicipio | null | undefined>): Pick<MunicipioCtx, 'fixo' | 'fixoGrupos' | 'movel' | 'territorio' | 'erbs' | 'fust' | 'indicadores'> | null {
   const validos = perfis.filter((p): p is PerfilMunicipio => !!p)
   if (validos.length === 0) return null
   const central = validos[0]
   const rotulo = rotuloConjunto(validos.length)
   const fixo = agregarFixo(central, rotulo, validos.flatMap((p) => (p.fixo ? [p.fixo] : [])))
   return {
-    fixo, movel: agregarMovel(central, rotulo, validos.flatMap((p) => (p.movel ? [p.movel] : []))),
+    fixo, fixoGrupos: agregarFixoGrupos(validos.flatMap((p) => (p.fixo_grupos ? [p.fixo_grupos] : []))), movel: agregarMovel(central, rotulo, validos.flatMap((p) => (p.movel ? [p.movel] : []))),
     territorio: agregarTerritorio(central, rotulo, validos.flatMap((p) => (p.territorio ? [p.territorio] : []))),
     erbs: agregarErbs(validos), fust: agregarFust(validos), indicadores: agregarIndicadores(validos, fixo),
   }
