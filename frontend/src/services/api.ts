@@ -1523,8 +1523,9 @@ export function fetchCeticIndicadores(opts: { date?: string; pesquisa: string; t
  * 5: `rpki.rotas.saude.moas` por família ({prefixos, prefixos_br, coletores}) nos snapshots com MOAS medido.
  * 6: `por_regiao`, o retrato por macro-região da sede do AS (PT-22 / PANORAMA TÉCNICO 5.2).
  * 7: `ixbr` (ASNs brasileiros diretos e indiretos no IX.br) e `mercado` (HHI nacional por CNPJ), para o resumo da Home.
+ * 8: `por_regiao` ganhou `sede_exterior` (identificador que não é CNPJ) e `uf_inferida` (ASNs com a UF vinda do SICI e dos prefixos no DB-IP).
  */
-const ESQUEMA_BRASIL_INDICADORES = 7
+const ESQUEMA_BRASIL_INDICADORES = 8
 
 /** Agregados do país para a home e o Panorama técnico: IPv6 do APNIC, DNSSEC, ROV, prontidão e RPKI. Rota aberta. */
 export function fetchBrasilIndicadores(date?: string): Promise<BrasilIndicadores> {

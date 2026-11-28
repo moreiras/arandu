@@ -1987,7 +1987,7 @@ def test_brasil_indicadores_por_regiao_fecha_o_total_nacional(api):
     store = api.app.state.store
     br = [a for a in store.asn_index(store.latest()) if a.get("is_br")]
     for campo in ("asns", "usuarios", "usuarios_ipv6", "usuarios_com_roa", "usuarios_sessao_rs"):
-        soma = sum(x[campo] for x in r["regioes"]) + r["sem_regiao"][campo]
+        soma = sum(x[campo] for x in r["regioes"]) + r["sede_exterior"][campo] + r["sem_regiao"][campo]
         assert soma == r["total"][campo], campo
     assert r["total"]["asns"] == len(br)
     assert r["total"]["usuarios"] == d["ipv6"]["usuarios"] and r["total"]["usuarios_ipv6"] == d["ipv6"]["usuarios_ipv6"]

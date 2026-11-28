@@ -5,6 +5,21 @@
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
 parênteses remetem à análise.
 
+- **UF da sede sem "sem região" à toa.** No snapshot de 2026-11-22, 77 ASNs brasileiros ficavam sem UF: 53 por um
+  `brasilapi_not_found` que o cache de CNPJ guardava para sempre (a BrasilAPI também falha de forma transitória) e 24 (Internet
+  Systems Consortium) porque o campo cnpj traz um identificador de 8 dígitos, que não é CNPJ. A etapa `cnpj_geo` agora: reconsulta o
+  `brasilapi_not_found` depois de 30 dias (`enrichment.cnpj_geo.nao_encontrado_ttl_days` em `config/settings.yaml`; o sucesso do
+  cache não expira) e espera 1 s entre requisições à BrasilAPI; sem UF pelo cadastro, usa a UF declarada ao SICI para o CNPJ (ou
+  a raiz) e, depois, a UF da maioria dos prefixos alocados ao ASN no DB-IP, rotulada como inferida (empate entre UFs não infere);
+  identificador com dígitos verificadores inválidos (aceita o CNPJ alfanumérico) não vai à BrasilAPI e vira sede fora do Brasil, sem
+  UF. A etapa passa a depender de `anatel_sici`, `registro_br` e `prefix_geo` e roda depois de `prefix_geo` (`ordem_etapas.json`
+  regravado). **Campos novos:** `geo_orgs.json.gz` (`orgs[asn]`) ganha `uf_fonte` (`brasilapi`, `sici`, `dbip_prefixos` ou nulo),
+  `uf_evidencia` (`{prefixos, na_uf}`, só em `dbip_prefixos`) e `sede_exterior`, mais `uf_por_fonte` e `sede_exterior` no resumo do
+  arquivo; o campo `asns` do `query` ganha `uf_fonte` e `sede_exterior`; `GET /asns` traz `uf_fonte`; `/brasil/indicadores`
+  (`esquema` 8) traz em `por_regiao` a linha `sede_exterior`, separada de `sem_regiao`, e `uf_inferida` (`sici`, `dbip_prefixos`). O
+  retrato regional mostra "Sede fora do Brasil" e diz de onde vem a UF onde não é o cadastro. Coordenadas já existentes não mudam; o
+  SICI e o DB-IP só dão UF. Regerar o snapshot: `cnpj_geo` e as etapas que leem `geo_orgs` (ver `arandu plan`).
+
 - **Alcance dos PTTs, sem disputa entre PTTs.** O mapa da área de influência na página de cada PTT ganha duas visões: o alcance dos
   diretamente conectados e o de todos que anunciam, com todos os municípios onde essas operadoras declaram acessos, sem descontar PTTs
   mais próximos (faixas P50, P80 e restantes sobre esse alcance). `/ixps/{code}/area-influencia` aceita `alcance_diretos` e
