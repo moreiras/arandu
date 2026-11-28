@@ -84,7 +84,7 @@ export function Sobre() {
         <h2 className="text-sm font-semibold text-gray-700">Nesta página</h2>
         <ul className="mt-1 columns-1 sm:columns-2 gap-6 text-sm">
           {SECOES_SOBRE.map((x) => (
-            <li key={x.id}><a href={`#${x.id}`} className="text-primario-600 hover:underline">{x.titulo}</a></li>
+            <li key={x.id}><a href={`#${x.id}`} className="inline-flex min-h-6 items-center py-0.5 text-primario-600 hover:underline">{x.titulo}</a></li>
           ))}
         </ul>
       </nav>
