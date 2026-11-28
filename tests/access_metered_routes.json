@@ -20,6 +20,7 @@
  "/api/v1/asns/{asn}/paths",
  "/api/v1/asns/{asn}/peering",
  "/api/v1/asns/{asn}/politica",
+ "/api/v1/asns/{asn}/prefixos-ptt",
  "/api/v1/asns/{asn}/exposicao",
  "/api/v1/asns/{asn}/radar",
  "/api/v1/asns/{asn}/route-servers",

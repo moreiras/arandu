@@ -266,6 +266,8 @@
 - http: GET /asns/{asn}/politica
   mcp: asn_politica
   sem_ui: "a página usa o mesmo bloco pelo ?include=politica_rs do perfil"
+- http: GET /asns/{asn}/prefixos-ptt
+  mcp: asn_politica
 - http: GET /communities
   mcp: ixp_communities
 - http: GET /cetic/tabelas

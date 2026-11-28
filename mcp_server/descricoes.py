@@ -44,7 +44,8 @@ DESCRICOES: dict[str, str] = {
     ),
     'asn_politica': (
         'Rotas de UM AS rejeitadas pelos route servers do IX.br (por motivo) e as communities de exportação que ele usa, por '
-        'PTT. Só quem foi coletado. Para um PTT inteiro use ixp_rejeicoes. Args: asn, ixp.'
+        'PTT. Só quem foi coletado. Para um PTT inteiro use ixp_rejeicoes. visao="prefixos": como os prefixos do AS aparecem '
+        'em cada PTT (direto, via terceiros, coberto, ausente). Args: asn, ixp, visao.'
     ),
     'asn_radar': (
         'Cloudflare Radar de UM AS: % IPv6 das requisições, tráfego (só AS de topo) e papel em eventos BGP. Por UF: uf_radar.'

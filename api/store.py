@@ -45,6 +45,7 @@ from api.repos.consumidor import ConsumidorRepo
 from api.repos.ipv4 import Ipv4Repo
 from api.repos.route_servers import RouteServersRepo
 from api.repos.rs_policy import RsPolicyRepo
+from api.repos.prefixos_ptt import PrefixosPttRepo
 from api.repos.decix_rs import DecixRsRepo
 from api.repos.as2org import As2orgRepo
 from api.repos.transito import TransitoRepo
@@ -312,6 +313,7 @@ class Store:
         self._cetic = CeticRepo(self._pub)                      # pesquisas TIC do Cetic.br
         self._route_servers = RouteServersRepo(self._pub)       # sessões dos route servers do IX.br
         self._rs_policy = RsPolicyRepo(self._pub)               # rejeições, communities e política nos route servers
+        self._prefixos_ptt = PrefixosPttRepo(self._pub)         # prefixos de cada AS nos PTTs (um arquivo por AS)
         self._decix_rs = DecixRsRepo(self._pub)                 # DE-CIX Rio e São Paulo nos route servers
         self._bloqueios = BloqueiosRepo(self._pub)                # bloqueios medidos pelo OONI, por ASN
         self._radar = RadarRepo(self._pub)                        # Cloudflare Radar por ASN e UF
@@ -817,6 +819,12 @@ class Store:
 
     def rs_policy_linhas_doc(self, date_str: str) -> Optional[dict]:
         return self._rs_policy.linhas_doc(date_str)
+
+    def prefixos_ptt_meta(self, date_str: str) -> Optional[dict]:
+        return self._prefixos_ptt.meta(date_str)
+
+    def prefixos_ptt_asn(self, date_str: str, asn: int) -> Optional[dict]:
+        return self._prefixos_ptt.asn_doc(date_str, asn)
     def bloqueios_doc(self, date_str: str) -> Optional[dict]:
         return self._bloqueios.asns_doc(date_str)
 
