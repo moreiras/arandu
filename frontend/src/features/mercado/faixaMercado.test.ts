@@ -30,11 +30,23 @@ describe('cartoesMercado', () => {
     expect(c[1].valor).toBe('38,8%')
     expect(c[2].valor).toBe('41,4%')
     expect(c[2].selo).toBe('inferido')
+    expect(c[3].selo).toBe('fato')
     expect(c[3].referencia).toContain('446 municípios com HHI local de 2.500 ou mais')
     expect(c[4].referencia).toContain('36.100.000 acessos M2M à parte')
     expect(c[5].valor).toBe('97,5%')
     expect(c.some((x) => x.valor.includes('279'))).toBe(false)
     for (const x of c) { expect(x.fonte).toMatch(/SICI|cálculo/); expect(`${x.rotulo} ${x.referencia ?? ''}`).not.toMatch(PALAVRAS_PROIBIDAS) }
+  })
+
+  it('com o HHI por grupo, o cartão inferido vem ao lado do por CNPJ, que segue como fato', () => {
+    const g = { ...(grupos as object), brasil: { hhi_cnpj: 1234, hhi_grupo: 1500, acessos: 1, n_cnpjs: 1, nota: '' }, resumo: { municipios: 5570, por_faixa_cnpj: { competitivo: 1, moderado: 1, concentrado: 446, sem_dado: 0 }, por_faixa_grupo: { competitivo: 1, moderado: 1, concentrado: 460, sem_dado: 0 } } } as never
+    const c = cartoesMercado(fixo, null, g, maiores)
+    expect(c.map((x) => x.id)).toEqual(['fixo-acessos', 'fixo-tres-cnpj', 'fixo-tres-grupo', 'fixo-hhi', 'fixo-hhi-grupo'])
+    const [cnpj, grupo] = [c[3], c[4]]
+    expect([cnpj.selo, grupo.selo, grupo.valor]).toEqual(['fato', 'inferido', '1.500'])
+    expect(grupo.referencia).toContain('CNPJs do mesmo grupo contam como um')
+    expect(grupo.referencia).toContain('460 municípios com HHI local de 2.500 ou mais, por grupo')
+    expect(`${grupo.rotulo} ${grupo.referencia}`).not.toMatch(PALAVRAS_PROIBIDAS)
   })
 
   it('dado ausente não gera cartão nem zero', () => {

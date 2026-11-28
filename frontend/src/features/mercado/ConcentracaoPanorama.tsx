@@ -111,7 +111,8 @@ export function ConcentracaoPanorama() {
       )}
       {d.brasil?.hhi_cnpj != null && (
         <p className="text-sm text-gray-700" data-testid="hhi-nacional">
-          Como contraste, o HHI do mercado fixo do país inteiro é <strong>{n(d.brasil.hhi_cnpj)}</strong> por CNPJ ({n(d.brasil.n_cnpjs)} empresas, {n(d.brasil.acessos)} acessos). {d.brasil.nota}
+          Como contraste, o HHI do mercado fixo do país inteiro é <strong>{n(d.brasil.hhi_cnpj)}</strong> por CNPJ ({n(d.brasil.n_cnpjs)} empresas, {n(d.brasil.acessos)} acessos)
+          {d.brasil.hhi_grupo != null && <> e <strong>{n(d.brasil.hhi_grupo)}</strong> por grupo econômico inferido ({n(d.brasil.n_grupos)} {d.brasil.n_grupos === 1 ? 'grupo ou empresa' : 'grupos ou empresas'}, faixa {rotuloFaixaHhi(d.brasil.faixa_grupo ?? null)}), em que os CNPJs do mesmo grupo contam como um. O agrupamento vem do quadro societário e é inferência; o valor por CNPJ é calculado direto dos acessos declarados</>}. {d.brasil.nota}
         </p>
       )}
       <LinhaProveniencia selo="inferido" fonte="Anatel (SICI), acessos fixos declarados; grupo inferido do quadro societário (Receita Federal)" dataRef={d.mes_referencia} />
