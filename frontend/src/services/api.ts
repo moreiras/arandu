@@ -1676,9 +1676,11 @@ export function fetchMercadoGrupos(date?: string): Promise<import('../types/api'
   return get('/api/v1/mercado/grupos', { date, esquema: ESQUEMA_MERCADO_GRUPOS })
 }
 
-/** Maiores do mercado fixo: posição mês a mês das maiores operadoras e treemap por empresa ou grupo. */
+/** `esquema` 2: a resposta ganhou `por_grupo` (posição mês a mês por grupo econômico inferido). */
+const ESQUEMA_MERCADO_MAIORES = 2
+/** Maiores do mercado fixo: posição mês a mês das maiores operadoras (por CNPJ e por grupo) e treemap por empresa ou grupo. */
 export function fetchMercadoMaiores(opts: { date?: string; n?: number; meses?: number } = {}): Promise<import('../types/api').MercadoMaiores> {
-  return get('/api/v1/mercado/maiores', opts)
+  return get('/api/v1/mercado/maiores', { ...opts, esquema: ESQUEMA_MERCADO_MAIORES })
 }
 
 /** Resumo da rede no território: IPv6 estimado, usuários atrás de ROV e trânsito único, por UF e país. */
