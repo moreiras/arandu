@@ -4,7 +4,7 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import type { Selo } from '../../components/entidade'
-import type { ASNDocument, ReferenciasAsn } from '../../types/api'
+import type { ASNDocument, PrefixosPttAsn, ReferenciasAsn } from '../../types/api'
 import { SITE } from '../../lib/site'
 import { RELACAO_PTT } from '../../lib/universos'
 
@@ -12,7 +12,7 @@ import { RELACAO_PTT } from '../../lib/universos'
  * Frase-síntese do AS: gerada por **regras**, sem modelo de linguagem. Cada frase sai de campos do snapshot, leva o
  * selo (fato, inferido ou estimado) e a versão das regras. Mudar uma regra muda `REGRAS_VERSAO`; o teste fixa o conjunto de ids.
  */
-export const REGRAS_VERSAO = 'sintese-as-4'
+export const REGRAS_VERSAO = 'sintese-as-5'
 
 export interface Frase { id: string; texto: string; selo: Selo }
 /** Frase com a fonte e a data de referência, que o resumo em texto manda para o bloco recolhido (PT-30). */
@@ -69,8 +69,22 @@ export function fraseTransito(doc: ASNDocument): string {
   return t.indeterminado ? `Não há visibilidade suficiente para inferir provedores de trânsito IPv4.${irm}` : `Nenhum provedor de trânsito IPv4 foi inferido neste snapshot.${irm}`
 }
 
+/**
+ * Frase dos prefixos nos PTTs (regra fixa, sem juízo): em quantos PTTs avaliados todos os prefixos do AS na tabela global chegam direto ao route server, e em
+ * quantos parte deles só chega por terceiros. PTT sem leitura em nenhuma família não entra no total. Sem PTT avaliado, não há frase.
+ */
+export function frasePrefixosPtt(pp?: PrefixosPttAsn | null): string | null {
+  const r = pp?.resumo
+  if (!r || r.ptts_avaliados === 0) return null
+  const base = r.ptts_avaliados === 1
+    ? `${r.ptts_todos_diretos ? 'Anuncia' : 'Não anuncia'} todos os seus prefixos direto ao route server no único PTT avaliado`
+    : `Anuncia todos os seus prefixos direto ao route server em ${n(r.ptts_todos_diretos)} dos ${n(r.ptts_avaliados)} PTTs avaliados`
+  const terceiros = r.ptts_com_so_terceiros > 0 ? `; em ${n(r.ptts_com_so_terceiros)}, parte deles só aparece levada por terceiros` : ''
+  return `${base}${terceiros}.`
+}
+
 /** As frases do AS, na ordem de leitura; regra sem dado não gera frase (nunca preenche com palpite). Cada frase leva fonte e data para o bloco recolhido da ficha. */
-export function sinteseAs(doc: ASNDocument, ref?: ReferenciasAsn | null): FraseComFonte[] {
+export function sinteseAs(doc: ASNDocument, ref?: ReferenciasAsn | null, prefixosPtt?: PrefixosPttAsn | null): FraseComFonte[] {
   const f: FraseComFonte[] = []
   const dataRef = doc.snapshot_date ?? null
   const v4 = doc.global_prefixes_v4_count ?? doc.global_prefixes_v4?.length ?? 0
@@ -89,6 +103,8 @@ export function sinteseAs(doc: ASNDocument, ref?: ReferenciasAsn | null): FraseC
       ? `O AS tem sessão no route server em ${plural(diretos, 'PTT do IX.br', 'PTTs do IX.br')} e aparece como originador em ${plural(origem, 'PTT', 'PTTs')}.`
       : 'O AS não aparece em PTTs do IX.br coletados neste snapshot.',
   })
+  const fp = frasePrefixosPtt(prefixosPtt)
+  if (fp) f.push({ id: 'prefixos-ptt', selo: 'fato', fonte: 'Tabela global e looking glass do IX.br', dataRef, texto: fp })
   // `rpki_validation` cobre a união dos prefixos alocados (Registro.br) e anunciados (tabela global). A frase só fala de "anunciados" quando
   // o denominador é o conjunto anunciado (o mesmo dos cartões); sem a lista de anunciados, diz "alocados ou anunciados".
   const anunciados = new Set([...(doc.global_prefixes_v4 ?? []), ...(doc.global_prefixes_v6 ?? [])])

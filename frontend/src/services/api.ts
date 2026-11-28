@@ -467,9 +467,10 @@ export type AsnPerfil = ASNDocument & {
   peering?: PeeringAsn | null
   cadastro?: import('../types/api').AsnCadastro | null
   recuperacao?: import('../types/api').AsnRecuperacao | null
+  prefixos_ptt?: import('../types/api').PrefixosPttAsn | null
 }
 export function fetchASNPerfil(asn: number | string, date?: string, historicoCompleto = false): Promise<AsnPerfil> {
-  return get(`/api/v1/asns/${asn}`, { date, include: `paths,ixp_peers,estabilidade,${blocoHistorico(historicoCompleto)},seguranca,prontidao,route_servers,politica_rs,organizacao,abuso,bloqueios,radar,exposicao,facilities,peering,transito,referencias,cadastro,recuperacao`, opcional: true, esquema: esquemaPerfil(ESQUEMA_INSTALACOES) })
+  return get(`/api/v1/asns/${asn}`, { date, include: `paths,ixp_peers,estabilidade,${blocoHistorico(historicoCompleto)},seguranca,prontidao,route_servers,politica_rs,organizacao,abuso,bloqueios,radar,exposicao,facilities,peering,transito,referencias,cadastro,recuperacao,prefixos_ptt`, opcional: true, esquema: `${esquemaPerfil(ESQUEMA_INSTALACOES)}.p1` })
 }
 
 export function fetchASNContacts(asn: number | string, date?: string): Promise<ASNContactsResponse> {
@@ -1694,6 +1695,10 @@ export function fetchRedeTerritorio(date?: string): Promise<import('../types/api
 }
 
 /** Interconexão mensurável do AS: originação sem sessão direta, sessões nos route servers e rejeições. */
+/** Lista de prefixos do AS num PTT, 100 por página; da 2ª página em diante a API pede login (lista expandida). */
+export function fetchPrefixosPttLista(asn: number | string, ptt: string, page = 1, date?: string): Promise<import('../types/api').PrefixosPttLista> {
+  return get(`/api/v1/asns/${asn}/prefixos-ptt`, { date, ptt, page: page > 1 ? page : undefined, opcional: true })
+}
 export function fetchInterconexaoAsn(asn: number | string, date?: string): Promise<import('../types/api').InterconexaoAsn> {
   return get(`/api/v1/asns/${asn}/interconexao`, { date })
 }

@@ -31,7 +31,7 @@ describe('frase-síntese do AS (regras versionadas)', () => {
     expect(sinteseAs(doc).find((x) => x.id === 'rpki')!.texto).toBe('1 de 2 prefixos alocados ou anunciados têm ROA válido.')
   })
 
-  it('tem versão das regras', () => expect(REGRAS_VERSAO).toBe('sintese-as-4'))
+  it('tem versão das regras', () => expect(REGRAS_VERSAO).toBe('sintese-as-5'))
 
   it('AS completo: anúncio, PTTs, RPKI, usuários com posição; cada frase com selo', () => {
     const f = sinteseAs(base, ref)

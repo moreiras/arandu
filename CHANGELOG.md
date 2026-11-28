@@ -5,6 +5,16 @@
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
 parênteses remetem à análise.
 
+- **Prefixos nos PTTs, na página do AS.** Produto novo `prefixos_ptt` (etapa depois do `rs_policy`; artefato `prefixos_ptt/meta.json` e
+  `prefixos_ptt/asns/{asn}.json.gz`, esquema T3 `prefixos_ptt_asn`): dos prefixos que o AS origina na tabela global, como cada um aparece no
+  route server de cada PTT do IX.br, por família (direto, direto e via terceiros, só via terceiros com os vizinhos, coberto por agregado,
+  rejeitado na amostra, ausente; família sem leitura do looking glass é "sem dado"), com as rotas filtradas por sessão e o perfil por
+  communities (inferido) do `rs_policy`. API: `GET /asns/{asn}/prefixos-ptt` (resumo; `?ptt=` traz a lista paginada, 100 por página, e da
+  2ª página em diante pede login) e `include=prefixos_ptt` no perfil do AS; MCP: `asn_politica(visao="prefixos")`. Na página, bloco
+  "Prefixos nos PTTs" na aba Interconexão, com uma linha por PTT que expande para a lista, e uma frase no resumo em texto (regras
+  `sintese-as-5`). Snapshots já publicados: `python -m products.prefixos_ptt.build --date AAAA-MM-DD`. Communities por prefixo não são
+  coletadas (o Alice só dá a contagem por vizinho).
+
 - **Frase do mantenedor configurável (`SITE_MANTENEDOR`).** A frase do Sobre sobre quem mantém o site e em que condições vem inteira do `.env`; sem a variável, o Sobre não mostra a frase (outra instância pode não ser gratuita).
 - **"Origens do Registro.br" no lugar de "lista/alocações do Registro.br".** O arquivo `nicbr-asn-blk` lista todos os ASes aptos a originar prefixos brasileiros, inclusive estrangeiros que receberam prefixos brasileiros; por isso tem mais ASNs que a delegação do LACNIC ao Brasil, que o Registro.br aloca. Só textos (Sobre, rótulos, descrições da API e do MCP, catálogo e glossário).
 - **Mantenedor do site configurável (`SITE_MANTENEDOR`).** O nome de quem mantém e opera o site, no Sobre e na Privacidade, vem do `.env` (padrão "Internet Bit a Bit"), como o nome e os contatos do site.

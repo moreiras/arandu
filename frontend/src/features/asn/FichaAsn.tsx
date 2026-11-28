@@ -4,7 +4,7 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { GrupoFontes, Kpi, ResumoEmTexto } from '../../components/ui'
-import type { ASNDocument, ReferenciasAsn } from '../../types/api'
+import type { ASNDocument, PrefixosPttAsn, ReferenciasAsn } from '../../types/api'
 import { kpisAs, REGRAS_VERSAO, sinteseAs } from './sintese'
 
 /**
@@ -12,8 +12,8 @@ import { kpisAs, REGRAS_VERSAO, sinteseAs } from './sintese'
  * resumo em texto, gerado por regras versionadas, sem IA. Selos, fontes e datas dos cartões e das frases ficam num único bloco recolhido.
  * Fica acima das abas e some em `?versao=1`.
  */
-export function FichaAsn({ doc, referencias }: { doc: ASNDocument; referencias?: ReferenciasAsn | null }) {
-  const frases = sinteseAs(doc, referencias)
+export function FichaAsn({ doc, referencias, prefixosPtt }: { doc: ASNDocument; referencias?: ReferenciasAsn | null; prefixosPtt?: PrefixosPttAsn | null }) {
+  const frases = sinteseAs(doc, referencias, prefixosPtt)
   return (
     <section aria-label="Resumo do AS" className="rounded-lg border border-gray-200 bg-white p-4 space-y-3" data-testid="ficha-as">
       <GrupoFontes snapshot={doc.snapshot_date}>

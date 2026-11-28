@@ -25,6 +25,7 @@ import { PresencaBloco } from './blocks/PresencaBloco'
 import { SegurancaBloco } from './blocks/SegurancaBloco'
 import { RouteServersAsnBloco } from './blocks/RouteServersAsnBloco'
 import { PoliticaRsAsnBloco } from './blocks/PoliticaRsAsnBloco'
+import { PrefixosPttBloco } from './blocks/PrefixosPttBloco'
 import { OrganizacaoAsnBloco } from './blocks/OrganizacaoAsnBloco'
 import { BloqueiosAsnBloco } from './blocks/BloqueiosAsnBloco'
 import { InstalacoesAsnBloco } from './blocks/InstalacoesAsnBloco'
@@ -56,7 +57,7 @@ const ABA: Record<string, string> = {
   metricas: 'resumo', usuarios: 'resumo', alertas: 'resumo',
   'prefixos-rir': 'numeracao', 'hilbert-ipv6': 'numeracao', 'hilbert-ipv4': 'numeracao', 'tabela-global': 'roteamento', mapa: 'roteamento', estabilidade: 'roteamento', diagnostico: 'roteamento', relacoes: 'roteamento', radar: 'roteamento', 'recursos-ipv4': 'numeracao',
   seguranca: 'seguranca', prontidao: 'seguranca', roa: 'seguranca', aspa: 'seguranca', bloqueios: 'seguranca', exposicao: 'seguranca',
-  presenca: 'interconexao', 'interconexao-mensuravel': 'interconexao', 'route-servers': 'interconexao', 'politica-rs': 'interconexao', 'ixps-externos': 'interconexao', instalacoes: 'interconexao', peeringdb: 'interconexao',
+  presenca: 'interconexao', 'interconexao-mensuravel': 'interconexao', 'route-servers': 'interconexao', 'politica-rs': 'interconexao', 'prefixos-ptt': 'interconexao', 'ixps-externos': 'interconexao', instalacoes: 'interconexao', peeringdb: 'interconexao',
   organizacao: 'mercado', acessos: 'mercado', 'outorga-scm': 'mercado', 'outorga-smp': 'mercado', 'outorga-stfc': 'mercado', 'outorga-seac': 'mercado',
   'linha-do-tempo': 'historico',
 }
@@ -70,6 +71,7 @@ const COMO_LER: Record<string, string> = {
   acessos: 'Os assinantes são os declarados pela empresa à Anatel (SICI), num mês de referência próprio. ASes do mesmo CNPJ dividem o mesmo total.',
   'hilbert-ipv6': 'É o mesmo mapa do panorama técnico, com os seis blocos de RIR sempre visíveis e só os prefixos do AS coloridos. Cada célula é um /32 de um bloco de RIR (resolução /32): um prefixo menor que o /32, como um /48, marca o /32 que o contém, e um mais curto, como um /29, pinta todas as células que cobre. A curva mostra onde os prefixos estão, não uso nem tráfego. "Alocado e visível" é o alocado pelo Registro.br que também aparece na tabela global; "visto no PTT" reúne todos os PTTs ou o escolhido.',
   'hilbert-ipv4': 'É o mesmo mapa do panorama técnico, só com os prefixos do AS. Cada célula é um /16 (resolução /16; os números são os /8): um prefixo menor que o /16, como um /24, marca o /16 que o contém, com a intensidade crescendo com os /24 do AS ali (todo /16 com dado aparece, mesmo com um só /24), e um mais curto pinta todas as células que cobre. A curva mostra onde os prefixos estão, não uso nem tráfego. "Alocado e visível" é o alocado pelo Registro.br que também aparece na tabela global; "visto no PTT" reúne todos os PTTs ou o escolhido.',
+  'prefixos-ptt': 'O route server só vê o que recebe: o peering bilateral fora dele não aparece. "Via terceiros" é o prefixo que o route server recebeu de outro membro, com o AS como origem, e não garante que alguém use esse caminho. O universo são os prefixos que o AS origina na tabela global. Um prefixo coberto por um agregado menos específico visto no PTT conta como coberto, não como ausente. "Sem dado" aparece quando a leitura do looking glass daquela família não foi completa na data. As communities são a declaração do membro e o perfil é inferido; os prefixos marcados como rejeitados vêm de uma amostra.',
   'recursos-ipv4': 'São blocos delegados e sua aparição na tabela. Um bloco não anunciado pode estar em uso, e o sinal de terceiros é uma hipótese.',
 }
 const RECOLHIDO = new Set(['diagnostico', 'politica-rs', 'instalacoes'])
@@ -96,6 +98,8 @@ def({ id: 'route-servers', titulo: 'Nos route servers do IX.br', ordem: 37, depe
   nota: 'estado das sessões BGP no route server na data da coleta; sem causa atribuída', aplicavel: (c) => !!c.routeServers, Componente: RouteServersAsnBloco })
 def({ id: 'politica-rs', titulo: 'Política de roteamento nos route servers', ordem: 38, depende: ['useAsnPerfil'], fontes: ['ixbr_alice_rotas', 'ixbr_alice'], selo: 'inferido',
   nota: 'communities declaradas e rotas rejeitadas, só de quem foi coletado; o perfil (aberto, seletivo, restritivo) é inferido', aplicavel: (c) => !!c.politicaRs, Componente: PoliticaRsAsnBloco })
+def({ id: 'prefixos-ptt', titulo: 'Prefixos nos PTTs', ordem: 38.2, depende: ['useAsnPerfil'], fontes: ['fulltable_routeviews', 'lg_ixbr', 'ixbr_alice', 'ixbr_alice_rotas'], selo: 'fato',
+  nota: 'universo e contagens medidos (tabela global e route server); o perfil por communities é inferido', aplicavel: (c) => !!c.prefixosPtt && c.prefixosPtt.ptts.length > 0, Componente: PrefixosPttBloco })
 def({ id: 'organizacao', titulo: 'Organização e abuso', ordem: 37.5, depende: ['useAsnPerfil'], fontes: ['caida_as2org', 'abusech'], selo: 'estimado',
   nota: 'organização inferida pelo CAIDA a partir do WHOIS (não é grupo societário); abuso é contagem de terceiros (Feodo Tracker), sem veredito', aplicavel: (c) => !!c.organizacao || !!c.abuso, Componente: OrganizacaoAsnBloco })
 def({ id: 'bloqueios', titulo: 'Bloqueios e interferência (OONI)', ordem: 37.7, depende: ['useAsnPerfil'], fontes: ['ooni_bloqueios'], selo: 'estimado',

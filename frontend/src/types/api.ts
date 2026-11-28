@@ -3228,3 +3228,75 @@ export interface ResumoRoteamento {
   saude: Record<'v6' | 'v4', { mais_especificos: number | null; mais_especificos_pct: number | null; filtraveis: number | null }> & { /** Por família quando medido; nulo (com `moas_indisponivel`) quando a coleta do snapshot guardou uma origem por prefixo. */ moas: Record<'v6' | 'v4', { prefixos: number; prefixos_br: number; coletores: number } | null> | null; moas_indisponivel?: string }
   limites: string
 }
+
+/** Estado de um prefixo do AS no route server de um PTT (`/asns/{asn}/prefixos-ptt`). */
+export type EstadoPrefixoPtt = 'direto' | 'direto_e_terceiros' | 'so_terceiros' | 'coberto_por_agregado' | 'rejeitado' | 'ausente' | 'sem_dado'
+
+export interface FamiliaPrefixosPtt {
+  /** `sem_dado`: a leitura do looking glass daquela família faltou na data. */
+  status: 'ok' | 'sem_dado'
+  universo: number
+  direto: number
+  direto_e_terceiros: number
+  so_terceiros: number
+  coberto_por_agregado: number
+  rejeitado: number
+  ausente: number
+  sem_dado: number
+  fora_universo: number
+  vizinhos_terceiros: { asn: number; prefixos: number }[]
+  sessao?: string | null
+  vizinho_direto?: boolean
+}
+
+export interface PrefixoPtt {
+  p: string
+  f: 'v6' | 'v4'
+  e: EstadoPrefixoPtt
+  via?: number[]
+  agregado?: string
+  agregado_origem?: number
+  rejeicao?: string[]
+  fora_universo?: boolean
+}
+
+export interface LinhaPrefixosPtt {
+  ixp: string
+  nome: string
+  familias: Partial<Record<'v6' | 'v4', FamiliaPrefixosPtt>>
+  rejeicoes: {
+    rotas: Partial<Record<'v6' | 'v4', number | null>>
+    motivos: { codigo: string; rotulo?: string | null; rotas: number }[] | null
+    motivos_status: 'ok' | 'sem_dado' | 'sem_rejeicao'
+    sem_motivo?: number
+    coletado_ate?: string | null
+    rotas_total?: number | null
+  } | null
+  communities: {
+    status: 'ok' | 'sem_dado'
+    perfil?: string | null
+    perfil_criterio?: string | null
+    perfil_inferido?: boolean
+    rotas?: number | null
+    acoes?: Record<string, { fracao_max: number | null; alvos_total: number; alvos: { alvo: number | null; rotulo?: string | null; fracao: number | null }[] }>
+    coletado_ate?: string | null
+    herdado?: boolean
+  } | null
+  prefixos_total: number
+}
+
+export interface PrefixosPttAsn {
+  snapshot_date: string
+  asn: number
+  limites: string
+  resumo: { ptts: number; ptts_avaliados: number; ptts_todos_diretos: number; ptts_com_so_terceiros: number }
+  ptts: LinhaPrefixosPtt[]
+}
+
+export interface PrefixosPttLista extends LinhaPrefixosPtt {
+  snapshot_date: string
+  asn: number
+  limit: number
+  offset: number
+  prefixos: PrefixoPtt[]
+}
