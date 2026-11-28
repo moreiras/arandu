@@ -9,7 +9,7 @@ import { ComoLer } from '../../../components/ui/ComoLer'
 import { Kpi } from '../../../components/ui/Kpi'
 import { ResumoEmTexto, type FraseResumo } from '../../../components/ui/ResumoEmTexto'
 import { GrupoFontes } from '../../../components/ui/FontesEDatas'
-import { COR_SEM_DADO } from '../../../components/maps/coresCoropletico'
+import { COR_PIX, COR_PIX_CONTORNO, COR_SEM_DADO } from '../../../components/maps/coresCoropletico'
 import { useAreaInfluenciaPtt, useCentroides } from '../../../hooks/entidades'
 import { ehAlcance, expressaoFaixas, formatarKm, frasesArea, frasesAlcance, pct, ROTULO_FAIXA, ROTULO_FAIXA_CURTO, ROTULO_VISAO_PTT, TONS_UM_MATIZ, VISOES_PTT, type Faixa } from '../../../lib/areaInfluencia'
 import { palavra } from '../../../lib/sintese'
@@ -108,7 +108,7 @@ function Corpo({ d }: { d: AreaInfluenciaPtt }) {
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
         <Suspense fallback={<p className="text-sm text-gray-400" role="status">Carregando o mapa…</p>}>
           <Coropletico cor={cor} nivel="municipio" altura={420} caixa={caixa} pontos={pontos}
-            descricao={`Mapa dos municípios com acessos ${noPttNome} na visão ${ROTULO_VISAO_PTT[visao].toLowerCase()}, pintados pela faixa de distância. O ponto com anel marca o PIX. Os mesmos números estão nas tabelas abaixo.`}
+            descricao={`Mapa dos municípios com acessos ${noPttNome} na visão ${ROTULO_VISAO_PTT[visao].toLowerCase()}, pintados pela faixa de distância. O ponto âmbar com anel escuro marca o PIX. Os mesmos números estão nas tabelas abaixo.`}
             rotulo={(ibge, nome, uf) => {
               const m = atual?.municipios_faixa[ibge]
               return m ? `${nome}/${uf}: ${ROTULO_FAIXA_CURTO[m[1] as Faixa]}, ${n(m[0])} ${alcance ? palavra(m[0], 'acesso no alcance', 'acessos no alcance') : palavra(m[0], 'acesso atribuído', 'acessos atribuídos')}` : `${nome}/${uf}: sem acessos ${noPtt}`
@@ -122,7 +122,7 @@ function Corpo({ d }: { d: AreaInfluenciaPtt }) {
               <li key={f} className="flex items-center gap-2"><span className="inline-block h-3 w-5 rounded-sm border border-gray-300" style={{ background: TONS_UM_MATIZ[f] }} aria-hidden="true" />{ROTULO_FAIXA[f]}</li>
             ))}
             <li className="flex items-center gap-2"><span className="inline-block h-3 w-5 rounded-sm border border-gray-300" style={{ background: COR_SEM_DADO }} aria-hidden="true" />Sem acessos {noPtt}</li>
-            <li className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full border-2 border-gray-900 bg-white" aria-hidden="true" />PIX do PTT</li>
+            <li className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full border-2" style={{ background: COR_PIX, borderColor: COR_PIX_CONTORNO }} aria-hidden="true" />PIX do PTT</li>
           </ul>
           <p>Tons de uma cor só, do mais escuro (perto) ao mais claro (longe). A cor só ordena as faixas.</p>
         </figure>
