@@ -62,13 +62,19 @@ describe('Privacidade: textos aprovados (PT-13b)', () => {
     expect(t).not.toContain('limite diário de chamadas do MCP')
   })
 
-  it('(d) seção 2.5 sobre localStorage', () => {
+  it('(d) seção 2.6 sobre localStorage', () => {
     const t = texto()
-    expect(t).toContain('2.5 Armazenamento no navegador')
+    expect(t).toContain('2.6 Armazenamento no navegador')
     expect(t).toContain('O site guarda no armazenamento local do seu navegador (localStorage) a sua preferência de leitura confortável, as buscas recentes da barra de busca e a orientação do mapa. Esses dados ficam só no seu navegador, não são enviados ao servidor e deixam de existir quando você limpa os dados do site.')
   })
 
   it('(e) log de páginas de quem tem conta, com IP e 3 meses', () => {
     expect(texto()).toContain('Para quem tem conta, as páginas visitadas no site também são registradas com data e hora, identificador interno da conta, endereço IP e caminho da página, por 3 meses.')
+  })
+
+  it('(f) seção 2.5 sobre aplicativos conectados (OAuth)', () => {
+    const t = texto()
+    expect(t).toContain('2.5 Aplicativos conectados (OAuth)')
+    expect(t).toContain('nunca os próprios acessos')
   })
 })
