@@ -104,7 +104,7 @@ class SnapshotSummary(BaseModel):
     ixps_ok: int = Field(description="IXPs com coleta completa (v4 + v6)", examples=[12])
     ixps_partial: int = Field(description="IXPs com coleta parcial (apenas v4 ou v6)", examples=[8])
     ixps_missing: int = Field(description="IXPs sem dados coletados", examples=[19])
-    total_asns_br: int = Field(description="ASNs brasileiros: os que a LACNIC delegou ao Brasil (is_br). A lista do Registro.br, com alguns ASNs a mais, é registro_br_asns", examples=[9104])
+    total_asns_br: int = Field(description="ASNs brasileiros: os que o LACNIC delegou ao Brasil (is_br). A lista do Registro.br, com alguns ASNs a mais, é registro_br_asns", examples=[9104])
     total_asns_global: int = Field(description="Total de ASNs observados (BR + globais)", examples=[86885])
     br_asns_with_ipv6: int = Field(description="ASNs BR com algum IPv6: alocado no Registro.br, visível na tabela global ou visto num PTT do IX.br (não é o mesmo que anunciar; para anúncio veja br_asns_ft_v6)", examples=[1823])
     br_ipv6_pct: float = Field(description="% dos ASNs brasileiros (LACNIC) com algum IPv6 (alocado, na tabela global ou num PTT); não mede anúncio", examples=[20.02])

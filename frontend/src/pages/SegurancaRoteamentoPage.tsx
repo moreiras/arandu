@@ -92,7 +92,7 @@ const MEDIDAS: Array<[string, string, string]> = [
   ['aspa', 'ASPA', '% dos ASNs do recorte que publicam ASPA'],
 ]
 
-/** Valor do componente no agregado: média simples ou ponderada (% de ASNs ou de usuários); a ASPA é a fração de ASNs do recorte que publicam. */
+/** Valor do componente no agregado: média simples ou ponderada (% de ASNs ou de usuários); o ASPA é a fração de ASNs do recorte que publicam. */
 function medida(a: ProntidaoAgregado, c: string, pesoUsuarios: boolean): { v: number | null; n: number; peso: number | null; avisos: string[] } {
   const m = a.medicoes?.[c]
   if (!m) return { v: null, n: 0, peso: null, avisos: [] }

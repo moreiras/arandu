@@ -158,7 +158,7 @@ export function ExternalIXPTable({ ixps }: Props) {
             <Th label="Localização" tooltip="Cidade e país" sortKey="location" {...thProps} align="left" className="text-left" />
             <Th label="Região" tooltip="Região geográfica" sortKey="region" {...thProps} align="left" className="text-left" />
             <Th label="Total" tooltip="Redes (ASNs distintos) declaradas no PeeringDB; uma rede com duas portas conta uma vez (snapshots anteriores a 2026-11 contavam portas)" sortKey="member_count" {...thProps} className="border-l border-gray-200" />
-            <Th label="Do Brasil" tooltip="Redes com ASN delegado pela LACNIC ao Brasil" sortKey="br_member_count" {...thProps} />
+            <Th label="Do Brasil" tooltip="Redes com ASN delegado pelo LACNIC ao Brasil" sortKey="br_member_count" {...thProps} />
             <Th label="% do Brasil" tooltip="Redes brasileiras ÷ redes" sortKey="pct_br" {...thProps} />
           </tr>
         </thead>

@@ -59,7 +59,7 @@ def glossario() -> str:
   consta na lista oficial de participantes, com ou sem sessão. *Originador*: seus
   prefixos são visíveis no PTT, possivelmente via um upstream.
 
-- **ASN brasileiro** — `is_br`: os ASNs que a LACNIC delegou ao Brasil. A lista do
+- **ASN brasileiro** — `is_br`: os ASNs que o LACNIC delegou ao Brasil. A lista do
   Registro.br (`registro_br_asns`) tem alguns ASNs a mais e é a base da análise de rotas.
 
 - **Prefixos RIR vs. global** — `rir_prefixes` vêm do Registro.br (fonte

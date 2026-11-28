@@ -55,7 +55,7 @@ describe('sinteseHome', () => {
   it('rede e IPv6 numa frase, com os números dos cartões e o rótulo de universo do PT-15', () => {
     const t = sinteseHome(kpis, dados).find((x) => x.id === 'rede')!
     const valor = (id: string) => kpis.rede.find((k) => k.id === id)!.valor!
-    expect(t.texto).toBe(`Dos ${valor('ases')} ASNs brasileiros (delegados pela LACNIC ao Brasil), ${valor('ipv6')} originam ao menos um prefixo IPv6 na tabela global.`)
+    expect(t.texto).toBe(`Dos ${valor('ases')} ASNs brasileiros (delegados pelo LACNIC ao Brasil), ${valor('ipv6')} originam ao menos um prefixo IPv6 na tabela global.`)
     expect(t.selo).toBe('fato')
   })
 

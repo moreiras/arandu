@@ -116,7 +116,7 @@ export function AggregationTable({ data, date }: Props) {
               <th className="text-xs font-medium text-gray-500 text-left pb-1.5 px-2">Organização</th>
               <th className="text-xs font-medium text-gray-500 text-left pb-1.5 px-2">Família</th>
               <SortTh k="current"          label="Rotas atuais"  right tooltip="Número de prefixos que o ASN anuncia atualmente na tabela global." />
-              <SortTh k="savings_origin"   label="Redução"       right tooltip="Quantas rotas seriam eliminadas se o ASN agregasse seus blocos contíguos. Calculado com ipaddress.collapse_addresses." />
+              <SortTh k="savings_origin"   label="Redução"       right tooltip="Quantas rotas seriam eliminadas se o ASN agregasse seus blocos contíguos." />
               <SortTh k="savings_path_pct" label="Redução %"     right tooltip="Percentual de redução em relação ao total atual. Quanto maior, maior o potencial de compactação." />
             </tr>
           </thead>

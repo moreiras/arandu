@@ -9,6 +9,8 @@ import type { ResumoUf } from '../../types/api'
 import { corDaEscala, ESCALA_SEQUENCIAL, ESCALA_UM_TOM, LEGENDA_SEQUENCIAL, LEGENDA_UM_TOM } from '../../lib/escalasMapa'
 import { nomeUf } from '../../lib/ufs'
 import { VerDados } from '../../components/ui/VerDados'
+import { BussolaGrade, posicaoNaOrientacao, useOrientacaoGrade } from './BussolaGrade'
+import { orientacaoPreferida, ORIENTACAO_SUL } from '../../lib/orientacaoMapa'
 
 /** Posição (coluna, linha) de cada UF numa grade que lembra o mapa do Brasil — todas do mesmo tamanho, para a área não distorcer a comparação. */
 export const POSICAO_UF: Record<string, [number, number]> = {
@@ -104,10 +106,11 @@ export function corDaCelula(valor: number | null, maximo: number, escala: readon
  * A grade das 27 UFs (reutilizável: cartograma da home e de `/estados`, pequenos múltiplos): uma célula por UF no lugar aproximado do mapa, todas do mesmo tamanho.
  * As células são decorativas (`aria-hidden`); a lista de UFs da página é o caminho por teclado e leitor de tela.
  */
-export function GradeUfs({ valores, maximo, texto, rotulo, pequeno = false, minimo = 0, destaque, escala, nDe }: { valores: (uf: string) => number | null; maximo: number; texto: (v: number) => string; rotulo: string; pequeno?: boolean; minimo?: number; destaque?: string; escala?: readonly string[]; nDe?: (uf: string) => number | null }) {
+export function GradeUfs({ valores, maximo, texto, rotulo, pequeno = false, minimo = 0, destaque, escala, nDe, sulParaCima = orientacaoPreferida() === ORIENTACAO_SUL }: { valores: (uf: string) => number | null; maximo: number; texto: (v: number) => string; rotulo: string; pequeno?: boolean; minimo?: number; destaque?: string; escala?: readonly string[]; nDe?: (uf: string) => number | null; sulParaCima?: boolean }) {
   return (
     <div className={`grid gap-1 mx-auto ${pequeno ? 'max-w-[17rem]' : 'max-w-md'}`} style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }} data-testid="cartograma">
-      {Object.entries(POSICAO_UF).map(([uf, [col, lin]]) => {
+      {Object.entries(POSICAO_UF).map(([uf, pos]) => {
+        const [col, lin] = posicaoNaOrientacao(pos, sulParaCima)
         const v = valores(uf)
         const { fundo, escuro } = corDaCelula(v == null ? null : v - minimo, maximo - minimo, escala)
         const n = v == null ? null : nDe?.(uf) ?? null
@@ -133,6 +136,7 @@ export function GradeUfs({ valores, maximo, texto, rotulo, pequeno = false, mini
  */
 export function CartogramaUfs({ ufs, metricas, titulo = 'Brasil por UF', inicial, compacto: pequeno = false, destaque, agrupar = false }: { ufs: ResumoUf[]; metricas?: string[]; titulo?: string; inicial?: string; compacto?: boolean; destaque?: string; agrupar?: boolean }) {
   const lista = metricas ? metricas.flatMap((id) => METRICAS.filter((m) => m.id === id)) : METRICAS.filter((m) => ['acessos', 'fibra', 'usuarios', 'ptts'].includes(m.id))
+  const [sulParaCima, alternarOrientacao] = useOrientacaoGrade()
   const [metricaId, setMetricaId] = useState(inicial ?? lista[0].id)
   const metrica = lista.find((m) => m.id === metricaId) ?? lista[0]
   const porUf = new Map(ufs.map((u) => [u.uf, u]))
@@ -166,7 +170,8 @@ export function CartogramaUfs({ ufs, metricas, titulo = 'Brasil por UF', inicial
           </div>
         )}
       </div>
-      <GradeUfs valores={(uf) => { const u = porUf.get(uf); return u ? metrica.valor(u) : null }} maximo={maximo} texto={metrica.texto} rotulo={metrica.rotulo} pequeno={pequeno} destaque={destaque}
+      <BussolaGrade sulParaCima={sulParaCima} aoAlternar={alternarOrientacao} pequeno={pequeno} />
+      <GradeUfs valores={(uf) => { const u = porUf.get(uf); return u ? metrica.valor(u) : null }} maximo={maximo} texto={metrica.texto} rotulo={metrica.rotulo} pequeno={pequeno} destaque={destaque} sulParaCima={sulParaCima}
         escala={escala} nDe={metrica.n ? (uf) => { const u = porUf.get(uf); return u ? metrica.n!(u) : null } : undefined} />
       <div className={`mt-3 mx-auto ${pequeno ? 'max-w-[17rem]' : 'max-w-md'} flex items-center gap-2 text-xs text-gray-500`} aria-hidden="true">
         <span>menor</span>
