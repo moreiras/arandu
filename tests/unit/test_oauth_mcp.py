@@ -459,3 +459,14 @@ def test_tool_que_exige_conta_devolve_o_desafio(ambiente):
     assert d["isError"] is True and d["structuredContent"] == {"contatos_liberados": False}
     desafio = d["_meta"]["mcp/www_authenticate"][0]
     assert desafio.startswith("Bearer ") and "resource_metadata=" in desafio and 'error="invalid_token"' in desafio
+
+
+@pytest.mark.parametrize("client_id", ["cliente-ç", "\u00e9" * 10, "\U0001F600"])
+def test_client_id_nao_ascii_nao_gera_500(ambiente, client_id):
+    cli, dp, conta = ambiente
+    cid, t = _fluxo(cli, conta)
+    assert cli.post("/oauth/revoke", data={"token": t["refresh_token"], "client_id": client_id}).status_code == 200
+    assert oauth.verificar_acesso(dp, t["access_token"], MCP) == conta.conta_id          # de outro cliente: não revoga
+    r = cli.post("/oauth/token", data={"grant_type": "refresh_token", "refresh_token": t["refresh_token"], "client_id": client_id})
+    assert r.status_code == 401 and r.json()["error"] == "invalid_client"
+    assert oauth.ler_pedido(dp, "x", client_id) is None
