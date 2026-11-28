@@ -146,7 +146,7 @@ export function Sobre() {
         <h2 className="text-base font-semibold text-gray-800">Por que há vários totais</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           O mesmo nome (&ldquo;ASNs brasileiros&rdquo;, &ldquo;participantes&rdquo;, &ldquo;declarantes&rdquo;, &ldquo;municípios&rdquo;, &ldquo;usuários&rdquo;) pode contar
-          conjuntos diferentes. Um total depende de três escolhas: a regra de &ldquo;brasileiro&rdquo; (a delegação da LACNIC ao Brasil ou a lista de alocações do
+          conjuntos diferentes. Um total depende de três escolhas: a regra de &ldquo;brasileiro&rdquo; (a delegação do LACNIC ao Brasil ou a lista de alocações do
           Registro.br, que tem alguns ASNs a mais); o que conta como presença (sessão com o route server, cadastro de participantes ou prefixo visto no PTT); e se o número
           é uma união ou uma soma por PTT, com qual denominador. Por isso cada rótulo do site diz o universo, e dois números do mesmo nome com valores diferentes na mesma
           página seriam um defeito. A soma dos usuários estimados por PTT, por exemplo, conta o mesmo usuário em cada PTT onde o seu ASN aparece e não é o total do país.

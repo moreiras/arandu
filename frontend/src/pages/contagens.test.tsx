@@ -52,9 +52,9 @@ describe('rótulo por universo (PT-15)', () => {
     expect([...rede, ...mercado].find((k) => k.id === 'ases')!.fonte).toBe('LACNIC (delegated-extended)')
   })
 
-  it('o resumo do panorama técnico e o painel de estatísticas rotulam o total de ASNs pela delegação da LACNIC', () => {
+  it('o resumo do panorama técnico e o painel de estatísticas rotulam o total de ASNs pela delegação do LACNIC', () => {
     expect(fonte('/features/panorama/ResumoTecnico.tsx')).toMatch(/rotuloDe\('asnsLacnic'\)/)
     expect(fonte('/features/panorama/ResumoTecnico.tsx')).toMatch(/rotuloDe\('sessaoRs'\)/)
-    expect(fonte('/components/stats/StatsOverview.tsx')).toMatch(/delegados pela LACNIC ao Brasil/)
+    expect(fonte('/components/stats/StatsOverview.tsx')).toMatch(/delegados pelo LACNIC ao Brasil/)
   })
 })

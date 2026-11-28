@@ -41,6 +41,38 @@ export function ordenar<T>(dados: readonly T[], valor: (linha: T) => Valor, dir:
     .map((x) => x.linha)
 }
 
+/**
+ * Chave de ordenação de um prefixo ("2001:db8::/32", "200.160.0.0/20"): primeiro a família (IPv6 antes de IPv4), depois o tamanho do
+ * prefixo (/10 antes de /24, ou seja, o comprimento menor primeiro) e por fim o endereço, numericamente. É uma cadeia só de dígitos e de
+ * mesmo tamanho, que a comparação de `ordenar` ordena corretamente; entrada inválida vira `null` (vai para o fim).
+ */
+export function chavePrefixo(prefixo: string | null | undefined): string | null {
+  const m = /^([^/\s]+)\/(\d{1,3})$/.exec((prefixo ?? '').trim())
+  if (!m) return null
+  const [, ender, len] = m
+  let valor: bigint
+  let fam: string
+  if (ender.includes(':')) {
+    const partes = ender.split('::')
+    if (partes.length > 2) return null
+    const lado = (t: string) => (t ? t.split(':') : [])
+    const ini = lado(partes[0])
+    const fim = partes.length === 2 ? lado(partes[1]) : []
+    if (partes.length === 1 && ini.length !== 8) return null
+    const meio = partes.length === 2 ? Array(8 - ini.length - fim.length).fill('0') : []
+    const grupos = [...ini, ...meio, ...fim]
+    if (grupos.length !== 8 || grupos.some((g) => !/^[0-9a-fA-F]{1,4}$/.test(g))) return null
+    valor = grupos.reduce((acc, g) => (acc << 16n) | BigInt(parseInt(g, 16)), 0n)
+    fam = '0'
+  } else {
+    const o = ender.split('.')
+    if (o.length !== 4 || o.some((x) => !/^\d{1,3}$/.test(x) || Number(x) > 255)) return null
+    valor = o.reduce((acc, x) => (acc << 8n) | BigInt(Number(x)), 0n)
+    fam = '1'
+  }
+  return fam + len.padStart(3, '0') + valor.toString().padStart(39, '0')
+}
+
 /** Próxima ordem ao clicar em `campo`: outra coluna começa em `primeiro`; a mesma coluna inverte. */
 export function alternarOrdem<C extends string>(atual: Ordem<C> | null | undefined, campo: C, primeiro: Sentido = 'desc'): Ordem<C> {
   if (atual?.campo === campo) return { campo, dir: atual.dir === 'asc' ? 'desc' : 'asc' }

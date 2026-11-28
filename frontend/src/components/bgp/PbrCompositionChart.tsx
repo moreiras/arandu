@@ -89,7 +89,7 @@ export function PbrCompositionChart({ data }: Props) {
         <>
           <p className="text-xs text-gray-600 mt-2">
             Rota brasileira é a de prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio não define.{' '}
-            <strong>Completo</strong>: prefixo brasileiro anunciado por ASN brasileiro (delegado pela LACNIC ao Brasil).{' '}
+            <strong>Completo</strong>: prefixo brasileiro anunciado por ASN brasileiro (delegado pelo LACNIC ao Brasil).{' '}
             <strong>Apenas prefixo BR</strong>: prefixo brasileiro anunciado por outro ASN. As duas somam o total.
           </p>
           <p className="text-xs text-gray-600 mt-1">

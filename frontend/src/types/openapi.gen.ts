@@ -5989,7 +5989,7 @@ export interface components {
             snapshot_date: string;
             /**
              * Total Asns Br
-             * @description ASNs brasileiros: os que a LACNIC delegou ao Brasil (is_br). A lista do Registro.br, com alguns ASNs a mais, é registro_br_asns
+             * @description ASNs brasileiros: os que o LACNIC delegou ao Brasil (is_br). A lista do Registro.br, com alguns ASNs a mais, é registro_br_asns
              */
             total_asns_br: number;
             /**

@@ -25,7 +25,7 @@ describe('/snapshots', () => {
     )
     montar()
     fireEvent.click(await screen.findByText('2026-11-22'))
-    expect(await screen.findByText('ASNs brasileiros (delegados pela LACNIC ao Brasil)')).toBeTruthy()
+    expect(await screen.findByText('ASNs brasileiros (delegados pelo LACNIC ao Brasil)')).toBeTruthy()
     expect(screen.getByText('ASNs brasileiros cujos prefixos aparecem no IX.br')).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/alocados pelo Registro\.br|ASN BR no IX\.br/)
   })
@@ -39,7 +39,7 @@ describe('/snapshots', () => {
     )
     montar()
     fireEvent.click(await screen.findByText('2026-11-22'))
-    const lacnic = (await screen.findByText('ASNs brasileiros (delegados pela LACNIC ao Brasil)')).closest('div')!
+    const lacnic = (await screen.findByText('ASNs brasileiros (delegados pelo LACNIC ao Brasil)')).closest('div')!
     const registro = screen.getByText('ASNs na lista do Registro.br').closest('div')!
     expect(lacnic.textContent).toContain('9.129')
     expect(registro.textContent).toContain('9.150')

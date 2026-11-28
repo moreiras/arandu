@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from 'react'
 import { ESCALA_SEQUENCIAL } from '../../lib/escalasMapa'
 import { GradeUfs, POSICAO_UF } from './CartogramaUfs'
+import { BussolaGrade, useOrientacaoGrade } from './BussolaGrade'
 
 export interface IndicadorUf {
   id: string
@@ -24,6 +25,7 @@ export interface IndicadorUf {
  * já que as células da grade são decorativas).
  */
 export function CartogramaIndicador({ titulo, indicadores, verDados, inicial }: { titulo?: string; indicadores: IndicadorUf[]; verDados?: ReactNode; inicial?: string }) {
+  const [sulParaCima, alternarOrientacao] = useOrientacaoGrade()
   const [id, setId] = useState(inicial ?? indicadores[0]?.id)
   const ind = indicadores.find((i) => i.id === id) ?? indicadores[0]
   if (!ind) return null
@@ -42,7 +44,8 @@ export function CartogramaIndicador({ titulo, indicadores, verDados, inicial }: 
           </div>
         )}
       </div>
-      <GradeUfs valores={ind.valor} maximo={maximo} texto={ind.texto} rotulo={ind.rotulo} />
+      <BussolaGrade sulParaCima={sulParaCima} aoAlternar={alternarOrientacao} />
+      <GradeUfs valores={ind.valor} maximo={maximo} texto={ind.texto} rotulo={ind.rotulo} sulParaCima={sulParaCima} />
       <div className="mx-auto max-w-md flex items-center gap-2 text-xs text-gray-500" aria-hidden="true">
         <span>0</span>
         <span className="h-2 flex-1 rounded" style={{ background: `linear-gradient(to right, ${ESCALA_SEQUENCIAL.join(', ')})` }} />

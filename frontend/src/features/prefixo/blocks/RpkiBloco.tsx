@@ -33,7 +33,7 @@ function diagnostico(r: RpkiObservado, prefix: string): string {
 const autoriza = (v: boolean | null) => (v == null ? '—' : v ? 'sim' : 'não')
 
 /** Validação de origem (RFC 6811) do par anunciado, calculada no servidor: estado, motivo, os ROAs de qualquer AS que cobrem o
- *  prefixo (PFX-E4) e a ASPA do AS de origem observado. Sem anúncio, nada é validado (PFX-E2). */
+ *  prefixo (PFX-E4) e o ASPA do AS de origem observado. Sem anúncio, nada é validado (PFX-E2). */
 export function RpkiBloco({ dados }: BlocoProps<PrefixoCtx>) {
   const { prefix, info, asn } = dados
   const r = info.rpki_observado

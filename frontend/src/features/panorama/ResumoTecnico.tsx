@@ -70,7 +70,7 @@ export function ResumoTecnico() {
       <Tema titulo="Recursos e visibilidade" links={[['?aba=ipv6', 'IPv6'], ['?aba=ipv4', 'IPv4'], ['/bgp', 'Tabela BGP']]}>
         <Kpi selo="fato" rotulo={rotuloDe('asnsLacnic')} valor={num(s?.total_asns_br)} tom="primario" fonte="LACNIC (delegated-extended)" dataRef={ref} />
         <Kpi selo="fato" rotulo={rotuloDe('asnsVisiveis')} valor={num(gt?.br_asns_in_ft)} referencia={pct(fracao(gt?.br_asns_in_ft, s?.total_asns_br)) ? `${pct(fracao(gt?.br_asns_in_ft, s?.total_asns_br))} dos ASNs brasileiros (LACNIC)` : undefined}
-          explicacao="ASNs brasileiros (delegados pela LACNIC ao Brasil) que originam ao menos um prefixo na tabela de roteamento global (RouteViews)." fonte="RouteViews e LACNIC" dataRef={ref} />
+          explicacao="ASNs brasileiros (delegados pelo LACNIC ao Brasil) que originam ao menos um prefixo na tabela de roteamento global (RouteViews)." fonte="RouteViews e LACNIC" dataRef={ref} />
         <Kpi selo="fato" rotulo="Espaço IPv6 alocado visível na tabela global" valor={pct(gt?.v6_br_coverage_pct)} tom="v6" explicacao="Parte do espaço IPv6 alocado pelo Registro.br que aparece anunciado na tabela global." fonte="RouteViews e Registro.br" dataRef={ref} />
         <Kpi selo="fato" rotulo="Espaço IPv4 alocado visível na tabela global" valor={pct(gt?.v4_br_coverage_pct)} tom="v4" explicacao="Parte do espaço IPv4 alocado pelo Registro.br que aparece anunciado na tabela global." fonte="RouteViews e Registro.br" dataRef={ref} />
       </Tema>
