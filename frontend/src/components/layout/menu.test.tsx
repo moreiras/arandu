@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { MenuTema } from './MenuTema'
-import { GRUPOS_MENU, ITENS_AVULSOS, grupoAtivo, itemAtivo } from './menu'
+import { GRUPOS_MENU, ITENS_AVULSOS, entradasMenu, grupoAtivo, itemAtivo } from './menu'
 
 const main = readFileSync(resolve(__dirname, '../../main.tsx'), 'utf-8')
 const rotas = [...main.matchAll(/<Route path="([^"]+)"/g)].map((m) => '/' + m[1])
@@ -41,6 +41,12 @@ describe('menu por tema', () => {
     expect(comparar.descricao).toBeTruthy()
     expect(rotas).toContain('/comparar')
     for (const consulta of ['', '?tipo=asn&ids=1,2', '?modo=datas', '?ixp=sp,rj']) expect(itemAtivo(comparar, '/comparar', consulta), consulta).toBe(true)
+  })
+
+  it('ordem da barra: grupos temáticos, Comparar e por último Dados', () => {
+    const rotulos = entradasMenu().map((e) => (e.tipo === 'grupo' ? e.grupo.rotulo : e.item.rotulo))
+    expect(rotulos.slice(-2)).toEqual(['Comparar', 'Dados'])
+    expect(rotulos).toHaveLength(GRUPOS_MENU.length + ITENS_AVULSOS.length)
   })
 
   it('páginas de detalhe acendem o grupo da lista de origem', () => {

@@ -122,7 +122,7 @@ curl -s http://localhost/api/v1/schema                    # coleções e campos 
 
 Toda rota aceita `?date=AAAA-MM-DD`; sem ela, vale o snapshot mais recente. A documentação completa das rotas está em
 `/api/v1/docs`. Sem login, a API e o MCP entregam uma prévia (listas curtas, as datas mais recentes, orçamento por minuto, hora e dia);
-o resto exige conta. Contatos nunca saem pelo MCP e, pela API, só com conta e com cota.
+o resto exige conta. Contatos só saem com conta e com cota: pela API, nas rotas de contatos e, no MCP, só com chave de conta, pelas tools `asn_contatos` e `operadora_contatos` (uma entidade por chamada).
 
 **MCP:** o endereço é `/mcp` (Streamable HTTP). Sem chave, o cliente recebe a prévia. Com conta, a página *Perfil* do site gera uma
 chave pessoal e mostra o comando pronto para cada cliente, por exemplo:
