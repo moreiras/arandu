@@ -18,14 +18,14 @@ def _classify_pbr(
     registro_br: dict,
     br_asns: set[int] | None = None,
 ) -> tuple[list[dict], list[dict]]:
-    """Classifica as rotas com prefixo em bloco do Registro.br ou origem num ASN da lista do Registro.br.
+    """Classifica as rotas com prefixo em bloco do Registro.br ou origem num ASN da lista de origens do Registro.br.
 
     Retorna (rotas_v4, rotas_v6) — listas de dicts com campos:
       prefix, afi, origin_as, is_origin_br, is_prefix_br
     As rotas brasileiras (P_BR) são só as `is_prefix_br` (`separar_rota_br`); as de origem BR fora de bloco do Registro.br são
     contadas à parte.
     """
-    if br_asns is None:                       # sem a delegação LACNIC: a lista do Registro.br (9.150 em 2026-11-22, 21 a mais que is_br)
+    if br_asns is None:                       # sem a delegação LACNIC: a lista de origens do Registro.br (9.150 em 2026-11-22, 21 a mais que is_br)
         br_asns = {a["asn"] for a in registro_br.get("asns", [])}
 
     # Trie de blocos alocados pelo Registro.br
@@ -66,7 +66,7 @@ def _classify_pbr(
 
 def asns_brasileiros(lacnic_delegated: dict | None, registro_br: dict) -> set[int]:
     """"ASN brasileiro" = delegação LACNIC com país BR (`is_br`), a mesma regra do índice de ASNs, dos PTTs e da home (D4). Sem o
-    arquivo da delegação, cai na lista do Registro.br."""
+    arquivo da delegação, cai na lista de origens do Registro.br."""
     br = (lacnic_delegated or {}).get("br_asns")
     return {int(a) for a in br} if br else {a["asn"] for a in registro_br.get("asns", [])}
 

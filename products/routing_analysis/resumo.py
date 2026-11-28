@@ -12,7 +12,7 @@ para servir meia dúzia de números (diretriz de memória da API). O estado RPKI
 não existia em nenhum agregado: só bloco a bloco na cobertura do Registro.br.
 
 Rotas brasileiras = P_BR (prefixo contido em bloco alocado pelo Registro.br; a origem não define), a mesma definição da página
-Tabela BGP. As rotas de ASN da lista do Registro.br em espaço de outro RIR saem contadas à parte (`asn_br_fora_de_bloco`).
+Tabela BGP. As rotas de ASN da lista de origens do Registro.br em espaço de outro RIR saem contadas à parte (`asn_br_fora_de_bloco`).
 O espaço é a união dos prefixos de cada estado; um bloco pode ter rotas em mais de um estado (um agregado válido e um
 mais-específico inválido), por isso os espaços por estado não somam necessariamente o total.
 
@@ -92,7 +92,7 @@ def montar(date_str: str, pbr_v4: list[dict], pbr_v6: list[dict], rpki_index: di
         "snapshot_date": date_str,
         "generated_at": now_iso(),
         "definicao": "Rotas brasileiras (P_BR): prefixo contido em bloco alocado pelo Registro.br, na tabela global (RouteViews); a origem do "
-                     "anúncio não define. Rotas de ASN da lista do Registro.br em espaço de outro RIR ficam fora do total "
+                     "anúncio não define. Rotas de ASN da lista de origens do Registro.br em espaço de outro RIR ficam fora do total "
                      "(asn_br_fora_de_bloco). Estado RPKI de origem (RFC 6811) contra os VRPs do snapshot.",
         "vrps": vrps,
         "rotas_br": {afi: {**{k: (summary or {}).get(afi, {}).get(k) for k in ("pbr_routes", "pbr_pct", "br_origin_asns", "total_routes_global")},

@@ -18,7 +18,7 @@ export interface Universo {
 
 export const UNIVERSOS = {
   asnsLacnic: { rotulo: 'ASNs brasileiros (delegados pelo LACNIC ao Brasil)', definicao: 'ASNs que o LACNIC delegou ao Brasil. É a regra única de "ASN brasileiro" do site.' },
-  asnsRegistroBr: { rotulo: 'ASNs na lista do Registro.br', definicao: 'ASNs do arquivo de alocações do Registro.br: os da delegação do LACNIC ao Brasil e mais alguns de empresas estrangeiras com bloco no Registro.br. Usada pela análise de rotas.' },
+  asnsRegistroBr: { rotulo: 'ASNs na lista de origens do Registro.br', definicao: 'ASNs do arquivo de origens do Registro.br (nicbr-asn-blk): todos os aptos a originar prefixos brasileiros, ou seja, os da delegação do LACNIC ao Brasil e também ASes estrangeiros que receberam prefixos brasileiros. Usada pela análise de rotas.' },
   asnsObservados: { rotulo: 'ASNs observados no snapshot (Brasil e exterior)', definicao: 'Todo ASN com documento no snapshot: os brasileiros e os vistos como origem na tabela global ou nos PTTs.' },
   asnsComUf: { rotulo: 'ASNs brasileiros com UF da sede conhecida', definicao: 'ASNs brasileiros cuja organização tem UF no cadastro de CNPJ. A UF é a da sede, não a de operação.' },
   asnsVisiveis: { rotulo: 'ASNs brasileiros (LACNIC) com prefixo visível na tabela global', definicao: 'ASNs brasileiros que originam ao menos um prefixo IPv6 ou IPv4 na tabela global dos coletores.' },

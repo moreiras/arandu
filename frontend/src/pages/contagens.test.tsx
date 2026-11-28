@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { montarKpis } from '../features/home/kpisBrasilEmNumeros'
-import { LISTA_UNIVERSOS, rotuloDe } from '../lib/universos'
+import { rotuloDe } from '../lib/universos'
 import { Sobre } from './Sobre'
 
 const fontes = import.meta.glob(['../**/*.{ts,tsx}', '!../types/openapi.gen.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
@@ -21,13 +21,14 @@ describe('vários totais (PT-15)', () => {
     expect(naoTeste.filter(([, s]) => /NotaVariosTotais|nota-varios-totais/.test(s)).map(([a]) => a)).toEqual([])
   })
 
-  it('a explicação em /sobre#contagens lista todos os universos, com o rótulo e a definição da mesma tabela das telas', () => {
+  it('a explicação em /sobre#contagens é só o parágrafo: distingue a delegação do LACNIC das Origens do Registro.br e cita as três escolhas', () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><Sobre /></MemoryRouter></QueryClientProvider>)
     const secao = screen.getByTestId('sobre-contagens')
     expect(secao).toHaveTextContent('Por que há vários totais')
-    expect(secao.querySelectorAll('[data-universo]')).toHaveLength(LISTA_UNIVERSOS.length)
-    expect(secao).toHaveTextContent(rotuloDe('sessaoRs'))
-    expect(secao).toHaveTextContent('Não aditivos')
+    expect(secao.querySelectorAll('[data-universo]')).toHaveLength(0)
+    expect(secao).toHaveTextContent('delegação do LACNIC ao Brasil, alocada pelo Registro.br')
+    expect(secao).toHaveTextContent('lista de origens do Registro.br inclui também ASes estrangeiros')
+    expect(secao).not.toHaveTextContent(/lista de alocações/)
   })
 })
 
