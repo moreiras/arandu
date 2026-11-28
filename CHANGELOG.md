@@ -17,6 +17,8 @@ parênteses remetem à análise.
   acesso vale 1 h, refresh `OAUTH_REFRESH_DIAS` (padrão 30), código 60 s. O perfil lista os aplicativos conectados e desconecta; o pedido
   de exclusão revoga tudo e a manutenção diária apaga as concessões da conta e limpa o que venceu. Desligado por padrão: `OAUTH_ATIVO=1` e
   `OAUTH_PEPPER` (32+ caracteres) na API, `OAUTH_ATIVO=1` no MCP. CIMD fica para depois.
+  Com a chave de MCP desligada (`MCP_KEY_ATIVA=0`), um `Authorization: Bearer` que não seja `_oat_` continua ignorado (anônimo), como
+  antes; com a chave ligada, bearer inválido segue 401, agora com `resource_metadata` quando o OAuth está ligado.
 
 - **Tabela "Por PTT" de /cdns desagrupa ao ordenar.** Ao ordenar por uma coluna, a tabela vira uma lista única de todos os PTTs, com a UF em
   todas as linhas, e o botão "Voltar ao agrupamento por região" restaura a ordem inicial (região, UF e código do PTT).

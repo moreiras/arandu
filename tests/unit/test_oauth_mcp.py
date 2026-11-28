@@ -419,10 +419,17 @@ def test_mcp_aceita_token_oauth_e_vira_user(ambiente, monkeypatch):
 
 def test_mcp_401_aponta_os_metadados_do_recurso(ambiente, monkeypatch):
     mw, _ = _mw(monkeypatch)
-    for token in ("x_oat_AAAAAAAA_" + "B" * 52, "x_ort_AAAAAAAA_" + "A" * 52, "qualquer"):
-        r, _ = _chamar(mw, {"Authorization": f"Bearer {token}"})
-        cab = r["headers"]["www-authenticate"]
-        assert r["status"] == 401 and f'resource_metadata="{ISS}/.well-known/oauth-protected-resource/mcp"' in cab and 'error="invalid_token"' in cab
+    r, _ = _chamar(mw, {"Authorization": "Bearer x_oat_AAAAAAAA_" + "B" * 52})
+    cab = r["headers"]["www-authenticate"]
+    assert r["status"] == 401 and f'resource_metadata="{ISS}/.well-known/oauth-protected-resource/mcp"' in cab and 'error="invalid_token"' in cab
+    # chave desligada: bearer que não é `_oat_` é ignorado (anônimo), como antes do OAuth
+    for token in ("x_ort_AAAAAAAA_" + "A" * 52, "qualquer"):
+        r, estado = _chamar(mw, {"Authorization": f"Bearer {token}"})
+        assert r["status"] == 200 and estado == {}
+    # chave ligada: o mesmo bearer é 401 com o desafio
+    monkeypatch.setenv("MCP_KEY_ATIVA", "1")
+    r, _ = _chamar(mw, {"Authorization": "Bearer qualquer"})
+    assert r["status"] == 401 and "resource_metadata=" in r["headers"]["www-authenticate"]
     r, estado = _chamar(mw, {})
     assert r["status"] == 200 and estado == {}                                           # sem token: prévia anônima, como antes
 
