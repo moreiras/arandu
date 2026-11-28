@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import type { RegistroBrCoverage, OriginDetail } from '../../types/routingAnalysis'
 import { Tip, SortIcon, type SortDir } from './BgpShared'
-import { ordenar } from '../../lib/ordenacao'
+import { chavePrefixo, ordenar } from '../../lib/ordenacao'
 
 interface Props {
   data: RegistroBrCoverage[]
@@ -151,7 +151,8 @@ export function RegistroBrCoverageTable({ data, date }: Props) {
       (r) => (cat === 'all' || r.category === cat) && (afi === 'all' || r.afi === afi),
     )
     // Vazios (sem nome, sem CNPJ) no fim nos dois sentidos; prefixos comparados com os números (`numeric`).
-    return ordenar(rows, (r) => r[sortKey], sortDir)
+    // A coluna Bloco ordena pelo tamanho do prefixo (/10 antes de /24) e, dentro dele, pelo endereço; IPv6 antes de IPv4.
+    return ordenar(rows, (r) => (sortKey === 'block' ? chavePrefixo(r.block) : r[sortKey]), sortDir)
   }, [data, cat, afi, sortKey, sortDir])
 
   const visible = filtered.slice(page * PAGE, (page + 1) * PAGE)
