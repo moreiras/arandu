@@ -9,7 +9,7 @@ export function Privacidade() {
       <div>
         <h1 className="text-titulo-1 text-gray-900">Política de Privacidade</h1>
         <p className="text-gray-500 text-sm mt-1">
-          Vigente desde junho de 2026 · Atualizada em novembro de 2026 (registro de uso por conta e chave de MCP; em revisão) · Conforme a Lei nº 13.709/2018 (LGPD)
+          Vigente desde junho de 2026 · Atualizada em novembro de 2026 (registro de uso por conta, chave de MCP e aplicativos conectados; em revisão) · Conforme a Lei nº 13.709/2018 (LGPD)
         </p>
       </div>
 
@@ -121,7 +121,21 @@ export function Privacidade() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-gray-800">2.5 Armazenamento no navegador</h2>
+        <h2 className="text-base font-semibold text-gray-800">2.5 Aplicativos conectados (OAuth)</h2>
+        <p className="text-sm text-gray-600 leading-relaxed">
+          Quando você conecta o site a um aplicativo (por exemplo, ChatGPT ou Claude), guardamos: o registro do aplicativo
+          (identificador, nome declarado por ele e endereços de retorno), a autorização que você deu (aplicativo, data, último
+          dia de uso) e códigos de verificação dos acessos emitidos, nunca os próprios acessos. O acesso vale 1 hora e a
+          renovação, 30 dias. Você pode desconectar um aplicativo a qualquer momento no seu perfil ou com &ldquo;Sair de todos
+          os dispositivos&rdquo;. Autorizações revogadas ou sem acesso válido são apagadas na manutenção diária (as revogadas,
+          30 dias depois); aplicativos registrados que nunca foram autorizados, depois de 90 dias. Ao pedir a exclusão da conta,
+          todas as autorizações são revogadas na hora e apagadas junto com a conta, em 30 dias. O uso por meio desses
+          aplicativos entra no registro de uso da conta (seção 2.3), como o da chave de MCP.
+        </p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-semibold text-gray-800">2.6 Armazenamento no navegador</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           O site guarda no armazenamento local do seu navegador (localStorage) a sua preferência de leitura confortável, as
           buscas recentes da barra de busca e a orientação do mapa. Esses dados ficam só no seu navegador, não são enviados
