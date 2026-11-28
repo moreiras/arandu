@@ -96,7 +96,7 @@ export interface MoasOrigem {
   name: string
   coletores: number
   coletores_nomes: string[]
-  /** ASN da lista do Registro.br. */
+  /** ASN da lista de origens do Registro.br. */
   asn_br: boolean
 }
 

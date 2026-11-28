@@ -7,7 +7,7 @@
 Análise da tabela BGP global com foco em ASNs e prefixos brasileiros (P_BR).
 
 Rota brasileira (P_BR) = prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio não define (decisão D4). Rota de
-ASN da lista do Registro.br em espaço de outro RIR fica em `pbr_composition.{afi}.asn_br_fora_de_bloco`, fora do total.
+ASN da lista de origens do Registro.br em espaço de outro RIR fica em `pbr_composition.{afi}.asn_br_fora_de_bloco`, fora do total.
 
 Inputs (normalized/{date}/summary/):
   origin-prefixes-{afi}.json.gz  — {str(asn): [prefixos]}
@@ -104,7 +104,7 @@ def run(date_str: str, base: Path, log) -> bool:
         "v6": _summary(pbr_v6, ps_v6, rt_v6, "v6"),
     }
 
-    # ASNs da lista do Registro.br visíveis como origem de qualquer rota (união IPv4+IPv6, sem dupla contagem) vs. total registrado
+    # ASNs da lista de origens do Registro.br visíveis como origem de qualquer rota (união IPv4+IPv6, sem dupla contagem) vs. total registrado
     br_origin_v4 = {r["origin_as"] for r in todas_v4 if r["is_origin_br"]}
     br_origin_v6 = {r["origin_as"] for r in todas_v6 if r["is_origin_br"]}
     br_asns_visible    = len(br_origin_v4 | br_origin_v6)
@@ -112,7 +112,7 @@ def run(date_str: str, base: Path, log) -> bool:
 
     # ---- Composição P_BR ----
     # strict_br + prefix_only_br = total (soma das categorias igual ao total de rotas brasileiras). `asn_br_fora_de_bloco` (alias antigo:
-    # `origin_only_br`) é apoio: rota de ASN da lista do Registro.br em espaço de outro RIR, fora do total (D4).
+    # `origin_only_br`) é apoio: rota de ASN da lista de origens do Registro.br em espaço de outro RIR, fora do total (D4).
     def _composition(pbr: list[dict], fora: list[dict]) -> dict:
         strict      = [r for r in pbr if r["is_origin_br"]]
         prefix_only = [r for r in pbr if not r["is_origin_br"]]

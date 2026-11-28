@@ -4,7 +4,7 @@
 
 `registro_br` · tipo **bruta** · ativa
 
-Compilação diária do NIC.br/Registro.br de ASNs com nome da organização, CNPJ e prefixos IP originados (whois público). Fonte do universo de prefixos alocados ao Brasil e do vínculo ASN↔CNPJ.
+Arquivo de origens do NIC.br/Registro.br, compilação diária de todos os ASNs aptos a originar prefixos brasileiros, inclusive ASes estrangeiros que receberam prefixos brasileiros, com nome da organização, CNPJ e prefixos IP originados (whois público). Fonte do universo de prefixos alocados ao Brasil e do vínculo ASN↔CNPJ.
 
 ## Resumo
 

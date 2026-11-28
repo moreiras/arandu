@@ -3180,7 +3180,7 @@ export interface BrasilIndicadores {
   dnssec?: MedicaoApnicPais
   rov?: MedicaoApnicPais
   asns?: number
-  /** ASNs da lista do Registro.br no IX.br, cada um contado uma vez no país: diretos (sessão com route server em algum PTT), indiretos (só originam prefixos vistos nos PTTs) e os que aparecem como origem. */
+  /** ASNs da lista de origens do Registro.br no IX.br, cada um contado uma vez no país: diretos (sessão com route server em algum PTT), indiretos (só originam prefixos vistos nos PTTs) e os que aparecem como origem. */
   ixbr?: { asns_br_total: number; asns_br_diretos: number; asns_br_indiretos: number; asns_br_originam: number; fonte: string; nota: string }
   /** HHI nacional do mercado fixo por CNPJ (acessos declarados ao SICI); ausente sem o produto de indicadores. */
   mercado?: { hhi_cnpj: number; acessos: number | null; n_cnpjs: number | null; mes_referencia: string | null; fonte: string; nota: string
@@ -3222,7 +3222,7 @@ export interface ResumoRoteamento {
   snapshot_date: string
   definicao: string
   vrps: number | null
-  /** `asn_br_fora_de_bloco`: rotas de ASN da lista do Registro.br em espaço de outro RIR, fora do total (ausente antes da regra de D4). */
+  /** `asn_br_fora_de_bloco`: rotas de ASN da lista de origens do Registro.br em espaço de outro RIR, fora do total (ausente antes da regra de D4). */
   rotas_br: Record<'v6' | 'v4', { pbr_routes: number | null; pbr_pct: number | null; br_origin_asns: number | null; total_routes_global: number | null; asn_br_fora_de_bloco?: number | null }>
   rpki: Record<'v6' | 'v4', EstadoRpkiFamilia>
   saude: Record<'v6' | 'v4', { mais_especificos: number | null; mais_especificos_pct: number | null; filtraveis: number | null }> & { /** Por família quando medido; nulo (com `moas_indisponivel`) quando a coleta do snapshot guardou uma origem por prefixo. */ moas: Record<'v6' | 'v4', { prefixos: number; prefixos_br: number; coletores: number } | null> | null; moas_indisponivel?: string }

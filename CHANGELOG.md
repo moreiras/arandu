@@ -5,6 +5,8 @@
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
 parênteses remetem à análise.
 
+- **Frase do mantenedor configurável (`SITE_MANTENEDOR`).** A frase do Sobre sobre quem mantém o site e em que condições vem inteira do `.env`; sem a variável, o Sobre não mostra a frase (outra instância pode não ser gratuita).
+- **"Origens do Registro.br" no lugar de "lista/alocações do Registro.br".** O arquivo `nicbr-asn-blk` lista todos os ASes aptos a originar prefixos brasileiros, inclusive estrangeiros que receberam prefixos brasileiros; por isso tem mais ASNs que a delegação do LACNIC ao Brasil, que o Registro.br aloca. Só textos (Sobre, rótulos, descrições da API e do MCP, catálogo e glossário).
 - **Mantenedor do site configurável (`SITE_MANTENEDOR`).** O nome de quem mantém e opera o site, no Sobre e na Privacidade, vem do `.env` (padrão "Internet Bit a Bit"), como o nome e os contatos do site.
 - **Comparar sem aviso falso de "sem dado".** O aviso só aparece para quem já respondeu sem dado; antes piscava enquanto as consultas carregavam.
 - **OAuth 2.1 no MCP, ao lado da chave.** O ChatGPT, o claude.ai e outros clientes MCP conectam a conta do site sem copiar chave: a API passa

@@ -99,7 +99,7 @@ export function PbrCompositionChart({ data }: Props) {
         </>
       ) : (
         <p className="text-xs text-gray-600 mt-2">
-          Snapshot gerado antes da regra atual: o total inclui <strong>apenas origem BR</strong> (ASN da lista do Registro.br anunciando
+          Snapshot gerado antes da regra atual: o total inclui <strong>apenas origem BR</strong> (ASN da lista de origens do Registro.br anunciando
           prefixo fora dos blocos do Registro.br).{' '}
           <strong>Completo</strong>: ASN e prefixo ambos brasileiros (Registro.br).{' '}
           <strong>Apenas prefixo BR</strong>: prefixo brasileiro anunciado por outro ASN.
