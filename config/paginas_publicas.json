@@ -107,14 +107,19 @@
    "descricao": "Indicadores de uso da Internet no Brasil"
   },
   {
+   "rotulo": "Explorar dados",
+   "caminho": "/explorar",
+   "descricao": "Filtre e cruze os conjuntos de dados"
+  },
+  {
    "rotulo": "O que mudou",
    "caminho": "/mudancas",
    "descricao": "Diferenças entre dois snapshots"
   },
   {
-   "rotulo": "Explorar dados",
-   "caminho": "/explorar",
-   "descricao": "Filtre e cruze os conjuntos de dados"
+   "rotulo": "Sobre",
+   "caminho": "/sobre",
+   "descricao": "O projeto, a licença e os créditos"
   },
   {
    "rotulo": "API e MCP",
@@ -125,11 +130,6 @@
    "rotulo": "Fontes e metodologia",
    "caminho": "/fontes",
    "descricao": "De onde vem cada dado, com data e frescor"
-  },
-  {
-   "rotulo": "Sobre",
-   "caminho": "/sobre",
-   "descricao": "O projeto, a licença e os créditos"
   },
   {
    "rotulo": "Mapa do site",
@@ -165,11 +165,11 @@
   "/municipios",
   "/localizador",
   "/uso-da-internet",
-  "/mudancas",
   "/explorar",
+  "/mudancas",
+  "/sobre",
   "/dados",
   "/fontes",
-  "/sobre",
   "/mapa-do-site",
   "/comparar",
   "/privacidade",
