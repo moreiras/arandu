@@ -50,6 +50,21 @@ const INSTITUICOES: { grupo: string; itens: { nome: string; o_que: string; nota?
   },
 ]
 
+/** Seções do Sobre: fonte única dos títulos, dos `id` de âncora e do índice no topo. */
+export const SECOES_SOBRE = [
+  { id: 'software', titulo: `O software: ${SITE.software}` },
+  { id: 'como-funciona', titulo: 'Como funciona' },
+  { id: 'selos', titulo: 'Como ler os selos: fato, estimado e inferido' },
+  { id: 'contagens', titulo: 'Por que há vários totais' },
+  { id: 'acesso', titulo: 'Acesso sem login, limites e como citar' },
+  { id: 'fontes', titulo: 'Fontes de dados' },
+  { id: 'mapas', titulo: 'Por que os mapas estão com o sul para cima?' },
+  { id: 'tecnologia', titulo: 'Tecnologia' },
+  { id: 'contato', titulo: 'Contato' },
+] as const
+
+const tituloDe = (id: (typeof SECOES_SOBRE)[number]['id']) => SECOES_SOBRE.find((x) => x.id === id)!.titulo
+
 export function Sobre() {
   return (
     <div className="max-w-3xl space-y-8">
@@ -58,15 +73,21 @@ export function Sobre() {
         <p className="text-gray-500 text-sm mt-1">{SITE.nomeExtenso}</p>
       </div>
 
-      <section className="rounded-lg border border-aviso-200 bg-aviso-50 px-5 py-4 space-y-1">
-        <p className="text-sm font-semibold text-aviso-800">Versão preliminar</p>
-        <p className="text-sm text-aviso-700 leading-relaxed">
-          Este site ainda está em desenvolvimento ativo. Algumas seções podem estar incompletas,
-          e os dados exibidos podem conter lacunas ou imprecisões. O projeto foi construído com
-          uso intensivo de IA generativa (Claude, da Anthropic), tanto na geração de código
-          quanto na automação de partes do pipeline de dados.
+      <section className="rounded-lg border border-gray-200 bg-gray-50 px-5 py-4" data-testid="sobre-aviso-ia">
+        <p className="text-sm text-gray-700 leading-relaxed">
+          O projeto foi desenvolvido com uso intensivo de IA generativa (Claude, da Anthropic), no código e nos textos. A revisão
+          humana é da metodologia, não de cada resultado exibido.
         </p>
       </section>
+
+      <nav aria-label="Nesta página" data-testid="sobre-indice">
+        <h2 className="text-sm font-semibold text-gray-700">Nesta página</h2>
+        <ul className="mt-1 columns-1 sm:columns-2 gap-6 text-sm">
+          {SECOES_SOBRE.map((x) => (
+            <li key={x.id}><a href={`#${x.id}`} className="text-primario-600 hover:underline">{x.titulo}</a></li>
+          ))}
+        </ul>
+      </nav>
 
       <section className="space-y-4">
         <p className="text-sm text-gray-600 leading-relaxed">
@@ -82,8 +103,8 @@ export function Sobre() {
         </p>
       </section>
 
-      <section className="space-y-4">
-        <h2 className="text-base font-semibold text-gray-800">O software: {SITE.software}</h2>
+      <section id="software" className="scroll-mt-28 space-y-4">
+        <h2 className="text-base font-semibold text-gray-800">{tituloDe('software')}</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           O {SITE.nome} roda sobre o <strong className="text-gray-800">{SITE.software}</strong>, software livre sob a
           licença GNU Affero General Public License, versão 3 ou posterior (AGPL-3.0-or-later). O código-fonte que esta
@@ -122,8 +143,8 @@ export function Sobre() {
         </p>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-base font-semibold text-gray-800">Como funciona</h2>
+      <section id="como-funciona" className="scroll-mt-28 space-y-3">
+        <h2 className="text-base font-semibold text-gray-800">{tituloDe('como-funciona')}</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           Os dados de fontes públicas são processados em um pipeline offline e publicados
           semanalmente; cada fonte é coletada no seu próprio calendário. Cada publicação gera um
@@ -173,7 +194,7 @@ export function Sobre() {
       </section>
 
       <section id="selos" className="space-y-3 scroll-mt-28" data-testid="sobre-selos">
-        <h2 className="text-base font-semibold text-gray-800">Como ler os selos: fato, estimado e inferido</h2>
+        <h2 className="text-base font-semibold text-gray-800">{tituloDe('selos')}</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           Os indicadores trazem, por extenso, a natureza do dado, a fonte e a data de referência (por exemplo, &ldquo;Estimado · APNIC Labs · ref. 2026-11-15&rdquo;).
           O selo diz o quanto o número pode ser tomado como observação direta.
@@ -186,7 +207,7 @@ export function Sobre() {
       </section>
 
       <section id="contagens" className="space-y-3 scroll-mt-28" data-testid="sobre-contagens">
-        <h2 className="text-base font-semibold text-gray-800">Por que há vários totais</h2>
+        <h2 className="text-base font-semibold text-gray-800">{tituloDe('contagens')}</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           O mesmo nome (&ldquo;ASNs brasileiros&rdquo;, &ldquo;participantes&rdquo;, &ldquo;declarantes&rdquo;, &ldquo;municípios&rdquo;, &ldquo;usuários&rdquo;) pode contar
           conjuntos diferentes. Um total depende de três escolhas: a regra de &ldquo;brasileiro&rdquo; (os ASNs brasileiros são os da delegação do LACNIC ao Brasil, alocada
@@ -197,7 +218,7 @@ export function Sobre() {
       </section>
 
       <section id="acesso" className="space-y-3 scroll-mt-28">
-        <h2 className="text-base font-semibold text-gray-800">Acesso sem login, limites e como citar</h2>
+        <h2 className="text-base font-semibold text-gray-800">{tituloDe('acesso')}</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           Sem login ficam abertas as páginas de entrada, os dois snapshots mais recentes e a primeira página (até 100 linhas, pela ordem escolhida) das listas, como prévia.
           Páginas avançadas funcionam enquanto durar um orçamento de uso; os snapshots anteriores, as listas completas, o histórico e os contatos exigem login (conta gratuita).
@@ -210,8 +231,8 @@ export function Sobre() {
         <TetosDeUso />
       </section>
 
-      <section className="space-y-4" data-testid="sobre-fontes">
-        <h2 className="text-base font-semibold text-gray-800">Fontes de dados</h2>
+      <section id="fontes" className="scroll-mt-28 space-y-4" data-testid="sobre-fontes">
+        <h2 className="text-base font-semibold text-gray-800">{tituloDe('fontes')}</h2>
         <p className="text-sm text-gray-600">
           Todos os dados utilizados são públicos e de livre acesso. Nenhuma informação privada
           ou proprietária é coletada ou exibida. Estas são as instituições de onde o {SITE.software} coleta dados; cada fonte, com
@@ -241,8 +262,8 @@ export function Sobre() {
         </p>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-base font-semibold text-gray-800">Por que os mapas estão com o sul para cima?</h2>
+      <section id="mapas" className="scroll-mt-28 space-y-3">
+        <h2 className="text-base font-semibold text-gray-800">{tituloDe('mapas')}</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           Os mapas não estão de ponta-cabeça, porque não existe orientação "certa". O norte para
           cima é uma convenção sem base física: a Terra não tem topo. A orientação virou padrão a
@@ -257,8 +278,8 @@ export function Sobre() {
         </p>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-base font-semibold text-gray-800">Tecnologia</h2>
+      <section id="tecnologia" className="scroll-mt-28 space-y-3">
+        <h2 className="text-base font-semibold text-gray-800">{tituloDe('tecnologia')}</h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           O backend é escrito em <strong className="text-gray-700">Python</strong>, com um
           pipeline de coleta e processamento modular e uma API REST construída com{' '}
@@ -286,7 +307,7 @@ export function Sobre() {
       </section>
 
       <section id="contato" className="space-y-3 scroll-mt-28">
-        <h2 className="text-base font-semibold text-gray-800">Contato</h2>
+        <h2 className="text-base font-semibold text-gray-800">{tituloDe('contato')}</h2>
         <p className="text-sm text-gray-600">
           Correções de dados, dúvidas e problemas de acessibilidade:{' '}
           <a href={`mailto:${SITE.contato}`} className="text-primario-600 hover:underline">{SITE.contato}</a>.
