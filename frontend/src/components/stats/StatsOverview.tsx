@@ -331,7 +331,7 @@ export function StatsOverview({ summary, date }: { summary: SnapshotSummary | nu
       {/* Hero */}
       <div className="rounded-xl border border-gray-200 bg-gradient-to-br from-gray-50 to-white px-4 py-3">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-3 gap-y-2 divide-x divide-gray-200">
-          <Kpi target={s?.total_asns_br} label="ASNs brasileiros" sub="delegados pela LACNIC ao Brasil" color="#2563eb" kind="plain" selo="fato" fonte="LACNIC (delegated)" dataRef={ref} />
+          <Kpi target={s?.total_asns_br} label="ASNs brasileiros" sub="delegados pelo LACNIC ao Brasil" color="#2563eb" kind="plain" selo="fato" fonte="LACNIC (delegated)" dataRef={ref} />
           <Kpi target={s?.br_apnic_users_total} label="usuários estimados em ASNs brasileiros" sub="soma APNIC por ASN" color="#0891b2" selo="estimado" fonte="APNIC Labs" dataRef={ref} />
           <Kpi target={s?.br_ipv6_pct} kind="pct" label="ASNs BR com algum IPv6" sub={`${fmtN(s?.br_asns_with_ipv6)} ASNs: alocado, anunciado ou visto num PTT`} color="#8b5cf6" selo="fato" fonte="Registro.br, tabela global e PTTs" dataRef={ref} />
           <Kpi target={s?.registro_br_prefixes_v6} kind="plain" label="prefixos IPv6 alocados" sub="Registro.br" color="#a78bfa" selo="fato" fonte="Registro.br" dataRef={ref} />

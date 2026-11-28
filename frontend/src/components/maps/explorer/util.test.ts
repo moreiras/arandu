@@ -70,7 +70,7 @@ describe('colorir por', () => {
     expect(colorValueLabel('both', 'visibility')).toBe('IPv6 + IPv4')
     expect(colorValueLabel('v6_only', 'visibility')).toBe('Só IPv6')
     expect(colorValueLabel('yes', 'rpki')).toBe('Com ROA publicada')
-    expect(colorValueLabel('no', 'aspa')).toBe('Sem ASPA publicada')
+    expect(colorValueLabel('no', 'aspa')).toBe('Sem ASPA publicado')
     expect(colorValueLabel('unknown', 'rpki')).toBe('Sem dado')
     expect(colorValueLabel(37, 'pct_v6')).toBe('37% IPv6')
     expect(colorValueLabel('with_scm', 'outorga')).toBe('Com outorga SCM')
@@ -90,7 +90,7 @@ describe('colorir por', () => {
 
   it('ROA, ASPA e ROV: rótulos e itens de legenda do pedido, ROV com faixas em texto', () => {
     expect(colorByItems('rpki').map(i => i.label)).toEqual(['Com ROA publicada', 'Sem ROA publicada', 'Sem dado'])
-    expect(colorByItems('aspa').map(i => i.label)).toEqual(['Com ASPA publicada', 'Sem ASPA publicada', 'Sem dado'])
+    expect(colorByItems('aspa').map(i => i.label)).toEqual(['Com ASPA publicado', 'Sem ASPA publicado', 'Sem dado'])
     expect(colorByItems('rov').map(i => i.label)).toEqual(['Até 10% das medições com validação', 'De 10% a 90%', 'Acima de 90%', 'Amostra insuficiente', 'Sem dado'])
     expect(colorValueLabel('acima_de_90', 'rov')).toBe('Acima de 90% das medições com validação')
     expect(colorValueLabel('amostra_insuficiente', 'rov')).toBe('Amostra insuficiente')

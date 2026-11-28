@@ -35,8 +35,8 @@ mesma página são defeito.
 ## ASNs
 
 ### Delegados ao Brasil (LACNIC)
-- **Nome na tela:** "ASNs brasileiros (delegados pela LACNIC ao Brasil)".
-- **Definição:** ASNs na lista `br_asns` do arquivo delegated-extended da LACNIC com país BR. É o `is_br` e a regra única de "ASN
+- **Nome na tela:** "ASNs brasileiros (delegados pelo LACNIC ao Brasil)".
+- **Definição:** ASNs na lista `br_asns` do arquivo delegated-extended do LACNIC com país BR. É o `is_br` e a regra única de "ASN
   brasileiro" (D4).
 - **Origem:** `normalized/{data}/summary/lacnic_delegated.json.gz`; `products/ixp_metrics/entradas.py:68-79`
   (`_load_lacnic_br_asns`), `products/ixp_metrics/documentos_asn.py:54-55,194` (`is_br`); total em
