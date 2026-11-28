@@ -143,6 +143,18 @@ def _nome_saneado(nome) -> Optional[str]:
     return limpo[:60] or None
 
 
+_NOMES_CONHECIDOS = re.compile(r"chatgpt|openai|claude|anthropic")
+
+
+def nome_imita_conhecido(nome: Optional[str], redirect_uri: str) -> bool:
+    """Nome que cita ChatGPT, OpenAI, Claude ou Anthropic com retorno que não é um callback fixo deles. No prefixo
+    chatgpt.com/connector/oauth/ qualquer conector do ChatGPT (inclusive o de terceiros) recebe o código, e o nome é declarado por quem
+    registra: a tela mostra o aviso em vez de recusar, porque o ChatGPT legítimo sem RFC 9207 usa o mesmo prefixo e o mesmo nome."""
+    if not nome or cfg.redirect_exato(redirect_uri):
+        return False
+    return bool(_NOMES_CONHECIDOS.search(re.sub(r"[^a-z]", "", nome.lower())))
+
+
 def _erro_registro(codigo: str, descricao: str) -> JSONResponse:
     return JSONResponse({"error": codigo, "error_description": descricao}, status_code=400, headers=_SEM_CACHE)
 
@@ -273,7 +285,11 @@ def ver_pedido(request: Request, corpo: _Pedido) -> JSONResponse:
     if d is None:
         raise HTTPException(404, "Pedido de autorização inexistente ou expirado. Volte ao aplicativo e tente conectar de novo.")
     c = oauth.cliente(a.data_dir, d["client_id"]) or {}
-    return JSONResponse({"cliente": c.get("nome"), "host": urlsplit(d["redirect_uri"]).hostname, "recurso": d["recurso"]}, headers=_SEM_CACHE)
+    from datetime import datetime, timezone
+    criado = c.get("criado_em")
+    return JSONResponse({"cliente": c.get("nome"), "host": urlsplit(d["redirect_uri"]).hostname, "recurso": d["recurso"],
+                         "registrado_em": datetime.fromtimestamp(criado, timezone.utc).strftime("%Y-%m-%d") if criado else None,
+                         "aviso_nome": nome_imita_conhecido(c.get("nome"), d["redirect_uri"])}, headers=_SEM_CACHE)
 
 
 @router.post("/oauth/consentimento")

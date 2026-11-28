@@ -212,7 +212,8 @@ def test_consentimento_negado_volta_access_denied_com_iss(ambiente):
     cid = _registrar(cli).json()["client_id"]
     pid = _q(_authorize(cli, cid).headers["location"])["pedido"]
     info = cli.post("/oauth/pedido", json={"pedido": pid}).json()
-    assert info == {"cliente": "ChatGPT", "host": "chatgpt.com", "recurso": MCP}
+    assert info["cliente"] == "ChatGPT" and info["host"] == "chatgpt.com" and info["recurso"] == MCP
+    assert info["registrado_em"] == time.strftime("%Y-%m-%d", time.gmtime()) and info["aviso_nome"] is False
     assert cli.post("/oauth/consentimento", json={"pedido": pid, "autorizar": False}).status_code == 400       # sem X-Arandu-Acao
     d = cli.post("/oauth/consentimento", json={"pedido": pid, "autorizar": False}, headers={"X-Arandu-Acao": "1"}).json()
     q = _q(d["redirect"])
@@ -493,3 +494,11 @@ def test_callbacks_fixos_fora_dos_limites_e_os_outros_limitados(ambiente, monkey
     assert _registrar(cli, ("http://127.0.0.1:9/cb",)).status_code == 201
     assert _registrar(cli, ("http://127.0.0.1:10/cb",)).status_code == 429
     assert _registrar(cli, ("http://127.0.0.1:9/cb",)).status_code == 201                           # repetido: não gasta limite
+
+
+@pytest.mark.parametrize("nome,uri,aviso", [("ChatGPT", CB, False), ("Chat GPT", "https://chatgpt.com/connector/oauth/abc", True),
+                                            ("Open-AI connector", "http://127.0.0.1:9/cb", True), ("Meu app", "https://chatgpt.com/connector/oauth/abc", False),
+                                            ("CLAUDE", "https://chatgpt.com/connector/oauth/abc", True), (None, "https://chatgpt.com/connector/oauth/abc", False)])
+def test_aviso_de_nome_que_imita_cliente_conhecido(nome, uri, aviso):
+    from api.auth.oauth_router import nome_imita_conhecido
+    assert nome_imita_conhecido(nome, uri) is aviso

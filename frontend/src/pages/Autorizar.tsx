@@ -11,7 +11,9 @@ import { SITE } from '../lib/site'
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 
-interface Pedido { cliente: string | null; host: string | null; recurso: string }
+interface Pedido { cliente: string | null; host: string | null; recurso: string; registrado_em?: string | null; aviso_nome?: boolean }
+
+const dataBr = (d: string) => d.split('-').reverse().join('/')
 
 /** Erros do pedido em que a API não pode devolver a resposta ao aplicativo (RFC 6749, 4.1.2.1): a explicação fica aqui. */
 const ERROS: Record<string, string> = {
@@ -64,11 +66,14 @@ export function Autorizar() {
     const nome = q.data?.cliente || 'Um aplicativo sem nome declarado'
     corpo = (
       <div className="space-y-4">
-        <p className="text-sm text-gray-700"><strong>{nome}</strong> quer acessar o {SITE.nome} com a sua conta.</p>
+        <p className="text-sm text-gray-700">Um aplicativo que se apresenta como <strong>{nome}</strong> quer acessar o {SITE.nome} com a sua conta.</p>
+        <p className="rounded border border-aviso-300 bg-aviso-50 px-3 py-2 text-sm text-aviso-800">O nome foi declarado pelo próprio aplicativo e o {SITE.nome} não o confere. Autorize só se foi você quem pediu a conexão agora, neste aplicativo.</p>
+        {q.data?.aviso_nome && <p role="alert" className="rounded border border-aviso-300 bg-aviso-50 px-3 py-2 text-sm text-aviso-800">Atenção: o nome cita um serviço conhecido, mas o endereço de retorno não é um dos endereços fixos desse serviço. Pode ser um conector criado por outra pessoa.</p>}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-gray-500">A resposta vai para</dt><dd className="break-all font-mono text-xs">{q.data?.host ?? 'endereço desconhecido'}</dd>
+          {q.data?.registrado_em && <><dt className="text-gray-500">Registrado aqui em</dt><dd>{dataBr(q.data.registrado_em)}</dd></>}
         </dl>
-        <p className="text-sm text-gray-600">Se autorizar, o aplicativo consulta os dados com o seu login, na mesma cota diária da sua conta, inclusive a de contatos. O nome acima foi declarado pelo próprio aplicativo: autorize só se foi você quem pediu a conexão agora. Você pode desconectar a qualquer momento no seu <Link to="/perfil" className="text-primario-600 underline">perfil</Link>.</p>
+        <p className="text-sm text-gray-600">Se autorizar, o aplicativo consulta os dados com o seu login, na mesma cota diária da sua conta, inclusive a de contatos. Você pode desconectar a qualquer momento no seu <Link to="/perfil" className="text-primario-600 underline">perfil</Link>.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={enviando} onClick={() => void decidir(true)} className="rounded-md bg-primario-600 px-4 py-2 text-sm text-white hover:bg-primario-700 disabled:opacity-50">Autorizar</button>
           <button type="button" disabled={enviando} onClick={() => void decidir(false)} className="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50">Negar</button>
