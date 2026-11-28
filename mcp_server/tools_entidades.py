@@ -380,9 +380,11 @@ def ixp_peers(code: str, afi: str = "v4", date: Optional[str] = None) -> dict:
 def ixp_potential(code: str, date: Optional[str] = None) -> dict:
     """Indicadores de potencial de crescimento de um PTT do IX.br.
 
-    nearby_asn_count (ASes a ≤80 km de um PIX que ainda não participam),
-    v4_prefixes_24 / v6_prefixes_48 (prefixos anunciados ∪ geolocalizados a ≤80 km),
+    nearby_asn_count (ASes a ≤ raio_km de um PIX que ainda não participam),
+    v4_prefixes_24 / v6_prefixes_48 (prefixos anunciados ∪ geolocalizados a ≤ raio_km),
     estimated_users_total (usuários estimados sobre a union do potencial).
+    O raio (raio_km, com raio_origem) é único para todos os PTTs: a mediana nacional do P50 do alcance dos diretamente conectados
+    (área de influência), ou 80 km quando esse produto não existe na data.
 
     Args:
         code: Código do IXP (ex.: "sp").

@@ -11,10 +11,15 @@ Serviço sobre o `Store`: guarda os caches e a lógica deste assunto; o que lê 
 from __future__ import annotations
 
 import ipaddress
+import statistics
 from api.geo import haversine_km
 from typing import Optional
 
 from api.store import IXP_POTENTIAL_PROXIMITY_KM, _collapsed_nets, _space_gap_units
+
+
+RAIO_ORIGEM_MEDIANA = "mediana_p50_alcance_diretos"
+RAIO_ORIGEM_PADRAO = "padrao_80km"
 
 
 class IxpPotencialService:
@@ -27,6 +32,8 @@ class IxpPotencialService:
         self._ixp_users_asn_cache: dict[str, dict[int, dict]] = {}
         # Cache: "{date}/{code}" → indicadores da seção "Potencial" do IXP
         self._ixp_potential_cache: dict[str, Optional[dict]] = {}
+        # Cache: "{date}" → (raio_km, origem) do potencial
+        self._raio_potencial_cache: dict[str, tuple[float, str]] = {}
 
     def __getattr__(self, nome):
         if nome == "_s":
@@ -314,16 +321,41 @@ class IxpPotencialService:
                 return [(coords["lat"], coords["lon"])]
         return []
 
+    def raio_potencial(self, date_str: str) -> tuple[float, str]:
+        """Raio único do "Potencial" dos PTTs: mediana, entre os PTTs do IX.br, do P50 da visão `alcance_diretos` da área de influência.
+
+        A visão considera todos os municípios onde atuam as operadoras diretamente conectadas ao PTT (sem descontar PTTs mais próximos),
+        com percentis ponderados por acessos. O mesmo raio vale para todos os PTTs, para que o potencial seja comparável entre eles.
+        Devolve `(raio_km, origem)`: `mediana_p50_alcance_diretos`, ou `padrao_80km` (`IXP_POTENTIAL_PROXIMITY_KM`) quando o produto
+        `area_influencia_ptt` não existe na data ou nenhum PTT tem P50. Cacheado por data.
+        """
+        if date_str in self._raio_potencial_cache:
+            return self._raio_potencial_cache[date_str]
+        doc = self.area_influencia_doc(date_str) or {}
+        p50s = []
+        for p in (doc.get("ptts") or {}).values():
+            v = ((p.get("visoes") or {}).get("alcance_diretos") or {}).get("p50_km")
+            if isinstance(v, (int, float)) and v > 0:
+                p50s.append(float(v))
+        if p50s:
+            resultado = (round(statistics.median(p50s), 1), RAIO_ORIGEM_MEDIANA)
+        else:
+            resultado = (IXP_POTENTIAL_PROXIMITY_KM, RAIO_ORIGEM_PADRAO)
+        self._raio_potencial_cache[date_str] = resultado
+        return resultado
+
     def ixp_potential(self, date_str: str, code: str) -> Optional[dict]:
         """Indicadores de potencial de crescimento de um PTT do IX.br (seção
         "Potencial" da página do IXP).
 
+        O raio vem de `raio_potencial` (único e nacional) e fica registrado em `raio_km` e `raio_origem`.
+
         - `nearby_asn_count`: ASes com sede ou prefixos anunciados a até
-          `IXP_POTENTIAL_PROXIMITY_KM` de algum PIX do PTT que ainda não
+          `raio_km` de algum PIX do PTT que ainda não
           participam diretamente nem originam prefixos nele.
         - `v4_prefixes_24` / `v6_prefixes_48`: prefixos já anunciados neste
           PTT (route server) ∪ todos os prefixos geolocalizados num raio de
-          `IXP_POTENTIAL_PROXIMITY_KM` km de algum PIX — colapsados e
+          `raio_km` km de algum PIX — colapsados e
           contados em equivalentes /24 ou /48.
         - `estimated_users_total`: para cada AS BR com prefixos na union v4,
           apnic_users × min(union_24_do_AS / space_v4_global, 1.0) — mesma
@@ -339,6 +371,7 @@ class IxpPotencialService:
             return None
 
         pix_points = self._ixp_pix_points(date_str, code, ixp_doc)
+        raio_km, raio_origem = self.raio_potencial(date_str)
 
         origins_v4 = self._load_origin_prefixes(date_str, code, "v4")
         origins_v6 = self._load_origin_prefixes(date_str, code, "v6")
@@ -357,7 +390,7 @@ class IxpPotencialService:
                 if asn is None or not coords:
                     continue
                 lon, lat = coords[0], coords[1]
-                if any(haversine_km(lat, lon, plat, plon) <= IXP_POTENTIAL_PROXIMITY_KM
+                if any(haversine_km(lat, lon, plat, plon) <= raio_km
                        for plat, plon in pix_points):
                     nearby.add(int(asn))
 
@@ -369,7 +402,7 @@ class IxpPotencialService:
                 if asn is None or not coords:
                     continue
                 lon, lat = coords[0], coords[1]
-                if any(haversine_km(lat, lon, plat, plon) <= IXP_POTENTIAL_PROXIMITY_KM
+                if any(haversine_km(lat, lon, plat, plon) <= raio_km
                        for plat, plon in pix_points):
                     nearby.add(int(asn))
                     prefix = props.get("prefix")
@@ -435,6 +468,8 @@ class IxpPotencialService:
         result = {
             "snapshot_date": date_str,
             "ixp": code,
+            "raio_km": raio_km,
+            "raio_origem": raio_origem,
             "nearby_asn_count": len(nearby_absent),
             "v4_prefixes_24": int(round(v4_units)),
             "v6_prefixes_48": int(round(v6_units)),
