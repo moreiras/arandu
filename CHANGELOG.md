@@ -5,6 +5,8 @@
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
 parênteses remetem à análise.
 
+- **Tabela "Por PTT" de /cdns desagrupa ao ordenar.** Ao ordenar por uma coluna, a tabela vira uma lista única de todos os PTTs, com a UF em
+  todas as linhas, e o botão "Voltar ao agrupamento por região" restaura a ordem inicial (região, UF e código do PTT).
 - **Provedores ativos do resumo do snapshot pela regra de "em operação".** `provedores_fixos_ativos` passa a ser o total da regra única do SCM
   (`core/em_operacao.py`: SICI fixo ou usuários APNIC num ASN da mesma raiz de CNPJ), igual ao cartão de `/operadoras`; antes contava
   CNPJ com ASN ou com declaração. `provedores_moveis_ativos` conta só os CNPJs com acessos móveis declarados ao SICI: o APNIC não
