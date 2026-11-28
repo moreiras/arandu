@@ -111,10 +111,12 @@ export function CompararEntidades({ tipo }: { tipo: TipoGenerico }) {
   if (tipo === 'municipio') { const ok = muq.map((q) => q.data).filter((d): d is NonNullable<typeof d> => !!d); comp = compararMunicipios(ok); faltam = ids.filter((i) => !ok.some((o) => o.ibge === i)) }
   if (tipo === 'grupo') { const ok = grq.map((q) => q.data).filter((d): d is NonNullable<typeof d> => !!d); comp = compararGrupos(ok); faltam = ids.filter((i) => !ok.some((o) => o.grupo.grupo_id === i)) }
   // Erro de acesso, de taxa ou de rede não é "sem dado": a entidade sai de `faltam` e o quadro avisa por que não carregou.
-  const porId: { isError: boolean; error: unknown }[] = tipo === 'operadora' ? opq : tipo === 'grupo' ? grq : tipo === 'municipio' ? muq : []
+  const porId: { isError: boolean; error: unknown; isPending: boolean }[] = tipo === 'operadora' ? opq : tipo === 'grupo' ? grq : tipo === 'municipio' ? muq : []
   const bloqueados = tipo === 'asn' ? (asq.isError && ehErroDeAcessoOuFalha(asq.error) ? ids : []) : ids.filter((_, i) => porId[i]?.isError && ehErroDeAcessoOuFalha(porId[i].error))
   const erroBloqueio = tipo === 'asn' ? (bloqueados.length ? asq.error : null) : porId.find((q) => q.isError && ehErroDeAcessoOuFalha(q.error))?.error
-  faltam = faltam.filter((x) => !bloqueados.includes(x))
+  // Só falta quem já respondeu sem dado: entidade ainda carregando não é "sem dado" (o aviso piscava enquanto as consultas corriam).
+  const pendentes = tipo === 'asn' ? (asq.isPending && ids.length > 0 ? ids : []) : ids.filter((_, i) => porId[i]?.isPending)
+  faltam = faltam.filter((x) => !bloqueados.includes(x) && !pendentes.includes(x))
   const pronto = !!comp && comp.colunas.length >= MIN_ENTIDADES
   const rotuloTipo = TIPOS.find((t) => t.id === tipo)!.rotulo.toLowerCase()
   const snapshot = (asq.data?.snapshot_date ?? opq.find((q) => q.data)?.data?.snapshot_date ?? muq.find((q) => q.data)?.data?.snapshot_date ?? grq.find((q) => q.data)?.data?.grupo.snapshot_date) ?? date
