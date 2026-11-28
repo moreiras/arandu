@@ -2367,7 +2367,7 @@
       "type": "string"
      },
      "total_asns_br": {
-      "description": "ASNs brasileiros: os que a LACNIC delegou ao Brasil (is_br). A lista do Registro.br, com alguns ASNs a mais, é registro_br_asns",
+      "description": "ASNs brasileiros: os que o LACNIC delegou ao Brasil (is_br). A lista do Registro.br, com alguns ASNs a mais, é registro_br_asns",
       "examples": [
        9104
       ],

@@ -77,7 +77,7 @@ export function RedesBrPorFonte({ members, rs }: { members: ExternalIXPDocument[
       <table className="text-sm"><tbody>
         {linhas.map(([rot, v]) => <tr key={rot}><td className="pr-6 py-0.5 text-gray-600">{rot}</td><td className="text-right tabular-nums">{n(v)}</td></tr>)}
       </tbody></table>
-      <p className="text-xs text-gray-500">Como ler: "brasileira" é ASN delegado pela LACNIC ao Brasil. O cadastro é o que a rede declara no PeeringDB; a sessão é o que o route server do DE-CIX mostra na coleta. Uma rede pode estar no PTT só com peering bilateral (sem sessão no route server) ou ter sessão sem ter se cadastrado.</p>
+      <p className="text-xs text-gray-500">Como ler: "brasileira" é ASN delegado pelo LACNIC ao Brasil. O cadastro é o que a rede declara no PeeringDB; a sessão é o que o route server do DE-CIX mostra na coleta. Uma rede pode estar no PTT só com peering bilateral (sem sessão no route server) ou ter sessão sem ter se cadastrado.</p>
     </section>
   )
 }

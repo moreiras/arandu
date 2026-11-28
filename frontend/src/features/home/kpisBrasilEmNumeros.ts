@@ -30,7 +30,7 @@ const n1 = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }
 const sinal = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '')
 const compacto = (v: number) => (v >= 1e6 ? `${n1(v / 1e6)} mi` : v >= 1e3 ? `${n0(v / 1e3)} mil` : n0(v))
 
-/** % dos ASNs brasileiros (delegados pela LACNIC ao Brasil) com ao menos um prefixo IPv6 na tabela global. */
+/** % dos ASNs brasileiros (delegados pelo LACNIC ao Brasil) com ao menos um prefixo IPv6 na tabela global. */
 function pctV6(r: (SnapshotSummary & Record<string, any>) | null | undefined): number | null {
   return r?.br_asns_ft_v6 != null && r.total_asns_br > 0 ? (100 * r.br_asns_ft_v6) / r.total_asns_br : null
 }
@@ -52,7 +52,7 @@ export function montarKpis(resumo: SnapshotSummary | null | undefined, anterior:
     // Anúncio, não alocação: quase todo AS recebe bloco IPv6 com a designação, e `has_ipv6` (alocado ou anunciado) passa de 97%.
     { id: 'ipv6', selo: 'fato', tom: 'v6', rotulo: rotuloDe('asnsAnunciamV6'), valor: pctV6(r) != null ? `${n1(pctV6(r)!)}%` : null,
       variacao: (() => { const p = pctV6(r), q = pctV6(a); if (p == null || q == null) return undefined; const d = Math.round((p - q) * 10) / 10; return d === 0 ? { texto: 'sem variação' } : { texto: `${sinal(d)}${n1(Math.abs(d))} p.p. desde o snapshot anterior`, bom: d > 0 } })(),
-      fonte: 'tabela global (RouteViews), sobre os ASNs delegados pela LACNIC ao Brasil', dataRef: dataSnapshot },
+      fonte: 'tabela global (RouteViews), sobre os ASNs delegados pelo LACNIC ao Brasil', dataRef: dataSnapshot },
     { id: 'ptts', selo: 'fato', tom: 'tecnico', rotulo: 'PTTs do IX.br com coleta', valor: r?.ixps_ok != null ? n0(r.ixps_ok) : null,
       variacao: deltaInteiro(r?.ixps_ok, a?.ixps_ok, true), fonte: 'looking glass do IX.br', dataRef: dataSnapshot },
     { id: 'usuarios', selo: 'estimado', tom: 'estimado', rotulo: rotuloDe('usuariosPais'), valor: r?.br_apnic_users_total != null ? compacto(r.br_apnic_users_total) : null,

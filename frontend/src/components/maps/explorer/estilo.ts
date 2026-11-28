@@ -75,7 +75,7 @@ export function colorValueLabel(cv: unknown, colorBy: string): string {
     return m[cv as string] ?? String(cv ?? '')
   }
   if (colorBy === 'rpki') return cv === 'yes' ? 'Com ROA publicada' : cv === 'no' ? 'Sem ROA publicada' : 'Sem dado'
-  if (colorBy === 'aspa') return cv === 'yes' ? 'Com ASPA publicada' : cv === 'no' ? 'Sem ASPA publicada' : 'Sem dado'
+  if (colorBy === 'aspa') return cv === 'yes' ? 'Com ASPA publicado' : cv === 'no' ? 'Sem ASPA publicado' : 'Sem dado'
   if (colorBy === 'rov') return ROV_ROTULOS[cv as string] ?? 'Sem dado'
   if (colorBy === 'porte') return String(cv ?? '')
   if (colorBy === 'pct_v6') return cv != null ? `${cv}% IPv6` : 'Sem dado'
@@ -97,8 +97,8 @@ export function colorByItems(colorBy: string): Array<{ color: string; label: str
       { color: COR_SEM_DADO, label: 'Sem dado' },
     ]
     case 'aspa': return [
-      { color: COR_ESCURA, label: 'Com ASPA publicada' },
-      { color: COR_CLARA, label: 'Sem ASPA publicada' },
+      { color: COR_ESCURA, label: 'Com ASPA publicado' },
+      { color: COR_CLARA, label: 'Sem ASPA publicado' },
       { color: COR_SEM_DADO, label: 'Sem dado' },
     ]
     case 'rov': return [

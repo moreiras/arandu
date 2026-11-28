@@ -257,7 +257,7 @@ export function CoberturaIxbr({ grupos }: { grupos: GrupoCobertura[] }) {
               ASNs originadores brasileiros por IXP
             </h2>
             <p className="text-xs text-gray-500 mb-4">
-              ASNs brasileiros (delegados pela LACNIC ao Brasil) cujos prefixos são visíveis na tabela do IXP (união IPv6 ∪ IPv4).
+              ASNs brasileiros (delegados pelo LACNIC ao Brasil) cujos prefixos são visíveis na tabela do IXP (união IPv6 ∪ IPv4).
             </p>
             <IXPMetricsChart
               ixps={ixps}
