@@ -50,7 +50,9 @@ _NOMES_REGIAO = {"N": "Norte", "NE": "Nordeste", "CO": "Centro-Oeste", "SE": "Su
 def por_regiao(store: Store, date_str: str) -> Optional[dict]:
     """Retrato por macro-região (IBGE) da sede da organização dona do AS (PT-22 / PANORAMA TÉCNICO 5.2): ASNs do Registro.br, usuários estimados pelo
     APNIC, usuários em ASNs com IPv6, com ROA e com sessão em route server do IX.br. Soma os mesmos números do agregado nacional, de modo que as linhas
-    (mais `sem_regiao`) fecham o total. A região é a da sede da empresa, não a dos usuários. None sem o cadastro de organizações (sem número, não zero)."""
+    (mais `sede_exterior` e `sem_regiao`) fecham o total. A região é a da sede da empresa, não a dos usuários. `sede_exterior` são os ASNs cujo
+    identificador de organização não é um CNPJ válido (sede fora do Brasil, sem UF inventada); `sem_regiao`, os que seguem sem UF. `uf_inferida`
+    conta os ASNs cuja UF vem do SICI (declarada) e dos prefixos no DB-IP (inferida). None sem o cadastro de organizações (sem número, não zero)."""
     from api.query_catalogo import REGION_BY_UF
     try:
         geo = store._load_geo_orgs(date_str)
@@ -60,13 +62,17 @@ def por_regiao(store: Store, date_str: str) -> Optional[dict]:
         return None
     zero = lambda: {"asns": 0, "usuarios": 0, "usuarios_ipv6": 0, "usuarios_com_roa": 0, "usuarios_sessao_rs": 0, "asns_com_ipv6": 0}
     linhas = {r: zero() for r in _REGIOES}
+    linhas["sede_exterior"] = zero()
     linhas["sem_regiao"] = zero()
+    uf_inferida = {"sici": 0, "dbip_prefixos": 0}
     for a in store.asn_index(date_str):
         if not a.get("is_br"):
             continue
-        uf = (geo.get(a.get("asn")) or {}).get("uf")
-        reg = REGION_BY_UF.get(uf)
-        l = linhas[reg if reg in _REGIOES else "sem_regiao"]
+        org = geo.get(a.get("asn")) or {}
+        reg = REGION_BY_UF.get(org.get("uf"))
+        if reg in _REGIOES and org.get("uf_fonte") in uf_inferida:
+            uf_inferida[org["uf_fonte"]] += 1
+        l = linhas[reg if reg in _REGIOES else "sede_exterior" if org.get("sede_exterior") else "sem_regiao"]
         u = a.get("apnic_users") or 0
         l["asns"] += 1
         l["usuarios"] += u
@@ -81,8 +87,10 @@ def por_regiao(store: Store, date_str: str) -> Optional[dict]:
             total[k] += l[k]
     return {
         "regioes": [{"regiao": r, "nome": _NOMES_REGIAO[r], **linhas[r]} for r in _REGIOES],
-        "sem_regiao": linhas["sem_regiao"], "total": total,
-        "fonte": "APNIC Labs (usuários por ASN), RPKI (ROA), looking glasses do IX.br (sessão em route server) e cadastro de organizações (região da sede)",
+        "sede_exterior": linhas["sede_exterior"], "sem_regiao": linhas["sem_regiao"], "total": total,
+        "uf_inferida": {"sici": uf_inferida["sici"], "dbip_prefixos": uf_inferida["dbip_prefixos"]},
+        "fonte": "APNIC Labs (usuários por ASN), RPKI (ROA), looking glasses do IX.br (sessão em route server) e cadastro de organizações (região da sede; "
+                 "sem UF no cadastro do CNPJ, a declarada ao SICI da Anatel e, depois, a inferida pela localização dos prefixos no DB-IP)",
         "nota": "A região é a da sede da empresa dona do AS, não a dos usuários: uma operadora nacional sediada em uma região conta todos os seus usuários nela. "
                 "Sessão em route server não inclui acordos bilaterais nem interligação privada.",
     }

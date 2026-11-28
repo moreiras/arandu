@@ -5,14 +5,14 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { Link } from '../../components/layout/LinkDatado'
 import { useRegistrarFontes } from '../../components/ui/FontesEDatas'
-import { n0, pct1 } from '../../lib/sintese'
+import { n0, palavra, pct1 } from '../../lib/sintese'
 import type { BrasilIndicadores } from '../../types/api'
 import { fracao, grande } from './formato'
 
 type PorRegiao = NonNullable<BrasilIndicadores['por_regiao']>
 type Linha = PorRegiao['regioes'][number]
 
-/** As linhas da tabela: as cinco regiões, a de ASNs sem região e o total, com os percentuais calculados do que a API entregou (nada digitado à mão). */
+/** As linhas da tabela: as cinco regiões, a de sede fora do Brasil, a de ASNs sem região e o total, com os percentuais calculados do que a API entregou (nada digitado à mão). */
 export function linhasRegionais(r: PorRegiao | null | undefined) {
   if (!r) return []
   const calc = (l: Linha | PorRegiao['total'], nome: string, id: string) => ({
@@ -21,6 +21,7 @@ export function linhasRegionais(r: PorRegiao | null | undefined) {
   })
   return [
     ...r.regioes.map((l) => calc(l, l.nome, l.regiao)),
+    ...(r.sede_exterior && r.sede_exterior.asns > 0 ? [calc(r.sede_exterior, 'Sede fora do Brasil', 'sede_exterior')] : []),
     ...(r.sem_regiao.asns > 0 ? [calc(r.sem_regiao, 'ASNs sem região', 'sem_regiao')] : []),
     calc(r.total, 'Brasil', 'total'),
   ]
@@ -34,9 +35,13 @@ const p = (v: number | null) => (v == null ? '—' : pct1(v))
  * porque o Sudeste concentra sedes de operadoras nacionais.
  */
 export function RetratoRegional({ por, dataRef }: { por: PorRegiao | null | undefined; dataRef?: string | null }) {
+  const viaSici = por?.uf_inferida?.sici ?? 0
+  const viaPrefixos = por?.uf_inferida?.dbip_prefixos ?? 0
   useRegistrarFontes(por ? [
     { selo: 'estimado', fonte: 'APNIC Labs (usuários por ASN)', dataRef },
     { selo: 'inferido', fonte: 'cadastro de organizações (região da sede do AS)', dataRef },
+    ...(viaSici > 0 ? [{ selo: 'fato' as const, fonte: 'SICI da Anatel (UF declarada pela operadora, onde o cadastro do CNPJ não traz a UF)', dataRef }] : []),
+    ...(viaPrefixos > 0 ? [{ selo: 'inferido' as const, fonte: 'DB-IP (UF da maioria dos prefixos alocados ao ASN, onde faltam o cadastro do CNPJ e o SICI)', dataRef }] : []),
   ] : [])
   const linhas = linhasRegionais(por)
   if (!por || linhas.length === 0) return null
@@ -79,6 +84,8 @@ export function RetratoRegional({ por, dataRef }: { por: PorRegiao | null | unde
       <p className="text-xs text-gray-600" data-testid="retrato-regional-nota">
         Região é a da sede da empresa dona do AS, não a dos usuários: uma operadora nacional sediada em uma região conta todos os seus usuários nela.
         Sessão em route server mede só o IX.br; acordos bilaterais e interligação privada não aparecem. Usuários são estimativa do APNIC Labs; os percentuais são parte dos usuários da linha.
+        {(viaSici > 0 || viaPrefixos > 0) && <> Onde o cadastro do CNPJ não traz a UF da sede, a região vem da UF declarada ao SICI da Anatel ({n0(viaSici)} {palavra(viaSici, 'ASN', 'ASNs')}) ou, na falta dela, da UF da maioria dos prefixos alocados ao ASN, localizados pelo DB-IP ({n0(viaPrefixos)} {palavra(viaPrefixos, 'ASN', 'ASNs')}, inferência).</>}
+        {por.sede_exterior && por.sede_exterior.asns > 0 && <> {n0(por.sede_exterior.asns)} {palavra(por.sede_exterior.asns, 'ASN tem', 'ASNs têm')} como identificador da organização um número que não é um CNPJ válido e {palavra(por.sede_exterior.asns, 'foi contado', 'foram contados')} como sede fora do Brasil.</>}
         {por.sem_regiao.asns > 0 && <> {n0(por.sem_regiao.asns)} {por.sem_regiao.asns === 1 ? 'ASN sem região' : 'ASNs sem região'} no cadastro.</>}
       </p>
     </section>

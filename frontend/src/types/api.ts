@@ -3140,10 +3140,14 @@ export interface BrasilIndicadores {
   ixbr?: { asns_br_total: number; asns_br_diretos: number; asns_br_indiretos: number; asns_br_originam: number; fonte: string; nota: string }
   /** HHI nacional do mercado fixo por CNPJ (acessos declarados ao SICI); ausente sem o produto de indicadores. */
   mercado?: { hhi_cnpj: number; acessos: number | null; n_cnpjs: number | null; mes_referencia: string | null; fonte: string; nota: string }
-  /** Retrato por macro-região da sede do AS (PT-22 / PANORAMA TÉCNICO 5.2); as linhas e `sem_regiao` fecham o `total`. Ausente sem o cadastro de organizações. */
+  /** Retrato por macro-região da sede do AS (PT-22 / PANORAMA TÉCNICO 5.2); as linhas, `sede_exterior` e `sem_regiao` fecham o `total`. Ausente sem o cadastro de organizações. */
   por_regiao?: {
     regioes: Array<{ regiao: string; nome: string; asns: number; usuarios: number; usuarios_ipv6: number; usuarios_com_roa: number; usuarios_sessao_rs: number; asns_com_ipv6: number }>
+    /** ASNs cujo identificador de organização não é um CNPJ válido: sede fora do Brasil, sem UF. */
+    sede_exterior: { asns: number; usuarios: number; usuarios_ipv6: number; usuarios_com_roa: number; usuarios_sessao_rs: number; asns_com_ipv6: number }
     sem_regiao: { asns: number; usuarios: number; usuarios_ipv6: number; usuarios_com_roa: number; usuarios_sessao_rs: number; asns_com_ipv6: number }
+    /** ASNs (já contados nas regiões) cuja UF da sede vem do SICI (declarada) ou dos prefixos no DB-IP (inferida), e não do cadastro do CNPJ. */
+    uf_inferida: { sici: number; dbip_prefixos: number }
     total: { asns: number; usuarios: number; usuarios_ipv6: number; usuarios_com_roa: number; usuarios_sessao_rs: number; asns_com_ipv6: number }
     fonte: string
     nota: string

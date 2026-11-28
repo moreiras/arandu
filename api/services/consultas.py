@@ -123,6 +123,9 @@ class ConsultasService:
             address = ", ".join(str(p) for p in parts if p) or None
             out[asn] = {
                 "uf": org.get("uf"),
+                # origem da UF da sede: "brasilapi", "sici", "dbip_prefixos" (inferida) ou None; `sede_exterior` quando o cnpj não é um CNPJ válido
+                "uf_fonte": org.get("uf_fonte") or None,
+                "sede_exterior": bool(org.get("sede_exterior")),
                 "city": org.get("municipio"),
                 "cnpj": cnpj or None,
                 "cnpj_root": cnpj[:8] if len(cnpj) >= 8 else None,
