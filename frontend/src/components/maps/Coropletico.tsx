@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { addStandardControls, bearingInicial, MAP_DEFAULT_CENTER } from './mapTheme'
-import { COR_SEM_DADO } from './coresCoropletico'
+import { COR_PIX, COR_PIX_CONTORNO, COR_SEM_DADO } from './coresCoropletico'
 
 /** Onde está a malha municipal do IBGE em tiles (`scripts/build-malha-municipal.py`); atribuição obrigatória: "Fonte: IBGE". */
 export const URL_MALHA = '/malha-municipal.pmtiles'
@@ -69,7 +69,7 @@ export function Coropletico({ cor, nivel = 'municipio', rotulo, aoClicar, altura
           { id: 'ufs-fill', type: 'fill', source: 'malha', 'source-layer': 'ufs', paint: { 'fill-color': COR_SEM_DADO, 'fill-opacity': nivel === 'uf' ? 1 : 0 } },
           { id: 'mun-linha', type: 'line', source: 'malha', 'source-layer': 'municipios', minzoom: 5, paint: { 'line-color': '#ffffff', 'line-width': 0.4, 'line-opacity': 0.7 } },
           { id: 'ufs-linha', type: 'line', source: 'malha', 'source-layer': 'ufs', paint: { 'line-color': '#475569', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.5, 7, 1.5] } },
-          { id: 'pontos-anel', type: 'circle', source: 'pontos', paint: { 'circle-radius': 6, 'circle-color': '#ffffff', 'circle-stroke-color': '#111827', 'circle-stroke-width': 2.5 } },
+          { id: 'pontos-anel', type: 'circle', source: 'pontos', paint: { 'circle-radius': 6, 'circle-color': COR_PIX, 'circle-stroke-color': COR_PIX_CONTORNO, 'circle-stroke-width': 2 } },
         ],
       } as maplibregl.StyleSpecification,
     })

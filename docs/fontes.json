@@ -10176,7 +10176,7 @@
         {
           "nome": "ixps[ixp].membros[]",
           "tipo": "list",
-          "significado": "Por ASN, o nome do LG (organização), sessões up e down por família e rotas recebidas pelo route server.",
+          "significado": "Por ASN, o nome do LG (organização), sessões up e down por família, rotas recebidas pelo route server e se o ASN é brasileiro.",
           "tratamento": "Rótulo público do LG; nunca contatos.",
           "publicado_em": [
             "decix_rs → decix_rs/ixps.json.gz#ixps"
