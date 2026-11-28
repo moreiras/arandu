@@ -69,4 +69,14 @@ describe('página O que mudou', () => {
     expect(tabela?.textContent).toContain('65')
     expect(tabela?.textContent).toContain('data atípica')
   })
+  it('Eventos por data (com o informe de data atípica e o Como ler) vêm depois da lista de mudanças', async () => {
+    server.use(
+      http.get('*/api/v1/changes/summary', () => HttpResponse.json({ total: 2, por_tipo: {}, por_data: { '2026-10-30': 1, '2026-10-31': 1 }, snapshots_com_historico: 3 })),
+      http.get('*/api/v1/changes', () => HttpResponse.json(resposta)),
+    )
+    montar(<MudancasPage />)
+    const lista = await screen.findByTestId('mudancas-por-tipo')
+    const porData = await screen.findByTestId('mudancas-por-data')
+    expect(lista.compareDocumentPosition(porData) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })
