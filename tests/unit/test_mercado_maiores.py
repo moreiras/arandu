@@ -32,3 +32,12 @@ def test_treemap_junta_o_grupo_e_nao_o_individual():
     assert u["grp_1"]["acessos"] == 130 and u["grp_1"]["grupo"] and u["grp_1"]["cnpjs"] == 2 and u["grp_1"]["nome"] == "Delta"   # nome = a maior do grupo
     assert r["total_acessos"] == 350 and r["demais"]["unidades"] == 1 and r["demais"]["acessos"] == 100
     assert "inferido" in r["natureza"]
+
+
+def test_por_grupo_soma_os_cnpjs_do_grupo_mes_a_mes():
+    r = maiores(DADOS, GRUPOS, n_ops=3, meses=12)["por_grupo"]
+    por = {o["id"]: o for o in r["operadoras"]}
+    assert [o["id"] for o in r["operadoras"]] == ["grp_1", "B", "A"]           # 130 (C+D), 120, 100 em 2026-02
+    assert por["grp_1"]["acessos"] == [60, 130] and por["grp_1"]["cnpjs"] == 2 and por["grp_1"]["grupo"] and por["grp_1"]["nome"] == "Delta"
+    assert por["grp_1"]["posicao"] == [3, 1] and por["A"]["posicao"] == [1, 3] and not por["B"]["grupo"]
+    assert r["unidades"] == 3 and "snapshot atual" in r["aviso"]

@@ -249,6 +249,18 @@ def bloco_serie_municipio(doc: Optional[dict], ibge: str) -> Optional[dict]:
     return {"snapshot_date": doc["snapshot_date"], "mes_referencia": doc["mes_referencia"], "meses": doc["meses"], "fonte": doc["fonte"], "parametros": doc["parametros"], **doc["municipios"][ibge]}
 
 
+def _grupo_de_e_nomes(grupos: list[dict], cadastro: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """Regra única de unidade de `/mercado/maiores`: grupo com mais de um CNPJ (`grupos_societarios_overview`); o nome é o da maior empresa do grupo."""
+    grupo_de, nome_de = {}, {}
+    for g in grupos:
+        if g.get("tamanho", len(g.get("cnpjs", []))) >= 2:
+            maior = max(g["cnpjs"], key=lambda x: (cadastro.get(x["cnpj"]) or {}).get("acessos", 0), default=None)
+            nome_de[g["grupo_id"]] = (cadastro.get((maior or {}).get("cnpj")) or {}).get("empresa") or (maior or {}).get("empresa") or g["grupo_id"]
+            for x in g["cnpjs"]:
+                grupo_de[x["cnpj"]] = g["grupo_id"]
+    return grupo_de, nome_de
+
+
 def maiores(dados: dict, grupos: list[dict], n_ops: int = 8, meses: int = 24, n_unidades: int = 20) -> dict:
     """Os maiores do mercado fixo: a **posição mês a mês** das `n_ops` maiores operadoras de hoje (bump chart) e as `n_unidades` maiores
     empresas-ou-grupos pelo acesso declarado (treemap). A posição é entre TODOS os CNPJs que declararam no mês, não só entre as exibidas. A unidade do
@@ -268,15 +280,21 @@ def maiores(dados: dict, grupos: list[dict], n_ops: int = 8, meses: int = 24, n_
     for m in janela:
         ordem = sorted(por_mes[m], key=lambda c: (-por_mes[m][c], c))
         ranks[m] = {c: i + 1 for i, c in enumerate(ordem)}
+    grupo_de, nome_de = _grupo_de_e_nomes(grupos, cadastro)
+    por_mes_unidade: dict[str, dict[str, int]] = {m: {} for m in janela}
+    cnpjs_da_unidade: dict[str, set[str]] = {}
+    for m in janela:
+        for c, a in por_mes[m].items():
+            u = grupo_de.get(c, c)
+            por_mes_unidade[m][u] = por_mes_unidade[m].get(u, 0) + a
+            if m == ultimo:
+                cnpjs_da_unidade.setdefault(u, set()).add(c)
+    ranks_u = {m: {u: i + 1 for i, u in enumerate(sorted(por_mes_unidade[m], key=lambda u: (-por_mes_unidade[m][u], u)))} for m in janela}
+    maiores_grupos = sorted(por_mes_unidade.get(ultimo, {}), key=lambda u: (-por_mes_unidade[ultimo][u], u))[:n_ops] if ultimo else []
+    por_grupo = [{"id": u, "grupo": u in nome_de, "nome": nome_de.get(u) or (cadastro.get(u) or {}).get("empresa") or u, "cnpjs": len(cnpjs_da_unidade.get(u, ())),
+                  "posicao": [ranks_u[m].get(u) for m in janela], "acessos": [por_mes_unidade[m].get(u) for m in janela]} for u in maiores_grupos]
     operadoras = [{"cnpj": c, "empresa": (cadastro.get(c) or {}).get("empresa") or c,
                    "posicao": [ranks[m].get(c) for m in janela], "acessos": [por_mes[m].get(c) for m in janela]} for c in maiores_hoje]
-    grupo_de, nome_de = {}, {}
-    for g in grupos:
-        if g.get("tamanho", len(g.get("cnpjs", []))) >= 2:
-            maior = max(g["cnpjs"], key=lambda x: (cadastro.get(x["cnpj"]) or {}).get("acessos", 0), default=None)
-            nome_de[g["grupo_id"]] = (cadastro.get((maior or {}).get("cnpj")) or {}).get("empresa") or (maior or {}).get("empresa") or g["grupo_id"]
-            for x in g["cnpjs"]:
-                grupo_de[x["cnpj"]] = g["grupo_id"]
     unidades: dict[str, dict] = {}
     total = 0
     for cnpj, v in cadastro.items():
@@ -293,6 +311,8 @@ def maiores(dados: dict, grupos: list[dict], n_ops: int = 8, meses: int = 24, n_
     for u in top:
         u["share"] = round(100 * u["acessos"] / total, 2) if total else None
     return {"mes_referencia": ultimo, "meses": janela, "operadoras": operadoras,
+            "por_grupo": {"operadoras": por_grupo, "unidades": len(ranks_u.get(ultimo, {})),
+                          "aviso": "A composição de cada grupo é a do snapshot atual (quadro societário de hoje) aplicada a todos os meses da série: o que o grupo declarou antes de reunir as empresas aparece somado como se já fossem um só."},
             "unidades": top, "demais": {"acessos": total - soma, "share": round(100 * (total - soma) / total, 2) if total else None, "unidades": len(unidades) - len(top)},
             "total_acessos": total,
             "natureza": "fato (acessos declarados ao SICI) com agrupamento inferido",

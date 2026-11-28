@@ -144,7 +144,8 @@ def mercado_grupos(request: Request, date: Optional[str] = Query(None)) -> dict:
     summary="Maiores do mercado fixo: posição mês a mês das maiores operadoras e as maiores empresas ou grupos",
     description="""
 Dois recortes do SICI fixo: a **posição por acessos declarados**, mês a mês, das `n` maiores operadoras de hoje (a posição é entre todos os CNPJs que declararam) e as maiores
-empresas-ou-grupos por acessos (o grupo econômico é **inferido** do quadro societário). Fatos declarados à Anatel; não é receita nem qualidade.
+empresas-ou-grupos por acessos (o grupo econômico é **inferido** do quadro societário). `por_grupo` traz a mesma posição mês a mês com os CNPJs do mesmo grupo somados (as `n` maiores unidades de hoje);
+a composição do grupo é a do snapshot atual, aplicada a toda a série. Fatos declarados à Anatel; não é receita nem qualidade.
 """,
 )
 def mercado_maiores(request: Request, date: Optional[str] = Query(None), n: int = Query(8, ge=3, le=12), meses: int = Query(24, ge=6, le=60)) -> dict:
