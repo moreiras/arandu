@@ -59,7 +59,7 @@ def({ id: 'indicadores-as', titulo: 'Indicadores de AS', ordem: 20, depende: ['i
 def({ id: 'indicadores-v6', titulo: 'Indicadores IPv6', ordem: 30, depende: ['useIxp', 'ixps'], fontes: ['lg_ixbr', 'fulltable_routeviews', 'registro_br'], selo: 'fato', Componente: IndicadoresV6Bloco })
 def({ id: 'indicadores-v4', titulo: 'Indicadores IPv4', ordem: 40, depende: ['useIxp', 'ixps'], fontes: ['lg_ixbr', 'fulltable_routeviews', 'registro_br'], selo: 'fato', Componente: IndicadoresV4Bloco })
 def({ id: 'potencial', titulo: 'Potencial de crescimento', ordem: 50, depende: ['ixp-potential'], fontes: ['prefix_geo', 'global_prefix_geo', 'curada_pix', 'apnic_pop'], selo: 'estimado',
-  nota: 'ASes e espaço a até 80 km de algum ponto do PTT', Componente: PotencialBloco })
+  nota: 'ASes e espaço a até o raio nacional (mediana do P50 do alcance dos diretos) de algum ponto do PTT', Componente: PotencialBloco })
 def({ id: 'route-servers', titulo: 'Route servers', ordem: 55, depende: ['useIxpPerfil'], fontes: ['ixbr_alice', 'ixbr_api'], selo: 'fato',
   nota: 'estado das sessões BGP no route server na data da coleta; sem causa atribuída', aplicavel: (c) => !!c.routeServers, Componente: RouteServersBloco })
 def({ id: 'rejeicoes', titulo: 'Rejeições e política nos route servers', ordem: 56, depende: ['useIxpPerfil'], fontes: ['ixbr_alice_rotas', 'ixbr_alice'], selo: 'inferido',

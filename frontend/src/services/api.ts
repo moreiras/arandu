@@ -354,8 +354,8 @@ export function fetchDestaquesHome(date?: string): Promise<DestaquesHome> {
 
 // `coleta` por família (ok, vazia, missing) e `status: partial` com a tabela vazia: a resposta de snapshot publicado mudou e o `?date=` é
 // imutável no cache, então a URL muda junto.
-/** `esquema` 3: a cobertura dos route servers em `rejeicoes` ganhou os campos do rodízio (PT-16). `esquema` 4: `/ixps` ganhou `route_servers`, `cdns_curados` e `interligacao` (PT-24). */
-const ESQUEMA_IXPS = 4
+/** `esquema` 3: a cobertura dos route servers em `rejeicoes` ganhou os campos do rodízio (PT-16). `esquema` 4: `/ixps` ganhou `route_servers`, `cdns_curados` e `interligacao` (PT-24). `esquema` 5: o `potencial` do perfil usa o raio único nacional (`raio_km`, `raio_origem`) em vez de 80 km fixos. */
+const ESQUEMA_IXPS = 5
 
 export function fetchIXPs(date?: string, status?: string, uf?: string): Promise<IXPListResponse> {
   return get('/api/v1/ixps', { date, status, uf, esquema: ESQUEMA_IXPS })
@@ -511,6 +511,9 @@ export function fetchIXPEstimatedUsers(code: string, date?: string): Promise<IXP
 export interface IXPPotential {
   snapshot_date: string
   ixp: string
+  /** Raio único (km) do potencial e como foi definido: `mediana_p50_alcance_diretos` ou `padrao_80km` (sem área de influência na data). */
+  raio_km: number
+  raio_origem: 'mediana_p50_alcance_diretos' | 'padrao_80km'
   nearby_asn_count: number
   v4_prefixes_24: number
   v6_prefixes_48: number
@@ -518,7 +521,7 @@ export interface IXPPotential {
 }
 
 export function fetchIXPPotential(code: string, date?: string): Promise<IXPPotential> {
-  return get(`/api/v1/ixps/${code}/potential`, { date })
+  return get(`/api/v1/ixps/${code}/potential`, { date, esquema: ESQUEMA_IXPS })
 }
 
 export interface IXPAssinantesAsn {
