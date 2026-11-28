@@ -9,6 +9,7 @@ import { Link } from '../components/layout/LinkDatado'
 import { useQuery } from '@tanstack/react-query'
 import { fetchFacility } from '../services/api'
 import { LinhaProveniencia } from '../components/ui/Kpi'
+import { ComoLer } from '../components/ui/ComoLer'
 import { Dica } from '../components/ui/Dica'
 import type { SituacaoNoPtt } from '../types/api'
 import { useActiveDate } from '../hooks/useSnapshot'
@@ -113,7 +114,7 @@ export function FacilityPage() {
           {f.redes_perfil.ptts_sem_dado_de_sessao.map((p) => (
             <p key={p.ix_id ?? p.code ?? p.nome} className="text-sm text-gray-600">{p.nome ?? p.code ?? `PTT ${p.ix_id}`}: sem dado de sessão neste site.</p>
           ))}
-          <p className="text-xs text-gray-600"><b>Como ler.</b> {f.redes_perfil.nota}</p>
+          <ComoLer><p>{f.redes_perfil.nota}</p></ComoLer>
           <LinhaProveniencia selo="fato" fonte="looking glass e cadastro do IX.br (sessão e cadastro); vínculo rede-instalação do PeeringDB" dataRef={f.snapshot_date} />
           <LinhaProveniencia selo="inferido" fonte="regra 'só origina prefixos': prefixo visto no PTT, sem cadastro nem sessão" dataRef={f.snapshot_date} />
           <LinhaProveniencia selo="estimado" fonte="APNIC Labs: usuários estimados por ASN (coluna da tabela de redes)" dataRef={f.snapshot_date} />
