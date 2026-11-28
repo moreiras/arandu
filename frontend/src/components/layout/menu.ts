@@ -56,11 +56,23 @@ export const GRUPOS_MENU: GrupoMenu[] = [
 
 /**
  * Ferramentas transversais, fora dos grupos temáticos: o comparador serve a PTTs, ASes, operadoras, municípios e datas, e por isso não pertence
- * a Interconexão. Aparecem como botão avulso depois dos grupos no menu e na gaveta do celular. O E2E (`tests/e2e/menu.js`) lê esta lista pelo marcador abaixo.
+ * a Interconexão. Aparecem como botão avulso depois dos grupos temáticos e antes de Dados (`entradasMenu`) no menu e na gaveta do celular. O E2E (`tests/e2e/menu.js`) lê esta lista pelo marcador abaixo.
  */
 export const ITENS_AVULSOS: ItemMenu[] = [
   { rotulo: 'Comparar', to: '/comparar', descricao: 'PTTs, ASes, operadoras, municípios ou datas lado a lado' },
 ]
+
+export type EntradaMenu = { tipo: 'grupo'; grupo: GrupoMenu } | { tipo: 'avulso'; item: ItemMenu }
+
+/** Ordem de exibição: os grupos temáticos, depois os avulsos (Comparar) e, por último, o grupo Dados (de apoio, não temático). */
+export function entradasMenu(grupos: GrupoMenu[] = GRUPOS_MENU, avulsos: ItemMenu[] = ITENS_AVULSOS): EntradaMenu[] {
+  const apoio = grupos.filter((g) => g.id === 'dados')
+  return [
+    ...grupos.filter((g) => g.id !== 'dados').map((grupo) => ({ tipo: 'grupo' as const, grupo })),
+    ...avulsos.map((item) => ({ tipo: 'avulso' as const, item })),
+    ...apoio.map((grupo) => ({ tipo: 'grupo' as const, grupo })),
+  ]
+}
 
 /** `to` pode trazer query (`/operadoras?servico=smp`): nesse caso o parâmetro também precisa bater (sem `servico`, vale SCM, o padrão da página). */
 export function itemAtivo(item: ItemMenu, pathname: string, search = ''): boolean {
