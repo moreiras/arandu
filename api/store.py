@@ -1023,7 +1023,7 @@ class Store:
 outorgas_store.instalar(Store)
 
 # Métodos que o `Store` apenas repassa ao serviço que os implementa (api/services/): mesma interface pública de antes.
-delegar(Store, "_ixp_potencial", "all_ixp_estimated_users", "ixp_estimated_users", "ixp_estimated_users_aggregate", "ixp_nearby_breakdown", "ixp_potential", "ixp_users_por_asn", "operator_reach")
+delegar(Store, "_ixp_potencial", "all_ixp_estimated_users", "ixp_estimated_users", "ixp_estimated_users_aggregate", "ixp_nearby_breakdown", "ixp_potential", "raio_potencial", "ixp_users_por_asn", "operator_reach")
 delegar(Store, "_perfis", "asns_por_uf", "municipio_centroide", "outorgas_do_cnpj", "outorgas_unificadas", "em_operacao_scm_resumo", "perfil_municipio", "perfil_uf", "territorio_linhas", "ptt_mais_proximo", "ptts_pontos", "ptts_proximos", "resumo_ufs")
 delegar(Store, "_operadoras", "_display_name_for_cnpj", "nome_comercial_do_cnpj", "_load_socios_grupos", "acessos_movel_municipio_index", "acessos_municipio_index", "asn_vinculo", "asns_do_grupo", "asns_mesma_pj", "asns_vinculados", "cnpj_asns_index", "vinculo_resumo", "empresas_relacionadas", "em_operacao_scm", "usuarios_apnic_da_raiz", "grupo_equivalente", "grupo_prefixos_geo", "grupos_societarios_overview", "operadora_index", "operadora_movel_index", "outorgas_flags_for_cnpj", "peeringdb_contacts_for_asn", "rdap_contatos_for_asn", "socios_grupos_index")
 delegar(Store, "_asns", "announced_starts", "asn_coords", "asn_ixp_peers", "asn_names", "asn_paths", "bgp_stability_por_asn", "bgp_stability_resumo", "nomes_asns", "origin_by_prefix")

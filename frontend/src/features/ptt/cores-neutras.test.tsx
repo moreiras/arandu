@@ -30,7 +30,7 @@ describe('PTT sem cores de juízo (PT-17 / IXP-E10)', () => {
   })
 
   it('potencial aparece em paleta neutra', () => {
-    const b = render(<PotencialBloco dados={{ potential: { nearby_asn_count: 3, v6_prefixes_48: 10, v4_prefixes_24: 20, estimated_users_total: 1000 } } as never} snapshot={null} />)
+    const b = render(<PotencialBloco dados={{ potential: { raio_km: 61.4, raio_origem: 'mediana_operadora_alcance_diretos', nearby_asn_count: 3, v6_prefixes_48: 10, v4_prefixes_24: 20, estimated_users_total: 1000 } } as never} snapshot={null} />)
     expect(b.container.innerHTML).not.toMatch(COR_DE_JUIZO)
   })
 })
