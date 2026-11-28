@@ -4,7 +4,7 @@ Gerado por `python3 scripts/gen_cobertura.py` a partir do OpenAPI, do MCP, do fr
 Não edite à mão. Rota nova precisa de uma entrada em `serve/capabilities/_manuais.yaml` (ou de uma capacidade declarada); lacuna
 sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rotas que os substituem.
 
-- Rotas de dados (GET, não deprecated): **181**; com tool no MCP: **144**; consumidas pela interface: **149**.
+- Rotas de dados (GET, não deprecated): **181**; com tool no MCP: **144**; consumidas pela interface: **148**.
 - Pendências marcadas (`pendente:`): **0**; lacunas sem justificativa: **0**.
 - Tools do MCP geradas de capacidade declarada: **2** de 59.
 
@@ -150,7 +150,7 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /outorgas/map` | — | ✔ | MCP: blob de visualização (GeoJSON); fora do MCP |
 | `GET /outorgas/stats` | — | ✔ | MCP: totais por serviço saem de outorga_lista (campo total, com servico=) e a quebra por UF, de query(collection=scms|smps|stfcs|seacs, group_by=uf) |
 | `GET /outorgas/{cnpj}` | `outorga_detalhe` | ✔ |  |
-| `GET /prefixes` | `rota_prefixos` | ✔ |  |
+| `GET /prefixes` | `rota_prefixos` | — | UI: lista bruta de prefixos para o MCP e clientes externos; a interface consulta prefixo a prefixo (/prefixes/{prefix}, /prefixes/lookup) |
 | `GET /prefixes/lookup` | `rota_prefixo` | ✔ |  |
 | `GET /prefixes/{prefix}` | `rota_prefixo` | ✔ |  |
 | `GET /prontidao/asns` | `query:prontidao_asn` | — | UI: a lista de ASes usa a coluna de /asns?include=prontidao; a rota é a mesma lista nominal pública (PRONTIDAO_LISTA_NOMINAL), com ordem padrão por ASN |

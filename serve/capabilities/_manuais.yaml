@@ -157,6 +157,7 @@
   mcp: outorga_detalhe
 - http: GET /prefixes
   mcp: rota_prefixos
+  sem_ui: "lista bruta de prefixos para o MCP e clientes externos; a interface consulta prefixo a prefixo (/prefixes/{prefix}, /prefixes/lookup)"
 - http: GET /prefixes/lookup
   mcp: rota_prefixo
 - http: GET /prefixes/{prefix}
