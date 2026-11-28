@@ -2144,6 +2144,34 @@ def test_ases_com_mais_de_metade_dos_usuarios_em_ipv6_tem_um_numero_so(api):
     assert destaque == indicador == esperado
 
 
+def test_em_operacao_scm_regra_unica_na_lista_no_filtro_e_na_contagem(api):
+    """Em operação (SCM): acesso fixo no SICI OU ASN de mesma raiz de CNPJ com usuários APNIC. A lista, o filtro `ativo` e `em_operacao` das estatísticas concordam."""
+    from tests.synth.world import T1
+
+    store = api.app.state.store
+    usuarios_raiz: dict[str, int] = {}
+    for cnpj, asns in store.cnpj_asns_index(T1).items():
+        usuarios_raiz[cnpj[:8]] = usuarios_raiz.get(cnpj[:8], 0) + sum((store.asn_map(T1).get(a) or {}).get("apnic_users") or 0 for a in asns)
+    scm = [r for r in store.outorgas_unificadas(T1) if "SCM" in r["servicos"]]
+    esperado = {r["cnpj"]: (r["acessos_fixo"] > 0, usuarios_raiz.get(r["cnpj"][:8], 0) > 0) for r in scm}
+    assert scm and all(r["em_operacao_scm"] == (esperado[r["cnpj"]][0] or esperado[r["cnpj"]][1]) for r in scm)
+    assert all(r["operacao_scm"] == {(True, True): "ambos", (True, False): "sici", (False, True): "apnic", (False, False): "nenhum"}[esperado[r["cnpj"]]] for r in scm)
+    assert all(r["em_operacao_scm"] is None and r["operacao_scm"] is None for r in store.outorgas_unificadas(T1) if "SCM" not in r["servicos"])
+
+    em_op = {c for c, (s, a) in esperado.items() if s or a}
+    lista = api.get("/api/v1/outorgas", params={"servico": "SCM", "ativo": "true", "limit": 1000}, headers=ALLOWED).json()
+    assert {r["cnpj"] for r in lista["items"]} == em_op and lista["total"] == len(em_op)
+    fora = api.get("/api/v1/outorgas", params={"servico": "SCM", "ativo": "false", "limit": 1000}, headers=ALLOWED).json()
+    assert {r["cnpj"] for r in fora["items"]} == set(esperado) - em_op
+
+    r = api.get("/api/v1/outorgas/stats", params={"servico": "SCM"}, headers=ANON).json()["em_operacao"]
+    assert r["total"] == len(em_op) == r["so_sici"] + r["so_apnic"] + r["ambos"] and r["base"] == len(esperado) and r["fora"] == len(esperado) - len(em_op)
+    assert r["so_sici"] == sum(1 for s, a in esperado.values() if s and not a) and r["so_apnic"] == sum(1 for s, a in esperado.values() if a and not s)
+    assert r["natureza"] == "inferido" and "SICI" in r["criterios"] and "APNIC" in r["criterios"]
+    # o mesmo vale para /scms/stats (mesma função das estatísticas)
+    assert api.get("/api/v1/scms/stats", headers=ANON).json()["em_operacao"] == r
+
+
 def test_eventos_com_de_so_devolvem_o_historico_pedido_e_o_anonimo_precisa_dele(api):
     """EXP-E4: `de` é aplicado pelo motor (antes era aceito na porta e ignorado) e o anônimo não alcança datas anteriores aos snapshots atuais."""
     from tests.synth.world import T0, T1

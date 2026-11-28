@@ -89,8 +89,12 @@ def montar_lista(store: Store, date_str: str, *, servico: Optional[str] = None, 
     if ativo is not None:
         # com um só serviço, "declara" é o acesso daquele serviço: SCM = fixo, SMP = móvel. Sem isso a aba SCM contava quem só
         # declara móvel (9.919 contra 9.917 CNPJs com SCM no SICI fixo). Com vários ou nenhum, fixo ou móvel (`ativo`).
-        campo = {("SCM",): "acessos_fixo", ("SMP",): "acessos_movel"}.get(tuple(quer), "acessos")
-        linhas = [r for r in linhas if (r[campo] > 0) is ativo]
+        # SCM sozinho usa a regra combinada de `core.em_operacao` (SICI fixo ou usuários APNIC na raiz do CNPJ), a mesma da contagem das estatísticas.
+        if tuple(quer) == ("SCM",):
+            linhas = [r for r in linhas if r["em_operacao_scm"] is ativo]
+        else:
+            campo = {("SMP",): "acessos_movel"}.get(tuple(quer), "acessos")
+            linhas = [r for r in linhas if (r[campo] > 0) is ativo]
     if porte:
         linhas = [r for r in linhas if r["porte"].lower() == porte.lower()]
     if min_acessos is not None:
@@ -124,8 +128,9 @@ def montar_do_cnpj(store: Store, date_str: str, cnpj: str, servico: Optional[str
     summary="Outorgas da Anatel (SCM, SMP, STFC, SeAC): uma linha por CNPJ",
     description="""
 Uma linha por CNPJ que tem outorga de qualquer serviço, com `servicos` (os que ele tem), `outorgas`, sede, `asns`, `porte`
-(declarado ao SICI) e os acessos declarados (`acessos_fixo`, `acessos_movel`, `acessos`; `ativo` = declarou algum). O filtro
-`ativo` com um só serviço (SCM ou SMP) olha o acesso daquele serviço.
+(declarado ao SICI) e os acessos declarados (`acessos_fixo`, `acessos_movel`, `acessos`; `ativo` = declarou algum). Quem tem SCM traz também
+`em_operacao_scm` e `operacao_scm` (`sici`, `apnic`, `ambos` ou `nenhum`): em operação (inferido) é declarar acesso fixo ao SICI ou ter ASN brasileiro de mesma
+raiz de CNPJ com usuários medidos pelo APNIC. O filtro `ativo` com SCM sozinho usa essa regra; com SMP sozinho olha o acesso móvel.
 
 `data_outorga` é a mais antiga entre os serviços (`data_outorga_por_servico` traz cada uma); `pj_*`, `municipios_*` e
 `tecnologia_fixo` vêm do SICI.
@@ -147,7 +152,8 @@ def listar_outorgas(
     q: Optional[str] = Query(None, description="Razão social, nome fantasia ou CNPJ."),
     com_asn: Optional[bool] = Query(None, description="true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`); false = os demais."),
     ativo: Optional[bool] = Query(None, description="true = só quem declara acessos ao SICI; false = só quem não declara. "
-                                  "Com `servico=SCM` sozinho conta só o acesso fixo; com `servico=SMP` sozinho, só o móvel; "
+                                  "Com `servico=SCM` sozinho vale \"em operação\" (inferido): acesso fixo declarado ao SICI ou ASN de mesma raiz de CNPJ com usuários "
+                                  "medidos pelo APNIC (`em_operacao_scm` e `operacao_scm`); com `servico=SMP` sozinho, só o acesso móvel; "
                                   "nos demais casos, fixo ou móvel."),
     porte: Optional[str] = Query(None, description="Porte declarado ao SICI (ex.: Pequeno Porte, Grande Porte)."),
     min_acessos: Optional[int] = Query(None, ge=0),
