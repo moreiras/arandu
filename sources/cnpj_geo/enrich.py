@@ -19,7 +19,14 @@ Entradas coletadas da BrasilAPI além do endereço:
   outros        : data_inicio_atividade, email, ddd_telefone_1, ddd_telefone_2
 
 Entrada:  normalized/{date}/summary/orgs.json.gz
+          (opcionais, para a UF da sede sem BrasilAPI: sici_acessos.json.gz, registro_br.json.gz, geo_prefixes.json.gz)
 Saída:    normalized/{date}/summary/geo_orgs.json.gz
+
+Cache: o sucesso vale até a versão mudar; `brasilapi_not_found` expira em `enrichment.cnpj_geo.nao_encontrado_ttl_days`
+(settings.yaml, padrão 30) e é reconsultado, porque a BrasilAPI também falha de forma transitória.
+
+UF da sede (ver `sede.py`): BrasilAPI, depois SICI, depois prefixos no DB-IP (inferida); identificador que não é CNPJ válido
+vira `sede_exterior`. Os campos `uf_fonte`, `uf_evidencia` e `sede_exterior` não vão para o cache.
 
 Estratégias de geocodificação (ordem decrescente de confiança):
   1. logradouro + número + município + UF  →  geo_confidence: exact_address
@@ -41,6 +48,7 @@ import argparse
 import os
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -48,6 +56,7 @@ import httpx
 from core.common import (
     configure_logging,
     data_dir,
+    load_settings,
     normalized_path,
     now_iso,
     read_json_gz,
@@ -55,10 +64,14 @@ from core.common import (
     write_json_gz,
 )
 from core.site import USER_AGENT
+from sources.cnpj_geo.sede import cnpj_valido, resolver_sede
 
 BRASILAPI_URL = "https://brasilapi.com.br/api/cnpj/v1/{cnpj}"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 NOMINATIM_DELAY = 1.1  # segundos entre requisições (política: máx 1 req/s)
+BRASILAPI_DELAY = 1.0  # segundos entre requisições à BrasilAPI (uma por vez, ≥ 1 s por destino)
+NAO_ENCONTRADO_TTL_DIAS = 30  # padrão; configurável em enrichment.cnpj_geo.nao_encontrado_ttl_days
+_ultima_brasilapi = 0.0
 
 # Incrementar quando os campos coletados mudarem — invalida entradas antigas do cache.
 CACHE_VERSION = "2"
@@ -69,6 +82,11 @@ def _user_agent() -> str:
 
 
 def _fetch_brasilapi(cnpj: str, client: httpx.Client) -> dict | None:
+    global _ultima_brasilapi
+    espera = BRASILAPI_DELAY - (time.monotonic() - _ultima_brasilapi)
+    if espera > 0:
+        time.sleep(espera)
+    _ultima_brasilapi = time.monotonic()
     try:
         r = client.get(BRASILAPI_URL.format(cnpj=cnpj), timeout=15)
         if r.status_code == 404:
@@ -211,9 +229,46 @@ def _save_cache(base: Path, cache: dict) -> None:
     write_json_gz(_cache_path(base), cache)
 
 
-def _cache_valid(entry: dict) -> bool:
-    """Retorna True se a entrada do cache é compatível com a versão atual."""
-    return entry.get("cache_version") == CACHE_VERSION
+def _ttl_nao_encontrado() -> timedelta:
+    dias = ((load_settings().get("enrichment") or {}).get("cnpj_geo") or {}).get("nao_encontrado_ttl_days", NAO_ENCONTRADO_TTL_DIAS)
+    try:
+        return timedelta(days=max(0.0, float(dias)))
+    except (TypeError, ValueError):
+        return timedelta(days=NAO_ENCONTRADO_TTL_DIAS)
+
+
+def _cache_valid(entry: dict, agora: datetime | None = None, ttl: timedelta | None = None) -> bool:
+    """True se a entrada do cache é da versão atual e, no caso de `brasilapi_not_found`, ainda não expirou (sem `cached_at`, expirou)."""
+    if entry.get("cache_version") != CACHE_VERSION:
+        return False
+    if entry.get("error") != "brasilapi_not_found":
+        return True
+    try:
+        quando = datetime.fromisoformat(str(entry.get("cached_at")))
+    except ValueError:
+        return False
+    if quando.tzinfo is None:
+        quando = quando.replace(tzinfo=timezone.utc)
+    ttl = _ttl_nao_encontrado() if ttl is None else ttl
+    return (agora or datetime.now(timezone.utc)) - quando < ttl
+
+
+def _ler_opcional(base: Path, date_str: str, nome: str) -> dict:
+    p = normalized_path(base, date_str, "summary", nome)
+    if not p.exists():
+        return {}
+    d = read_json_gz(p)
+    return d if isinstance(d, dict) else {}
+
+
+def _fontes_da_sede(base: Path, date_str: str, log) -> tuple[dict, dict[str, list[str]], dict]:
+    """SICI (cnpjs), prefixos por ASN (Registro.br) e geolocalização dos prefixos (DB-IP). Fonte ausente vira vazia: o passo seguinte só não age."""
+    sici = _ler_opcional(base, date_str, "sici_acessos.json.gz").get("cnpjs") or {}
+    registro = _ler_opcional(base, date_str, "registro_br.json.gz").get("asns") or []
+    prefixos = {str(r["asn"]): list(r.get("prefixes_v4") or []) + list(r.get("prefixes_v6") or []) for r in registro if "asn" in r}
+    geo_prefixos = _ler_opcional(base, date_str, "geo_prefixes.json.gz").get("prefixes") or {}
+    log.info("fontes da sede", sici_cnpjs=len(sici), asns_registro=len(prefixos), prefixos_geo=len(geo_prefixos))
+    return sici, prefixos, geo_prefixos
 
 
 def run(date_str: str, base: Path, force: bool, log) -> dict:
@@ -230,6 +285,8 @@ def run(date_str: str, base: Path, force: bool, log) -> dict:
     brasilapi_client = httpx.Client(headers={"User-Agent": ua}, follow_redirects=True)
     nominatim_client = httpx.Client(headers={"User-Agent": ua}, follow_redirects=True)
 
+    agora = datetime.now(timezone.utc)
+    ttl = _ttl_nao_encontrado()
     results: dict[str, dict] = {}
     cached_count = geolocated = unknown = 0
     total = len(orgs)
@@ -238,13 +295,14 @@ def run(date_str: str, base: Path, force: bool, log) -> dict:
         for i, (asn, org) in enumerate(orgs.items(), 1):
             cnpj = org.get("cnpj") or ""
 
-            if not cnpj:
+            if not cnpj or not cnpj_valido(cnpj):
+                # sem identificador, ou um que não é CNPJ (dígitos verificadores): não há o que consultar na BrasilAPI
                 results[asn] = {"lat": None, "lon": None,
                                 "geo_confidence": "unknown", "geo_source": None}
                 unknown += 1
                 continue
 
-            if cnpj in cache and _cache_valid(cache[cnpj]):
+            if cnpj in cache and _cache_valid(cache[cnpj], agora, ttl):
                 results[asn] = cache[cnpj]
                 cached_count += 1
                 if cache[cnpj].get("lat") is not None:
@@ -269,6 +327,17 @@ def run(date_str: str, base: Path, force: bool, log) -> dict:
 
     _save_cache(base, cache)
 
+    sici, prefixos_por_asn, geo_prefixos = _fontes_da_sede(base, date_str, log)
+    resolvidos = {
+        asn: resolver_sede(results.get(asn, {}), orgs[asn].get("cnpj") or "", asn, sici, prefixos_por_asn, geo_prefixos)
+        for asn in orgs
+    }
+    por_fonte: dict[str, int] = {}
+    for g in resolvidos.values():
+        if g.get("uf_fonte"):
+            por_fonte[g["uf_fonte"]] = por_fonte.get(g["uf_fonte"], 0) + 1
+    sede_exterior = sum(1 for g in resolvidos.values() if g.get("sede_exterior"))
+
     output = {
         "snapshot_date": date_str,
         "generated_at": now_iso(),
@@ -276,11 +345,13 @@ def run(date_str: str, base: Path, force: bool, log) -> dict:
         "geolocated": geolocated,
         "cached": cached_count,
         "unknown": unknown,
+        "uf_por_fonte": por_fonte,
+        "sede_exterior": sede_exterior,
         "orgs": {
             asn: {
                 "name": orgs[asn]["name"],
                 "cnpj": orgs[asn].get("cnpj") or "",
-                **results.get(asn, {}),
+                **resolvidos[asn],
             }
             for asn in orgs
         },
@@ -288,7 +359,8 @@ def run(date_str: str, base: Path, force: bool, log) -> dict:
 
     write_json_gz(dst, output)
     log.info("geo_orgs saved",
-             path=str(dst), total=total, geolocated=geolocated, cached=cached_count)
+             path=str(dst), total=total, geolocated=geolocated, cached=cached_count,
+             uf_por_fonte=por_fonte, sede_exterior=sede_exterior)
     return output
 
 
