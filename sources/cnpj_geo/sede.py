@@ -9,7 +9,8 @@ UF da sede quando a BrasilAPI não a entrega (etapa `cnpj_geo`).
 Ordem de precedência, aplicada a cada ASN depois da consulta ao cadastro:
 
   1. BrasilAPI (cadastro do CNPJ)                  uf_fonte: "brasilapi"
-  2. UF declarada no SICI para o CNPJ (ou a raiz)  uf_fonte: "sici"
+  2. UF de mais acessos declarados ao SICI pelo
+     CNPJ (ou pela raiz), no detalhe por município  uf_fonte: "sici"
   3. UF majoritária dos prefixos alocados ao ASN,
      geolocalizados pelo DB-IP (inferida)          uf_fonte: "dbip_prefixos"
   4. identificador que não é CNPJ válido           sede_exterior: true (sem UF)
@@ -53,23 +54,24 @@ def cnpj_valido(bruto: object) -> bool:
     return c[12:] == f"{d1}{d2}"
 
 
-def uf_do_sici(cnpj: str, sici_cnpjs: dict) -> str | None:
-    """UF declarada no SICI para o CNPJ exato; sem ele, a da raiz (8 primeiros dígitos), preferindo o CNPJ de mais acessos."""
-    def uf_de(chave: str) -> str | None:
-        uf = str((sici_cnpjs.get(chave) or {}).get("uf") or "").strip().upper()
-        return uf if uf in UFS else None
-
-    if cnpj in sici_cnpjs:
-        return uf_de(cnpj)
-    raiz = cnpj[:8]
-    if len(raiz) < 8:
+def uf_do_sici(cnpj: str, sici_cnpjs: dict) -> tuple[str, int, int] | None:
+    """(UF, acessos na UF, acessos com UF) pela UF de mais acessos declarados no detalhe por município (`por_municipio`) do CNPJ exato;
+    sem ele no SICI, somando os CNPJs da raiz (8 primeiros dígitos). O campo `uf` do CNPJ não serve (é o da primeira linha do CSV).
+    Sem detalhe por município, ou com empate na UF de mais acessos, devolve None."""
+    chaves = [cnpj] if cnpj in sici_cnpjs else ([k for k in sici_cnpjs if k[:8] == cnpj[:8]] if len(cnpj) >= 8 else [])
+    cont: Counter[str] = Counter()
+    for k in chaves:
+        for mun in ((sici_cnpjs.get(k) or {}).get("por_municipio") or {}).values():
+            uf = str(mun.get("uf") or "").strip().upper()
+            if uf in UFS:
+                cont[uf] += mun.get("acessos") or 0
+    cont = Counter({u: n for u, n in cont.items() if n > 0})
+    if not cont:
         return None
-    irmaos = sorted((k for k in sici_cnpjs if k[:8] == raiz), key=lambda k: (-(sici_cnpjs[k].get("acessos") or 0), k))
-    for k in irmaos:
-        uf = uf_de(k)
-        if uf:
-            return uf
-    return None
+    ranking = cont.most_common(2)
+    if len(ranking) > 1 and ranking[0][1] == ranking[1][1]:
+        return None
+    return ranking[0][0], ranking[0][1], sum(cont.values())
 
 
 def uf_dos_prefixos(prefixos: list[str], geo_prefixos: dict) -> tuple[str, int, int] | None:
@@ -98,9 +100,11 @@ def resolver_sede(geo: dict, cnpj: str, asn: str, sici_cnpjs: dict, prefixos_por
     if str(out.get("uf") or "").strip():
         out["uf_fonte"] = "brasilapi"
         return out
-    uf = uf_do_sici(normalizar_cnpj(cnpj), sici_cnpjs) if cnpj else None
-    if uf:
+    achado_sici = uf_do_sici(normalizar_cnpj(cnpj), sici_cnpjs) if cnpj else None
+    if achado_sici:
+        uf, acessos_na_uf, acessos = achado_sici
         out["uf"], out["uf_fonte"] = uf, "sici"
+        out["uf_evidencia"] = {"acessos": acessos, "na_uf": acessos_na_uf}
         return out
     achado = uf_dos_prefixos(prefixos_por_asn.get(asn, []), geo_prefixos)
     if achado:

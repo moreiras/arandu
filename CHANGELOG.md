@@ -9,12 +9,12 @@ parênteses remetem à análise.
   `brasilapi_not_found` que o cache de CNPJ guardava para sempre (a BrasilAPI também falha de forma transitória) e 24 (Internet
   Systems Consortium) porque o campo cnpj traz um identificador de 8 dígitos, que não é CNPJ. A etapa `cnpj_geo` agora: reconsulta o
   `brasilapi_not_found` depois de 30 dias (`enrichment.cnpj_geo.nao_encontrado_ttl_days` em `config/settings.yaml`; o sucesso do
-  cache não expira) e espera 1 s entre requisições à BrasilAPI; sem UF pelo cadastro, usa a UF declarada ao SICI para o CNPJ (ou
-  a raiz) e, depois, a UF da maioria dos prefixos alocados ao ASN no DB-IP, rotulada como inferida (empate entre UFs não infere);
+  cache não expira) e espera 1 s entre requisições à BrasilAPI; sem UF pelo cadastro, usa a UF de mais acessos declarados ao SICI pelo CNPJ (ou
+  pela raiz), no detalhe por município (nunca o campo `uf` do CNPJ, que é o da primeira linha do CSV), e, depois, a UF da maioria dos prefixos alocados ao ASN no DB-IP, rotulada como inferida (empate entre UFs não infere);
   identificador com dígitos verificadores inválidos (aceita o CNPJ alfanumérico) não vai à BrasilAPI e vira sede fora do Brasil, sem
   UF. A etapa passa a depender de `anatel_sici`, `registro_br` e `prefix_geo` e roda depois de `prefix_geo` (`ordem_etapas.json`
   regravado). **Campos novos:** `geo_orgs.json.gz` (`orgs[asn]`) ganha `uf_fonte` (`brasilapi`, `sici`, `dbip_prefixos` ou nulo),
-  `uf_evidencia` (`{prefixos, na_uf}`, só em `dbip_prefixos`) e `sede_exterior`, mais `uf_por_fonte` e `sede_exterior` no resumo do
+  `uf_evidencia` (`{prefixos, na_uf}` em `dbip_prefixos`; `{acessos, na_uf}` em `sici`) e `sede_exterior`, mais `uf_por_fonte` e `sede_exterior` no resumo do
   arquivo; o campo `asns` do `query` ganha `uf_fonte` e `sede_exterior`; `GET /asns` traz `uf_fonte`; `/brasil/indicadores`
   (`esquema` 8) traz em `por_regiao` a linha `sede_exterior`, separada de `sem_regiao`, e `uf_inferida` (`sici`, `dbip_prefixos`). O
   retrato regional mostra "Sede fora do Brasil" e diz de onde vem a UF onde não é o cadastro. Coordenadas já existentes não mudam; o

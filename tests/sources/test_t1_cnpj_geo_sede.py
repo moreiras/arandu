@@ -10,8 +10,8 @@ from sources.cnpj_geo import enrich as cnpj_geo
 from sources.cnpj_geo import sede
 from tests.sources.conftest import read_gz, write_gz
 
-CNPJ_SICI = "11222333000181"        # válido; BrasilAPI não encontra, SICI declara RS
-CNPJ_RAIZ = "11222333000262"        # outra filial da mesma raiz (válido); só a raiz está no SICI
+CNPJ_SICI = "11222333000181"        # válido; BrasilAPI não encontra, SICI declara RS no detalhe por município
+CNPJ_RAIZ = "12345678000276"        # outra filial da mesma raiz (válido); só a raiz está no SICI
 CNPJ_PREFIXOS = "00000000000191"    # válido; sem BrasilAPI, sem SICI: decide a maioria dos prefixos
 CNPJ_EMPATE = "11444777000161"      # válido; prefixos empatados entre duas UFs: sem UF
 CNPJ_API = "33000167000101"         # válido; BrasilAPI responde com UF
@@ -40,11 +40,14 @@ def cenario(base, date_str):
         "64505": {"name": "Empate", "cnpj": CNPJ_EMPATE},
         "64506": {"name": "Sem nada", "cnpj": ""},
     }})
+    mun = lambda uf, n: {"uf": uf, "acessos": n}
     write_gz(_resumo(base, date_str, "sici_acessos.json.gz"), {"cnpjs": {
-        CNPJ_SICI: {"uf": "RS", "acessos": 10},
-        "11222333000343": {"uf": "SC", "acessos": 5},          # mesma raiz de CNPJ_RAIZ, menos acessos
-        "11222333000424": {"uf": "PR", "acessos": 50},         # mesma raiz, mais acessos: vence na raiz
-        CNPJ_PREFIXOS: {"uf": "", "acessos": 1},               # SICI sem UF não decide
+        # `uf` do CNPJ é o da primeira linha do CSV (SC, errado de propósito): decide o detalhe por município (RS, 80 de 100 acessos)
+        CNPJ_SICI: {"uf": "SC", "acessos": 100, "por_municipio": {"1": mun("RS", 50), "2": mun("RS", 30), "3": mun("SC", 20)}},
+        "12345678000195": {"uf": "SC", "acessos": 5, "por_municipio": {"4": mun("SC", 5)}},     # mesma raiz de CNPJ_RAIZ
+        "12345678000357": {"uf": "SC", "acessos": 20, "por_municipio": {"5": mun("PR", 20)}},   # mesma raiz: PR soma 20 contra SC 5
+        CNPJ_PREFIXOS: {"uf": "RJ", "acessos": 1},                                              # só o `uf` arbitrário: não infere, cai no DB-IP
+        CNPJ_EMPATE: {"uf": "BA", "acessos": 10, "por_municipio": {"6": mun("BA", 5), "7": mun("PE", 5)}},   # empate no SICI: cai no DB-IP
     }})
 
     def reg(asn, v4, v6=()):
@@ -80,11 +83,13 @@ def test_precedencia_brasilapi_sici_prefixos_e_sede_exterior(base, log, date_str
     respx.get("https://nominatim.test/search").respond(200, json=[])
     r = cnpj_geo.run(date_str, base, False, log)["orgs"]
     assert (r["64500"]["uf"], r["64500"]["uf_fonte"]) == ("PA", "brasilapi")
-    assert (r["64501"]["uf"], r["64501"]["uf_fonte"]) == ("RS", "sici")                     # exato
-    assert (r["64502"]["uf"], r["64502"]["uf_fonte"]) == ("PR", "sici")                     # raiz, CNPJ de mais acessos
+    assert (r["64501"]["uf"], r["64501"]["uf_fonte"]) == ("RS", "sici")                     # exato, pela UF de mais acessos
+    assert r["64501"]["uf_evidencia"] == {"acessos": 100, "na_uf": 80}
+    assert (r["64502"]["uf"], r["64502"]["uf_fonte"]) == ("PR", "sici")                     # raiz: soma dos CNPJs irmãos
+    assert r["64502"]["uf_evidencia"] == {"acessos": 25, "na_uf": 20}
     assert (r["64503"]["uf"], r["64503"]["uf_fonte"]) == ("MG", "dbip_prefixos")
     assert r["64503"]["uf_evidencia"] == {"prefixos": 3, "na_uf": 2}
-    assert not r["64505"].get("uf") and r["64505"]["uf_fonte"] is None                      # empate: não infere
+    assert not r["64505"].get("uf") and r["64505"]["uf_fonte"] is None                      # empate no SICI e nos prefixos: não infere
     assert r["64506"]["uf"] == "CE"
     assert r["64506"]["uf_fonte"] == "dbip_prefixos"                                        # sem CNPJ, ainda decide pelos prefixos
     assert r["64504"]["sede_exterior"] is True and not r["64504"].get("uf") and r["64504"]["uf_fonte"] is None
