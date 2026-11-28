@@ -5,7 +5,8 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 /** "Por PTT" agrupado por região e UF (PT-22 / cdns 5.2): contas das linhas de presença, ordem fixa, UF sem provedor do catálogo, PTT sem UF. */
 import { describe, expect, it } from 'vitest'
-import { pttsPorRegiao } from './pttsPorRegiao'
+import { ordenar } from '../../lib/ordenacao'
+import { ordenarDentroDosGrupos, pttsPorRegiao } from './pttsPorRegiao'
 
 const d = {
   snapshot_date: '2026-11-22',
@@ -48,5 +49,19 @@ describe('pttsPorRegiao', () => {
   it('a soma dos provedores membro por PTT confere com as linhas do catálogo', () => {
     const total = pttsPorRegiao(d, ixps).flatMap((x) => x.ptts).reduce((t, p) => t + p.cdnsMembro, 0)
     expect(total).toBe(4)
+  })
+})
+
+describe('ordenarDentroDosGrupos', () => {
+  it('reordena só dentro de cada região, mantendo grupos e cabeçalhos', () => {
+    const g = pttsPorRegiao(d, ixps)
+    const todas = g.flatMap((x) => x.ptts)
+    const porMembros = ordenar(todas, (l) => l.membros, 'desc')
+    const r = ordenarDentroDosGrupos(g, porMembros)
+    expect(r.map((x) => x.id)).toEqual(g.map((x) => x.id))
+    expect(r[1].ptts.map((p) => p.code)).toEqual(['ce', 'se'])
+    const asc = ordenarDentroDosGrupos(g, ordenar(todas, (l) => l.membros, 'asc'))
+    expect(asc[1].ptts.map((p) => p.code)).toEqual(['se', 'ce'])
+    expect(g[1].ptts.map((p) => p.code)).toEqual(['ce', 'se'])
   })
 })
