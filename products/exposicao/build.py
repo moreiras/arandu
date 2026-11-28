@@ -23,7 +23,7 @@ from products.seguranca.build import _docs_br
 TOP_PORTAS_PUBLICADAS = 10
 
 AVISO = ("Contagem de serviços observados pelo Shodan na data da leitura de cada ASN; NÃO é prova de vulnerabilidade, nem inventário da rede, nem estado atual. "
-         "Serviço observado é um banner, não um IP único: um host com duas portas conta duas vezes. Uma porta de risco aberta (Telnet, RDP, gestão de roteador, banco de dados) indica exposição à Internet; "
+         "A contagem é por serviço (endereço e porta), não por máquina: um mesmo endereço com duas portas abertas conta duas vezes. Uma porta de risco aberta (Telnet, RDP, gestão de roteador, banco de dados) indica exposição à Internet; "
          "não diz se há falha nem se o acesso é possível. ASN sem leitura ainda não foi consultado (isso não quer dizer zero), e zero serviço observado quer dizer que o Shodan não viu serviço.")
 LIMITES = ("Rodízio: cada ASN tem a sua data de leitura. O Shodan cobre só o que varreu, com atraso e viés (portas padrão, IPs que respondem). A classe de risco por porta é definição do projeto (`classes`), "
            "não do Shodan; SNMP e outras portas UDP vêm do que o Shodan indexou. CVEs: só se o plano da conta tem a faceta (`plano.facetas.vuln`); o Shodan as infere pelo banner (versão), o que não prova a falha. "
