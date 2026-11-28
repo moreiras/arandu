@@ -30,7 +30,7 @@ describe('/snapshots', () => {
     expect(document.body.textContent).not.toMatch(/alocados pelo Registro\.br|ASN BR no IX\.br/)
   })
 
-  it('PT-15 / TRANSV-E4: 9.129 (LACNIC) e 9.150 (lista do Registro.br) aparecem com rótulos distintos, sem nota solta', async () => {
+  it('PT-15 / TRANSV-E4: 9.129 (LACNIC) e 9.150 (lista de origens do Registro.br) aparecem com rótulos distintos, sem nota solta', async () => {
     server.use(
       http.get('*/api/v1/brasil/snapshots', () => HttpResponse.json({ count: 1, latest: '2026-11-22', snapshots: ['2026-11-22'] })),
       http.get('*/api/v1/brasil/snapshots/:date', () => HttpResponse.json({ date: '2026-11-22', summary: { total_asns_br: 9129, registro_br_asns: 9150, br_asns_geolocalized: 8984 }, manifest: null })),
@@ -40,7 +40,7 @@ describe('/snapshots', () => {
     montar()
     fireEvent.click(await screen.findByText('2026-11-22'))
     const lacnic = (await screen.findByText('ASNs brasileiros (delegados pelo LACNIC ao Brasil)')).closest('div')!
-    const registro = screen.getByText('ASNs na lista do Registro.br').closest('div')!
+    const registro = screen.getByText('ASNs na lista de origens do Registro.br').closest('div')!
     expect(lacnic.textContent).toContain('9.129')
     expect(registro.textContent).toContain('9.150')
     expect(lacnic.textContent).not.toContain('9.150')

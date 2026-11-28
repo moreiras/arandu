@@ -78,7 +78,7 @@ def _enrich_top_communities(data: dict) -> None:
 Retorna análise completa da tabela de roteamento global com foco em ASNs e
 prefixos brasileiros (P_BR). Rota brasileira = prefixo contido em bloco alocado pelo Registro.br; a origem não define. Em
 `pbr_composition`, `strict_br` + `prefix_only_br` = `total`; `asn_br_fora_de_bloco` (alias `origin_only_br`, com `fora_do_total`)
-conta à parte as rotas de ASN da lista do Registro.br em espaço de outro RIR. Inclui composição de P_BR, histograma de
+conta à parte as rotas de ASN da lista de origens do Registro.br em espaço de outro RIR. Inclui composição de P_BR, histograma de
 prefix length, more specifics, potencial de agregação, cobertura Registro.br,
 prefixos potencialmente filtráveis e origem múltipla (MOAS). `moas` lista os prefixos brasileiros com mais de um AS de origem
 observado, com cada origem e o número de coletores que a viram; `moas_resumo` traz a contagem por família (global e brasileira), os
