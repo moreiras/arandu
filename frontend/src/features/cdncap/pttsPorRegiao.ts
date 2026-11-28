@@ -53,9 +53,3 @@ export function pttsPorRegiao(d: CDNPresenceResponse | null | undefined, ixps: I
   if (sem.length > 0) grupos.push({ id: 'sem-uf', nome: 'UF não informada', ptts: sem, ufsSemCdn: [] })
   return grupos.filter((g) => g.ptts.length > 0)
 }
-
-/** Aplica uma ordenação global (lista plana já ordenada) dentro de cada grupo: os cabeçalhos de região e a ordem dos grupos ficam, só as linhas de cada um mudam. */
-export function ordenarDentroDosGrupos(grupos: GrupoRegiao[], ordenados: readonly LinhaPtt[]): GrupoRegiao[] {
-  const posicao = new Map(ordenados.map((l, i) => [l.code, i]))
-  return grupos.map((g) => ({ ...g, ptts: [...g.ptts].sort((a, b) => (posicao.get(a.code) ?? 0) - (posicao.get(b.code) ?? 0)) }))
-}
