@@ -31,6 +31,16 @@ router = APIRouter()
 _CACHE: dict[tuple, dict] = {}
 
 
+# Regra única de "AS com mais da metade dos usuários com IPv6": AS brasileiro com usuários medidos pelo APNIC (`apnic_users` > 0, sem mínimo) e
+# `pct_v6` (apnic_v6_users ÷ apnic_users × 100, arredondado a 2 casas no índice) acima de 50. O destaque da home usa a mesma condição como consulta
+# (`_DESTAQUES_QUERY["ases-v6-maioria"]`); `tests/unit/test_destaques_home.py` confere que o indicador do Panorama técnico e o destaque dão o mesmo total.
+LIMIAR_MAIORIA_V6_PCT = 50
+
+
+def ases_maioria_v6(a: dict) -> bool:
+    return bool(a.get("is_br")) and (a.get("apnic_users") or 0) > 0 and (a.get("pct_v6") or 0) > LIMIAR_MAIORIA_V6_PCT
+
+
 def ipv6_apnic(store: Store, date_str: str) -> dict:
     br = [a for a in store.asn_index(date_str) if a.get("is_br") and (a.get("apnic_users") or 0) > 0]
     usuarios = sum(a["apnic_users"] for a in br)
@@ -38,6 +48,7 @@ def ipv6_apnic(store: Store, date_str: str) -> dict:
     return {
         "usuarios": usuarios, "usuarios_ipv6": v6, "pct_usuarios_ipv6": round(100 * v6 / usuarios, 1) if usuarios else None,
         "asns_com_estimativa": len(br), "asns_com_ipv6": sum(1 for a in br if (a.get("apnic_v6_users") or 0) > 0),
+        "asns_maioria_ipv6": sum(1 for a in br if ases_maioria_v6(a)),
         "fonte": "APNIC Labs: estimativas de usuários por ASN e de usuários com IPv6 (medição por anúncios, janela de 60 dias)",
         "nota": "Soma das estimativas por ASN do Brasil; não é o número que o APNIC publica por país, que usa a amostra do país.",
     }
@@ -171,8 +182,8 @@ def brasil_indicadores(request: Request, date: Optional[str] = Query(None)) -> d
 # executadas aqui com `limit` 1 só para o `total`. A rota é fixa e aberta; `/query` continua medido, porque aceita qualquer corpo.
 _DESTAQUES_QUERY: dict[str, tuple[str, dict]] = {
     "grandes-sem-asn": ("operadoras", {"filter": {"and": [{"field": "acessos", "op": "gte", "value": 5000}, {"field": "com_asn", "op": "eq", "value": False}]}}),
-    "sem-rpki": ("asns", {"filter": {"and": [{"field": "is_br", "op": "eq", "value": True}, {"field": "global_prefixes_v6_count", "op": "gte", "value": 1},
-                                             {"field": "has_rpki", "op": "eq", "value": False}, {"field": "ixps_direct_count", "op": "gte", "value": 3}]}}),
+    "ases-v6-maioria": ("asns", {"filter": {"and": [{"field": "is_br", "op": "eq", "value": True}, {"field": "apnic_users", "op": "gt", "value": 0},
+                                                    {"field": "pct_v6", "op": "gt", "value": LIMIAR_MAIORIA_V6_PCT}]}}),
     "monopolio-local": ("acessos_municipio", {"filter": {"and": [{"field": "share", "op": "gte", "value": 80}, {"field": "municipio_acessos", "op": "gte", "value": 1000}]}}),
 }
 _DIVERGENCIAS = {"k_pf": 5, "k_pj": 30, "min_razao": 10}          # os parâmetros padrão de `/acessos/divergencias/scm`, que é a lista de destino
@@ -223,7 +234,7 @@ def destaques_home(store: Store, date_str: str) -> dict:
     summary="Destaques da home: o total de cada pergunta pronta e os ASes novos da janela atual",
     description="""
 Os números fixos dos destaques da página inicial, numa chamada aberta: `destaques` traz o `total` de cada pergunta pronta (operadoras com mais de 5 mil acessos sem ASN
-próprio, ASes brasileiros em 3 ou mais PTTs com IPv6 e sem ROA, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado
+próprio, ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado
 pelos acessos SCM) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é
 o da lista de destino do destaque. As consultas são fixas; a consulta genérica (`/query`) segue medida.
 """,

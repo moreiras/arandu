@@ -2116,7 +2116,7 @@ def test_destaques_da_home_sao_os_totais_das_listas_de_destino(api):
 
     d = api.get("/api/v1/brasil/destaques", headers=ANON).json()
     store = api.app.state.store
-    assert d["snapshot_date"] == T1 and set(d["destaques"]) == {"grandes-sem-asn", "sem-rpki", "monopolio-local", "divergencias"}
+    assert d["snapshot_date"] == T1 and set(d["destaques"]) == {"grandes-sem-asn", "ases-v6-maioria", "monopolio-local", "divergencias"}
     for id_, (colecao, corpo) in _DESTAQUES_QUERY.items():
         assert d["destaques"][id_]["total"] == store.query(T1, colecao, {**corpo, "limit": 1})["total"], id_
     assert d["destaques"]["divergencias"]["total"] == api.get("/api/v1/acessos/divergencias/scm", params={"limit": 1, **_DIVERGENCIAS}, headers=ALLOWED).json()["total"]
@@ -2131,6 +2131,17 @@ def test_destaques_da_home_sao_os_totais_das_listas_de_destino(api):
     assert "provedor_novo" not in por_tipo and "asn_novo" in por_tipo
     for t, c in por_tipo.items():
         assert c == resumo.get(t, {"confirmado": 0, "pendente": 0, "revertido": 0}), t
+
+
+def test_ases_com_mais_de_metade_dos_usuarios_em_ipv6_tem_um_numero_so(api):
+    """O destaque da home, o indicador do Panorama técnico e a regra bruta (v6 ÷ usuários > 0,5, sem mínimo de usuários) dão o mesmo total."""
+    from tests.synth.world import T1
+
+    store = api.app.state.store
+    esperado = sum(1 for a in store.asn_index(T1) if a.get("is_br") and (a.get("apnic_users") or 0) > 0 and (a.get("apnic_v6_users") or 0) / a["apnic_users"] > 0.5)
+    destaque = api.get("/api/v1/brasil/destaques", headers=ANON).json()["destaques"]["ases-v6-maioria"]["total"]
+    indicador = api.get("/api/v1/brasil/indicadores", headers=ANON).json()["ipv6"]["asns_maioria_ipv6"]
+    assert destaque == indicador == esperado
 
 
 def test_eventos_com_de_so_devolvem_o_historico_pedido_e_o_anonimo_precisa_dele(api):

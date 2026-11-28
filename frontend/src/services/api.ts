@@ -345,8 +345,9 @@ export interface DestaquesHome {
     datas_atipicas?: Record<string, { motivo: string; tipos: string[] }>
   }
 }
-/** `esquema` 2: `o_que_mudou` ganhou `ate`, `por_tipo` e `datas_atipicas` (PT-22 / HOME 5.4). O mesmo `?date=` servia a versão antiga do cache imutável. */
-const ESQUEMA_DESTAQUES = 2
+/** `esquema` 2: `o_que_mudou` ganhou `ate`, `por_tipo` e `datas_atipicas` (PT-22 / HOME 5.4). O mesmo `?date=` servia a versão antiga do cache imutável.
+ * 3: o destaque `sem-rpki` deu lugar a `ases-v6-maioria` (ASes com mais de 50% dos usuários com IPv6). */
+const ESQUEMA_DESTAQUES = 3
 export function fetchDestaquesHome(date?: string): Promise<DestaquesHome> {
   return get('/api/v1/brasil/destaques', { date, esquema: ESQUEMA_DESTAQUES })
 }
@@ -1523,8 +1524,9 @@ export function fetchCeticIndicadores(opts: { date?: string; pesquisa: string; t
  * 5: `rpki.rotas.saude.moas` por família ({prefixos, prefixos_br, coletores}) nos snapshots com MOAS medido.
  * 6: `por_regiao`, o retrato por macro-região da sede do AS (PT-22 / PANORAMA TÉCNICO 5.2).
  * 7: `ixbr` (ASNs brasileiros diretos e indiretos no IX.br) e `mercado` (HHI nacional por CNPJ), para o resumo da Home.
+ * 8: `ipv6.asns_maioria_ipv6`, ASes brasileiros com mais de 50% dos usuários com IPv6.
  */
-const ESQUEMA_BRASIL_INDICADORES = 7
+const ESQUEMA_BRASIL_INDICADORES = 8
 
 /** Agregados do país para a home e o Panorama técnico: IPv6 do APNIC, DNSSEC, ROV, prontidão e RPKI. Rota aberta. */
 export function fetchBrasilIndicadores(date?: string): Promise<BrasilIndicadores> {

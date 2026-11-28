@@ -3132,7 +3132,7 @@ export interface GrupoRelacoes {
 export interface MedicaoApnicPais { asns?: number; mediana_pct?: number; media_ponderada_pct?: number; faixas?: Record<string, number>; fonte?: { fonte?: string; as_of?: string } | null }
 export interface BrasilIndicadores {
   snapshot_date: string
-  ipv6: { usuarios: number; usuarios_ipv6: number; pct_usuarios_ipv6: number | null; asns_com_estimativa: number; asns_com_ipv6: number; fonte: string; nota: string }
+  ipv6: { usuarios: number; usuarios_ipv6: number; pct_usuarios_ipv6: number | null; asns_com_estimativa: number; asns_com_ipv6: number; asns_maioria_ipv6?: number; fonte: string; nota: string }
   dnssec?: MedicaoApnicPais
   rov?: MedicaoApnicPais
   asns?: number
