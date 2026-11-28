@@ -15,8 +15,8 @@ from tests.products.api_contract import ALLOWED
 ROOT = Path(__file__).resolve().parents[2]
 CARTOES = json.loads((ROOT / "frontend" / "src" / "features" / "home" / "cartoes.json").read_text(encoding="utf-8"))["cartoes"]
 CATALOGO = {f["id"] for f in json.loads((ROOT / "docs" / "fontes.json").read_text(encoding="utf-8"))["fontes"]}
-# o dataset sintético (Arandurápolis) não tem municípios dominados nem ASes sem RPKI com IPv6 em 3 PTTs: nesses a consulta tem de ser válida, não necessariamente trazer linhas
-PODE_VIR_VAZIO = {"longe-de-ptt", "sem-sici-com-usuarios", "monopolio-local", "grandes-sem-asn", "sem-rpki", "divergencias-apnic-anatel", "o-que-mudou"}
+# o dataset sintético (Arandurápolis) não tem municípios dominados nem ASes com mais de 50% dos usuários com IPv6: nesses a consulta tem de ser válida, não necessariamente trazer linhas
+PODE_VIR_VAZIO = {"longe-de-ptt", "sem-sici-com-usuarios", "monopolio-local", "grandes-sem-asn", "ases-v6-maioria", "divergencias-apnic-anatel", "o-que-mudou"}
 
 
 def _responder(api, c):

@@ -152,13 +152,13 @@ describe('selo, fonte e data visíveis nos KPIs do panorama (PT-14)', () => {
       for (const c of chamadas) expect(c, `${a}: ${c}`).toMatch(/selo=/)
       expect((fonte.match(/<Kpi[\s>]/g) ?? []).length, a).toBe(chamadas.length)
     }
-    expect(total).toBe(67)
+    expect(total).toBe(68)
   })
   beforeEach(() => {
     useAppStore.setState({ activeDate: '2026-09-20', latestSnapshot: '2026-09-20' })
     server.use(
       http.get('*/api/v1/brasil/indicadores', () => HttpResponse.json({ snapshot_date: '2026-09-20',
-        ipv6: { usuarios: 1000, usuarios_ipv6: 412, pct_usuarios_ipv6: 41.2, asns_com_estimativa: 10, asns_com_ipv6: 7, fonte: 'APNIC', nota: '' },
+        ipv6: { usuarios: 1000, usuarios_ipv6: 412, pct_usuarios_ipv6: 41.2, asns_com_estimativa: 10, asns_com_ipv6: 7, asns_maioria_ipv6: 3, fonte: 'APNIC', nota: '' },
         rpki: { publicacao: { br_asns_with_roa: 43, br_asns_with_aspa: 2, br_asns_total: 100, br_space_v6_roa_48: 5, br_space_v6_total_48: 10, br_space_v4_roa_24: 5, br_space_v4_total_24: 10 } } })),
     )
   })

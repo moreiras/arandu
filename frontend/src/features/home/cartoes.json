@@ -96,9 +96,9 @@
    ]
   },
   {
-   "id": "sem-rpki",
-   "titulo": "ASes com IPv6 e sem RPKI em 3 ou mais PTTs",
-   "pergunta": "Quais ASes BR já estão em vários PTTs e anunciam IPv6, mas não assinaram seus prefixos?",
+   "id": "ases-v6-maioria",
+   "titulo": "ASes brasileiros com mais de 50% dos usuários com IPv6",
+   "pergunta": "Quais ASes brasileiros têm mais da metade dos usuários estimados com IPv6, na medição do APNIC Labs?",
    "consulta": {
     "tipo": "query",
     "colecao": "asns",
@@ -111,19 +111,14 @@
         "value": true
        },
        {
-        "field": "global_prefixes_v6_count",
-        "op": "gte",
-        "value": 1
+        "field": "apnic_users",
+        "op": "gt",
+        "value": 0
        },
        {
-        "field": "has_rpki",
-        "op": "eq",
-        "value": false
-       },
-       {
-        "field": "ixps_direct_count",
-        "op": "gte",
-        "value": 3
+        "field": "pct_v6",
+        "op": "gt",
+        "value": 50
        }
       ]
      },
@@ -152,9 +147,7 @@
     "rotulo": "Ver os ASes"
    },
    "fontes": [
-    "rpki_collector",
-    "apnic_pop",
-    "lg_ixbr"
+    "apnic_pop"
    ]
   },
   {
