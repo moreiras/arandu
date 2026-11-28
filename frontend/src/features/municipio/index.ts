@@ -53,8 +53,10 @@ def({ id: 'painel', titulo: 'Indicadores do município', ordem: 10, depende: ['u
 def({ id: 'penetracao', titulo: 'Penetração e mercado não visto', ordem: 15, depende: ['useMunicipioPerfil'], fontes: ['ibge_censo_pnad', 'anatel_sici'], selo: 'estimado',
   nota: 'domicílios do Censo 2022; o não visto é estimativa (a taxa da PNAD inclui quem usa só o celular)', aplicavel: (c) => !!c.territorio,
   Componente: PenetracaoMunicipio })
-def({ id: 'mercado-fixo', titulo: 'Mercado: banda larga fixa', ordem: 20, depende: ['useMunicipioPerfil'], fontes: ['anatel_sici', 'registro_br'], selo: 'fato',
-  nota: 'duas datas: o snapshot e o mês de referência da declaração ao SICI', aplicavel: (c) => !!c.fixo, Componente: MercadoFixoBloco })
+def({ id: 'mercado-fixo', titulo: 'Mercado: banda larga fixa', ordem: 20, depende: ['useMunicipioPerfil'], fontes: ['anatel_sici', 'registro_br', 'socios_grupos'], selo: 'inferido',
+  nota: 'acessos declarados ao SICI (fato) por grupo econômico (inferido); duas datas: o snapshot e o mês de referência da declaração',
+  comoLer: `Cada linha soma os acessos declarados ao SICI pelos CNPJs do mesmo grupo econômico, que o ${SITE.nome} infere do quadro societário em comum e que pode juntar empresas independentes. Empresa sem grupo inferido fica numa linha própria. O nome do grupo é o da maior empresa dele no país. A participação e o HHI são sobre os acessos declarados, não sobre receita.`,
+  aplicavel: (c) => !!c.fixo, Componente: MercadoFixoBloco })
 def({ id: 'indicadores', titulo: 'Variação do mercado fixo', ordem: 25, depende: ['useMunicipioPerfil'], fontes: ['anatel_sici'], selo: 'fato',
   nota: 'dado declarado; a variação compara o mês de referência com o mês anterior e com o de 12 meses antes', aplicavel: (c) => !!c.indicadores, Componente: IndicadoresBloco })
 def({ id: 'mercado-movel', titulo: 'Mercado: telefonia móvel', ordem: 30, depende: ['useMunicipioPerfil'], fontes: ['anatel_sici_movel', 'registro_br'], selo: 'fato',

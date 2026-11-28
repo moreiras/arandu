@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from core.hhi import faixa_hhi, hhi_de_acessos
+
 MESES = 24
 
 
@@ -95,4 +97,38 @@ def mercado_do_grupo(g: dict, idx: dict, dados: dict, mg: Optional[dict]) -> dic
         "natureza": "fato (acessos declarados ao SICI, banda larga fixa) com agrupamento inferido",
         "limites": "Posição por acessos declarados do mês, entre todas as empresas ou grupos que declararam; não mede receita nem qualidade. O grupo é inferido do quadro societário e pode juntar empresas independentes. "
                    "A concorrência é presença nos mesmos municípios, não rivalidade; para cada concorrente vale a maior sobreposição com um CNPJ do grupo (não a união).",
+    }
+
+
+def fixo_por_grupo(operadores: list[dict], grupo_de: dict[str, str], nome_de: dict[str, str]) -> Optional[dict]:
+    """O mercado fixo de um município por **unidade** (grupo com mais de um CNPJ, senão o CNPJ), com as empresas de cada grupo.
+
+    `grupo_de` e `nome_de` vêm de `sici_indicadores._grupo_de_e_nomes` (mesma regra de `/mercado/maiores`; o nome é o da maior empresa do grupo no país).
+    A parcela é sobre o total declarado no município; o HHI é o do agrupamento, calculado das mesmas linhas (bate com a tabela). Empresário individual e MEI
+    chegam já com o rótulo do SICI mascarado: o nome só é repassado, nunca recomposto."""
+    ops = [o for o in operadores if o.get("acessos")]
+    total = sum(o["acessos"] for o in ops)
+    if not total:
+        return None
+    por_unidade: dict[str, list[dict]] = {}
+    for o in ops:
+        por_unidade.setdefault(grupo_de.get(o["cnpj"], o["cnpj"]), []).append(o)
+    linhas = []
+    for uid, membros in por_unidade.items():
+        acessos = sum(o["acessos"] for o in membros)
+        membros = sorted(membros, key=lambda o: (-o["acessos"], o["cnpj"]))
+        grupo = uid in nome_de
+        linhas.append({
+            "id": uid, "tipo": "grupo" if grupo else "empresa", "nome": nome_de[uid] if grupo else (membros[0].get("empresa") or membros[0]["cnpj"]),
+            "cnpj": None if grupo else uid, "acessos": acessos, "share": round(100 * acessos / total, 2), "n_empresas": len(membros),
+            "asns": sorted({a for o in membros for a in (o.get("asns") or [])}),
+            "empresas": [{"cnpj": o["cnpj"], "empresa": o.get("empresa"), "acessos": o["acessos"], "share": round(100 * o["acessos"] / total, 2), "asns": o.get("asns") or []} for o in membros] if grupo else [],
+        })
+    linhas.sort(key=lambda x: (-x["acessos"], x["id"]))
+    hhi = hhi_de_acessos({x["id"]: x["acessos"] for x in linhas})
+    return {
+        "acessos": total, "n_unidades": len(linhas), "n_grupos": sum(1 for x in linhas if x["tipo"] == "grupo"), "n_cnpjs": len(ops),
+        "hhi_grupo": hhi, "faixa_grupo": faixa_hhi(hhi), "linhas": linhas,
+        "natureza": "fato (acessos declarados ao SICI, banda larga fixa) com agrupamento inferido",
+        "limites": "O grupo é inferido do quadro societário em comum e pode juntar empresas independentes; o nome do grupo é o da maior empresa dele no país. Acessos declarados, não receita.",
     }
