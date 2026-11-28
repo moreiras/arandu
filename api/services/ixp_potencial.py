@@ -18,7 +18,7 @@ from typing import Optional
 from api.store import IXP_POTENTIAL_PROXIMITY_KM, _collapsed_nets, _space_gap_units
 
 
-RAIO_ORIGEM_MEDIANA = "mediana_p50_alcance_diretos"
+RAIO_ORIGEM_MEDIANA = "mediana_operadora_alcance_diretos"
 RAIO_ORIGEM_PADRAO = "padrao_80km"
 
 
@@ -322,23 +322,23 @@ class IxpPotencialService:
         return []
 
     def raio_potencial(self, date_str: str) -> tuple[float, str]:
-        """Raio único do "Potencial" dos PTTs: mediana, entre os PTTs do IX.br, do P50 da visão `alcance_diretos` da área de influência.
+        """Raio único do "Potencial" dos PTTs: mediana, entre os PTTs do IX.br, de `mediana_operadora_km` da visão `alcance_diretos` da área de influência.
 
         A visão considera todos os municípios onde atuam as operadoras diretamente conectadas ao PTT (sem descontar PTTs mais próximos),
-        com percentis ponderados por acessos. O mesmo raio vale para todos os PTTs, para que o potencial seja comparável entre eles.
-        Devolve `(raio_km, origem)`: `mediana_p50_alcance_diretos`, ou `padrao_80km` (`IXP_POTENTIAL_PROXIMITY_KM`) quando o produto
-        `area_influencia_ptt` não existe na data ou nenhum PTT tem P50. Cacheado por data.
+        e `mediana_operadora_km` é a distância mediana entre as operadoras, sem ponderar por acessos. O mesmo raio vale para todos os PTTs, para que o potencial seja comparável entre eles.
+        Devolve `(raio_km, origem)`: `mediana_operadora_alcance_diretos`, ou `padrao_80km` (`IXP_POTENTIAL_PROXIMITY_KM`) quando o produto
+        `area_influencia_ptt` não existe na data ou nenhum PTT tem `mediana_operadora_km`. Cacheado por data.
         """
         if date_str in self._raio_potencial_cache:
             return self._raio_potencial_cache[date_str]
         doc = self.area_influencia_doc(date_str) or {}
-        p50s = []
+        medianas = []
         for p in (doc.get("ptts") or {}).values():
-            v = ((p.get("visoes") or {}).get("alcance_diretos") or {}).get("p50_km")
-            if isinstance(v, (int, float)) and v > 0:
-                p50s.append(float(v))
-        if p50s:
-            resultado = (round(statistics.median(p50s), 1), RAIO_ORIGEM_MEDIANA)
+            v = ((p.get("visoes") or {}).get("alcance_diretos") or {}).get("mediana_operadora_km")
+            if isinstance(v, (int, float)) and v >= 0:
+                medianas.append(float(v))
+        if medianas:
+            resultado = (round(statistics.median(medianas), 1), RAIO_ORIGEM_MEDIANA)
         else:
             resultado = (IXP_POTENTIAL_PROXIMITY_KM, RAIO_ORIGEM_PADRAO)
         self._raio_potencial_cache[date_str] = resultado

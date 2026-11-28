@@ -39,7 +39,7 @@ export function PotencialBloco({ dados }: BlocoProps<PttCtx>) {
         <p>
           {padrao
             ? 'O potencial considera os ASes e os prefixos a até 80 km de algum PIX do PTT. Esse raio é o padrão: a área de influência dos PTTs não está disponível nesta data para definir um raio medido.'
-            : `O potencial considera os ASes e os prefixos a até ${km} de algum PIX do PTT. O raio é o mesmo para todos os PTTs do IX.br, para que os valores sejam comparáveis: é a mediana, entre os PTTs, da distância que cobre metade dos acessos (P50, ponderado pelos acessos) no alcance das operadoras diretamente conectadas, em todos os municípios onde elas atuam, sem descontar PTTs mais próximos.`}
+            : `O potencial considera os ASes e os prefixos a até ${km} de algum PIX do PTT. O raio é o mesmo para todos os PTTs do IX.br, para que os valores sejam comparáveis: é a mediana, entre os PTTs, da distância mediana das operadoras diretamente conectadas, sem ponderar por acessos, considerando todos os municípios onde elas atuam e sem descontar PTTs mais próximos.`}
         </p>
       </ComoLer>
     </MetGroup>

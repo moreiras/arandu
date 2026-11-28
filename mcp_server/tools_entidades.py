@@ -383,7 +383,7 @@ def ixp_potential(code: str, date: Optional[str] = None) -> dict:
     nearby_asn_count (ASes a ≤ raio_km de um PIX que ainda não participam),
     v4_prefixes_24 / v6_prefixes_48 (prefixos anunciados ∪ geolocalizados a ≤ raio_km),
     estimated_users_total (usuários estimados sobre a union do potencial).
-    O raio (raio_km, com raio_origem) é único para todos os PTTs: a mediana nacional do P50 do alcance dos diretamente conectados
+    O raio (raio_km, com raio_origem) é único para todos os PTTs: a mediana nacional da distância mediana das operadoras diretamente conectadas
     (área de influência), ou 80 km quando esse produto não existe na data.
 
     Args:
