@@ -10,6 +10,7 @@ import { useOrdenacao } from '../lib/ordenacao'
 import { ThOrdenavel } from '../components/ui/ThOrdenavel'
 import { EstadoDados } from '../components/ui/EstadoDados'
 import { LinhaProveniencia } from '../components/ui/Kpi'
+import { ComoLer } from '../components/ui/ComoLer'
 import { ApresentacaoRecolhida } from '../components/ui/FontesEDatas'
 import { ResumoEmTexto } from '../components/ui/ResumoEmTexto'
 import { palavra } from '../lib/sintese'
@@ -515,8 +516,7 @@ export function CDNPage() {
             (autodeclarado pelo ASN, pode subestimar a presença real).
             Ordenação: CDN presente em mais colunas visíveis no topo.
           </p>
-          <div data-testid="legenda-estados" className="rounded border border-gray-200 px-3 py-2 text-xs text-gray-700 space-y-1">
-            <p className="font-medium text-gray-800">Como ler as células</p>
+          <ComoLer titulo="Como ler as células" testId="legenda-estados">
             <ul className="space-y-0.5">
               {(Object.keys(ESTADOS_CELULA) as EstadoCelula[]).map(k => (
                 <li key={k}><span aria-hidden="true" className="inline-block w-4 text-center">{ESTADOS_CELULA[k].simbolo}</span> {ESTADOS_CELULA[k].texto} <span className="text-gray-500">({ESTADOS_CELULA[k].selo.toLowerCase()}: {ESTADOS_CELULA[k].explicacao})</span></li>
@@ -526,7 +526,7 @@ export function CDNPage() {
             <p>{data.estados_limites ?? 'Membro é o ASN listado como participante do PTT pelo IX.br; a ausência de sessão com o route server não indica ausência de troca de tráfego, porque sessões bilaterais não aparecem aqui.'}</p>
             <LinhaProveniencia selo="fato" fonte="cadastro de participantes e looking glass do IX.br; PeeringDB nos outros IXPs; lista curada de CDNs" dataRef={data.snapshot_date} />
             <LinhaProveniencia selo="inferido" fonte="prefixos da CDN vistos no PTT por outro participante (◇)" dataRef={data.snapshot_date} />
-          </div>
+          </ComoLer>
           <div className="flex flex-wrap gap-4">
             <CategoryLegend active={activeCategories} onToggle={toggleCategory} />
             {showExternal && <RegionLegend active={activeRegions} onToggle={toggleRegion} />}

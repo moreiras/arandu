@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../auth/AuthContext'
 import { Link } from '../../../components/layout/LinkDatado'
 import { Dica } from '../../../components/ui/Dica'
+import { ComoLer } from '../../../components/ui/ComoLer'
 import { EstadoDados } from '../../../components/ui/EstadoDados'
 import { LinhaProveniencia } from '../../../components/ui/Kpi'
 import { ThOrdenavel } from '../../../components/ui/ThOrdenavel'
@@ -287,8 +288,10 @@ export function ParticipantesTabelaBloco({ dados }: BlocoProps<PttCtx>) {
         </nav>
       )}
       <div className="space-y-0.5 text-xs text-gray-600">
-        <p><b>Como ler.</b> {data.limites}</p>
-        <p><b>Como ler as colunas de usuários.</b> {data.limites_usuarios}</p>
+        <ComoLer>
+          <p>{data.limites}</p>
+          <p><b>Colunas de usuários.</b> {data.limites_usuarios}</p>
+        </ComoLer>
         {data.usuarios_ptt_resumo && (
           <p data-testid="usuarios-resumo">
             Estimativa para o PTT inteiro: {usuarios(data.usuarios_ptt_resumo.na_tabela)} {palavra(Math.round(data.usuarios_ptt_resumo.na_tabela), 'usuário', 'usuários')} na coluna, somando todos os participantes (não só esta página)
