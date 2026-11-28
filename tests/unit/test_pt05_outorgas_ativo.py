@@ -13,9 +13,9 @@ def test_ativo_com_um_servico_olha_o_acesso_daquele_servico():
 
     linhas = [
         {"cnpj": "a", "servicos": ["SCM"], "uf": "SP", "municipio": "", "razao_social": "A", "nome_fantasia": "", "asns": [], "porte": "",
-         "acessos_fixo": 10, "acessos_movel": 0, "acessos": 10, "ativo": True},
+         "acessos_fixo": 10, "acessos_movel": 0, "acessos": 10, "ativo": True, "em_operacao_scm": True},
         {"cnpj": "b", "servicos": ["SCM", "SMP"], "uf": "SP", "municipio": "", "razao_social": "B", "nome_fantasia": "", "asns": [], "porte": "",
-         "acessos_fixo": 0, "acessos_movel": 50, "acessos": 50, "ativo": True},                       # só declara móvel (Telecall, Datora)
+         "acessos_fixo": 0, "acessos_movel": 50, "acessos": 50, "ativo": True, "em_operacao_scm": False},                       # só declara móvel (Telecall, Datora)
     ]
     store = SimpleNamespace(outorgas_unificadas=lambda d: linhas)
     cnpjs = lambda **kw: [r["cnpj"] for r in montar_lista(store, "d", **kw)["items"]]   # noqa: E731
