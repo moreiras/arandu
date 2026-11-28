@@ -5,6 +5,16 @@
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre
 parênteses remetem à análise.
 
+- **HHI nacional por grupo econômico.** O Panorama de mercado e a síntese da home passam a trazer o HHI nacional da banda larga fixa por
+  grupo econômico inferido (CNPJs do mesmo grupo, pelo quadro societário, contam como um; mesma regra do `hhi_grupo` por UF e município),
+  ao lado do por CNPJ, que segue declarado. É calculado **na leitura**, a partir dos acessos nacionais por CNPJ e dos grupos societários,
+  e por isso vale também para snapshots já publicados; sem `grupos_societarios` no snapshot o campo não existe e a interface cai para o
+  por CNPJ, dizendo qual é. **Campos novos:** `GET /mercado/grupos` (`esquema` 3) traz em `brasil` `hhi_grupo`, `faixa_cnpj`,
+  `faixa_grupo`, `n_grupos`, `lider_grupo_share` e `avisos_grupo`; `GET /brasil/indicadores` (`esquema` 10) traz em `mercado`
+  `hhi_grupo`, `faixa_cnpj`, `faixa_grupo` e `n_grupos`. Nenhum arquivo publicado muda. A frase de mercado da home deixa de dizer "sem agrupar
+  grupos econômicos" quando há o valor por grupo e leva o selo Inferido; o cartão por CNPJ passa a Fato. HHI e faixas foram para
+  `core/hhi.py` (o produto reexporta os nomes antigos).
+
 - **UF da sede sem "sem região" à toa.** No snapshot de 2026-11-22, 77 ASNs brasileiros ficavam sem UF: 53 por um
   `brasilapi_not_found` que o cache de CNPJ guardava para sempre (a BrasilAPI também falha de forma transitória) e 24 (Internet
   Systems Consortium) porque o campo cnpj traz um identificador de 8 dígitos, que não é CNPJ. A etapa `cnpj_geo` agora: reconsulta o
