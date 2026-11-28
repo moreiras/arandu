@@ -141,7 +141,7 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /map/terrestrial-links` | `infra_proximos` | ✔ |  |
 | `GET /mercado/demanda-oferta` | `query:demanda_oferta` | ✔ |  |
 | `GET /mercado/grupos` | — | ✔ | MCP: resumo de apresentação do Panorama de mercado; o MCP já tem query(collection=municipios) e operadoras, e o HHI por grupo é uma inferência que a interface rotula |
-| `GET /mercado/maiores` | — | ✔ | MCP: resumo de apresentação (posição mês a mês e treemap); o MCP já tem top_operators e access_history, que dão os mesmos números por operadora, e o agrupamento por grupo é uma inferência que a interface rotula |
+| `GET /mercado/maiores` | — | ✔ | MCP: resumo de apresentação (posição mês a mês e treemap); o MCP já tem top_operators e access_history, que dão os mesmos números por operadora (a série somada por grupo, por_grupo, fica só na rota), e o agrupamento por grupo é uma inferência que a interface rotula |
 | `GET /multas/empresas` | `query:multas_empresa` | ✔ |  |
 | `GET /multas/resumo` | `query:multas_empresa` | ✔ |  |
 | `GET /municipios/{ibge}` | `municipio_detalhe` | ✔ |  |

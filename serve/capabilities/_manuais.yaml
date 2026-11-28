@@ -396,4 +396,4 @@
 - http: GET /financiamento/operadoras/{cnpj}
   mcp: operadora_financiamento
 - http: GET /mercado/maiores
-  sem_mcp: "resumo de apresentação (posição mês a mês e treemap); o MCP já tem top_operators e access_history, que dão os mesmos números por operadora, e o agrupamento por grupo é uma inferência que a interface rotula"
+  sem_mcp: "resumo de apresentação (posição mês a mês e treemap); o MCP já tem top_operators e access_history, que dão os mesmos números por operadora (a série somada por grupo, por_grupo, fica só na rota), e o agrupamento por grupo é uma inferência que a interface rotula"
