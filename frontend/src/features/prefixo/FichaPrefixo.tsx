@@ -22,9 +22,9 @@ export function FichaPrefixo({ info }: { info: PrefixoInfo }) {
           </li>
         ))}
       </ul>
-      <details className="mt-2 text-xs text-gray-500">
+      <details className="mt-2 text-xs text-gray-500" data-regras={REGRAS_VERSAO_PREFIXO}>
         <summary className="cursor-pointer select-none">Como esta síntese é gerada</summary>
-        <p className="mt-1 max-w-3xl">Frases montadas por regras fixas (versão <code>{REGRAS_VERSAO_PREFIXO}</code>) a partir dos campos do snapshot, sem modelo de linguagem; o selo diz se é fato, inferência ou estimativa.</p>
+        <p className="mt-1 max-w-3xl">Frases montadas por regras fixas a partir dos campos do snapshot, sem modelo de linguagem; o selo diz se é fato, inferência ou estimativa.</p>
       </details>
     </section>
   )

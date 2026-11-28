@@ -23,9 +23,9 @@ export function FichaMunicipio({ nome, ctx }: { nome: string; ctx: MunicipioCtx 
           </li>
         ))}
       </ul>
-      <details className="text-xs text-gray-500">
+      <details className="text-xs text-gray-500" data-regras={REGRAS_VERSAO}>
         <summary className="cursor-pointer select-none">Como esta síntese é gerada</summary>
-        <p className="mt-1 max-w-3xl">Frases montadas por regras fixas (versão <code>{REGRAS_VERSAO}</code>) a partir dos campos do snapshot, sem modelo de linguagem. Os acessos são declarados pelas empresas à Anatel (SICI).</p>
+        <p className="mt-1 max-w-3xl">Frases montadas por regras fixas a partir dos campos do snapshot, sem modelo de linguagem. Os acessos são declarados pelas empresas à Anatel (SICI).</p>
       </details>
     </section>
   )

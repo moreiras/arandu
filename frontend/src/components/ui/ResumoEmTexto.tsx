@@ -46,7 +46,7 @@ export function ResumoEmTexto({ frases, regras, rotulo = 'Em resumo', snapshot, 
     return acc
   }, [])
   return (
-    <section aria-label={rotulo} className="space-y-2" data-testid="resumo-em-texto" {...(aoVivo ? { role: 'status', 'aria-live': 'polite' as const } : {})}>
+    <section aria-label={rotulo} className="space-y-2" data-testid="resumo-em-texto" data-regras={regras} {...(aoVivo ? { role: 'status', 'aria-live': 'polite' as const } : {})}>
       <h2 className="text-sm font-semibold text-gray-800">{rotulo}</h2>
       {paragrafos.map((grupo, p) => (
         <p key={p} className="max-w-[80ch] text-sm leading-relaxed text-gray-900">
@@ -60,7 +60,7 @@ export function ResumoEmTexto({ frases, regras, rotulo = 'Em resumo', snapshot, 
       ))}
       <ComoLer titulo="Como este resumo é gerado e de onde vêm os dados">
         <p>
-          As frases são montadas por regras fixas (versão <code>{regras}</code>), sem modelo de linguagem, a partir dos números desta página.
+          As frases são montadas por regras fixas, sem modelo de linguagem, a partir dos números desta página.
           Elas descrevem os dados e não explicam causas.{notaComoLer ? ` ${notaComoLer}` : ''}
         </p>
         <ListaFontes itens={itens} snapshot={snapshot} />

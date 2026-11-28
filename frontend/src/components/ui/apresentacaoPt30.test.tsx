@@ -208,7 +208,7 @@ describe('resumo em texto', () => {
     expect(blocos).toHaveLength(1)
     expect(blocos[0].tagName).toBe('DETAILS')
     expect(blocos[0]).toHaveTextContent('Como este resumo é gerado e de onde vêm os dados')
-    expect(blocos[0].textContent).toMatch(/regras fixas \(versão r-1\)/)
+    expect(blocos[0].textContent).toMatch(/regras fixas, sem modelo de linguagem/)
     expect(within(blocos[0]).getByTestId('lista-fontes').textContent).toMatch(/Fonte A.*20\/09\/2026/)
     expect(within(r).queryByTestId('fontes-e-datas')).toBeNull()
     expect(r.querySelector('p')!.textContent).toBe('Primeira frase inteira, sem corte. Segunda frase.')
