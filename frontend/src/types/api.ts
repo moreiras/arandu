@@ -3030,7 +3030,9 @@ export interface ResumoMercadoGrupos extends MercadoGruposMeta {
     acessos?: number; n_cnpjs?: number; n_grupos?: number; lider_grupo_share?: number | null; avisos_cnpj?: string[]; avisos_grupo?: string[]
     municipios?: number; municipios_por_faixa_cnpj?: MunicipiosPorFaixa; municipios_por_faixa_grupo?: MunicipiosPorFaixa }>
   /** HHI nacional por CNPJ, como contraste com o local (cálculo do projeto) */
-  brasil?: { hhi_cnpj: number | null; acessos: number | null; n_cnpjs: number | null; nota: string }
+  brasil?: { hhi_cnpj: number | null; acessos: number | null; n_cnpjs: number | null; nota: string
+    /** HHI nacional por grupo econômico inferido (calculado na leitura); ausente se o snapshot não tem o quadro societário. */
+    hhi_grupo?: number | null; faixa_cnpj?: FaixaHhi | null; faixa_grupo?: FaixaHhi | null; n_grupos?: number; lider_grupo_share?: number | null; avisos_grupo?: string[] }
 }
 
 /** Uma linha de `GET /grupos/{id}/municipios`: o conjunto de CNPJs do grupo num município (PT-23). */
@@ -3146,7 +3148,9 @@ export interface BrasilIndicadores {
   /** ASNs da lista do Registro.br no IX.br, cada um contado uma vez no país: diretos (sessão com route server em algum PTT), indiretos (só originam prefixos vistos nos PTTs) e os que aparecem como origem. */
   ixbr?: { asns_br_total: number; asns_br_diretos: number; asns_br_indiretos: number; asns_br_originam: number; fonte: string; nota: string }
   /** HHI nacional do mercado fixo por CNPJ (acessos declarados ao SICI); ausente sem o produto de indicadores. */
-  mercado?: { hhi_cnpj: number; acessos: number | null; n_cnpjs: number | null; mes_referencia: string | null; fonte: string; nota: string }
+  mercado?: { hhi_cnpj: number; acessos: number | null; n_cnpjs: number | null; mes_referencia: string | null; fonte: string; nota: string
+    /** Por grupo econômico inferido do quadro societário; ausente em snapshot sem ele (aí vale só o por CNPJ). */
+    hhi_grupo?: number; faixa_cnpj?: FaixaHhi | null; faixa_grupo?: FaixaHhi | null; n_grupos?: number }
   /** Retrato por macro-região da sede do AS (PT-22 / PANORAMA TÉCNICO 5.2); as linhas, `sede_exterior` e `sem_regiao` fecham o `total`. Ausente sem o cadastro de organizações. */
   por_regiao?: {
     regioes: Array<{ regiao: string; nome: string; asns: number; usuarios: number; usuarios_ipv6: number; usuarios_com_roa: number; usuarios_sessao_rs: number; asns_com_ipv6: number }>

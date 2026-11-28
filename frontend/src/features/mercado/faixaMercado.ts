@@ -74,8 +74,14 @@ export function cartoesMercado(
   const hhi = grupos?.brasil?.hhi_cnpj
   if (hhi != null) {
     const conc = grupos?.resumo?.por_faixa_cnpj?.concentrado
-    out.push({ id: 'fixo-hhi', servico: 'fixo', rotulo: 'HHI nacional por CNPJ, banda larga fixa', valor: n0(hhi), selo: 'inferido', fonte: 'cálculo do projeto sobre acessos declarados (SICI)', dataRef: grupos?.mes_referencia ?? fixo?.mes_referencia ?? null,
+    out.push({ id: 'fixo-hhi', servico: 'fixo', rotulo: 'HHI nacional por CNPJ, banda larga fixa', valor: n0(hhi), selo: 'fato', fonte: 'cálculo do projeto sobre acessos declarados (SICI)', dataRef: grupos?.mes_referencia ?? fixo?.mes_referencia ?? null,
       referencia: conc != null ? `${n0(conc)} ${conc === 1 ? 'município com' : 'municípios com'} HHI local de 2.500 ou mais, por CNPJ` : undefined })
+    const hg = grupos?.brasil?.hhi_grupo
+    if (hg != null) {
+      const concG = grupos?.resumo?.por_faixa_grupo?.concentrado
+      out.push({ id: 'fixo-hhi-grupo', servico: 'fixo', rotulo: 'HHI nacional por grupo econômico, banda larga fixa', valor: n0(hg), selo: 'inferido', fonte: 'cálculo do projeto sobre acessos declarados (SICI); grupo inferido do quadro societário (Receita Federal)', dataRef: grupos?.mes_referencia ?? fixo?.mes_referencia ?? null,
+        referencia: concG != null ? `CNPJs do mesmo grupo contam como um; ${n0(concG)} ${concG === 1 ? 'município com' : 'municípios com'} HHI local de 2.500 ou mais, por grupo` : 'CNPJs do mesmo grupo contam como um' })
+    }
   }
   if (movel && movel.total_acessos > 0) {
     out.push({ id: 'movel-linhas', servico: 'movel', rotulo: 'Banda larga móvel, linhas declaradas (sem M2M)', valor: compacto(movel.total_acessos), selo: 'fato', fonte: SICI, dataRef: movel.mes_referencia,

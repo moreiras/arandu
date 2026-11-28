@@ -1530,8 +1530,9 @@ export function fetchCeticIndicadores(opts: { date?: string; pesquisa: string; t
  * 7: `ixbr` (ASNs brasileiros diretos e indiretos no IX.br) e `mercado` (HHI nacional por CNPJ), para o resumo da Home.
  * 8: `por_regiao` ganhou `sede_exterior` (identificador que não é CNPJ) e `uf_inferida` (ASNs com a UF vinda do SICI e dos prefixos no DB-IP).
  * 9: `ipv6.asns_maioria_ipv6`, ASes brasileiros com mais de 50% dos usuários com IPv6.
+ * 10: `mercado.hhi_grupo` (HHI nacional por grupo econômico inferido), `faixa_cnpj`, `faixa_grupo` e `n_grupos`.
  */
-const ESQUEMA_BRASIL_INDICADORES = 9
+const ESQUEMA_BRASIL_INDICADORES = 10
 
 /** Agregados do país para a home e o Panorama técnico: IPv6 do APNIC, DNSSEC, ROV, prontidão e RPKI. Rota aberta. */
 export function fetchBrasilIndicadores(date?: string): Promise<BrasilIndicadores> {
@@ -1673,8 +1674,8 @@ export function fetchIxpPortas(code: string, date?: string): Promise<PortasIxp> 
   return get(`/api/v1/ixps/${code}/portas`, { date, opcional: true })
 }
 
-/** `esquema` 2 (PT-23): o resumo ganhou os municípios por faixa de HHI local (país e UF) e o HHI nacional por CNPJ. */
-const ESQUEMA_MERCADO_GRUPOS = 2
+/** `esquema` 2 (PT-23): o resumo ganhou os municípios por faixa de HHI local (país e UF) e o HHI nacional por CNPJ. 3: `brasil.hhi_grupo` e as faixas nacionais. */
+const ESQUEMA_MERCADO_GRUPOS = 3
 /** Resumo do cruzamento de mercado por grupo: faixas, municípios que mudam de faixa e HHI por UF. */
 export function fetchMercadoGrupos(date?: string): Promise<import('../types/api').ResumoMercadoGrupos> {
   return get('/api/v1/mercado/grupos', { date, esquema: ESQUEMA_MERCADO_GRUPOS })
