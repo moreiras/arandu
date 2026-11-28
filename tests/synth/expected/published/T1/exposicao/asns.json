@@ -99,7 +99,7 @@
    }
   }
  },
- "aviso": "Contagem de serviços observados pelo Shodan na data da leitura de cada ASN; NÃO é prova de vulnerabilidade, nem inventário da rede, nem estado atual. Serviço observado é um banner, não um IP único: um host com duas portas conta duas vezes. Uma porta de risco aberta (Telnet, RDP, gestão de roteador, banco de dados) indica exposição à Internet; não diz se há falha nem se o acesso é possível. ASN sem leitura ainda não foi consultado (isso não quer dizer zero), e zero serviço observado quer dizer que o Shodan não viu serviço.",
+ "aviso": "Contagem de serviços observados pelo Shodan na data da leitura de cada ASN; NÃO é prova de vulnerabilidade, nem inventário da rede, nem estado atual. A contagem é por serviço (endereço e porta), não por máquina: um mesmo endereço com duas portas abertas conta duas vezes. Uma porta de risco aberta (Telnet, RDP, gestão de roteador, banco de dados) indica exposição à Internet; não diz se há falha nem se o acesso é possível. ASN sem leitura ainda não foi consultado (isso não quer dizer zero), e zero serviço observado quer dizer que o Shodan não viu serviço.",
  "classes": {
   "acesso_remoto": {
    "portas": [
