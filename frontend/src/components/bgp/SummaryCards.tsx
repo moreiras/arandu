@@ -74,7 +74,7 @@ export function SummaryCards({ data }: Props) {
           label="Rotas BR (IPv6)"
           value={fmt(v6.pbr_routes)}
           sub={`${v6.pbr_pct.toFixed(2)}% da tabela global`}
-          tooltip={porPrefixo ? "Rotas IPv6 na tabela de roteamento global com prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio não define." : "Rotas IPv6 na tabela global com prefixo alocado pelo Registro.br ou origem num ASN da lista do Registro.br (regra anterior à atual, como este snapshot foi gerado)."}
+          tooltip={porPrefixo ? "Rotas IPv6 na tabela de roteamento global com prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio não define." : "Rotas IPv6 na tabela global com prefixo alocado pelo Registro.br ou origem num ASN da lista de origens do Registro.br (regra anterior à atual, como este snapshot foi gerado)."}
         />
         <Card
           accent="blue"
@@ -113,7 +113,7 @@ export function SummaryCards({ data }: Props) {
           label="Rotas BR (IPv4)"
           value={fmt(v4.pbr_routes)}
           sub={`${v4.pbr_pct.toFixed(2)}% da tabela global`}
-          tooltip={porPrefixo ? "Rotas IPv4 na tabela de roteamento global com prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio não define." : "Rotas IPv4 na tabela global com prefixo alocado pelo Registro.br ou origem num ASN da lista do Registro.br (regra anterior à atual, como este snapshot foi gerado)."}
+          tooltip={porPrefixo ? "Rotas IPv4 na tabela de roteamento global com prefixo contido em bloco alocado pelo Registro.br; a origem do anúncio não define." : "Rotas IPv4 na tabela global com prefixo alocado pelo Registro.br ou origem num ASN da lista de origens do Registro.br (regra anterior à atual, como este snapshot foi gerado)."}
         />
         <Card
           accent="green"

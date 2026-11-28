@@ -33,7 +33,7 @@ describe('sinteseTecnica', () => {
   })
 
   it('usa o rótulo de universo do PT-15 para o denominador do ROA', () => {
-    expect(sinteseTecnica(s, br, '2026-11-22')[1].texto).toContain('ASNs na lista do Registro.br')
+    expect(sinteseTecnica(s, br, '2026-11-22')[1].texto).toContain('ASNs na lista de origens do Registro.br')
   })
 
   it('dado ausente não gera frase (nunca zero) e com menos de duas a síntese some', () => {

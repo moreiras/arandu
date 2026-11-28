@@ -5,7 +5,8 @@ tipo: bruta
 ativa: true
 modulo: sources.registro_br.collect
 publicavel: true
-descricao: Compilação diária do NIC.br/Registro.br de ASNs com nome da organização, CNPJ e prefixos IP
+descricao: Arquivo de origens do NIC.br/Registro.br, compilação diária de todos os ASNs aptos a originar prefixos
+  brasileiros, inclusive ASes estrangeiros que receberam prefixos brasileiros, com nome da organização, CNPJ e prefixos IP
   originados (whois público). Fonte do universo de prefixos alocados ao Brasil e do vínculo ASN↔CNPJ.
 origem:
   url: https://ftp.registro.br/pub/numeracao/origin/nicbr-asn-blk-latest.txt

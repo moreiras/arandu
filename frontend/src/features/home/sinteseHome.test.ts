@@ -71,7 +71,7 @@ describe('sinteseHome', () => {
   it('segurança (ROA e ROV) e mercado (CNPJs e HHI) numa frase cada, sem nomear empresa', () => {
     const f = sinteseHome(kpis, dados)
     const t = (id: string) => f.find((x) => x.id === id)!
-    expect(t('seguranca').texto).toBe('4.500 dos 9.000 ASNs na lista do Registro.br publicaram ao menos uma ROA (50%), e 61,23% das medições do APNIC indicam filtragem de rotas inválidas (ROV).')
+    expect(t('seguranca').texto).toBe('4.500 dos 9.000 ASNs na lista de origens do Registro.br publicaram ao menos uma ROA (50%), e 61,23% das medições do APNIC indicam filtragem de rotas inválidas (ROV).')
     expect(t('seguranca').selo).toBe('estimado')
     expect(t('mercado').texto).toBe('9.928 CNPJs declararam acessos de banda larga fixa ao SICI, e o HHI nacional por CNPJ, sem agrupar grupos econômicos, é 1.234, numa escala de 0 a 10.000.')
     expect(t('mercado').selo).toBe('fato')

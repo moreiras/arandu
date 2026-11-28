@@ -6853,7 +6853,7 @@
       "modulo": "sources.registro_br.collect",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Compilação diária do NIC.br/Registro.br de ASNs com nome da organização, CNPJ e prefixos IP originados (whois público). Fonte do universo de prefixos alocados ao Brasil e do vínculo ASN↔CNPJ.",
+      "descricao": "Arquivo de origens do NIC.br/Registro.br, compilação diária de todos os ASNs aptos a originar prefixos brasileiros, inclusive ASes estrangeiros que receberam prefixos brasileiros, com nome da organização, CNPJ e prefixos IP originados (whois público). Fonte do universo de prefixos alocados ao Brasil e do vínculo ASN↔CNPJ.",
       "origem": {
         "url": "https://ftp.registro.br/pub/numeracao/origin/nicbr-asn-blk-latest.txt",
         "formato": "texto delimitado por | (ASN|Org|CNPJ|prefixos...)",
@@ -13696,7 +13696,7 @@
         {
           "nome": "moas[].prefix / afi / origins / br_origins / origens[].asn / origens[].coletores / origens[].coletores_nomes / origens[].asn_br",
           "tipo": "list[dict]",
-          "significado": "Prefixos brasileiros (contidos em bloco do Registro.br) com mais de um AS de origem observado nos coletores da tabela global, com cada origem, se o ASN está na lista do Registro.br e quantos (e quais) coletores a viram. IPv6 antes de IPv4.",
+          "significado": "Prefixos brasileiros (contidos em bloco do Registro.br) com mais de um AS de origem observado nos coletores da tabela global, com cada origem, se o ASN está na lista de origens do Registro.br e quantos (e quais) coletores a viram. IPv6 antes de IPv4.",
           "tratamento": "Fato observado (de `origins-multi-{afi}`), sem rótulo de causa. Até `moas_resumo.lista_limite` entradas (`lista_truncada`). Nulo, com o motivo em `moas_indisponivel`, quando a coleta do snapshot guardou uma origem por prefixo.",
           "publicado_em": [
             "routing_analysis → routing_analysis.json#moas"
