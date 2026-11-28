@@ -14,14 +14,14 @@ const L = 720, ALT_LINHA = 26, MARGEM = { e: 28, d: 150, t: 22, b: 24 }
  * Bump chart: a posição de cada operadora, mês a mês (1 = a que mais declarou acessos). O eixo vai da posição 1 à pior posição vista; linha
  * interrompida onde a operadora não declarou no mês. Rótulo direto no fim da linha (sem legenda), cores seguras para daltonismo. Não diz "melhor" nem "pior".
  */
-export function BumpChart({ meses, series }: { meses: string[]; series: SerieBump[] }) {
+export function BumpChart({ meses, series, rotulo = 'operadoras' }: { meses: string[]; series: SerieBump[]; rotulo?: string }) {
   const pior = Math.max(1, ...series.flatMap((s) => s.posicao.filter((p): p is number => p != null)))
   const H = MARGEM.t + MARGEM.b + (pior - 1) * ALT_LINHA + 8
   const x = (i: number) => MARGEM.e + (meses.length <= 1 ? 0 : (i / (meses.length - 1)) * (L - MARGEM.e - MARGEM.d))
   const y = (p: number) => MARGEM.t + (p - 1) * ALT_LINHA
   const marcas = meses.map((m, i) => [i, m] as const).filter(([i]) => i === 0 || i === meses.length - 1 || i % 6 === 0)
   return (
-    <div className="overflow-x-auto"><svg viewBox={`0 0 ${L} ${H}`} className="w-full min-w-[720px] max-w-[900px] h-auto" role="img" aria-label={`Posição mês a mês das ${series.length} maiores operadoras, de ${meses[0]} a ${meses[meses.length - 1]}`} data-testid="bump">
+    <div className="overflow-x-auto"><svg viewBox={`0 0 ${L} ${H}`} className="w-full min-w-[720px] max-w-[900px] h-auto" role="img" aria-label={`Posição mês a mês das ${series.length} maiores ${rotulo}, de ${meses[0]} a ${meses[meses.length - 1]}`} data-testid="bump">
       {Array.from({ length: pior }, (_, i) => i + 1).map((p) => (
         <g key={p}><line x1={MARGEM.e} x2={L - MARGEM.d} y1={y(p)} y2={y(p)} stroke="#e5e7eb" strokeWidth="1" /><text x={MARGEM.e - 8} y={y(p) + 4} textAnchor="end" fontSize="12" fill="#6b7280">{p}</text></g>
       ))}

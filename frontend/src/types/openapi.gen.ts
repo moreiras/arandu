@@ -3532,7 +3532,8 @@ export interface paths {
         /**
          * Maiores do mercado fixo: posição mês a mês das maiores operadoras e as maiores empresas ou grupos
          * @description Dois recortes do SICI fixo: a **posição por acessos declarados**, mês a mês, das `n` maiores operadoras de hoje (a posição é entre todos os CNPJs que declararam) e as maiores
-         *     empresas-ou-grupos por acessos (o grupo econômico é **inferido** do quadro societário). Fatos declarados à Anatel; não é receita nem qualidade.
+         *     empresas-ou-grupos por acessos (o grupo econômico é **inferido** do quadro societário). `por_grupo` traz a mesma posição mês a mês com os CNPJs do mesmo grupo somados (as `n` maiores unidades de hoje);
+         *     a composição do grupo é a do snapshot atual, aplicada a toda a série. Fatos declarados à Anatel; não é receita nem qualidade.
          */
         get: operations["mercado_maiores_api_v1_mercado_maiores_get"];
         put?: never;
