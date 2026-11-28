@@ -192,7 +192,7 @@ describe('tabela única de participantes do PTT (PT-24 / IXP-E5.5)', () => {
     expect(cel('AS64497')[iP]).toBe('menos de 1')
     expect(cel('AS64498')[iP]).toBe('0')
     expect([cel('AS64500')[iA], cel('AS64500')[iP]]).toEqual(['—', '—'])
-    expect(screen.getByText(/Como ler as colunas de usuários\./).parentElement!.textContent).toMatch(/não por prefixo.*uniformes no espaço IPv4/)
+    expect(screen.getByText(/Colunas de usuários\./).parentElement!.textContent).toMatch(/não por prefixo.*uniformes no espaço IPv4/)
     expect(screen.getByText(/Estimado · .*coluna Dos quais via prefixos vistos no PTT · ref\. 2026-11-22/)).toBeInTheDocument()
     expect(screen.getByTestId('usuarios-resumo').textContent).toMatch(/250 usuários na coluna, somando todos os participantes.*50 usuários de 2 ASNs que anunciam prefixos neste PTT sem constar como participantes: total de 300/)
     expect(document.body.textContent).not.toMatch(/\(s\)/)                                 // plural pelo número

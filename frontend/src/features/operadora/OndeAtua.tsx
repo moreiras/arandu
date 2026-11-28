@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react'
 import { Link } from '../../components/layout/LinkDatado'
 import { HhiLocal } from '../../components/ui/HhiLocal'
 import { LinhaProveniencia } from '../../components/ui/Kpi'
+import { ComoLer } from '../../components/ui/ComoLer'
 import { ThOrdenavel } from '../../components/ui/ThOrdenavel'
 import { useOrdenacao } from '../../lib/ordenacao'
 import { NOTA_FAIXAS_HHI } from '../../lib/referencias'
@@ -150,10 +151,10 @@ export function OndeAtua({ municipios, mesReferencia, snapshot }: { municipios: 
         )}
       </div>
 
-      <div className="space-y-1 text-xs text-gray-600">
-        <p><b>Como ler.</b> Acessos fixos declarados pela empresa ao SICI no mês {mesReferencia ?? 'de referência'}. A sede do CNPJ não indica onde estão os clientes. Parcela no município: acessos desta operadora ÷ acessos declarados por todas as operadoras no município. HHI local: soma do quadrado da parcela de cada declarante (0 a 10.000), por CNPJ. Parcela e HHI medem acessos declarados, não domicílios nem receita; município com poucos acessos pode refletir declaração pontual, e parcela alta num município pequeno não indica o tamanho da operação. Operadora de satélite declara em quase todos os municípios.</p>
+      <ComoLer>
+        <p>Acessos fixos declarados pela empresa ao SICI no mês {mesReferencia ?? 'de referência'}. A sede do CNPJ não indica onde estão os clientes. Parcela no município: acessos desta operadora ÷ acessos declarados por todas as operadoras no município. HHI local: soma do quadrado da parcela de cada declarante (0 a 10.000), por CNPJ. Parcela e HHI medem acessos declarados, não domicílios nem receita; município com poucos acessos pode refletir declaração pontual, e parcela alta num município pequeno não indica o tamanho da operação. Operadora de satélite declara em quase todos os municípios.</p>
         <p>{NOTA_FAIXAS_HHI}</p>
-      </div>
+      </ComoLer>
     </section>
   )
 }

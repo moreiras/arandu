@@ -4,6 +4,7 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { Link } from '../../../components/layout/LinkDatado'
+import { ComoLer } from '../../../components/ui/ComoLer'
 import { useQuery } from '@tanstack/react-query'
 import { fetchInterconexaoAsn } from '../../../services/api'
 import type { BlocoProps } from '../../entidade/registry'
@@ -39,7 +40,7 @@ export function InterconexaoMensuravelBloco({ dados }: BlocoProps<AsnCtx>) {
             ))}
           </ul>
           {!r.carregadores_disponiveis && <p className="mt-1 text-xs text-gray-500">Os caminhos observados não estão disponíveis para este AS; por isso não aparece quem entrega.</p>}
-          <p className="mt-1 text-xs text-gray-500">Como ler: entregue por = AS com sessão no PTT que aparece por último no caminho observado (via = o AS logo depois da origem); um caminho por prefixo coletado, não volume de tráfego.</p>
+          <ComoLer className="mt-1"><p>Entregue por = AS com sessão no PTT que aparece por último no caminho observado (via = o AS logo depois da origem); um caminho por prefixo coletado, não volume de tráfego.</p></ComoLer>
         </div>
       )}
       {r.sessoes.length > 0 && (
