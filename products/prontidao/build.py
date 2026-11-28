@@ -31,7 +31,7 @@ REGRAS_PATH = Path(__file__).with_name("regras.yaml")
 LIMITES = (
     "Índice de prontidão: soma ponderada de medições e fatos de terceiros (APNIC, CAIDA, RPKI, IRR, PeeringDB), cada um com fonte e data. Não é veredito sobre a empresa. ROV e DNSSEC são amostragens do APNIC; o Spoofer "
     "é voluntário e cobre pouco mais de 2% dos ASNs brasileiros; objeto IRR documenta política e pode ter sido criado por terceiro; ASPA é adoção inicial e só conta a favor. ASN sem dados suficientes fica `sem_dados`. "
-    "Mudar os pesos muda o índice: a versão das regras acompanha o arquivo."
+    "Mudar os pesos muda o índice."
 )
 
 
