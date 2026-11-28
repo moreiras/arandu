@@ -2018,6 +2018,14 @@ def test_brasil_indicadores_mercado_traz_o_hhi_nacional_com_a_regra(api):
         return
     m = d["mercado"]
     assert m["hhi_cnpj"] == nac["hhi"] and m["n_cnpjs"] == nac.get("n_operadoras") and m["mes_referencia"] and "CNPJ" in m["nota"]
+    socios = store._load_socios_grupos(store.latest())
+    if socios:
+        assert m["hhi_grupo"] is not None and m["faixa_grupo"] and m["n_grupos"] <= m["n_cnpjs"]
+        assert m["hhi_grupo"] >= m["hhi_cnpj"]          # juntar CNPJs só pode concentrar
+        g = api.get("/api/v1/mercado/grupos", headers=ANON).json()["brasil"]
+        assert g["hhi_grupo"] == m["hhi_grupo"] and g["hhi_cnpj"] == m["hhi_cnpj"]
+    else:
+        assert "hhi_grupo" not in m
 
 
 def test_rota_medida_nao_fica_na_borda_exceto_mapas_e_agregados(api, ctx):

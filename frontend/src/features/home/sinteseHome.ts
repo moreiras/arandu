@@ -20,6 +20,7 @@ export interface DadosSinteseHome {
 const FONTE_LG = 'looking glasses do IX.br'
 const FONTE_RPKI = 'RPKI (Routinator)'
 const FONTE_SICI = 'SICI, Anatel (declarado pelas operadoras)'
+const FONTE_SICI_GRUPO = 'SICI, Anatel (declarado pelas operadoras); grupo inferido do quadro societário (Receita Federal)'
 const pct = (v: number, casas = 1) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: casas })}%`
 const fracao = (parte: number, todo: number) => (100 * parte) / todo
 
@@ -31,7 +32,7 @@ const fracao = (parte: number, todo: number) => (100 * parte) / todo
  *
  * Regras de contagem: participação direta é sessão com route server em algum PTT, indireta é só originar prefixos vistos nos PTTs; cada ASN conta uma vez no país
  * (`ixbr` de `/brasil/indicadores`). Os usuários alcançados pelos PTTs são a união por ASN (`ixp_estimated_users_v4`: fração do espaço IPv4 do ASN visto em algum PTT
- * vezes os usuários estimados do ASN), nunca a soma por PTT. Concentração: HHI nacional por CNPJ, sem nomear empresa.
+ * vezes os usuários estimados do ASN), nunca a soma por PTT. Concentração: HHI nacional por grupo econômico inferido (sem o valor por grupo, o por CNPJ, dito na frase), sem nomear empresa.
  */
 export function sinteseHome(kpis: { rede: KpiHome[]; mercado: KpiHome[] }, dados: DadosSinteseHome = {}): FraseSintese[] {
   const k = (lista: KpiHome[], id: string) => lista.find((x) => x.id === id && x.valor != null)
@@ -60,11 +61,12 @@ export function sinteseHome(kpis: { rede: KpiHome[]; mercado: KpiHome[] }, dados
   const textoRov = rov != null ? `${pct(rov, 2)} das medições do APNIC indicam filtragem de rotas inválidas (ROV)` : ''
   const textoSeguranca = [roa, textoRov].filter(Boolean).join(', e ')
 
-  const hhi = br?.mercado?.hhi_cnpj
+  const hhiGrupo = br?.mercado?.hhi_grupo, hhiCnpj = br?.mercado?.hhi_cnpj
+  const hhi = hhiGrupo ?? hhiCnpj
   const declarantes = sici && sici.operadoras_ativas > 0 ? sici.operadoras_ativas : null
   const mercado = [
     declarantes != null && `${n0(declarantes)} ${palavra(declarantes, 'CNPJ declarou', 'CNPJs declararam')} acessos de banda larga fixa ao SICI`,
-    hhi != null && `o HHI nacional por CNPJ, sem agrupar grupos econômicos, é ${n0(hhi)}, numa escala de 0 a 10.000`,
+    hhi != null && `o HHI nacional ${hhiGrupo != null ? 'por grupo econômico (inferido do quadro societário)' : 'por CNPJ, sem agrupar grupos econômicos,'} é ${n0(hhi)}, numa escala de 0 a 10.000`,
   ].filter(Boolean).join(', e ')
 
   const alcancados = resumo?.ixp_estimated_users_v4, pais = resumo?.br_apnic_users_total
@@ -87,7 +89,7 @@ export function sinteseHome(kpis: { rede: KpiHome[]; mercado: KpiHome[] }, dados
     textoSeguranca !== '' && { id: 'seguranca', selo: rov != null ? 'estimado' : 'fato', fonte: roa !== '' && rov != null ? `${FONTE_RPKI} e APNIC Labs` : roa !== '' ? FONTE_RPKI : 'APNIC Labs', dataRef: snap, paragrafo: 'seguranca-mercado',
       texto: `${textoSeguranca}.` },
 
-    mercado !== '' && { id: 'mercado', selo: 'fato', fonte: FONTE_SICI, dataRef: br?.mercado?.mes_referencia ?? sici?.mes_referencia, paragrafo: 'seguranca-mercado',
+    mercado !== '' && { id: 'mercado', selo: hhiGrupo != null ? 'inferido' : 'fato', fonte: hhiGrupo != null ? FONTE_SICI_GRUPO : FONTE_SICI, dataRef: br?.mercado?.mes_referencia ?? sici?.mes_referencia, paragrafo: 'seguranca-mercado',
       texto: `${mercado.charAt(0).toUpperCase()}${mercado.slice(1)}.` },
   ], MAX_FRASES_HOME)
 }

@@ -30,7 +30,7 @@ from core.common import now_iso, published_path
 from core.jsonio import carregar_json_gz, gravar_json_gz
 from core.nome_grupo import nome_do_grupo
 
-FAIXAS_HHI = ((1500, "competitivo"), (2500, "moderado"))      # método do projeto (D11): abaixo de 1.500, de 1.500 a 2.499, 2.500 ou mais; os mesmos limiares do Guia H do CADE (2016), sem número de seção; os nomes dos valores são só chaves, a interface mostra a faixa numérica
+from core.hhi import FAIXAS_HHI, faixa_hhi, hhi_de_acessos as _hhi  # noqa: F401  (reexportados: o produto e os testes os importam daqui)
 TOP_SOBREPOSICAO = 10        # concorrentes listados por operadora
 MESES_SERIE = 13             # série de participação por município: o mês de referência e os 12 anteriores (compara com o ano anterior)
 LIDERES_SERIE = 4            # as maiores operadoras de cada mês da janela entram na série (união); o resto é "demais"
@@ -396,20 +396,6 @@ def serie_municipios(mes_ref: str, meses: list[str], leitor, nomes_extra: Option
                        for m in meses]}
             for c in lideres]}
     return out
-
-
-def faixa_hhi(hhi: Optional[int]) -> Optional[str]:
-    if hhi is None:
-        return None
-    for limite, nome in FAIXAS_HHI:
-        if hhi < limite:
-            return nome
-    return "concentrado"
-
-
-def _hhi(acessos: dict[str, int]) -> Optional[int]:
-    tot = sum(acessos.values())
-    return round(sum((100 * a / tot) ** 2 for a in acessos.values())) if tot else None
 
 
 def calcular_mercado_grupos(municipios: dict[str, dict], grupos: list[dict], curada: Optional[dict] = None) -> dict:

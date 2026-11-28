@@ -3510,7 +3510,7 @@ export interface paths {
          * Concentração por grupo econômico: faixas, municípios que mudam de faixa e HHI por UF
          * @description Resumo do cruzamento de mercado: o HHI do mercado fixo por UF **por CNPJ e por grupo econômico** (CNPJs do mesmo grupo contam como um) e quantos municípios mudam de faixa
          *     (competitivo, moderado, concentrado) ao juntar os CNPJs do grupo. No país e em cada UF, `municipios_por_faixa_cnpj` e `municipios_por_faixa_grupo` contam os municípios em cada faixa de HHI local
-         *     (`sem_dado` quando o município não tem HHI; a soma é o total de municípios) e `brasil` traz o HHI nacional por CNPJ como contraste. O grupo é **inferido** do quadro societário em comum e o HHI é sobre acessos declarados, não receita. A lista por município e a
+         *     (`sem_dado` quando o município não tem HHI; a soma é o total de municípios) e `brasil` traz o HHI nacional por CNPJ (`hhi_cnpj`) e por grupo inferido (`hhi_grupo`, calculado na leitura sobre os acessos nacionais de cada grupo; ausente sem grupos societários no snapshot) como contraste. O grupo é **inferido** do quadro societário em comum e o HHI é sobre acessos declarados, não receita. A lista por município e a
          *     sobreposição de concorrentes vêm de `include=mercado_grupos` nos perfis de município, UF e operadora.
          */
         get: operations["mercado_grupos_api_v1_mercado_grupos_get"];

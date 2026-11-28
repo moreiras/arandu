@@ -79,6 +79,18 @@ describe('sinteseHome', () => {
     expect(f.some((x) => /DNSSEC|ASPA/.test(x.texto))).toBe(false)
   })
 
+  it('mercado usa o HHI por grupo econômico (inferido) e cai para o por CNPJ, dito na frase, em snapshot sem ele', () => {
+    const com = { ...dados, br: { ...br, mercado: { ...br.mercado, hhi_grupo: 1500.2 } } } as unknown as DadosSinteseHome
+    const m = sinteseHome(kpis, com).find((x) => x.id === 'mercado')!
+    expect(m.texto).toBe('9.928 CNPJs declararam acessos de banda larga fixa ao SICI, e o HHI nacional por grupo econômico (inferido do quadro societário) é 1.500, numa escala de 0 a 10.000.')
+    expect(m.selo).toBe('inferido')
+    expect(m.fonte).toContain('quadro societário')
+    expect(m.texto).not.toMatch(/—|–/)
+    const sem = sinteseHome(kpis, dados).find((x) => x.id === 'mercado')!
+    expect(sem.texto).toContain('por CNPJ, sem agrupar grupos econômicos')
+    expect(sem.selo).toBe('fato')
+  })
+
   it('sem os agregados novos a síntese cai para rede e usuários, sem zero inventado', () => {
     const f = sinteseHome(kpis)
     expect(f.map((x) => x.id)).toEqual(['rede', 'usuarios'])

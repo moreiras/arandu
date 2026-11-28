@@ -7,7 +7,7 @@
 import pytest
 
 from api.services import onde_atua as oa
-from api.services.sici_indicadores import resumo_mercado_grupos
+from api.services.sici_indicadores import hhi_nacional_grupo, resumo_mercado_grupos
 
 CAD = {
     "A": {"por_municipio": {"1": {"nome": "Alfa", "uf": "SP", "acessos": 600}, "2": {"nome": "Beta", "uf": "MG", "acessos": 10}}},
@@ -87,3 +87,16 @@ def test_panorama_conta_municipios_por_faixa_e_a_soma_fecha():
     assert r["ufs"]["SP"]["hhi_cnpj"] == 1                                                    # o que já existia continua
     assert r["brasil"]["hhi_cnpj"] == 624
     assert "brasil" not in resumo_mercado_grupos(doc)
+
+
+def test_hhi_nacional_por_grupo_junta_cnpjs_do_mesmo_grupo_e_cai_sem_grupos():
+    ops = {"A": {"acessos": 60}, "B": {"acessos": 20}, "C": {"acessos": 20}, "D": {"acessos": 0}}
+    grupos = [{"grupo_id": "g", "cnpjs": ["B", "C"], "classificacao": "total"}, {"grupo_id": "ind_D", "cnpjs": ["A"], "classificacao": "individual"}]
+    r = hhi_nacional_grupo(ops, grupos)
+    assert r["hhi_cnpj"] == 4400 and r["hhi_grupo"] == 5200 and r["faixa_grupo"] == "concentrado" and r["n_cnpjs"] == 3 and r["n_grupos"] == 2
+    assert hhi_nacional_grupo(ops, []) ["hhi_grupo"] == r["hhi_cnpj"]          # sem agrupamento, grupo = CNPJ
+    assert hhi_nacional_grupo(ops, None) is None and hhi_nacional_grupo({}, grupos) is None
+    doc = {"snapshot_date": "d", "mes_referencia": "m", "natureza": "inferido", "fonte": "f", "limites": "l", "faixas": {}, "resumo": {"municipios": 0, "mudam_de_faixa": 0, "transicoes": {}, "grupos_com_mais_de_um_cnpj_no_mercado": 0}, "ufs": {}, "municipios": {}}
+    b = resumo_mercado_grupos(doc, {"hhi": 4400, "acessos": 100, "n_operadoras": 3}, r)["brasil"]
+    assert b["hhi_cnpj"] == 4400 and b["hhi_grupo"] == 5200
+    assert "hhi_grupo" not in resumo_mercado_grupos(doc, {"hhi": 4400, "acessos": 100, "n_operadoras": 3})["brasil"]
