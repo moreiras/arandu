@@ -12779,6 +12779,125 @@
       "pendencias": []
     },
     {
+      "id": "prefixos_ptt",
+      "nome": "Prefixos de cada AS nos PTTs do IX.br",
+      "descricao": "Por AS e por PTT do IX.br, família por família (IPv6 antes de IPv4): dos prefixos que o AS origina na tabela global, quantos o route server recebe direto do AS, quantos também ou só por outros vizinhos (e quais), quantos aparecem cobertos por um agregado menos específico, quantos faltam e quantos estão na amostra de rejeitados; rotas rejeitadas por sessão (exatas) e por motivo, e o perfil por communities (INFERIDO) do rs_policy. Família sem leitura do looking glass é \"sem dado\", nunca \"ausente\".",
+      "modulo": "products.prefixos_ptt.build",
+      "entradas": [
+        {
+          "product": "bgp_ixp_normalizado"
+        },
+        {
+          "source": "fulltable_routeviews"
+        },
+        {
+          "source": "ixbr_alice"
+        },
+        {
+          "product": "rs_policy"
+        }
+      ],
+      "chaves_de_juncao": [
+        "asn",
+        "ixp",
+        "prefixo"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [
+          "prefixos_ptt/meta.json",
+          "prefixos_ptt/asns/{asn}.json.gz"
+        ],
+        "fragmentos": []
+      },
+      "campos": [
+        {
+          "nome": "ptts[].familias[afi]",
+          "tipo": "dict",
+          "significado": "Por família, o tamanho do universo (prefixos originados pelo AS na tabela global) e a contagem por estado (direto, direto_e_terceiros, so_terceiros, coberto_por_agregado, rejeitado, ausente, sem_dado), os prefixos fora do universo, os vizinhos que levam prefixos do AS (vizinhos_terceiros), o estado da sessão no route server e se o AS aparece como vizinho no looking glass.",
+          "tratamento": "Rotas do looking glass do PTT (leitura completa da tabela do route server); família sem arquivo na data = sem_dado. Coberto = um menos específico aparece no PTT, de qualquer origem (a origem vai no item).",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts[].prefixos[]",
+          "tipo": "list",
+          "significado": "Um item por prefixo do universo (e por prefixo visto fora dele): p (prefixo), f (família), e (estado), via (outros vizinhos que levam o prefixo), agregado e agregado_origem (o menos específico que cobre), rejeicao (códigos dos motivos), fora_universo.",
+          "tratamento": "`rejeitado` só para prefixos na amostra do rs_policy (até 5 por motivo); um rejeitado fora da amostra aparece como ausente. Communities por prefixo não são coletadas.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts[].rejeicoes",
+          "tipo": "dict",
+          "significado": "Rotas filtradas pelo route server por família (das sessões do Alice, exatas; o maior número entre os route servers) e os motivos do rs_policy, com motivos_status ok, sem_dado (vizinho não lido no rodízio) ou sem_rejeicao.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts[].communities",
+          "tipo": "dict",
+          "significado": "Perfil por communities do rs_policy (aberto, seletivo ou restritivo, INFERIDO), critério, ações por classe com a maior fração e os 5 primeiros alvos; status sem_dado quando o AS tem sessão e as rotas recebidas não foram lidas.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "asn",
+          "tipo": "int",
+          "significado": "Número do AS.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#asn"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "snapshot_date",
+          "tipo": "str",
+          "significado": "Data do snapshot em que o artefato foi gerado.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#snapshot_date",
+            "prefixos_ptt → prefixos_ptt/meta.json#snapshot_date"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "generated_at",
+          "tipo": "str",
+          "significado": "Instante UTC em que o artefato foi gerado.",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/asns/{asn}.json.gz#generated_at",
+            "prefixos_ptt → prefixos_ptt/meta.json#generated_at"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "meta",
+          "tipo": "dict",
+          "significado": "Cabeçalho: ASes com arquivo (asns), PTTs e famílias com leitura do looking glass (ptts_com_leitura), estados possíveis, definição do universo e o que não é coletado por prefixo (communities_por_prefixo, rejeitados_por_prefixo).",
+          "publicado_em": [
+            "prefixos_ptt → prefixos_ptt/meta.json#asns",
+            "prefixos_ptt → prefixos_ptt/meta.json#ptts_com_leitura",
+            "prefixos_ptt → prefixos_ptt/meta.json#estados",
+            "prefixos_ptt → prefixos_ptt/meta.json#universo",
+            "prefixos_ptt → prefixos_ptt/meta.json#communities_por_prefixo",
+            "prefixos_ptt → prefixos_ptt/meta.json#rejeitados_por_prefixo"
+          ],
+          "sensivel": false
+        }
+      ],
+      "cenarios_de_teste": [],
+      "pendencias": []
+    },
+    {
       "id": "prontidao",
       "nome": "Prontidão em segurança de roteamento por ASN",
       "descricao": "Índice de 0 a 100 por ASN do Brasil em quatro pilares (filtragem, anti-spoofing, coordenação e validação global), com classe (pronto, em progresso, atrasado, sem dados), os componentes e as regras versionadas. Medições e fatos de terceiros com fonte e data; não é veredito sobre a empresa e não usa o nome de nenhuma iniciativa.",
@@ -17051,6 +17170,43 @@
       "descricao": "Passo do build do snapshot: resultados de itens publicados no PNCP por raiz de CNPJ (valor homologado sem os itens cancelados, órgãos, UF, ano, esfera, modalidade e objeto resumido), por município do órgão comprador e o resumo nacional, com a data da leitura de cada raiz e a cobertura do rodízio. Lê o normalizado da fonte `siasg_contratos`; sem ele não gera nada. Ausência não é zero; sem ranking de fornecedor."
     },
     {
+      "id": "prefixos_ptt",
+      "nome": "Prefixos de cada AS nos PTTs do IX.br",
+      "ordem": -82,
+      "runner": "worker",
+      "modulo": "products.passos",
+      "args": [
+        "--passo",
+        "prefixos_ptt",
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [],
+      "produtos": [],
+      "parcial": [
+        "prefixos_ptt"
+      ],
+      "refresca": [],
+      "depois_de": [
+        "asn_indice",
+        "bgp_ixp",
+        "fulltable_routeviews",
+        "rs_policy"
+      ],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": true,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": false,
+      "descricao": "Passo do build do snapshot: cruza os prefixos que cada AS origina na tabela global com as rotas do looking glass de cada PTT (vizinho e origem do AS_PATH), as rotas filtradas das sessões do Alice e o rs_policy publicado, e grava um arquivo por AS em prefixos_ptt/asns/. Lê um PTT por vez; para snapshots já publicados, `python -m products.prefixos_ptt.build --date AAAA-MM-DD`."
+    },
+    {
       "id": "consumidor",
       "nome": "Reclamações no Consumidor.gov.br",
       "ordem": -81,
@@ -17498,6 +17654,7 @@
         "registrobr_listas",
         "route_servers",
         "rs_policy",
+        "prefixos_ptt",
         "as2org",
         "abuso_agregado",
         "area_influencia_ptt",

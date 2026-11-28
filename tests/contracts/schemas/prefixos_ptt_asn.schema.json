@@ -1,0 +1,71 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Prefixos de um AS nos PTTs do IX.br",
+ "description": "Contrato T3 do artefato publicado prefixos_ptt/asns/{asn}.json.gz (produto prefixos_ptt). Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Nenhum campo traz contato, CNPJ ou nome de pessoa.",
+ "type": "object",
+ "required": ["asn", "snapshot_date", "generated_at", "ptts"],
+ "properties": {
+  "asn": {"type": "integer"},
+  "snapshot_date": {"type": "string"},
+  "generated_at": {"type": "string"},
+  "ptts": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["ixp", "nome", "familias", "rejeicoes", "communities", "prefixos"],
+    "properties": {
+     "ixp": {"type": "string"},
+     "nome": {"type": "string"},
+     "familias": {
+      "type": "object",
+      "required": ["v6", "v4"],
+      "additionalProperties": {
+       "type": "object",
+       "required": ["status", "universo", "direto", "direto_e_terceiros", "so_terceiros", "coberto_por_agregado", "rejeitado", "ausente", "sem_dado", "fora_universo", "vizinhos_terceiros"],
+       "properties": {
+        "status": {"enum": ["ok", "sem_dado"]},
+        "universo": {"type": "integer"}, "direto": {"type": "integer"}, "direto_e_terceiros": {"type": "integer"}, "so_terceiros": {"type": "integer"},
+        "coberto_por_agregado": {"type": "integer"}, "rejeitado": {"type": "integer"}, "ausente": {"type": "integer"}, "sem_dado": {"type": "integer"},
+        "fora_universo": {"type": "integer"},
+        "vizinhos_terceiros": {"type": "array", "items": {"type": "object", "required": ["asn", "prefixos"], "properties": {"asn": {"type": "integer"}, "prefixos": {"type": "integer"}}}},
+        "sessao": {"type": ["string", "null"]},
+        "vizinho_direto": {"type": "boolean"}
+       }
+      }
+     },
+     "rejeicoes": {
+      "type": ["object", "null"],
+      "required": ["rotas", "motivos", "motivos_status"],
+      "properties": {
+       "rotas": {"type": "object", "additionalProperties": {"type": ["integer", "null"]}},
+       "motivos": {"type": ["array", "null"]},
+       "motivos_status": {"enum": ["ok", "sem_dado", "sem_rejeicao"]}
+      }
+     },
+     "communities": {
+      "type": ["object", "null"],
+      "required": ["status"],
+      "properties": {"status": {"enum": ["ok", "sem_dado"]}, "perfil": {"type": ["string", "null"]}, "perfil_inferido": {"type": "boolean"}, "acoes": {"type": "object"}}
+     },
+     "prefixos": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": ["p", "f", "e"],
+       "properties": {
+        "p": {"type": "string"},
+        "f": {"enum": ["v6", "v4"]},
+        "e": {"enum": ["direto", "direto_e_terceiros", "so_terceiros", "coberto_por_agregado", "rejeitado", "ausente", "sem_dado"]},
+        "via": {"type": "array", "items": {"type": "integer"}},
+        "agregado": {"type": "string"},
+        "agregado_origem": {"type": "integer"},
+        "rejeicao": {"type": "array", "items": {"type": "string"}},
+        "fora_universo": {"type": "boolean"}
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

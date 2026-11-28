@@ -41,6 +41,7 @@ depois_de:
 - registrobr_listas
 - route_servers
 - rs_policy
+- prefixos_ptt
 - as2org
 - abuso_agregado
 - area_influencia_ptt
