@@ -622,6 +622,19 @@
    "status": 200,
    "tipo": "objeto"
   },
+  "GET /api/v1/asns/{asn}/prefixos-ptt": {
+   "chaves": [
+    "asn",
+    "limites",
+    "ptts",
+    "ptts_com_leitura",
+    "resumo",
+    "selos",
+    "snapshot_date"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
   "GET /api/v1/asns/{asn}/radar": {
    "chaves": [
     "asn",

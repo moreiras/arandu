@@ -4,7 +4,7 @@ Gerado por `python3 scripts/gen_cobertura.py` a partir do OpenAPI, do MCP, do fr
 Não edite à mão. Rota nova precisa de uma entrada em `serve/capabilities/_manuais.yaml` (ou de uma capacidade declarada); lacuna
 sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rotas que os substituem.
 
-- Rotas de dados (GET, não deprecated): **181**; com tool no MCP: **144**; consumidas pela interface: **148**.
+- Rotas de dados (GET, não deprecated): **182**; com tool no MCP: **145**; consumidas pela interface: **149**.
 - Pendências marcadas (`pendente:`): **0**; lacunas sem justificativa: **0**.
 - Tools do MCP geradas de capacidade declarada: **2** de 59.
 
@@ -39,6 +39,7 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /asns/{asn}/paths` | `asn_rede` | ✔ |  |
 | `GET /asns/{asn}/peering` | `asn_peering` | — | UI: a página usa o mesmo bloco pelo ?include=peering do perfil |
 | `GET /asns/{asn}/politica` | `asn_politica` | — | UI: a página usa o mesmo bloco pelo ?include=politica_rs do perfil |
+| `GET /asns/{asn}/prefixos-ptt` | `asn_politica` | ✔ |  |
 | `GET /asns/{asn}/radar` | `asn_radar` | — | UI: a página usa o mesmo bloco pelo ?include=radar do perfil |
 | `GET /asns/{asn}/route-servers` | `query:rs_sessoes` | — | UI: a página usa o mesmo bloco pelo ?include=route_servers do perfil |
 | `GET /asns/{asn}/transito` | `query:transito_asn` | — | UI: a página usa o mesmo bloco pelo ?include=transito do perfil |

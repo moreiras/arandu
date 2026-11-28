@@ -87,3 +87,37 @@ def communities(request: Request, date: Optional[str] = Query(None), q: Optional
     if b is None:
         raise HTTPException(404, f"Communities dos route servers não publicadas no snapshot {d}.")
     return b
+
+
+ESTADOS_PREFIXO = "direto|direto_e_terceiros|so_terceiros|coberto_por_agregado|rejeitado|ausente|sem_dado"
+
+
+@router.get(
+    "/asns/{asn}/prefixos-ptt",
+    summary="Prefixos de um AS nos PTTs do IX.br: direto, via terceiros, coberto por agregado, ausente e rejeitado",
+    description="""
+Universo: os prefixos que o AS origina na tabela global (RouteViews e RIS). Por PTT e família (IPv6 antes de IPv4): quantos o route server recebe direto do AS
+(`direto`), quantos também chegam por outros vizinhos (`direto_e_terceiros`), quantos só chegam por outros vizinhos (`so_terceiros`, com `vizinhos_terceiros`),
+quantos aparecem cobertos por um menos específico (`coberto_por_agregado`), quantos estão na amostra de rejeitados (`rejeitado`) e quantos faltam (`ausente`).
+Família sem leitura do looking glass é `sem_dado`, nunca ausente. `rejeicoes` traz as rotas filtradas por sessão (exatas) e os motivos do rs_policy; `communities`, o perfil
+INFERIDO. Sem `ptt`: o resumo por PTT, sem as listas. Com `ptt`: a lista de prefixos daquele PTT, paginada (`limit`, `page`; `estado` e `familia` filtram).
+O route server só vê o que recebe: peering bilateral fora dele não aparece; "via terceiros" não garante uso.
+""",
+)
+def asn_prefixos_ptt(asn: int, request: Request, date: Optional[str] = Query(None), ptt: Optional[str] = Query(None, pattern="^[a-z0-9-]{1,32}$"),
+                     estado: Optional[str] = Query(None, pattern=f"^({ESTADOS_PREFIXO})$"), familia: Optional[str] = Query(None, pattern="^v[46]$"),
+                     limit: int = Query(100, ge=1, le=1000), page: int = Query(1, ge=1)) -> dict:
+    from api.services import prefixos_ptt as pp
+
+    d = _data(request, date)
+    store = request.app.state.store
+    meta = store.prefixos_ptt_meta(d)
+    if meta is None:
+        raise HTTPException(404, f"Prefixos nos PTTs não publicados no snapshot {d}.")
+    doc = store.prefixos_ptt_asn(d, asn)
+    if ptt:
+        b = pp.lista_ptt(doc, meta, asn, ptt, limit, (page - 1) * limit, estado, familia)
+        if b is None:
+            raise HTTPException(404, f"AS{asn} não aparece no PTT '{ptt}' no snapshot {d}.")
+        return b
+    return pp.bloco_asn(doc, meta, asn)

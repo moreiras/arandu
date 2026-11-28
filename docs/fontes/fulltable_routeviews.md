@@ -59,7 +59,7 @@ Visão agregada de poucos coletores (7 v6/8 v4, ver COLLECTORS); não vê tudo d
 ## Quem usa
 
 - **Fontes derivadas:** `bgp_stability_deep`, `bgp_updates_routeviews`
-- **Produtos:** `as_relationships`, `asn_docs`, `ixp_docs`, `mapas_prefixos`, `routing_analysis`, `snapshot`
+- **Produtos:** `as_relationships`, `asn_docs`, `ixp_docs`, `mapas_prefixos`, `prefixos_ptt`, `routing_analysis`, `snapshot`
 
 ## Pendências (nao_verificado)
 

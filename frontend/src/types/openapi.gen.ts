@@ -899,6 +899,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/asns/{asn}/prefixos-ptt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prefixos de um AS nos PTTs do IX.br: direto, via terceiros, coberto por agregado, ausente e rejeitado
+         * @description Universo: os prefixos que o AS origina na tabela global (RouteViews e RIS). Por PTT e família (IPv6 antes de IPv4): quantos o route server recebe direto do AS
+         *     (`direto`), quantos também chegam por outros vizinhos (`direto_e_terceiros`), quantos só chegam por outros vizinhos (`so_terceiros`, com `vizinhos_terceiros`),
+         *     quantos aparecem cobertos por um menos específico (`coberto_por_agregado`), quantos estão na amostra de rejeitados (`rejeitado`) e quantos faltam (`ausente`).
+         *     Família sem leitura do looking glass é `sem_dado`, nunca ausente. `rejeicoes` traz as rotas filtradas por sessão (exatas) e os motivos do rs_policy; `communities`, o perfil
+         *     INFERIDO. Sem `ptt`: o resumo por PTT, sem as listas. Com `ptt`: a lista de prefixos daquele PTT, paginada (`limit`, `page`; `estado` e `familia` filtram).
+         *     O route server só vê o que recebe: peering bilateral fora dele não aparece; "via terceiros" não garante uso.
+         */
+        get: operations["asn_prefixos_ptt_api_v1_asns__asn__prefixos_ptt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/asns/{asn}/radar": {
         parameters: {
             query?: never;
@@ -6909,7 +6934,7 @@ export interface operations {
                 date?: string | null;
                 /** @description Projeção: campos do primeiro nível a manter, separados por vírgula (`asn` sempre fica). */
                 fields?: string | null;
-                /** @description Perfil consolidado: blocos extras, separados por vírgula — `referencias` (posição por usuários estimados e medianas dos ASes BR), `paths` (o corpo de `/asns/{asn}/paths`), `ixp_peers` (as linhas deste AS nos PTTs diretos, o `peers` de `/asns/{asn}/ixp-peers`) `estabilidade` (o corpo de `/bgp-stability/asn/{asn}`, 6 semanas) `historico` (série e eventos recentes do AS dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login), `seguranca` (ROV, DNSSEC, AS Rank e bogons) e `route_servers` (as sessões do AS nos route servers do IX.br) e `politica_rs` (rejeições e política por communities nos route servers, o corpo de `/asns/{asn}/politica`). `organizacao` (organização do CAIDA/AS Rank por ASN, o corpo de `/asns/{asn}/organizacao`) e `abuso` (contagem agregada do Feodo Tracker, o corpo de `/asns/{asn}/abuso`), `facilities` (instalações do Brasil do PeeringDB onde o AS declara estar, `/asns/{asn}/facilities`) e `peering` (atributos de peering autodeclarados no PeeringDB e portas nos PTTs externos, `/asns/{asn}/peering`). `cadastro` (situação do CNPJ na Receita, atividade e município, sem endereço nem contato, com a data da leitura) e `recuperacao` (o ASN na lista de recursos em recuperação do Registro.br: janela e primeira data vista; `null` se não está). Cada um vem como chave de mesmo nome; sem `include` a resposta é a de sempre. */
+                /** @description Perfil consolidado: blocos extras, separados por vírgula — `referencias` (posição por usuários estimados e medianas dos ASes BR), `paths` (o corpo de `/asns/{asn}/paths`), `ixp_peers` (as linhas deste AS nos PTTs diretos, o `peers` de `/asns/{asn}/ixp-peers`) `estabilidade` (o corpo de `/bgp-stability/asn/{asn}`, 6 semanas) `historico` (série e eventos recentes do AS dos 2 snapshots atuais; `historico_completo` traz a série inteira e exige login), `seguranca` (ROV, DNSSEC, AS Rank e bogons) e `route_servers` (as sessões do AS nos route servers do IX.br) e `politica_rs` (rejeições e política por communities nos route servers, o corpo de `/asns/{asn}/politica`) e `prefixos_ptt` (prefixos do AS em cada PTT: direto, via terceiros, coberto por agregado, ausente, rejeitado; o resumo de `/asns/{asn}/prefixos-ptt`). `organizacao` (organização do CAIDA/AS Rank por ASN, o corpo de `/asns/{asn}/organizacao`) e `abuso` (contagem agregada do Feodo Tracker, o corpo de `/asns/{asn}/abuso`), `facilities` (instalações do Brasil do PeeringDB onde o AS declara estar, `/asns/{asn}/facilities`) e `peering` (atributos de peering autodeclarados no PeeringDB e portas nos PTTs externos, `/asns/{asn}/peering`). `cadastro` (situação do CNPJ na Receita, atividade e município, sem endereço nem contato, com a data da leitura) e `recuperacao` (o ASN na lista de recursos em recuperação do Registro.br: janela e primeira data vista; `null` se não está). Cada um vem como chave de mesmo nome; sem `include` a resposta é a de sempre. */
                 include?: string | null;
             };
             header?: never;
@@ -7409,6 +7434,46 @@ export interface operations {
             query?: {
                 date?: string | null;
                 ixp?: string | null;
+            };
+            header?: never;
+            path: {
+                asn: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    asn_prefixos_ptt_api_v1_asns__asn__prefixos_ptt_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+                ptt?: string | null;
+                estado?: string | null;
+                familia?: string | null;
+                limit?: number;
+                page?: number;
             };
             header?: never;
             path: {

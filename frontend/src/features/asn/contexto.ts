@@ -3,7 +3,7 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import type { ASNDocument, AbusoAsn, BloqueiosAsn, RadarAsn, ExposicaoAsn, TransitoAsn, FacilitiesAsn, HistoricoBloco, OrganizacaoAsn, PeeringAsn, PoliticaAsn, ProntidaoAsn, RouteServersAsn, SegurancaAsn } from '../../types/api'
+import type { ASNDocument, AbusoAsn, BloqueiosAsn, RadarAsn, ExposicaoAsn, TransitoAsn, FacilitiesAsn, HistoricoBloco, OrganizacaoAsn, PeeringAsn, PoliticaAsn, PrefixosPttAsn, ProntidaoAsn, RouteServersAsn, SegurancaAsn } from '../../types/api'
 import type { WeekSeries } from '../../components/bgp/HourlyActivityChart'
 
 /** Tudo que um bloco da página de ASN pode precisar: o documento e os extras que a página busca em paralelo. */
@@ -18,6 +18,8 @@ export interface AsnCtx {
   routeServers?: RouteServersAsn | null
   /** Rejeições e política por communities nos route servers (`include=politica_rs`). */
   politicaRs?: PoliticaAsn | null
+  /** Prefixos do AS no route server de cada PTT (`include=prefixos_ptt`): resumo por PTT; a lista vem sob demanda. */
+  prefixosPtt?: PrefixosPttAsn | null
   /** Organização do AS no CAIDA e abuso agregado do Feodo Tracker (`include=organizacao,abuso`). */
   organizacao?: OrganizacaoAsn | null
   abuso?: AbusoAsn | null

@@ -43,8 +43,8 @@ DESCRICOES: dict[str, str] = {
         'externos. Autodeclarado. Datacenters do AS: facility_lista(asn=). Args: asn.'
     ),
     'asn_politica': (
-        'Rotas de UM AS rejeitadas pelos route servers do IX.br (por motivo) e as communities de exportação que ele usa, por '
-        'PTT. Só quem foi coletado. Para um PTT inteiro use ixp_rejeicoes. Args: asn, ixp.'
+        'Rotas de UM AS (só coletados) rejeitadas pelos route servers do IX.br, por motivo, e as communities de exportação, por '
+        'PTT. PTT inteiro: ixp_rejeicoes. visao="prefixos": prefixos do AS por PTT. Args: asn, ixp, visao.'
     ),
     'asn_radar': (
         'Cloudflare Radar de UM AS: % IPv6 das requisições, tráfego (só AS de topo) e papel em eventos BGP. Por UF: uf_radar.'

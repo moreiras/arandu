@@ -57,7 +57,7 @@ Sessão BGP no route server não é tráfego nem relação comercial: mostra o q
 ## Quem usa
 
 - **Fontes derivadas:** `ixbr_alice_rotas`
-- **Produtos:** `route_servers`, `rs_policy`
+- **Produtos:** `prefixos_ptt`, `route_servers`, `rs_policy`
 
 ## Pendências (nao_verificado)
 

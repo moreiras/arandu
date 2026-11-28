@@ -69,6 +69,12 @@ def check_published(pub: Path, sample_asns: int | None = None) -> list[str]:
     area = pub / "territorio" / "area_influencia_ptt.json.gz"
     if area.exists():                                # snapshots anteriores ao produto não o têm (a API responde 204 com `opcional`)
         errs += errors(validator("area_influencia_ptt"), load(area), "territorio/area_influencia_ptt.json.gz")
+    pp = sorted((pub / "prefixos_ptt" / "asns").glob("*.json.gz"))       # snapshots anteriores ao produto não o têm (a API responde 204 com `opcional`)
+    if sample_asns and len(pp) > sample_asns:
+        pp = random.Random(7).sample(pp, sample_asns)
+    vp = validator("prefixos_ptt_asn") if pp else None
+    for p in pp:
+        errs += errors(vp, load(p), f"prefixos_ptt/asns/{p.name}")
     return errs
 
 

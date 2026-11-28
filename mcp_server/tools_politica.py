@@ -17,7 +17,7 @@ from mcp_server.contexto import _resolve, _store, mcp
 
 
 @mcp.tool()
-def asn_politica(asn: int, ixp: Optional[str] = None, date: Optional[str] = None) -> dict:
+def asn_politica(asn: int, ixp: Optional[str] = None, visao: str = "politica", date: Optional[str] = None) -> dict:
     """Política de roteamento de um ASN nos route servers do IX.br: rotas rejeitadas e communities de exportação, por PTT coletado.
 
     Por PTT: `rejeicoes` (rotas rejeitadas por motivo decodificado: RPKI inválido, bogon, inválido no Registro.br…, com até 5 prefixos de amostra) e `politica` (perfil aberto, seletivo ou
@@ -25,12 +25,31 @@ def asn_politica(asn: int, ixp: Optional[str] = None, date: Optional[str] = None
     `evidencia_rs` soma as rejeições por tipo. Só tem dado quem foi coletado (rodízio dentro de um orçamento de requisições): sem coleta não há perfil, e isso não prova que o ASN é aberto.
     É declaração do membro e decisão do route server naquele instante, não tráfego nem relação comercial.
 
+    `visao="prefixos"` (o mesmo de `/asns/{asn}/prefixos-ptt`): dos prefixos que o AS origina na tabela global, por PTT e família, quantos o route server recebe direto,
+    também ou só via terceiros (e de quem), cobertos por agregado, ausentes ou rejeitados; família sem leitura é `sem_dado`. Com `ixp`, a lista de prefixos daquele PTT (até 500).
+
     Args:
         asn: Número do AS.
         ixp: Código do PTT (minúsculo) para restringir a um PTT.
+        visao: "politica" (padrão) ou "prefixos".
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
     """
     d = _resolve(date)
+    if visao == "prefixos":
+        from api.services import prefixos_ptt as pp
+
+        meta = _store.prefixos_ptt_meta(d)
+        if meta is None:
+            raise ValueError(f"Prefixos nos PTTs não publicados no snapshot {d}.")
+        doc = _store.prefixos_ptt_asn(d, int(asn))
+        if ixp:
+            b = pp.lista_ptt(doc, meta, int(asn), ixp.lower(), 500, 0)
+            if b is None:
+                raise ValueError(f"AS{asn} não aparece no PTT '{ixp}' no snapshot {d}.")
+            return b
+        return pp.bloco_asn(doc, meta, int(asn))
+    if visao != "politica":
+        raise ValueError('visao deve ser "politica" ou "prefixos".')
     b = pol.bloco_asn(_store.rs_policy_asns_doc(d), int(asn), ixp.lower() if ixp else None)
     if b is None:
         raise ValueError(f"AS{asn} sem rejeição nem política coletadas nos route servers do IX.br no snapshot {d} (não foi coletado, ou não há dado).")

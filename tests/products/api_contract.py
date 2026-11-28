@@ -82,6 +82,7 @@ PATH_OVERRIDE = {
     "/api/v1/external-ixps/{code}": {"code": "ext_code"},
     "/api/v1/acessos-movel/municipio/{ibge}": {"ibge": "ibge_movel"},
     "/api/v1/asns/{asn}/politica": {"asn": "asn_politica"},
+    "/api/v1/asns/{asn}/prefixos-ptt": {"asn": "asn_politica"},
     "/api/v1/asns/{asn}/bloqueios": {"asn": "asn_bloqueios"},
     "/api/v1/asns/{asn}/radar": {"asn": "asn_radar"},
     "/api/v1/asns/{asn}/exposicao": {"asn": "asn_exposicao"},

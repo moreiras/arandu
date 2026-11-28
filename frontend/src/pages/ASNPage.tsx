@@ -31,10 +31,10 @@ export function ASNPage() {
 
   // Perfil consolidado: documento, caminhos, pares nos PTTs diretos e estabilidade BGP do AS numa chamada (eram 4).
   const { data: perfil, isLoading, isError, error, refetch } = useAsnPerfil(asn)
-  const { doc, referencias, pathsData, ixpPeerStats, estab, historico, seguranca, prontidao, routeServers, politicaRs, organizacao, abuso, bloqueios, radar, exposicao, transito, facilities, peering } = useMemo(() => {
-    if (!perfil) return { doc: undefined, referencias: undefined, pathsData: undefined, ixpPeerStats: undefined, estab: undefined, historico: undefined, seguranca: undefined, prontidao: undefined, routeServers: undefined, politicaRs: undefined, organizacao: undefined, abuso: undefined, bloqueios: undefined, radar: undefined, exposicao: undefined, transito: undefined, facilities: undefined, peering: undefined }
-    const { referencias, paths, ixp_peers, estabilidade, historico, seguranca, prontidao, route_servers, politica_rs, organizacao, abuso, bloqueios, radar, exposicao, transito, facilities, peering, ...resto } = perfil
-    return { doc: resto as ASNDocument, referencias, pathsData: paths, ixpPeerStats: ixp_peers, estab: estabilidade ?? undefined, historico, seguranca, prontidao, routeServers: route_servers, politicaRs: politica_rs, organizacao, abuso, bloqueios, radar, exposicao, transito, facilities, peering }
+  const { doc, referencias, pathsData, ixpPeerStats, estab, historico, seguranca, prontidao, routeServers, politicaRs, prefixosPtt, organizacao, abuso, bloqueios, radar, exposicao, transito, facilities, peering } = useMemo(() => {
+    if (!perfil) return { doc: undefined, referencias: undefined, pathsData: undefined, ixpPeerStats: undefined, estab: undefined, historico: undefined, seguranca: undefined, prontidao: undefined, routeServers: undefined, politicaRs: undefined, prefixosPtt: undefined, organizacao: undefined, abuso: undefined, bloqueios: undefined, radar: undefined, exposicao: undefined, transito: undefined, facilities: undefined, peering: undefined }
+    const { referencias, paths, ixp_peers, estabilidade, historico, seguranca, prontidao, route_servers, politica_rs, prefixos_ptt, organizacao, abuso, bloqueios, radar, exposicao, transito, facilities, peering, ...resto } = perfil
+    return { doc: resto as ASNDocument, referencias, pathsData: paths, ixpPeerStats: ixp_peers, estab: estabilidade ?? undefined, historico, seguranca, prontidao, routeServers: route_servers, politicaRs: politica_rs, prefixosPtt: prefixos_ptt, organizacao, abuso, bloqueios, radar, exposicao, transito, facilities, peering }
   }, [perfil])
   const loadingPaths = false
   const asnStability = estab?.stability ?? undefined
@@ -80,7 +80,7 @@ export function ASNPage() {
   }
 
   const ctx: AsnCtx = {
-    doc, date, historico, seguranca, prontidao, routeServers, politicaRs, organizacao, abuso, bloqueios, radar, exposicao, transito, facilities, peering, stabilityData, asnStability, asnWeeks, asnDiagnosis,
+    doc, date, historico, seguranca, prontidao, routeServers, politicaRs, prefixosPtt, organizacao, abuso, bloqueios, radar, exposicao, transito, facilities, peering, stabilityData, asnStability, asnWeeks, asnDiagnosis,
     ixpPaths: pathsData?.ixp_paths ?? {},
     // relação do documento principal + metadados dos nós vindos da rota de caminhos
     pathNodeMeta: { ...(doc.path_node_meta ?? {}), ...(pathsData?.path_node_meta ?? {}) },
@@ -93,7 +93,7 @@ export function ASNPage() {
     <ApresentacaoRecolhida>
     <div className="space-y-8">
       <CabecalhoAsn doc={doc} />
-      {!versaoAntiga && <FichaAsn doc={doc} referencias={referencias} />}
+      {!versaoAntiga && <FichaAsn doc={doc} referencias={referencias} prefixosPtt={prefixosPtt} />}
       <EntityPage entidade="asn" rotulo={`AS${doc.asn}${doc.name ? ` · ${doc.name}` : ''}`} dados={ctx} snapshot={doc.snapshot_date} fontes={fontes} espacamento="space-y-8" />
     </div>
     </ApresentacaoRecolhida>
