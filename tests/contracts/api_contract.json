@@ -727,6 +727,9 @@
     "asns",
     "dnssec",
     "ipv6",
+    "ixbr",
+    "mercado",
+    "por_regiao",
     "prontidao",
     "rov",
     "rpki",
@@ -1799,13 +1802,15 @@
     "ixp",
     "limit",
     "limites",
+    "limites_usuarios",
     "ordem",
     "page",
     "route_servers_medido",
     "snapshot_date",
     "total",
     "total_participantes",
-    "ufs"
+    "ufs",
+    "usuarios_ptt_resumo"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -2086,6 +2091,7 @@
     "meses",
     "natureza",
     "operadoras",
+    "por_grupo",
     "snapshot_date",
     "total_acessos",
     "unidades"
@@ -2107,7 +2113,8 @@
     "ordem",
     "regra_ordem",
     "snapshot_date",
-    "total"
+    "total",
+    "visao"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -2122,6 +2129,7 @@
     "natureza",
     "por_ano",
     "por_grupo",
+    "raizes",
     "snapshot_date"
    ],
    "status": 200,
@@ -2658,6 +2666,7 @@
     "as_without_scm",
     "by_uf",
     "cnpjs_with_asn",
+    "em_operacao",
     "geolocated",
     "matched_asns",
     "snapshot_date",
@@ -3013,6 +3022,7 @@
    "chaves": [
     "features",
     "matched_asns",
+    "pix_cobertura",
     "snapshot_date",
     "type"
    ],

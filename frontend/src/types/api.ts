@@ -3083,6 +3083,8 @@ export interface AlcanceCdns {
 export interface MercadoMaiores {
   snapshot_date: string; mes_referencia: string | null; meses: string[]
   operadoras: { cnpj: string; empresa: string; posicao: (number | null)[]; acessos: (number | null)[] }[]
+  /** Mesma posição mês a mês com os CNPJs do mesmo grupo somados (esquema 2); a composição é a do snapshot atual em toda a série. */
+  por_grupo?: { operadoras: { id: string; grupo: boolean; nome: string; cnpjs: number; posicao: (number | null)[]; acessos: (number | null)[] }[]; unidades: number; aviso: string }
   unidades: { id: string; grupo: boolean; nome: string; acessos: number; cnpjs: number; share: number | null }[]
   demais: { acessos: number; share: number | null; unidades: number }
   total_acessos: number; natureza: string; aviso: string

@@ -14042,7 +14042,7 @@
   },
   "/api/v1/mercado/maiores": {
    "get": {
-    "description": "Dois recortes do SICI fixo: a **posição por acessos declarados**, mês a mês, das `n` maiores operadoras de hoje (a posição é entre todos os CNPJs que declararam) e as maiores\nempresas-ou-grupos por acessos (o grupo econômico é **inferido** do quadro societário). Fatos declarados à Anatel; não é receita nem qualidade.",
+    "description": "Dois recortes do SICI fixo: a **posição por acessos declarados**, mês a mês, das `n` maiores operadoras de hoje (a posição é entre todos os CNPJs que declararam) e as maiores\nempresas-ou-grupos por acessos (o grupo econômico é **inferido** do quadro societário). `por_grupo` traz a mesma posição mês a mês com os CNPJs do mesmo grupo somados (as `n` maiores unidades de hoje);\na composição do grupo é a do snapshot atual, aplicada a toda a série. Fatos declarados à Anatel; não é receita nem qualidade.",
     "operationId": "mercado_maiores_api_v1_mercado_maiores_get",
     "parameters": [
      {

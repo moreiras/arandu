@@ -51,6 +51,19 @@ def test_maiores_posicao_e_treemap_coerentes(api):
     assert sum(u["acessos"] for u in j["unidades"]) + j["demais"]["acessos"] == j["total_acessos"]
 
 
+def test_maiores_por_grupo_coerente_com_a_posicao_por_cnpj(api):
+    """`por_grupo`: ordenado pelo último mês, posição 1..N entre as unidades, um grupo vale pelo menos o maior CNPJ dele e a composição é avisada como a atual."""
+    j = api.get("/api/v1/mercado/maiores", params={"n": 8, "meses": 12}).json()
+    g = j["por_grupo"]
+    assert "snapshot atual" in g["aviso"] and 1 <= len(g["operadoras"]) <= 8 and g["unidades"] >= len(g["operadoras"])
+    ultimo = [o["acessos"][-1] for o in g["operadoras"]]
+    assert ultimo == sorted(ultimo, reverse=True) and [o["posicao"][-1] for o in g["operadoras"]] == sorted(o["posicao"][-1] for o in g["operadoras"])
+    for o in g["operadoras"]:
+        assert len(o["posicao"]) == len(j["meses"]) == len(o["acessos"]) and o["cnpjs"] >= 1
+    maior_cnpj = max(o["acessos"][-1] for o in j["operadoras"])
+    assert g["operadoras"][0]["acessos"][-1] >= maior_cnpj                       # juntar CNPJs nunca reduz o maior
+
+
 def test_grupo_com_mercado_soma_a_serie_e_nao_expoe_socio(api):
     """`/grupos/{id}?include=mercado`: a posição está entre 1 e o total de unidades, a série vem em ordem e nenhum dado de pessoa física aparece."""
     g = next((x for x in api.get("/api/v1/grupos").json()["grupos"] if x["tamanho"] >= 2), None)
