@@ -103,3 +103,18 @@ describe('/cdns: três estados por célula (PT-24 / CDNS-E5.1)', () => {
     expect(document.body.textContent).not.toMatch(/sem peering|não troca tráfego|oportunidade/i)
   })
 })
+
+describe('/cdns: tabela por PTT ordenável', () => {
+  it('colunas têm aria-sort e a ordenação vale dentro do grupo, que mantém o cabeçalho', async () => {
+    montar()
+    const tabela = await screen.findByRole('table', { name: /PTTs do IX\.br por região e UF/ })
+    const th = () => within(tabela).getByRole('columnheader', { name: /Participantes/ })
+    expect(th()).toHaveAttribute('aria-sort', 'none')
+    const antes = within(tabela).getAllByTestId('cdns-por-ptt-grupo').length
+    fireEvent.click(within(th()).getByRole('button'))
+    expect(th()).toHaveAttribute('aria-sort', 'descending')
+    expect(within(tabela).getAllByTestId('cdns-por-ptt-grupo').length).toBe(antes)
+    fireEvent.click(within(th()).getByRole('button'))
+    expect(th()).toHaveAttribute('aria-sort', 'ascending')
+  })
+})
