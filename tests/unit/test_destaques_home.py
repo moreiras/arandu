@@ -41,7 +41,7 @@ def test_divergencias_usam_os_parametros_padrao_da_rota_de_destino():
 
 
 def test_front_destaques_leem_os_totais_da_rota_aberta():
-    ids = {d["id"] for d in json.loads(json.dumps([{"id": i} for i in ("grandes-sem-asn", "sem-rpki", "monopolio-local", "divergencias")]))}
+    ids = {d["id"] for d in json.loads(json.dumps([{"id": i} for i in ("grandes-sem-asn", "ases-v6-maioria", "monopolio-local", "divergencias")]))}
     fonte = (ROOT / "frontend" / "src" / "features" / "home" / "regrasDestaques.ts").read_text(encoding="utf-8")
     assert all(f"id: '{i}'" in fonte for i in ids)
     comp = (ROOT / "frontend" / "src" / "features" / "home" / "Destaques.tsx").read_text(encoding="utf-8")

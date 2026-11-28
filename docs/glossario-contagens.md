@@ -197,13 +197,28 @@ mesma página são defeito.
 - **Definição:** CNPJs com outorga SCM cuja soma de acesso fixo e móvel declarado é maior que zero.
 - **Origem:** `api/services/perfis.py:68-82` (`ativo = acessos_fixo + acessos_movel > 0`).
 - **Valor:** 9.919 (os 9.917 mais 2 que só declaram móvel).
-- **Onde aparece:** `/operadoras` (filtro "apenas em operação" na aba SCM, `/outorgas?servico=SCM&ativo=true`); MCP `outorga_lista`
-  com `ativo`.
+- **Onde aparece:** `/outorgas` com `ativo` e mais de um serviço (ou nenhum); MCP `outorga_lista` com `ativo`. Na aba SCM o filtro
+  "apenas em operação" usa a regra abaixo, não esta.
+
+### Outorgados SCM em operação (inferido)
+- **Nome na tela:** "Em operação" (cartão da aba SCM) e "Apenas em operação" (filtro), com selo Inferido.
+- **Definição:** CNPJ com outorga SCM que (i) declarou acesso fixo ao SICI no mês de referência, ou (ii) tem algum ASN brasileiro de
+  mesma raiz de CNPJ (8 primeiros dígitos, Registro.br; o ASN pode estar no CNPJ de outra filial) com usuários medidos pelo APNIC
+  Labs (`apnic_users` > 0). O recorte (só SICI, só APNIC, ambos) sai junto da contagem. Marca e AS estrangeiro não entram. O critério
+  APNIC vale só para o SCM: o APNIC mede usuários por ASN, sem separar serviço, e atribuí-lo ao SMP, ao STFC ou ao SeAC creditaria à
+  outorga o tráfego de outro serviço do mesmo CNPJ.
+- **Origem:** `core/em_operacao.py` (regra), `api/services/operadoras.py` (`em_operacao_scm`), `api/services/perfis.py`
+  (`em_operacao_scm`, `operacao_scm` por linha e `em_operacao_scm_resumo`), `core/consulta_outorgas.py` (`em_operacao` nas
+  estatísticas), `api/routes/outorgas.py` (filtro `ativo` com `servico=SCM`).
+- **Valor:** não medido nesta versão.
+- **Onde aparece:** `/operadoras` (cartão e filtro da aba SCM), `/outorgas`, `/outorgas/stats?servico=SCM` e `/scms/stats`; MCP
+  `outorga_lista` com `ativo` e `servico=SCM`.
 
 ### Outros universos do mesmo tema
 - Declarantes de acesso móvel (SICI móvel 2026-08): 17 de 256 CNPJs com SMP (`api/routes/acessos_movel.py:76-80`).
 - "Provedores fixos ativos" (`summary.provedores_fixos_ativos`, `api/snapshot_detail.py:88-90`): CNPJ com ASN **ou** com
-  declaração; 12.453. "Provedores móveis ativos": 99. Nenhum dos dois é contagem de declarantes.
+  declaração; 12.453. "Provedores móveis ativos": 99. Nenhum dos dois é contagem de declarantes. Também não seguem a regra de "em
+  operação" do SCM (acima): o ASN conta sem exigir usuários medidos pelo APNIC, e o resumo do snapshot é gravado por data.
 
 ## CNPJs e registros de outorga
 

@@ -17,7 +17,9 @@ import { MapaSede } from '../features/operadoras/MapaSede'
 import { RankingsSici } from './RankingsPage'
 import { DICAS_COLUNA, ORDEM_SERVICOS, SERVICOS, servicoDe, type Servico, type ServicoId } from '../features/operadoras/servicos'
 import { Dica } from '../components/ui/Dica'
+import { SeloMarca } from '../components/ui/SeloMarca'
 import type { ServicoOutorga } from '../services/api'
+import type { EmOperacaoScm } from '../types/api'
 import { BarraDeAbas } from '../features/entidade/EntityPage'
 
 const TODOS_SERVICOS: ServicoOutorga[] = ['SCM', 'SMP', 'STFC', 'SeAC']
@@ -117,12 +119,24 @@ function ListaServico({ servico }: { servico: Servico }) {
           {[
             { label: 'Registros de outorga', value: stats.total.toLocaleString('pt-BR') },
             { label: 'CNPJs com outorga', value: stats.unique_cnpjs.toLocaleString('pt-BR') },
-            { label: 'Geolocalizadas', value: stats.geolocated.toLocaleString('pt-BR') },
+            // SCM: "Em operação" no lugar de "Geolocalizadas", pela regra única do backend (a mesma do filtro "Apenas em operação")
+            stats.em_operacao
+              ? { label: 'Em operação', value: stats.em_operacao.total.toLocaleString('pt-BR'), emOperacao: stats.em_operacao }
+              : { label: 'Geolocalizadas', value: stats.geolocated.toLocaleString('pt-BR') },
             { label: 'CNPJs com ASN', value: stats.cnpjs_with_asn.toLocaleString('pt-BR') },
           ].map((s) => (
             <div key={s.label} className="bg-white rounded-lg border border-gray-200 px-4 py-3">
-              <div className="text-xs text-gray-500">{s.label}</div>
+              <div className="text-xs text-gray-500">
+                {s.label}
+                {s.emOperacao && <Dica texto={textoEmOperacao(s.emOperacao)} rotulo={s.label} />}
+              </div>
               <div className="text-xl font-semibold text-gray-900 mt-0.5">{s.value}</div>
+              {s.emOperacao && (
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-gray-500" data-testid="em-operacao-recorte">
+                  <SeloMarca selo="inferido" legivel />
+                  <span>{fmtNum(s.emOperacao.so_sici)} só SICI, {fmtNum(s.emOperacao.so_apnic)} só APNIC, {fmtNum(s.emOperacao.ambos)} por ambos</span>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -245,6 +259,11 @@ function ListaServico({ servico }: { servico: Servico }) {
       </div>
     </div>
   )
+}
+
+/** Como ler o cartão "Em operação" (SCM): os dois critérios, o recorte e a fonte de cada um, em texto simples. */
+function textoEmOperacao(e: EmOperacaoScm): string {
+  return `${e.criterios} Entre os ${fmtNum(e.base)} CNPJs com outorga SCM: ${fmtNum(e.so_sici)} só pelo SICI, ${fmtNum(e.so_apnic)} só pelo APNIC e ${fmtNum(e.ambos)} pelos dois critérios; ${fmtNum(e.fora)} ficam fora. Fontes: ${e.fontes.join(', ')}.`
 }
 
 /** Barra de visões da página de operadoras: listas por serviço, ranking do SICI e sem declaração. Aparece nas três (OPERADORAS-E18). */

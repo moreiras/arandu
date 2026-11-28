@@ -23,3 +23,22 @@ describe('destaque de divergências APNIC × Anatel (HOME-E3)', () => {
     expect(d.unidade).toBe('ASNs')
   })
 })
+
+describe('destaque de ASes com mais de 50% dos usuários com IPv6', () => {
+  const d = DESTAQUES.find((x) => x.id === 'ases-v6-maioria')!
+
+  it('é Estimado, cita o APNIC Labs e usa a regra única: AS brasileiro com usuários medidos e pct_v6 acima de 50, sem mínimo', () => {
+    expect(d.selo).toBe('estimado')
+    expect(cartaoDe(d).fontes).toEqual(['apnic_pop'])
+    const q = consultaDoDestaque(d) as unknown as { corpo: { filter: { and: Array<{ field: string; op: string; value: unknown }> } } }
+    expect(q.corpo.filter.and).toEqual([
+      { field: 'is_br', op: 'eq', value: true },
+      { field: 'apnic_users', op: 'gt', value: 0 },
+      { field: 'pct_v6', op: 'gt', value: 50 },
+    ])
+  })
+
+  it('leva à lista filtrada no Explorar, com a mesma condição', () => {
+    expect(d.to.startsWith('/explorar?c=asns&q=')).toBe(true)
+  })
+})

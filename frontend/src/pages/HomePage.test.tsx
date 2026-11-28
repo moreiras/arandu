@@ -46,7 +46,7 @@ beforeEach(() => {
       { uf: 'AM', ptts: 0, municipios: 60, acessos: 4e5, fibra_pct: 30, asns: 20, usuarios: 1e6, municipios_sem_ptt: 40, domicilios: 1e6, penetracao: 0.4 },
     ] })),
     http.get('*/api/v1/brasil/destaques', () => HttpResponse.json({ snapshot_date: '2026-09-20',
-      destaques: { 'grandes-sem-asn': { total: 12 }, 'sem-rpki': { total: 5 }, 'monopolio-local': { total: 8 }, divergencias: { total: 3 } },
+      destaques: { 'grandes-sem-asn': { total: 12 }, 'ases-v6-maioria': { total: 5 }, 'monopolio-local': { total: 8 }, divergencias: { total: 3 } },
       o_que_mudou: { total: 37, de: '2026-09-13', mais_recente: '2026-10-31' } })),
     http.get('*/api/v1/query/:colecao', () => HttpResponse.json({ items: [{ asn: 64500, uf: 'PR', data: '2026-10-31' }], total: 37 })),
     http.get('*/api/v1/acessos/divergencias', () => HttpResponse.json({ items: [{ asn: 1 }], total: 3 })),
