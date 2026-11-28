@@ -7,7 +7,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { INDICADORES_MUNICIPAIS, formatarValor, indicadorPorId } from '../../lib/indicadoresMapa'
-import { COR_SEM_DADO, PALETA_BIVARIADA, classeBivariada, coresDasClasses, expressaoBivariada, expressaoCor } from './coresCoropletico'
+import { MAP_COLORS } from './mapTheme'
+import { COR_PIX, COR_PIX_CONTORNO, COR_SEM_DADO, PALETA_BIVARIADA, classeBivariada, coresDasClasses, expressaoBivariada, expressaoCor } from './coresCoropletico'
 import { LegendaBivariada, LegendaQuebras } from './LegendaQuebras'
 import { PequenosMultiplos } from './PequenosMultiplos'
 
@@ -100,5 +101,12 @@ describe('pequenos múltiplos', () => {
     expect(screen.getAllByTestId('cartograma')).toHaveLength(3)
     expect(screen.getByText('Acessos por 100 domicílios')).toBeInTheDocument()
     expect(screen.getByText('de 40 a 80')).toBeInTheDocument()
+  })
+})
+
+describe('cor do PIX', () => {
+  it('é a mesma dos demais mapas (âmbar com contorno escuro), não branca', () => {
+    expect(COR_PIX).toBe(MAP_COLORS.pixFill)
+    expect(COR_PIX_CONTORNO).toBe(MAP_COLORS.pixStroke)
   })
 })

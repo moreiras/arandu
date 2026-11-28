@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { render, screen } from '@testing-library/react'
-import { ExternalIXPRouteServer, RedesBrPorFonte, contagemRedes, redesBrPorFonte, type DecixRouteServer } from './ExternalIXPRouteServer'
+import { MembrosRouteServer, linhasMembrosLg } from './ExternalIXPMembrosLg'
+import { ExternalIXPRouteServer, RedesBrPorFonte, contagemRedes, redesBrPorFonte, sessoesPorFamilia, type DecixRouteServer } from './ExternalIXPRouteServer'
 
 const base: DecixRouteServer = {
   coletado_em: '2026-11-10T12:00:00Z', rotas_coletadas_em: '2026-11-10T12:30:00Z', fonte: 'https://lg.de-cix.net (Alice-LG)', versao_alice: '6.2.0', aviso: 'Sessão BGP no route server; a origem é um piso.',
@@ -25,10 +26,13 @@ const base: DecixRouteServer = {
 describe('cartões do route server do DE-CIX', () => {
   it('mostra sessões, diretos e origem como piso, com a cobertura e os critérios', () => {
     render(<MemoryRouter><ExternalIXPRouteServer rs={base} /></MemoryRouter>)
-    expect(screen.getByText('4 / 5')).toBeTruthy()
+    expect(screen.getByText('4 de 5')).toBeTruthy()
+    expect(screen.getByText('ASNs com sessão ativa')).toBeTruthy()
+    expect(screen.getByText(/2 brasileiros; 4 ASNs têm sessão configurada/)).toBeTruthy()
     expect(screen.getByText('ASNs de origem (piso)')).toBeTruthy()
     expect(screen.getByText(/leitura parcial: é um mínimo/)).toBeTruthy()
-    expect(screen.getByText(/2 nesta coleta, 0 herdados de coletas anteriores e 1 ainda sem leitura, de 3 vizinhos/)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/rodízio|herdados|nesta coleta/)
+    expect(screen.getByText(/Coletado em 2026-11-10/)).toBeTruthy()
     expect(screen.getByText(/sessão up no route server\./)).toBeTruthy()
   })
 
@@ -51,6 +55,23 @@ describe('cartões do route server do DE-CIX', () => {
   })
 })
 
+describe('sessões não são ASNs: unidade e família em cada cartão', () => {
+  const rs: DecixRouteServer = { ...base, rs: [
+    { numero: 'rs1', afi: 'v6', sessoes: 66, sessoes_up: 53 }, { numero: 'rs1', afi: 'v4', sessoes: 66, sessoes_up: 53 },
+    { numero: 'rs2', afi: 'v6', sessoes: 66, sessoes_up: 53 }, { numero: 'rs2', afi: 'v4', sessoes: 66, sessoes_up: 53 },
+  ] }
+  it('separa IPv6 e IPv4 e conta os route servers distintos', () => {
+    expect(sessoesPorFamilia(rs)).toEqual({ servidores: 2, v6: { up: 106, total: 132 }, v4: { up: 106, total: 132 }, temLista: true })
+    expect(sessoesPorFamilia(base).temLista).toBe(false)
+  })
+  it('o cartão de sessões diz a unidade e a divisão por família, e o de ASNs diz que são ASNs', () => {
+    render(<MemoryRouter><ExternalIXPRouteServer rs={rs} /></MemoryRouter>)
+    expect(screen.getByText(/2 route servers, em IPv6 e IPv4: 106 de 132 em IPv6 e 106 de 132 em IPv4/)).toBeTruthy()
+    expect(screen.getByText('Sessões BGP ativas')).toBeTruthy()
+    expect(screen.getByText(/uma conexão BGP de um ASN com um route server/)).toBeTruthy()
+  })
+})
+
 describe('redes, portas e redes brasileiras por fonte (IXE-E1, IXE-E2)', () => {
   const m = (asn: number, is_br: boolean) => ({ asn, name: '', speed: 10000, is_br })
   // 16 portas de 14 redes; BR: 9 portas de 8 redes (duas redes com duas portas, uma delas brasileira)
@@ -66,5 +87,32 @@ describe('redes, portas e redes brasileiras por fonte (IXE-E1, IXE-E2)', () => {
     expect(redesBrPorFonte(portas, rs)).toEqual({ cadastradas: 8, sessao: 9, sessaoSemCadastro: 3, cadastradasSemSessao: 2 })
     render(<RedesBrPorFonte members={portas} rs={rs} />)
     expect(screen.getByTestId('redes-br-por-fonte').textContent).toContain('Com sessão up e sem cadastro no PeeringDB3')
+  })
+})
+
+describe('lista de membros vinda do route server (medido), com o PeeringDB como cruzamento', () => {
+  const mem = (asn: number, v6: [number, number], v4: [number, number], extra: object = {}) => ({ asn, nome: `Rede ${asn}`, up: v6[0] + v4[0], down: v6[1] + v4[1], v6: { up: v6[0], down: v6[1] }, v4: { up: v4[0], down: v4[1] }, recebidas: { v4: 10, v6: 5 }, ...extra })
+  const rs: DecixRouteServer = { ...base, br_asns_direct: [64496], membros: [mem(64496, [2, 0], [2, 0]), mem(64498, [0, 2], [0, 2]), mem(64999, [2, 0], [2, 0], { br: false })] }
+  const pdb = [{ asn: 64496, name: 'A', speed: 10000, is_br: true }, { asn: 64498, name: 'B', speed: 10000, is_br: true }]
+
+  it('decide BR pelo campo do snapshot e, sem ele, pelo cadastro e pelos diretos brasileiros', () => {
+    const l = linhasMembrosLg(rs, pdb)
+    expect(l.map((m) => [m.asn, m.br, m.noPeeringDb])).toEqual([[64496, true, true], [64498, true, true], [64999, false, false]])
+  })
+
+  it('mostra sessões por família (IPv6 antes de IPv4) e o selo de fato, sem esconder o ASN que só tem sessão down', () => {
+    render(<MemoryRouter><MembrosRouteServer rs={rs} members={pdb} nomes={{}} /></MemoryRouter>)
+    const t = screen.getByTestId('membros-route-server')
+    expect(t.querySelector('[data-selo="fato"]')).toBeTruthy()
+    const cab = [...t.querySelectorAll('th')].map((h) => h.textContent ?? '')
+    expect(cab.findIndex((c) => c.includes('IPv6'))).toBeLessThan(cab.findIndex((c) => c.includes('IPv4')))
+    expect(screen.getByText('AS64498').getAttribute('href')).toBe('/asn/64498')
+    expect(t.textContent).toContain('0 / 2')
+    expect(t.textContent).toContain('Cadastro no PeeringDB')
+  })
+
+  it('sem membros no documento não desenha nada', () => {
+    const { container } = render(<MemoryRouter><MembrosRouteServer rs={{ ...base }} members={[]} nomes={{}} /></MemoryRouter>)
+    expect(container.textContent).toBe('')
   })
 })
