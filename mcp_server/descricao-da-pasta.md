@@ -4,8 +4,7 @@
 
 Expõe os snapshots publicados a assistentes de IA (Streamable HTTP, porta 8001, `/mcp`). Usa o mesmo `Store` e os mesmos serviços
 da API (`api/`): não há lógica de dados própria aqui, só a forma das tools. Sem chave o MCP entrega a mesma prévia que o site sem
-login; com a chave da conta (`Authorization: Bearer <esquema>_mcp_…`), o nível de usuário. Contatos e dados de pessoa física nunca
-saem pelo MCP.
+login; com a chave da conta (`Authorization: Bearer <esquema>_mcp_…`), o nível de usuário. Dados de pessoa física nunca saem pelo MCP; contatos só com chave de conta, pelas tools `asn_contatos` e `operadora_contatos` (cobradas pela API, na cota de contatos da conta).
 
 ## Arquivos
 
