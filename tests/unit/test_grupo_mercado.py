@@ -4,7 +4,7 @@
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """`grupo_mercado`: série, posição, UFs, sobreposição interna e concorrentes do grupo."""
-from api.services.grupo_mercado import indice, mercado_do_grupo
+from api.services.grupo_mercado import fixo_por_grupo, indice, mercado_do_grupo
 
 MESES = [f"2025-{m:02d}" for m in range(10, 13)] + [f"2026-{m:02d}" for m in range(1, 11)]       # 13 meses: 2025-10 .. 2026-10
 SERIE = lambda base: [[m, base + i, 0, 0] for i, m in enumerate(MESES)]                          # noqa: E731
@@ -45,3 +45,15 @@ def test_cnpj_avulso_e_um_grupo_de_uma_empresa():
     idx = indice(DADOS, GRUPOS, meses=13)
     r = mercado_do_grupo({"grupo_id": "grp_c", "tamanho": 1, "cnpjs": [{"cnpj": "C"}]}, idx, DADOS, MG)
     assert r["serie"][0]["acessos"] == 120 and r["posicao"]["atual"] == 2 and r["cnpjs_com_acessos"] == 1
+
+
+def test_fixo_por_grupo_soma_empresas_do_grupo_e_deixa_avulsa_como_linha_propria():
+    ops = [{"cnpj": "A", "empresa": "Alfa", "acessos": 60, "asns": [1]}, {"cnpj": "B", "empresa": "Beta", "acessos": 30, "asns": [2, 1]},
+           {"cnpj": "C", "empresa": "Cê", "acessos": 80, "asns": []}, {"cnpj": "D", "empresa": "Dê", "acessos": 0, "asns": []}]
+    r = fixo_por_grupo(ops, {"A": "grp_ab", "B": "grp_ab"}, {"grp_ab": "Alfa"})
+    assert [(x["id"], x["tipo"], x["acessos"], x["share"]) for x in r["linhas"]] == [("grp_ab", "grupo", 90, 52.94), ("C", "empresa", 80, 47.06)]
+    g = r["linhas"][0]
+    assert g["n_empresas"] == 2 and g["asns"] == [1, 2] and [e["cnpj"] for e in g["empresas"]] == ["A", "B"] and r["linhas"][1]["empresas"] == []
+    assert r["acessos"] == 170 and r["n_unidades"] == 2 and r["n_grupos"] == 1 and r["n_cnpjs"] == 3
+    assert r["hhi_grupo"] == round((90 / 170) ** 2 * 1e4 + (80 / 170) ** 2 * 1e4)
+    assert fixo_por_grupo([], {}, {}) is None

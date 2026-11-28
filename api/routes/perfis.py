@@ -45,6 +45,19 @@ def _blocos(valor: Optional[str], validos: set[str]) -> Optional[set[str]]:
     return sel
 
 
+_UNIDADES: dict[str, tuple[dict[str, str], dict[str, str]]] = {}
+
+
+def _unidades(store: Store, date_str: str) -> tuple[dict[str, str], dict[str, str]]:
+    """(CNPJ → grupo, grupo → nome) da regra de `/mercado/maiores`, calculado uma vez por snapshot (guarda as 2 datas mais recentes)."""
+    if date_str not in _UNIDADES:
+        from api.services.sici_indicadores import _grupo_de_e_nomes
+        while len(_UNIDADES) >= 2:
+            _UNIDADES.pop(next(iter(_UNIDADES)))
+        _UNIDADES[date_str] = _grupo_de_e_nomes(store.grupos_societarios_overview(date_str) or [], (store._load_sici(date_str) or {}).get("cnpjs", {}))
+    return _UNIDADES[date_str]
+
+
 def _projetar(doc: dict, fields: Optional[str]) -> dict:
     sel = _lista(fields)
     if sel is None:
@@ -69,14 +82,14 @@ def municipio_perfil(
     date: Optional[str] = Query(None),
     blocos: Optional[str] = Query(None, description="Seções a incluir, separadas por vírgula: fixo, movel, ptts."),
     fields: Optional[str] = Query(None, description="Campos do primeiro nível a manter, separados por vírgula."),
-    include: Optional[str] = Query(None, description="Extras: `indicadores` = HHI, variações e ganho/perda em 12 meses; `territorio` = população, domicílios, penetração, mercado não visto e PTT mais próximo; `erbs` = estações do SMP licenciadas no município. `fust` = compromissos do FUST no município. `qualidade` = último resultado do RQUAL por prestadora e `reclamacoes` = reclamações na Anatel por ano, serviço e marca. `consumidor` = reclamações finalizadas no Consumidor.gov.br no município, por empresa, na janela de 12 meses. `serie_mercado` = série mensal (13 meses) de acessos, HHI e participação das 4 maiores operadoras. `mercado_grupos` = HHI por CNPJ e por grupo econômico (inferido) e a faixa de concentração; na operadora, as que mais aparecem nos mesmos municípios; na UF, o HHI por grupo e quantos municípios mudam de faixa. `rede_territorio` = IPv6 estimado, usuários atrás de ROV (UF) e dependência de trânsito, com suposição e cobertura."),
+    include: Optional[str] = Query(None, description="Extras: `indicadores` = HHI, variações e ganho/perda em 12 meses; `territorio` = população, domicílios, penetração, mercado não visto e PTT mais próximo; `erbs` = estações do SMP licenciadas no município. `fust` = compromissos do FUST no município. `qualidade` = último resultado do RQUAL por prestadora e `reclamacoes` = reclamações na Anatel por ano, serviço e marca. `consumidor` = reclamações finalizadas no Consumidor.gov.br no município, por empresa, na janela de 12 meses. `serie_mercado` = série mensal (13 meses) de acessos, HHI e participação das 4 maiores operadoras. `mercado_grupos` = HHI por CNPJ e por grupo econômico (inferido) e a faixa de concentração; na operadora, as que mais aparecem nos mesmos municípios; na UF, o HHI por grupo e quantos municípios mudam de faixa. `fixo_grupos` = (município) o mercado fixo por grupo econômico inferido, com as empresas de cada grupo e o HHI do agrupamento, na mesma regra de `/mercado/maiores`. `rede_territorio` = IPv6 estimado, usuários atrás de ROV (UF) e dependência de trânsito, com suposição e cobertura."),
 ) -> dict:
     store: Store = request.app.state.store
     date_str = store.resolve_date(date)
     if date_str is None:
         raise HTTPException(404, "Nenhum snapshot disponível")
     sel = _blocos(blocos, _BLOCOS_MUNICIPIO)
-    extras = _blocos(include, {"indicadores", "territorio", "erbs", "fust", "qualidade", "reclamacoes", "consumidor", "serie_mercado", "mercado_grupos", "rede_territorio"})
+    extras = _blocos(include, {"indicadores", "territorio", "erbs", "fust", "qualidade", "reclamacoes", "consumidor", "serie_mercado", "mercado_grupos", "fixo_grupos", "rede_territorio"})
     perfil = store.perfil_municipio(date_str, ibge.strip(), sel)
     if perfil is None:
         raise HTTPException(404, f"Município IBGE {ibge} sem acessos declarados.")
@@ -86,6 +99,10 @@ def municipio_perfil(
     if extras and "mercado_grupos" in extras:
         from api.services.sici_indicadores import bloco_mercado_municipio
         perfil = {**perfil, "mercado_grupos": bloco_mercado_municipio(store.mercado_grupos(date_str), ibge.strip())}
+    if extras and "fixo_grupos" in extras:
+        from api.services.grupo_mercado import fixo_por_grupo
+        grupo_de, nome_de = _unidades(store, date_str)
+        perfil = {**perfil, "fixo_grupos": fixo_por_grupo((perfil.get("fixo") or {}).get("operadores") or [], grupo_de, nome_de) if perfil.get("fixo") else None}
     if extras and "rede_territorio" in extras:
         from api.services.rede_territorio import bloco_municipio as rede_municipio
         perfil = {**perfil, "rede_territorio": rede_municipio(store.rede_territorio_doc(date_str), ibge.strip())}
