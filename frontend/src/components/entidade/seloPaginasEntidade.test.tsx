@@ -15,7 +15,7 @@ import type { ASNDocument } from '../../types/api'
 
 const fontes = import.meta.glob(
   ['../../features/grupo/index.tsx', '../../features/grupo/blocks/*.tsx', '../../features/asn/FichaAsn.tsx', '../../features/operadora/FichaOperadora.tsx',
-    '../../components/stats/StatsOverview.tsx', '../../pages/CDNCapPage.tsx'],
+    '../../components/stats/StatsOverview.tsx', '../../features/cdncap/FichaCdn.tsx'],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>
 
@@ -27,7 +27,7 @@ const selo = (rotulo: string) => kpiDe(rotulo).querySelector('[data-kpi-selo]')!
 const fontesDaSecao = () => screen.getByTestId('fontes-e-datas').textContent!
 
 describe('selo nas páginas de entidade (PT-14)', () => {
-  it('toda chamada de Kpi do grupo declara selo, e os números grandes locais de StatsOverview e CDNCapPage também', () => {
+  it('toda chamada de Kpi do grupo declara selo, e os números grandes locais de StatsOverview e a ficha da CDN também', () => {
     for (const [arq, src] of Object.entries(fontes)) {
       const chamadas = src.match(/<Kpi\s[^>]*\/>/g) ?? []
       for (const c of chamadas) expect(c, `${arq}: ${c}`).toMatch(/selo=/)
@@ -36,7 +36,7 @@ describe('selo nas páginas de entidade (PT-14)', () => {
     const grupo = Object.entries(fontes).filter(([a]) => a.includes('/features/grupo/'))
     expect(grupo.reduce((n, [, s]) => n + (s.match(/<Kpi\s/g)?.length ?? 0), 0)).toBe(29)
     expect(fonteDe('/StatsOverview.tsx').match(/<Kpi\s/g)).toHaveLength(11)
-    expect(fonteDe('/CDNCapPage.tsx').match(/<Kpi\s/g)).toHaveLength(6)
+    expect(fonteDe('/FichaCdn.tsx').match(/<Kpi\s/g)).toHaveLength(1)
   })
 
   it('ficha do AS: prefixos e sessões são fato com a fonte; usuários são estimado do APNIC, todos com a data do snapshot', () => {
