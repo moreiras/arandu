@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { render, screen } from '@testing-library/react'
+import { MembrosRouteServer, linhasMembrosLg } from './ExternalIXPMembrosLg'
 import { ExternalIXPRouteServer, RedesBrPorFonte, contagemRedes, redesBrPorFonte, sessoesPorFamilia, type DecixRouteServer } from './ExternalIXPRouteServer'
 
 const base: DecixRouteServer = {
@@ -86,5 +87,32 @@ describe('redes, portas e redes brasileiras por fonte (IXE-E1, IXE-E2)', () => {
     expect(redesBrPorFonte(portas, rs)).toEqual({ cadastradas: 8, sessao: 9, sessaoSemCadastro: 3, cadastradasSemSessao: 2 })
     render(<RedesBrPorFonte members={portas} rs={rs} />)
     expect(screen.getByTestId('redes-br-por-fonte').textContent).toContain('Com sessão up e sem cadastro no PeeringDB3')
+  })
+})
+
+describe('lista de membros vinda do route server (medido), com o PeeringDB como cruzamento', () => {
+  const mem = (asn: number, v6: [number, number], v4: [number, number], extra: object = {}) => ({ asn, nome: `Rede ${asn}`, up: v6[0] + v4[0], down: v6[1] + v4[1], v6: { up: v6[0], down: v6[1] }, v4: { up: v4[0], down: v4[1] }, recebidas: { v4: 10, v6: 5 }, ...extra })
+  const rs: DecixRouteServer = { ...base, br_asns_direct: [64496], membros: [mem(64496, [2, 0], [2, 0]), mem(64498, [0, 2], [0, 2]), mem(64999, [2, 0], [2, 0], { br: false })] }
+  const pdb = [{ asn: 64496, name: 'A', speed: 10000, is_br: true }, { asn: 64498, name: 'B', speed: 10000, is_br: true }]
+
+  it('decide BR pelo campo do snapshot e, sem ele, pelo cadastro e pelos diretos brasileiros', () => {
+    const l = linhasMembrosLg(rs, pdb)
+    expect(l.map((m) => [m.asn, m.br, m.noPeeringDb])).toEqual([[64496, true, true], [64498, true, true], [64999, false, false]])
+  })
+
+  it('mostra sessões por família (IPv6 antes de IPv4) e o selo de fato, sem esconder o ASN que só tem sessão down', () => {
+    render(<MemoryRouter><MembrosRouteServer rs={rs} members={pdb} nomes={{}} /></MemoryRouter>)
+    const t = screen.getByTestId('membros-route-server')
+    expect(t.querySelector('[data-selo="fato"]')).toBeTruthy()
+    const cab = [...t.querySelectorAll('th')].map((h) => h.textContent ?? '')
+    expect(cab.findIndex((c) => c.includes('IPv6'))).toBeLessThan(cab.findIndex((c) => c.includes('IPv4')))
+    expect(screen.getByText('AS64498').getAttribute('href')).toBe('/asn/64498')
+    expect(t.textContent).toContain('0 / 2')
+    expect(t.textContent).toContain('Cadastro no PeeringDB')
+  })
+
+  it('sem membros no documento não desenha nada', () => {
+    const { container } = render(<MemoryRouter><MembrosRouteServer rs={{ ...base }} members={[]} nomes={{}} /></MemoryRouter>)
+    expect(container.textContent).toBe('')
   })
 })

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAppStore } from '../store/app'
 import { fetchExternalIXP, fetchIxpFacilities, fetchIxpPortas } from '../services/api'
@@ -7,6 +7,9 @@ import { codigoPttValido } from '../lib/identificadores'
 import { InstalacoesPtt } from '../features/ptt/blocks/InstalacoesBloco'
 import { useAsnNomes } from '../hooks/useAsnName'
 import type { ExternalIXPMember } from '../types/api'
+import { MembrosRouteServer } from './ExternalIXPMembrosLg'
+import { BarraDeAbas } from '../features/entidade/EntityPage'
+import { manterData } from '../lib/dataAtiva'
 import { ExternalIXPRouteServer, RedesBrPorFonte, contagemRedes, type ExternalIXPComRouteServer } from './ExternalIXPRouteServer'
 import { ThOrdenavel } from '../components/ui/ThOrdenavel'
 import { useOrdenacao } from '../lib/ordenacao'
@@ -29,6 +32,7 @@ export function ExternalIXPPage() {
   const activeDate = useAppStore(s => s.activeDate)
   const [brOnly, setBrOnly] = useState(false)
   const [search, setSearch] = useState('')
+  const [params, setParams] = useSearchParams()
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['external-ixp', code, activeDate],
@@ -56,7 +60,8 @@ export function ExternalIXPPage() {
     velocidade: m => m.speed || null,
     br: m => m.is_br,
   })
-  const nomes = useAsnNomes(useMemo(() => ordenados.slice(0, 500).map(m => m.asn), [ordenados]), activeDate)
+  const rsDoc = (data as ExternalIXPComRouteServer | undefined)?.route_server
+  const nomes = useAsnNomes(useMemo(() => [...ordenados.slice(0, 500).map(m => m.asn), ...(rsDoc?.membros ?? []).map(m => m.asn)], [ordenados, rsDoc]), activeDate)
 
   if (isLoading) return <div className="py-20 text-center text-gray-400 text-sm">Carregando...</div>
   if (error || !data) return (
@@ -68,6 +73,13 @@ export function ExternalIXPPage() {
   const flag = FLAG[data.country] ?? ''
   // redes = ASNs distintos; o PeeringDB lista uma linha por porta (IXE-E1)
   const cont = contagemRedes(data.members ?? [])
+  const rs = (data as ExternalIXPComRouteServer).route_server
+  const aba = rs && params.get('aba') === 'peeringdb' ? 'peeringdb' : 'route-server'
+  const abas = [
+    { id: 'route-server', rotulo: 'Medido no route server', descricao: 'ASNs e sessões vistos no looking glass do route server' },
+    { id: 'peeringdb', rotulo: 'Declarado no PeeringDB', descricao: 'Membros que se cadastraram no PeeringDB' },
+  ]
+  const abrir = (id: string) => setParams(manterData(params, id === 'route-server' ? {} : { aba: id }))
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
@@ -77,18 +89,26 @@ export function ExternalIXPPage() {
           <h1 className="text-titulo-1 text-gray-900">{data.name}</h1>
           <span className="text-lg">{flag}</span>
           <span className="px-2 py-0.5 rounded text-xs font-medium bg-aviso-100 text-aviso-800 border border-aviso-200">
-            dados: PeeringDB
+            {rs ? 'dados: Alice-LG (medido) e PeeringDB (declarado)' : 'dados: PeeringDB'}
           </span>
         </div>
         <p className="text-sm text-gray-500">{data.city}{data.city && data.country ? ', ' : ''}{data.country}</p>
       </div>
 
+      {rs && <BarraDeAbas abas={abas} ativa={aba} aoEscolher={abrir} rotulo="Fontes dos números do PTT" />}
+      <div role={rs ? 'tabpanel' : undefined} id={rs ? `painel-${aba}` : undefined} aria-labelledby={rs ? `aba-${aba}` : undefined} className="space-y-6">
+      {rs && aba === 'route-server' && (
+        <ExternalIXPRouteServer rs={rs}>
+          <MembrosRouteServer rs={rs} members={data.members ?? []} nomes={nomes} />
+        </ExternalIXPRouteServer>
+      )}
+      {(!rs || aba === 'peeringdb') && <>
       {/* Números */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4" data-testid="cartoes-ixp-externo">
         {[
-          { label: 'Redes', value: cont.redes.toLocaleString('pt-BR') },
+          { label: rs ? 'Redes cadastradas' : 'Redes', value: cont.redes.toLocaleString('pt-BR') },
           { label: 'Portas', value: cont.portas.toLocaleString('pt-BR') },
-          { label: 'Redes BR', value: cont.redesBr.toLocaleString('pt-BR') },
+          { label: rs ? 'Redes BR cadastradas' : 'Redes BR', value: cont.redesBr.toLocaleString('pt-BR') },
           { label: '% de redes BR', value: cont.redes > 0 ? `${((cont.redesBr / cont.redes) * 100).toFixed(1)}%` : '—' },
           { label: 'Snapshot', value: formatarData(data.last_updated) },
         ].map(({ label, value }) => (
@@ -101,12 +121,11 @@ export function ExternalIXPPage() {
 
       {/* Aviso */}
       <div className="bg-aviso-50 border border-aviso-200 rounded-lg px-4 py-3 text-xs text-aviso-800">
-        Esta tabela lista membros autodeclarados no PeeringDB. Não inclui dados de roteamento{(data as ExternalIXPComRouteServer).route_server ? ' (os números do route server acima vêm do Alice-LG do DE-CIX)' : ''}.
+        Esta tabela lista membros autodeclarados no PeeringDB. Não inclui dados de roteamento{rs ? '; o que o route server mostra está na aba "Medido no route server"' : ''}.
         O PeeringDB pode subestimar a participação real, pois as redes sem cadastro não aparecem aqui.
       </div>
 
-      {(data as ExternalIXPComRouteServer).route_server && <ExternalIXPRouteServer rs={(data as ExternalIXPComRouteServer).route_server!} />}
-      {(data as ExternalIXPComRouteServer).route_server && <RedesBrPorFonte members={data.members ?? []} rs={(data as ExternalIXPComRouteServer).route_server!} />}
+      {rs && <RedesBrPorFonte members={data.members ?? []} rs={rs} />}
 
       {(instalacoes || portas) && (
         <div className="bg-white rounded-lg border border-gray-200 px-4 py-3 space-y-2">
@@ -173,6 +192,8 @@ export function ExternalIXPPage() {
             </tbody>
           </table>
         </div>
+      </div>
+      </>}
       </div>
     </div>
   )
