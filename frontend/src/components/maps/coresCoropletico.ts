@@ -8,6 +8,9 @@ import { classeDe } from '../../lib/quebras'
 
 /** Cor de quem não tem dado: cinza claro, explicado na legenda (nunca a cor do zero). */
 export const COR_SEM_DADO = '#e5e7eb'
+/** Cor do PIX nos mapas do site (preenchimento e contorno): os mesmos valores de `MAP_COLORS.pixFill` e `pixStroke`, aqui para quem não pode importar o maplibre (conferido em `coresCoropletico.test.tsx`). */
+export const COR_PIX = '#fbbf24'
+export const COR_PIX_CONTORNO = '#92400e'
 
 /** Cores das `n` classes de uma escala sequencial segura para daltonismo (Viridis por padrão). */
 export function coresDasClasses(n: number, escala: readonly string[] = ESCALA_SEQUENCIAL): string[] {
