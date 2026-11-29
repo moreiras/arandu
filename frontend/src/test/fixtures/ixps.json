@@ -1,6 +1,18 @@
 {
  "snapshot_date": "2026-09-20",
  "count": 3,
+ "interligacao": {
+  "route_servers": {
+   "fonte": "sintético",
+   "coletado_em": "2026-01-01T06:00:00+00:00",
+   "versao_alice": "6.1.0"
+  },
+  "cdns": {
+   "fonte": "lista curada de CDNs (config/cdns.yaml)",
+   "snapshot": "2026-09-20",
+   "cdns_na_lista": 61
+  }
+ },
  "ixps": [
   {
    "code": "za",
@@ -21,7 +33,8 @@
     "asn_stub_count": 29,
     "br_asns_origin_count": 26,
     "br_prefix_coverage_pct": 65.3846,
-    "ixp_vs_fulltable_space_pct": 58.5492
+    "ixp_vs_fulltable_space_pct": 58.5492,
+    "coleta": "ok"
    },
    "v6": {
     "total_routes": 39,
@@ -33,7 +46,28 @@
     "asn_stub_count": 23,
     "br_asns_origin_count": 22,
     "br_prefix_coverage_pct": 72.7273,
-    "ixp_vs_fulltable_space_pct": 57.1429
+    "ixp_vs_fulltable_space_pct": 57.1429,
+    "coleta": "ok"
+   },
+   "route_servers": {
+    "v6": null,
+    "v4": {
+     "up": 31,
+     "down": 1,
+     "sessoes": 32,
+     "rs": 1
+    },
+    "rs_sem_vizinhos_atuais": 0
+   },
+   "cdns_curados": 0,
+   "trafego": {
+    "maximo_bps": 1250000000000,
+    "p95_bps": 1130000000000,
+    "media_bps": 640000000000,
+    "atual_bps": 900000000000,
+    "erro_media_pct": 0.8,
+    "lido_em": "2026-09-20T06:00:01+00:00",
+    "url": "https://ixbr.example.org/za-weekly.png"
    }
   },
   {
@@ -55,7 +89,8 @@
     "asn_stub_count": 21,
     "br_asns_origin_count": 22,
     "br_prefix_coverage_pct": 53.8462,
-    "ixp_vs_fulltable_space_pct": 47.6684
+    "ixp_vs_fulltable_space_pct": 47.6684,
+    "coleta": "ok"
    },
    "v6": {
     "total_routes": 29,
@@ -67,7 +102,29 @@
     "asn_stub_count": 16,
     "br_asns_origin_count": 19,
     "br_prefix_coverage_pct": 56.8182,
-    "ixp_vs_fulltable_space_pct": 44.6429
+    "ixp_vs_fulltable_space_pct": 44.6429,
+    "coleta": "ok"
+   },
+   "route_servers": {
+    "v6": null,
+    "v4": {
+     "up": 22,
+     "down": 0,
+     "sessoes": 22,
+     "rs": 1
+    },
+    "rs_sem_vizinhos_atuais": 0
+   },
+   "cdns_curados": 0,
+   "trafego": {
+    "maximo_bps": 29360000,
+    "p95_bps": null,
+    "media_bps": 2240000,
+    "atual_bps": 1180000,
+    "p95_motivo": "média reconstruída do gráfico difere -3.3% da legenda (limite 3.0%)",
+    "erro_media_pct": -3.3,
+    "lido_em": "2026-09-20T06:00:03+00:00",
+    "url": "https://ixbr.example.org/zb-weekly.png"
    }
   },
   {
@@ -89,11 +146,25 @@
     "asn_stub_count": 10,
     "br_asns_origin_count": 12,
     "br_prefix_coverage_pct": 26.9231,
-    "ixp_vs_fulltable_space_pct": 23.3161
+    "ixp_vs_fulltable_space_pct": 23.3161,
+    "coleta": "ok"
    },
    "v6": {
-    "status": "missing"
-   }
+    "status": "missing",
+    "coleta": "missing"
+   },
+   "route_servers": {
+    "v6": null,
+    "v4": {
+     "up": 12,
+     "down": 0,
+     "sessoes": 12,
+     "rs": 1
+    },
+    "rs_sem_vizinhos_atuais": 1
+   },
+   "cdns_curados": 0,
+   "trafego": null
   }
  ]
 }

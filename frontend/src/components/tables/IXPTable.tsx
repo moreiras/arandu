@@ -5,6 +5,7 @@ import { BarraDeAbas } from '../../features/entidade/EntityPage'
 import { coletaDaFamilia, type IXPIndexEntry, type IXPIndexAfi, type IXPListResponse } from '../../types/api'
 import { Dica } from '../ui/Dica'
 import { LinhaProveniencia } from '../ui/Kpi'
+import { FONTE_TRAFEGO, formatarBps, semP95 } from '../../lib/trafego'
 
 interface IXPTableProps {
   ixps: IXPIndexEntry[]
@@ -24,6 +25,7 @@ type SortKey =
   | 'asn_origin_br' | 'cdns' | 'rs_v6' | 'rs_v4'
   | 'v6_prefixes' | 'v6_space' | 'v6_ft_coverage' | 'v6_reg_coverage'
   | 'v4_prefixes' | 'v4_space' | 'v4_ft_coverage' | 'v4_reg_coverage'
+  | 'tr_max' | 'tr_p95' | 'tr_media'
 
 // Brazilian macroregion by UF
 const UF_REGION: Record<string, string> = {
@@ -55,6 +57,7 @@ const GRUPOS = [
   { id: 'interligacao', rotulo: 'Interligação', descricao: 'Sessões nos route servers (IPv6 e IPv4) e CDNs da lista curada com ASN no cadastro do PTT' },
   { id: 'ipv6', rotulo: 'IPv6', descricao: 'Prefixos, espaço e coberturas em IPv6' },
   { id: 'ipv4', rotulo: 'IPv4', descricao: 'Prefixos, espaço e coberturas em IPv4' },
+  { id: 'trafego', rotulo: 'Tráfego', descricao: 'Máximo, percentil 95 estimado e média da última semana, do gráfico de tráfego agregado do IX.br' },
 ] as const
 type Grupo = (typeof GRUPOS)[number]['id']
 
@@ -130,6 +133,9 @@ function sortValue(
     case 'v4_space': return v4?.ixp_space_units ?? null
     case 'v4_ft_coverage': return v4?.ixp_vs_fulltable_space_pct ?? null
     case 'v4_reg_coverage': return v4?.br_prefix_coverage_pct ?? null
+    case 'tr_max': return ixp.trafego?.maximo_bps ?? null
+    case 'tr_p95': return ixp.trafego?.p95_bps ?? null
+    case 'tr_media': return ixp.trafego?.media_bps ?? null
   }
 }
 
@@ -255,6 +261,9 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers, interli
             {grupo === 'ipv4' && <th colSpan={4} scope="colgroup" className="px-2 py-1.5 text-center font-semibold text-primario-700 border-l border-gray-200 bg-gray-50">
               IPv4
             </th>}
+            {grupo === 'trafego' && <th colSpan={3} scope="colgroup" className="px-2 py-1.5 text-center font-semibold text-gray-500 border-l border-gray-200 bg-gray-50">
+              Tráfego na última semana
+            </th>}
           </tr>
           <tr className="border-b border-gray-200">
             <Th label="Cidade" tooltip="Cidade sede do PTT" sortKey="name" {...thProps} align="left" className="sticky left-0 z-30" />
@@ -287,6 +296,11 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers, interli
             <Th label="/24s" tooltip="Espaço IPv4 visível neste PTT, em blocos equivalentes a /24" sortKey="v4_space" {...thProps} />
             <Th label="Cobertura tabela global" tooltip="% do espaço IPv4 da tabela global coberto pelos prefixos deste PTT (comparação por espaço)" sortKey="v4_ft_coverage" {...thProps} />
             <Th label="Cobertura Registro.br" tooltip="% do espaço IPv4 do Registro.br para ASNs brasileiros que é visível neste PTT (comparação por espaço)" sortKey="v4_reg_coverage" {...thProps} />
+            </>}
+            {grupo === 'trafego' && <>
+            <Th label="Máximo" tooltip="Maior média de 30 minutos dos últimos 7 dias, da legenda do gráfico semanal do IX.br" sortKey="tr_max" {...thProps} className="border-l border-gray-200" />
+            <Th label="Percentil 95 (est.)" tooltip="Valor que 95% das médias de 30 minutos da semana não ultrapassam, estimado pela altura de cada coluna do gráfico. Em branco quando a média medida no gráfico não confere com a da legenda." sortKey="tr_p95" {...thProps} />
+            <Th label="Média" tooltip="Média dos últimos 7 dias, da legenda do gráfico semanal do IX.br" sortKey="tr_media" {...thProps} />
             </>}
           </tr>
         </thead>
@@ -403,12 +417,25 @@ export function IXPTable({ ixps, totalBrASNs, totalGlobalASNs, estUsers, interli
                   {pct(v4?.br_prefix_coverage_pct)}
                 </td>
                 </>}
+                {grupo === 'trafego' && <>
+                <td className={`px-2 py-2 text-right tabular-nums text-gray-700 border-l border-gray-100 transition-colors ${hoverBg} ${colBg('tr_max')}`}>{formatarBps(ixp.trafego?.maximo_bps)}</td>
+                <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('tr_p95')}`} title={semP95(ixp.trafego) ?? undefined}>
+                  {formatarBps(ixp.trafego?.p95_bps)}{semP95(ixp.trafego) && <span className="sr-only">: {semP95(ixp.trafego)}</span>}
+                </td>
+                <td className={`px-2 py-2 text-right tabular-nums text-gray-700 transition-colors ${hoverBg} ${colBg('tr_media')}`}>{formatarBps(ixp.trafego?.media_bps)}</td>
+                </>}
               </tr>
             )
           })}
         </tbody>
       </table>
     </div>
+    {grupo === 'trafego' && (
+      <div className="mt-1 text-xs text-gray-600">
+        <LinhaProveniencia selo="estimado" fonte={`${FONTE_TRAFEGO}: máximo e média da legenda; percentil 95 estimado pela altura das colunas`} dataRef={ixps.map((i) => i.trafego?.lido_em?.slice(0, 10) ?? '').filter(Boolean).sort().pop() ?? dataSnapshot} />
+        <p>Médias de 30 minutos dos últimos 7 dias antes da coleta. O percentil 95 é das médias de 30 minutos, em geral mais baixo que o de amostras de 5 minutos. Travessão é PTT sem leitura do gráfico nesta data.</p>
+      </div>
+    )}
     {grupo === 'interligacao' && (
       <div className="mt-1 text-xs text-gray-600">
         <LinhaProveniencia selo="fato" fonte={`${interligacao?.route_servers?.fonte ?? 'route servers do IX.br (Alice-LG)'}: sessões`} dataRef={interligacao?.route_servers?.coletado_em} />

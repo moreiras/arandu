@@ -1,5 +1,20 @@
 # Notas de versão
 
+## v2.2.84 (tráfego semanal dos PTTs, 2026-11-29)
+
+- **Tráfego semanal de cada PTT do IX.br.** Fonte nova `ixbr_trafego` (etapa semanal, opcional): lê o gráfico semanal de tráfego agregado
+  (`agregado_bps-weekly.png`, RRDtool) da página `old.ix.br/trafego/agregado/{code}`, 40 páginas e 40 imagens por coleta, uma requisição
+  por vez. Máximo, média e atual vêm da legenda, lida por gabarito exato de glifos (`config/ixbr_trafego_glifos.json`, curado com
+  `python -m sources.ixbr_trafego.collect --treinar`); glifo desconhecido num número deixa o PTT sem leitura, sem adivinhar. O percentil 95
+  é **estimado** pela altura de cada coluna do gráfico (médias de 30 minutos; não é o p95 de 5 minutos de cobrança) e sai `null` com o
+  motivo quando a média reconstruída difere mais de 3% da legenda. Abaixo de 80% dos PTTs lidos a etapa falha. Coleta de teste em
+  2026-11-29: 39 de 40 PTTs lidos.
+- **`trafego` no índice de IXPs** (`ixps/index.json`, aditivo; ausente no PTT sem leitura): sai em `GET /ixps`, no perfil do PTT
+  (`include=indice`) e nas tools `ixp_detalhe` e `ixp_lista` do MCP. Snapshots já publicados ficam sem o campo.
+- **Interface.** Na lista de PTTs, grupo de colunas "Tráfego" (máximo, p95 estimado e média) e a aba "Tráfego" na seção de mapas, com gráfico
+  de barras em escala logarítmica; na página do PTT, quadro "Tráfego" no resumo, depois de "Indicadores de AS".
+- **Licença.** Informação pública e aberta do IX.br, com crédito à fonte (decisão do mantenedor, 2026-11-29).
+
 ## v2.2.83 (correções OBINT, 2026-11-28)
 
 Correções e melhorias da análise do OBINT (instância pública), integradas na branch `correcoes-obint`. Os identificadores entre

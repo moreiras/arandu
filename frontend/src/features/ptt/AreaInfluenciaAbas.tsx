@@ -12,22 +12,24 @@ import { corPtt, expressaoPrincipal, formatarKm, matizesPorPtt, ROTULO_FAIXA, RO
 import { palavra } from '../../lib/sintese'
 import type { IXPIndexEntry } from '../../types/api'
 import type { AreaInfluenciaNacional, VisaoArea } from '../../types/areaInfluencia'
+import { TrafegoPttsGrafico } from './TrafegoPttsGrafico'
 
 const Coropletico = lazy(() => import('../../components/maps/Coropletico').then((m) => ({ default: m.Coropletico })))
 const n = (v: number) => v.toLocaleString('pt-BR')
 
-export type AbaMapa = 'todos' | 'diretos' | 'voronoi'
+export type AbaMapa = 'todos' | 'diretos' | 'voronoi' | 'trafego'
 /** As abas na ordem de exibição; a primeira é a que abre. */
 export const ABAS_MAPA: Array<{ id: AbaMapa; rotulo: string }> = [
   { id: 'todos', rotulo: 'Área de influência total' },
   { id: 'diretos', rotulo: 'Só diretamente conectados' },
   { id: 'voronoi', rotulo: 'Áreas geométricas (Voronoi)' },
+  { id: 'trafego', rotulo: 'Tráfego' },
 ]
 const TONS_LEGENDA: Record<Faixa, string> = { 1: 'hsl(0, 0%, 30%)', 2: 'hsl(0, 0%, 55%)', 3: 'hsl(0, 0%, 80%)' }
 
 /**
- * Bloco do mapa da página /ixps com três abas: a área de influência observada com todos os ASNs que anunciam no PTT, só com os diretamente conectados,
- * e as áreas geométricas (Voronoi, o PTT mais próximo em linha reta). Só a aba aberta monta o mapa. Teclado: setas, Home e End movem o foco e abrem a aba.
+ * Bloco do mapa da página /ixps com quatro abas: a área de influência observada com todos os ASNs que anunciam no PTT, só com os diretamente conectados,
+ * as áreas geométricas (Voronoi, o PTT mais próximo em linha reta) e o tráfego semanal por PTT (gráfico de barras). Só a aba aberta monta o conteúdo. Teclado: setas, Home e End movem o foco e abrem a aba.
  */
 export function AreaInfluenciaAbas({ ixps, date }: { ixps: IXPIndexEntry[]; date?: string }) {
   const [aba, setAba] = useState<AbaMapa>('todos')
@@ -45,7 +47,7 @@ export function AreaInfluenciaAbas({ ixps, date }: { ixps: IXPIndexEntry[]; date
 
   return (
     <div className="space-y-3" data-testid="mapa-ptts-abas">
-      <div role="tablist" aria-label="Mapa das áreas dos PTTs" className="flex flex-wrap gap-1 border-b border-gray-200">
+      <div role="tablist" aria-label="Áreas e tráfego dos PTTs" className="flex flex-wrap gap-1 border-b border-gray-200">
         {ABAS_MAPA.map((a, i) => (
           <button key={a.id} id={`${base}-aba-${a.id}`} ref={(el) => { refs.current[a.id] = el }} type="button" role="tab" aria-selected={aba === a.id} aria-controls={`${base}-painel-${a.id}`}
             tabIndex={aba === a.id ? 0 : -1} onClick={() => setAba(a.id)} onKeyDown={(e) => aoTecla(e, i)}
@@ -56,7 +58,9 @@ export function AreaInfluenciaAbas({ ixps, date }: { ixps: IXPIndexEntry[]; date
       </div>
       {ABAS_MAPA.map((a) => aba === a.id && (
         <div key={a.id} id={`${base}-painel-${a.id}`} role="tabpanel" aria-labelledby={`${base}-aba-${a.id}`} tabIndex={0} className="space-y-2">
-          {a.id === 'voronoi'
+          {a.id === 'trafego'
+            ? <TrafegoPttsGrafico ixps={ixps} />
+            : a.id === 'voronoi'
             ? (
               <>
                 <p className="text-xs text-gray-600">PTT mais próximo (distância geográfica) · grade 0,12°</p>

@@ -84,6 +84,10 @@ def get_ixp(code: str, date: Optional[str] = None) -> dict:
     br_asns_origin) ficam em `ixp_members` para não inflar a resposta — aqui vêm
     só as métricas escalares + a lista de membros oficiais do IX.br.
 
+    `trafego` (quando o gráfico semanal do IX.br foi lido na data): máximo, média e valor atual da legenda
+    do gráfico, em bps, e `p95_bps`, o percentil 95 ESTIMADO pela altura das colunas do gráfico (médias de
+    30 minutos da semana; não é o p95 de 5 minutos de cobrança). `p95_bps` null traz `p95_motivo`.
+
     Args:
         code: Código do IXP (ex.: "sp", "rj", "ce"). Ver ixp_lista.
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
@@ -105,6 +109,9 @@ def get_ixp(code: str, date: Optional[str] = None) -> dict:
     if members:
         slim["asn_members"] = sorted(members)
         slim["ixbr_members_count"] = len(members)
+    linha = next((e for e in _store.ixp_index(d) if e.get("code") == code), None) or {}
+    if "trafego" in linha:
+        slim["trafego"] = linha["trafego"]
     return slim
 
 
@@ -315,6 +322,7 @@ def list_ixps(
 
     Cada família traz `coleta`: `ok` (o looking glass devolveu rotas), `vazia` (a coleta funcionou e o looking glass respondeu com a
     tabela vazia: zero rotas coletadas, não zero de cobertura; as porcentagens saem null) ou `missing`. Não atribua causa à tabela vazia.
+    Cada PTT com o gráfico semanal do IX.br lido traz `trafego` (máximo, p95 estimado, média e valor atual, em bps; ver ixp_detalhe).
 
     Args:
         status: Filtro de coleta: ok (rotas nas duas famílias) | partial (uma família vazia ou ausente) | missing.

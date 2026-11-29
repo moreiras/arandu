@@ -9,6 +9,7 @@ entradas:
 - source: fulltable_routeviews
 - source: registro_br
 - source: ixbr_api
+- source: ixbr_trafego
 - source: peeringdb_ixps
 - source: curada_ixps
 - source: curada_peeringdb_ixps
@@ -51,6 +52,13 @@ campos:
   significado: Espaço do IXP como % do espaço da tabela global.
   publicado_em:
   - ixp_docs → ixps/{ixp}.json#v4
+- nome: trafego
+  tipo: dict
+  significado: 'Tráfego agregado do PTT na última semana, do gráfico semanal do IX.br: `maximo_bps`, `media_bps`, `atual_bps` (legenda), `p95_bps` (estimado
+    pela altura das colunas; null quando a conferência da média falha, com `p95_motivo`), `erro_media_pct`, `lido_em` e `url`. Ausente sem leitura do PTT na data.'
+  tratamento: Copiado de `ixbr_trafego` (normalizado da mesma data); o PTT sem leitura fica sem o campo, nunca com zero.
+  publicado_em:
+  - ixp_docs → ixps/index.json#trafego
 - nome: ixbr_members_count
   tipo: int
   significado: Membros cadastrados no IX.br (inclui bilaterais).

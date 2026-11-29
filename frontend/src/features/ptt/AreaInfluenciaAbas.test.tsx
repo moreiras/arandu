@@ -13,12 +13,16 @@ import { useAppStore } from '../../store/app'
 import { AREA_NACIONAL } from './areaInfluencia.fixture'
 import { ABAS_MAPA, AreaInfluenciaAbas } from './AreaInfluenciaAbas'
 
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })      // o gráfico de barras da aba Tráfego (recharts) mede o contêiner
 const propsMapa = vi.fn()
 const montagensVoronoi = vi.fn()
 vi.mock('../../components/maps/Coropletico', () => ({ Coropletico: (p: { descricao: string }) => { propsMapa(p); return <div data-testid="coropletico" aria-label={p.descricao} /> } }))
 vi.mock('../../components/maps/IXPVoronoiMap', () => ({ IXPVoronoiMap: (p: { ixps: unknown[]; date?: string }) => { montagensVoronoi(p); return <div data-testid="voronoi">voronoi {p.ixps.length} {p.date}</div> } }))
 
-const ixps: any[] = [{ code: 'za' }, { code: 'zb' }]
+const ixps: any[] = [
+  { code: 'za', name: 'Arandurápolis', uf: 'SP', trafego: { maximo_bps: 1_250_000_000_000, p95_bps: 1_130_000_000_000, media_bps: 640_000_000_000, atual_bps: 900_000_000_000, lido_em: '2026-09-20T06:00:01+00:00' } },
+  { code: 'zb', name: 'Tupãnópolis', uf: 'RJ' },
+]
 let visoesPedidas: string[] = []
 
 beforeEach(() => {
@@ -35,15 +39,15 @@ function montar() {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><AreaInfluenciaAbas ixps={ixps} date="2026-09-20" /></MemoryRouter></QueryClientProvider>)
 }
 
-describe('mapa de /ixps com três abas', () => {
+describe('mapa de /ixps com quatro abas', () => {
   it('abas na ordem pedida, como tablist, a primeira aberta e ligada ao painel', async () => {
     montar()
-    expect(ABAS_MAPA.map((a) => a.rotulo)).toEqual(['Área de influência total', 'Só diretamente conectados', 'Áreas geométricas (Voronoi)'])
+    expect(ABAS_MAPA.map((a) => a.rotulo)).toEqual(['Área de influência total', 'Só diretamente conectados', 'Áreas geométricas (Voronoi)', 'Tráfego'])
     const lista = screen.getByRole('tablist')
     const abas = within(lista).getAllByRole('tab')
-    expect(abas.map((a) => a.textContent)).toEqual(['Área de influência total', 'Só diretamente conectados', 'Áreas geométricas (Voronoi)'])
-    expect(abas.map((a) => a.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false'])
-    expect(abas.map((a) => a.tabIndex)).toEqual([0, -1, -1])
+    expect(abas.map((a) => a.textContent)).toEqual(['Área de influência total', 'Só diretamente conectados', 'Áreas geométricas (Voronoi)', 'Tráfego'])
+    expect(abas.map((a) => a.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false'])
+    expect(abas.map((a) => a.tabIndex)).toEqual([0, -1, -1, -1])
     const painel = await screen.findByRole('tabpanel')
     expect(painel.getAttribute('aria-labelledby')).toBe(abas[0].id)
     expect(abas[0].getAttribute('aria-controls')).toBe(painel.id)
@@ -70,20 +74,20 @@ describe('mapa de /ixps com três abas', () => {
   it('setas, Home e End movem o foco e abrem a aba; a visão dos conectados é buscada ao abrir', async () => {
     montar()
     await screen.findByTestId('coropletico')
-    const [a1, a2, a3] = screen.getAllByRole('tab')
+    const [a1, a2, , a4] = screen.getAllByRole('tab')
     a1.focus()
     fireEvent.keyDown(a1, { key: 'ArrowRight' })
     expect(a2.getAttribute('aria-selected')).toBe('true')
     expect(document.activeElement).toBe(a2)
     await waitFor(() => expect(visoesPedidas).toEqual(['todos', 'diretos']))
     fireEvent.keyDown(a2, { key: 'End' })
-    expect(a3.getAttribute('aria-selected')).toBe('true')
-    expect(document.activeElement).toBe(a3)
-    fireEvent.keyDown(a3, { key: 'ArrowRight' })                                  // dá a volta
+    expect(a4.getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(a4)
+    fireEvent.keyDown(a4, { key: 'ArrowRight' })                                  // dá a volta
     expect(a1.getAttribute('aria-selected')).toBe('true')
     fireEvent.keyDown(a1, { key: 'ArrowLeft' })
-    expect(a3.getAttribute('aria-selected')).toBe('true')
-    fireEvent.keyDown(a3, { key: 'Home' })
+    expect(a4.getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(a4, { key: 'Home' })
     expect(a1.getAttribute('aria-selected')).toBe('true')
   })
 
@@ -94,6 +98,18 @@ describe('mapa de /ixps com três abas', () => {
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
     expect(screen.queryByTestId('coropletico')).toBeNull()
     expect(screen.getByText(/PTT mais próximo \(distância geográfica\) · grade 0,12°/)).toBeTruthy()
+  })
+
+  it('a aba Tráfego mostra o gráfico de barras com a tabela de números e conta o PTT sem leitura', async () => {
+    montar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Tráfego' }))
+    const painel = await screen.findByTestId('trafego-ptts')
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
+    expect(screen.queryByTestId('coropletico')).toBeNull()
+    expect(within(painel).getByTestId('ver-dados').textContent).toContain('1,25 Tbps')
+    expect(painel.textContent).toContain('Arandurápolis/SP')
+    expect(painel.textContent).toContain('1 PTT ficou sem leitura do gráfico nesta data')
+    expect(painel.textContent).toMatch(/percentil 95 é estimado/)
   })
 
   it('snapshot sem o artefato avisa em vez de desenhar', async () => {

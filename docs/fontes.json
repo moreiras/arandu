@@ -5373,6 +5373,112 @@
       "uso_comercial_efetivo": "nao_verificado"
     },
     {
+      "id": "ixbr_trafego",
+      "nome": "IX.br — tráfego agregado semanal por PTT (gráfico de old.ix.br)",
+      "tipo": "bruta",
+      "ativa": true,
+      "modulo": "sources.ixbr_trafego.collect",
+      "publicavel": true,
+      "exposicao": "aberta",
+      "descricao": "Tráfego agregado de cada PTT do IX.br na última semana, lido do gráfico semanal (`agregado_bps-weekly.png`, RRDtool) da página `old.ix.br/trafego/agregado/{code}`: máximo, média e valor atual da legenda do gráfico, e o percentil 95 estimado pela altura de cada coluna de pixels. Só o gráfico semanal é lido.",
+      "origem": {
+        "url": "https://old.ix.br/trafego/agregado/{code}",
+        "formato": "HTML com os gráficos do período (o caminho de cada PNG tem um código próprio por período e PTT) e o PNG semanal do RRDtool, 497 px de largura, em três variantes medidas em 2026-11-29: RGBA 170 px de altura com a legenda numa linha, RGBA ou RGB 187 px com a legenda em duas linhas, RGB 165 px com fonte menor. O PNG não traz texto embutido.",
+        "licenca": "Informação pública e aberta do IX.br (NIC.br), sem licença nominal publicada. Decisão do mantenedor (2026-11-29)",
+        "uso_comercial": "permitido",
+        "nota": "Decisão do mantenedor (2026-11-29): a informação é pública e aberta e é tratada como tal, com crédito ao IX.br; não é parecer jurídico. Página pública, sem robots.txt (404 em 2026-11-28) e sem termos de uso localizados. Uma requisição por vez, com 1,2 s entre elas e User-Agent identificado: 40 páginas e 40 imagens por coleta."
+      },
+      "cadencia": {
+        "fonte_atualiza": "continua",
+        "coleta": "semanal",
+        "coleta_atual": "semanal",
+        "frescor_maximo": "8d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [],
+      "saidas": {
+        "bruto": [
+          "summary/ixbr-trafego/{ixp}.png"
+        ],
+        "normalizado": [
+          "summary/ixbr_trafego.json.gz"
+        ],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [
+        "ixp"
+      ],
+      "campos": [
+        {
+          "nome": "ixps[ixp].maximo_bps / media_bps / atual_bps",
+          "tipo": "int",
+          "significado": "Maximum, Average e Current da legenda do gráfico semanal, em bits por segundo: o maior valor e a média das médias de 30 minutos dos últimos 7 dias, e a última média de 30 minutos antes da coleta.",
+          "tratamento": "Cada glifo da legenda, recortado entre colunas vazias, é procurado por igualdade exata num gabarito curado (`config/ixbr_trafego_glifos.json`, montado com `--treinar` a partir de legendas conferidas por uma pessoa). Glifo desconhecido num número faz a leitura do PTT falhar: nada é adivinhado. A legenda tem 3 a 4 algarismos significativos.",
+          "publicado_em": [
+            "ixp_docs → ixps/index.json#trafego"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ixps[ixp].p95_bps",
+          "tipo": "int",
+          "significado": "Percentil 95 estimado das médias de 30 minutos da semana (não é o p95 de amostras de 5 minutos usado em cobrança de trânsito, que seria maior).",
+          "tratamento": "Altura do verde em cada coluna da área do gráfico (cerca de 400 colunas, uma a cada 25 minutos), com a fração do pixel suavizado da borda; escala pelo Maximum (a coluna mais alta). Conferência: a média das colunas × escala tem de ficar a até 3% do Average da legenda; fora disso o p95 sai null, com o motivo.",
+          "publicado_em": [
+            "ixp_docs → ixps/index.json#trafego"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ixps[ixp].erro_media_pct / colunas / colunas_sem_dado",
+          "tipo": "float / int",
+          "significado": "Diferença entre a média reconstruída do gráfico e o Average da legenda (qualidade da estimativa do p95), colunas medidas e colunas sem verde.",
+          "publicado_em": [
+            "ixp_docs → ixps/index.json#trafego"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "falhas",
+          "tipo": "dict",
+          "significado": "PTTs sem leitura nesta coleta e o motivo (legenda ilegível, página sem o gráfico, erro de rede).",
+          "publicado_em": [],
+          "sensivel": false
+        }
+      ],
+      "limites": "Medida do IX.br, lida de um gráfico: a legenda tem 3 a 4 algarismos significativos e o p95 tem incerteza da ordem de 1 pixel em 70 a 100 (1% a 1,5% do máximo). O gráfico semanal é de médias de 30 minutos: picos mais curtos não aparecem. O valor atual depende da hora da coleta. Mudança de fonte, de layout ou de versão do RRDtool no site faz a leitura falhar até o gabarito ser atualizado; abaixo de 80% dos PTTs lidos a etapa falha.",
+      "retencao": {
+        "bruto": "4 versões",
+        "normalizado": "52 semanas"
+      },
+      "fixture": "tests/fixtures/raw/ixbr_trafego/",
+      "pendencias": [
+        "Glifo \"k\" (kbps) ainda fora do gabarito; aparece só em PTT com tráfego quase nulo, e a leitura desse PTT falha até o treino."
+      ],
+      "armazem": {
+        "incluir": [
+          "raw:summary/ixbr-trafego/{ixp}.png",
+          "normalized:summary/ixbr_trafego.json.gz"
+        ],
+        "sempre_coletar": false
+      },
+      "etapa": {
+        "args": [
+          "--date",
+          "{date}"
+        ],
+        "tentativas": 2,
+        "espera_s": 300,
+        "memoria_mb": 128,
+        "continua": false,
+        "destinos": [],
+        "aceita_force": false
+      },
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "permitido"
+    },
+    {
       "id": "lacnic_delegated",
       "nome": "ASNs delegados ao Brasil (LACNIC delegated-extended)",
       "tipo": "bruta",
@@ -11231,6 +11337,9 @@
           "source": "ixbr_api"
         },
         {
+          "source": "ixbr_trafego"
+        },
+        {
           "source": "peeringdb_ixps"
         },
         {
@@ -11304,6 +11413,16 @@
           "significado": "Espaço do IXP como % do espaço da tabela global.",
           "publicado_em": [
             "ixp_docs → ixps/{ixp}.json#v4"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "trafego",
+          "tipo": "dict",
+          "significado": "Tráfego agregado do PTT na última semana, do gráfico semanal do IX.br: `maximo_bps`, `media_bps`, `atual_bps` (legenda), `p95_bps` (estimado pela altura das colunas; null quando a conferência da média falha, com `p95_motivo`), `erro_media_pct`, `lido_em` e `url`. Ausente sem leitura do PTT na data.",
+          "tratamento": "Copiado de `ixbr_trafego` (normalizado da mesma data); o PTT sem leitura fica sem o campo, nunca com zero.",
+          "publicado_em": [
+            "ixp_docs → ixps/index.json#trafego"
           ],
           "sensivel": false
         },
@@ -15767,7 +15886,7 @@
     {
       "id": "siasg_contratos",
       "nome": "Compras.gov.br (PNCP, Lei 14.133) — resultados de itens por fornecedor de telecom, em rodízio",
-      "ordem": -137,
+      "ordem": -138,
       "runner": "worker",
       "modulo": "sources.siasg_contratos.collect",
       "args": [
@@ -15798,7 +15917,7 @@
     {
       "id": "receita_cnpj",
       "nome": "Cadastro das empresas de telecom (dados abertos do CNPJ — Receita Federal)",
-      "ordem": -136,
+      "ordem": -137,
       "runner": "worker",
       "modulo": "sources.receita_cnpj.collect",
       "args": [
@@ -15828,7 +15947,7 @@
     {
       "id": "rdap_contatos",
       "nome": "Contatos dos ASNs do Brasil no RDAP do Registro.br (administrativo e abuso)",
-      "ordem": -135,
+      "ordem": -136,
       "runner": "worker",
       "modulo": "sources.rdap_contatos.collect",
       "args": [
@@ -15858,7 +15977,7 @@
     {
       "id": "peeringdb_fac",
       "nome": "Instalações, carriers, campus e atributos das redes do Brasil (PeeringDB)",
-      "ordem": -134,
+      "ordem": -135,
       "runner": "worker",
       "modulo": "sources.peeringdb_fac.collect",
       "args": [
@@ -15888,7 +16007,7 @@
     {
       "id": "ooni_bloqueios",
       "nome": "OONI — medições de interferência no Brasil, agregadas por ASN (bucket aberto)",
-      "ordem": -133,
+      "ordem": -134,
       "runner": "worker",
       "modulo": "sources.ooni_bloqueios.collect",
       "args": [
@@ -15918,7 +16037,7 @@
     {
       "id": "manrs_participantes",
       "nome": "MANRS — participantes do programa de operadores de rede",
-      "ordem": -132,
+      "ordem": -133,
       "runner": "worker",
       "modulo": "sources.manrs_participantes.collect",
       "args": [
@@ -15945,6 +16064,37 @@
       "destinos": [],
       "aceita_force": false,
       "descricao": "Etapa declarada em catalog/sources/manrs_participantes.yaml."
+    },
+    {
+      "id": "ixbr_trafego",
+      "nome": "IX.br — tráfego agregado semanal por PTT (gráfico de old.ix.br)",
+      "ordem": -132,
+      "runner": "worker",
+      "modulo": "sources.ixbr_trafego.collect",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [
+        "ixbr_trafego"
+      ],
+      "produtos": [],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 2,
+      "espera_s": 300,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": false,
+      "memoria_mb": 128,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": false,
+      "descricao": "Etapa declarada em catalog/sources/ixbr_trafego.yaml."
     },
     {
       "id": "ixbr_alice_rotas",
@@ -18413,6 +18563,7 @@
       "depois_de": [
         "fulltable_routeviews",
         "ixbr_api",
+        "ixbr_trafego",
         "lacnic_delegated",
         "bgp_ixp",
         "metricas_ixp_asn",

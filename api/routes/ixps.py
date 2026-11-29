@@ -60,6 +60,8 @@ a coleta funcionou e o looking glass respondeu com a tabela vazia, `missing`); `
 Cada entrada traz também `route_servers` (sessões up e down por família nos route servers com cache de vizinhos atual, `null` sem route server consultado) e `cdns_curados`
 (CDNs da lista curada com ASN no cadastro do PTT); `interligacao` diz a fonte e a data dessas duas colunas.
 
+Com o gráfico semanal do IX.br lido na data, a entrada traz `trafego` (máximo, média e valor atual da legenda, em bps, e o percentil 95 estimado pelo gráfico).
+
 Use `?status=ok` para ver apenas IXPs com coleta completa (`?status=partial` lista os que têm uma família vazia ou ausente), ou `?uf=SP`
 para filtrar por estado.
 """,

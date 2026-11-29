@@ -97,7 +97,7 @@ export function IXPPage() {
   const cftAsns = org != null && totalGlobalASNs ? (org / totalGlobalASNs) * 100 : null
   const ctx: PttCtx = {
     code: code!, date, historico, routeServers, rejeicoes, facilities, portas, ixp, v4, v6, v4idx, v6idx, par, dir, dif, org, brOriginUnion, cbrAsns, cftAsns, totalBrASNs, totalGlobalASNs,
-    estUsers, potential, usuariosBrTotal: totais?.br_apnic_users_total ?? null, mergedV4, mergedV6, nameMap,
+    estUsers, potential, trafego: ixpEntry?.trafego, usuariosBrTotal: totais?.br_apnic_users_total ?? null, mergedV4, mergedV6, nameMap,
     loadingMembers, membersData, assinantes,
     selectedPeerV4, selectedPeerV6, setSelectedPeerV4, setSelectedPeerV6,
   }

@@ -192,6 +192,14 @@ def generate_instant(world: World, out: Path) -> None:
     write_gz(summary / "peeringdb_ixps.json.gz", {"snapshot_date": d, "external_ixps": ext["external_ixps"], "ixbr_ixps": {
         c: {"pdb_ix_id": 9000 + i, "member_count": len(world.members[c]), "asns": sorted(world.members[c])}
         for i, (c, _, _) in enumerate(PTTS)}, "per_asn": ext["per_asn"]})
+    # tráfego semanal lido do gráfico (old.ix.br): za com p95, zb com p95 descartado pela conferência da média, zc sem leitura
+    write_gz(summary / "ixbr_trafego.json.gz", {"snapshot_date": d, "coletado_em": f"{d}T06:00:00+00:00", "limite_erro_media_pct": 3.0, "ixps": {
+        "za": {"maximo_bps": 1_250_000_000_000, "media_bps": 640_000_000_000, "atual_bps": 900_000_000_000, "p95_bps": 1_130_000_000_000,
+               "erro_media_pct": 0.8, "colunas": 399, "colunas_sem_dado": 0, "lido_em": f"{d}T06:00:01+00:00", "url": "https://ixbr.example.org/za-weekly.png"},
+        "zb": {"maximo_bps": 29_360_000, "media_bps": 2_240_000, "atual_bps": 1_180_000, "p95_bps": None, "erro_media_pct": -3.3,
+               "p95_motivo": "média reconstruída do gráfico difere -3.3% da legenda (limite 3.0%)", "colunas": 399, "colunas_sem_dado": 5,
+               "lido_em": f"{d}T06:00:03+00:00", "url": "https://ixbr.example.org/zb-weekly.png"}},
+        "falhas": {"zc": "TimeoutError: The read operation timed out"}})
     write_gz(summary / "peeringdb_fac.json.gz", infra.peeringdb_fac(world, [int(a) for a in pdb_registered], d))
     write_gz(summary / "peeringdb_contacts.json.gz", {"snapshot_date": d, "total_asns_queried": len(pdb_registered),
         "asns_with_contacts": len(pdb_registered), "contacts": {a: [{"name": f"Contato {a}", "email": f"noc{a}@peeringdb.example.org",

@@ -8,6 +8,15 @@
   "ixbr_members_count": 32,
   "name": "Arandurápolis",
   "status": "ok",
+  "trafego": {
+   "atual_bps": 900000000000,
+   "erro_media_pct": 0.8,
+   "lido_em": "2026-09-20T06:00:01+00:00",
+   "maximo_bps": 1250000000000,
+   "media_bps": 640000000000,
+   "p95_bps": 1130000000000,
+   "url": "https://ixbr.example.org/za-weekly.png"
+  },
   "uf": "SP",
   "v4": {
    "asn_direct_count": 31,
@@ -45,6 +54,16 @@
   "ixbr_members_count": 23,
   "name": "Tupãnópolis",
   "status": "ok",
+  "trafego": {
+   "atual_bps": 1180000,
+   "erro_media_pct": -3.3,
+   "lido_em": "2026-09-20T06:00:03+00:00",
+   "maximo_bps": 29360000,
+   "media_bps": 2240000,
+   "p95_bps": null,
+   "p95_motivo": "média reconstruída do gráfico difere -3.3% da legenda (limite 3.0%)",
+   "url": "https://ixbr.example.org/zb-weekly.png"
+  },
   "uf": "RJ",
   "v4": {
    "asn_direct_count": 23,

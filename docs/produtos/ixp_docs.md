@@ -20,6 +20,7 @@ Métricas por IXP do IX.br (ASNs diretos, originadores, stubs, cobertura de espa
 - fonte [fulltable_routeviews](../fontes/fulltable_routeviews.md) — uso comercial: `nao_verificado`
 - fonte [registro_br](../fontes/registro_br.md) — uso comercial: `nao_verificado`
 - fonte [ixbr_api](../fontes/ixbr_api.md) — uso comercial: `nao_verificado`
+- fonte [ixbr_trafego](../fontes/ixbr_trafego.md) — uso comercial: `permitido`
 - fonte [peeringdb_ixps](../fontes/peeringdb_ixps.md) — uso comercial: `restrito`
 - fonte [curada_ixps](../fontes/curada_ixps.md) — uso comercial: `nao_verificado`
 - fonte [curada_peeringdb_ixps](../fontes/curada_peeringdb_ixps.md) — uso comercial: `nao_verificado`
@@ -38,6 +39,7 @@ Métricas por IXP do IX.br (ASNs diretos, originadores, stubs, cobertura de espa
 | `v6/v4.ixp_space` | int | Espaço de endereços anunciado no IXP (/48 em IPv6; endereços em IPv4). | União de prefixos, sem dupla contagem. | ixp_docs → ixps/{ixp}.json#v4 |
 | `v6/v4.br_prefix_coverage_pct` | float | % do espaço declarado ao Registro.br coberto por prefixos vistos no IXP. | — | ixp_docs → ixps/{ixp}.json#v4 |
 | `v6/v4.ixp_vs_fulltable_space_pct` | float | Espaço do IXP como % do espaço da tabela global. | — | ixp_docs → ixps/{ixp}.json#v4 |
+| `trafego` | dict | Tráfego agregado do PTT na última semana, do gráfico semanal do IX.br: `maximo_bps`, `media_bps`, `atual_bps` (legenda), `p95_bps` (estimado pela altura das colunas; null quando a conferência da média falha, com `p95_motivo`), `erro_media_pct`, `lido_em` e `url`. Ausente sem leitura do PTT na data. | Copiado de `ixbr_trafego` (normalizado da mesma data); o PTT sem leitura fica sem o campo, nunca com zero. | ixp_docs → ixps/index.json#trafego |
 | `ixbr_members_count` | int | Membros cadastrados no IX.br (inclui bilaterais). | — | ixp_docs → ixps/index.json#ixbr_members_count |
 | `status` | str | ok, parcial ou ausente conforme a coleta da família no IXP. | — | ixp_docs → ixps/index.json#status |
 | `asn_direct_union_count / asn_origin_union_count` | int | Tamanho da união (não a soma) de ASNs entre todos os IXPs. | — | ixp_docs → ixps/_aggregate.json#asn_direct_union_count |

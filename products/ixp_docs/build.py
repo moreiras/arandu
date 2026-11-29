@@ -114,6 +114,15 @@ def _ixp_raw_status(base: Path, date_str: str, code: str) -> str:
     return "missing"
 
 
+# Campos do tráfego semanal (`ixbr_trafego`) que vão para o índice; o resto (colunas medidas, falhas) fica no normalizado
+_CAMPOS_TRAFEGO = ("maximo_bps", "p95_bps", "media_bps", "atual_bps", "p95_motivo", "erro_media_pct", "lido_em", "url")
+
+
+def _trafego_por_ptt(base: Path, date_str: str) -> dict[str, dict]:
+    doc = carregar_json_gz(normalized_path(base, date_str, "summary") / "ixbr_trafego.json.gz") or {}
+    return {code: {k: v[k] for k in _CAMPOS_TRAFEGO if k in v} for code, v in (doc.get("ixps") or {}).items()}
+
+
 def publicar_ixp_index(
     base: Path,
     date_str: str,
@@ -126,6 +135,7 @@ def publicar_ixp_index(
     """
     pub_dir = published_path(base, date_str, "ixps")
     index = []
+    trafego = _trafego_por_ptt(base, date_str)
 
     for ixp in all_ixps:
         code = ixp["code"]
@@ -198,6 +208,8 @@ def publicar_ixp_index(
         members_data = carregar_json(members_path)
         if members_data is not None:
             entry["ixbr_members_count"] = members_data.get("members_count")
+        if code in trafego:                # PTT sem leitura do gráfico na data fica sem o campo, nunca com zero
+            entry["trafego"] = trafego[code]
 
         if doc:
             marcar_ptt(entry)              # `coleta` por família; tabela vazia num LG que respondeu não é "ok" (nem 0% de cobertura)

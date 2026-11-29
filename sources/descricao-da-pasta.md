@@ -73,6 +73,7 @@ por `scripts/` (ver `config/descricao-da-pasta.md` e `scripts/descricao-da-pasta
 | `ixbr_alice/` | Sessões BGP dos route servers do IX.br (Alice-LG) | `collect.py` |
 | `ixbr_alice_rotas/` | Rotas rejeitadas e communities dos membros nos route servers do IX.br (Alice-LG, níveis 2 e 3) | `collect.py` |
 | `ixbr_api/` | Cadastro de membros do IX.br (dashboard.ix.br) | `collect.py` |
+| `ixbr_trafego/` | Tráfego agregado semanal por PTT (gráfico de old.ix.br) | `collect.py` |
 | `lacnic_delegated/` | ASNs delegados ao Brasil (LACNIC delegated-extended) | `collect.py` |
 | `lacnic_historico/` | Histórico do LACNIC (delegated-extended diário e log de transferências) | `collect.py` |
 | `lacnic_listas/` | Listas do LACNIC (transferências e infraestrutura crítica) | `collect.py` |

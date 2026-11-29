@@ -2219,3 +2219,16 @@ def test_lista_anonima_tem_a_previa_de_100_e_nada_alem(api):
     assert api.get("/api/v1/asns", params={"limit": 101}, headers=ANON).status_code == 401
     assert api.get("/api/v1/asns", params={"limit": 100, "page": 2}, headers=ANON).status_code == 401
     assert api.get("/api/v1/asns", params={"limit": 101}, headers=ALLOWED).status_code == 200
+
+
+def test_ixps_trazem_o_trafego_semanal_lido_do_grafico(api):
+    """`trafego` sai na lista e no perfil do PTT; o PTT sem leitura do gráfico fica sem o campo (nunca zero) e o p95 descartado vem null com o motivo."""
+    from tests.synth.world import T1
+
+    ixps = {e["code"]: e for e in api.get("/api/v1/ixps", params={"date": T1}, headers=ANON).json()["ixps"]}
+    za, zb = ixps["za"]["trafego"], ixps["zb"]["trafego"]
+    assert za["maximo_bps"] == 1_250_000_000_000 and za["media_bps"] < za["p95_bps"] <= za["maximo_bps"] and za["atual_bps"] == 900_000_000_000
+    assert zb["p95_bps"] is None and "limite" in zb["p95_motivo"] and zb["maximo_bps"] == 29_360_000
+    assert ixps["zc"].get("trafego") is None
+    perfil = api.get("/api/v1/ixps/za", params={"date": T1, "include": "indice"}, headers=ANON).json()
+    assert perfil["indice"]["trafego"]["p95_bps"] == za["p95_bps"]
