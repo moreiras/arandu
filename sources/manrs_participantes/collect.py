@@ -5,9 +5,12 @@
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """MANRS: tabela pública de participantes do programa de operadores.
 
-Fonte:       https://manrs.org/netops/participants/ (HTML; o botão "CSV" da página é gerado no navegador a partir da mesma tabela). `robots.txt` permite; termos em https://manrs.org/terms-of-service/
+Fonte:       https://manrs.org/netops/participants/ (HTML; o botão "CSV" da página é gerado no navegador a partir da mesma tabela). `robots.txt` permite (`User-agent: *`, `Allow: /`,
+             `Content-Signal: search=yes, ai-train=no, use=reference`, lido em 2026-11-29); termos em https://manrs.org/terms-of-service/
+             O site foi redesenhado em 2026-11 (as coletas de 2026-11-21 a 29 falharam); `core.manrs` lê o formato novo e o antigo (para reprocessar brutos).
 Bruto:       data/raw/{date}/summary/manrs-participantes-{date}.html.gz
 Normalizado: data/normalized/{date}/summary/manrs_participantes.json.gz   {medido_em, participantes: [{org, aprovado, areas, asns, acoes}]}
+             `medido_em` é null desde o redesenho: a página não informa mais a data da medição do Observatório.
 **Nunca publicado:** os termos permitem divulgar dados de outras redes só de forma agregada, sem identificá-las. Só `products.manrs.build` lê este arquivo e só publica agregados com atribuição.
 Uma requisição por coleta, com User-Agent identificado.
 

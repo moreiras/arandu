@@ -562,7 +562,7 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | Campo | Tipo | Significado | Tratamento | Publicado em |
 |---|---|---|---|---|
 | `participantes[]` | lista | Uma entrada por organização participante, com `org`, `aprovado`, `areas`, `asns` e as ações (`filtragem`, `anti_spoofing`, `coordenacao`, `roteamento`) como a tabela as mostra (marca de ação atendida ou pontuação em %). | Nunca sai de data/normalized: só `products.manrs.build` lê, e só publica agregados com mínimo de 5 ASNs participantes por recorte. | — |
-| `medido_em` | str | Data da última medição do Observatório, informada na legenda da tabela. | — | — |
+| `medido_em` | str | Data da última medição do Observatório, informada na legenda da tabela até 2026-11-10; null desde o redesenho do site (2026-11), que deixou de informá-la. | — | — |
 
 ### [ooni_bloqueios](fontes/ooni_bloqueios.md) — OONI — medições de interferência no Brasil, agregadas por ASN (bucket aberto)
 
