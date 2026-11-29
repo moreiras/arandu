@@ -24,9 +24,9 @@ Tráfego agregado de cada PTT do IX.br na última semana, lido do gráfico seman
 
 - **URL:** https://old.ix.br/trafego/agregado/{code}
 - **Formato:** HTML com os gráficos do período (o caminho de cada PNG tem um código próprio por período e PTT) e o PNG semanal do RRDtool, 497 px de largura, em três variantes medidas em 2026-11-29: RGBA 170 px de altura com a legenda numa linha, RGBA ou RGB 187 px com a legenda em duas linhas, RGB 165 px com fonte menor. O PNG não traz texto embutido.
-- **Licença:** nao_verificado
-- **Uso comercial:** `nao_verificado`
-- **Evidência / ressalvas:** Página pública do IX.br (NIC.br), sem robots.txt (404 em 2026-11-28) e sem termos de uso localizados, como as demais fontes do IX.br. Uma requisição por vez, com 1,2 s entre elas e User-Agent identificado: 40 páginas e 40 imagens por coleta.
+- **Licença:** Informação pública e aberta do IX.br (NIC.br), sem licença nominal publicada. Decisão do mantenedor (2026-11-29)
+- **Uso comercial:** `permitido`
+- **Evidência / ressalvas:** Decisão do mantenedor (2026-11-29): a informação é pública e aberta e é tratada como tal, com crédito ao IX.br; não é parecer jurídico. Página pública, sem robots.txt (404 em 2026-11-28) e sem termos de uso localizados. Uma requisição por vez, com 1,2 s entre elas e User-Agent identificado: 40 páginas e 40 imagens por coleta.
 
 ## Saídas
 
@@ -57,5 +57,4 @@ Medida do IX.br, lida de um gráfico: a legenda tem 3 a 4 algarismos significati
 
 ## Pendências (nao_verificado)
 
-- Termos de uso do old.ix.br não localizados (como nas demais fontes do IX.br). Entrou na lista de exceções de licença (tests/contracts/licencas_baseline.json) por pedido do mantenedor de coletar o tráfego semanal (2026-11-29), na mesma situação de ixbr_api; confirmar.
 - Glifo "k" (kbps) ainda fora do gabarito; aparece só em PTT com tráfego quase nulo, e a leitura desse PTT falha até o treino.

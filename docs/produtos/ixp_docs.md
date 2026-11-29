@@ -20,7 +20,7 @@ Métricas por IXP do IX.br (ASNs diretos, originadores, stubs, cobertura de espa
 - fonte [fulltable_routeviews](../fontes/fulltable_routeviews.md) — uso comercial: `nao_verificado`
 - fonte [registro_br](../fontes/registro_br.md) — uso comercial: `nao_verificado`
 - fonte [ixbr_api](../fontes/ixbr_api.md) — uso comercial: `nao_verificado`
-- fonte [ixbr_trafego](../fontes/ixbr_trafego.md) — uso comercial: `nao_verificado`
+- fonte [ixbr_trafego](../fontes/ixbr_trafego.md) — uso comercial: `permitido`
 - fonte [peeringdb_ixps](../fontes/peeringdb_ixps.md) — uso comercial: `restrito`
 - fonte [curada_ixps](../fontes/curada_ixps.md) — uso comercial: `nao_verificado`
 - fonte [curada_peeringdb_ixps](../fontes/curada_peeringdb_ixps.md) — uso comercial: `nao_verificado`
