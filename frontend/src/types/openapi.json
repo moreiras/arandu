@@ -1682,6 +1682,27 @@
       "title": "Status",
       "type": "string"
      },
+     "trafego": {
+      "anyOf": [
+       {},
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Tráfego agregado do PTT na última semana, lido do gráfico semanal do IX.br (médias de 30 minutos): `maximo_bps`, `media_bps` e `atual_bps` da legenda do gráfico; `p95_bps` é o percentil 95 ESTIMADO pela altura de cada coluna do gráfico (não é o p95 de amostras de 5 minutos), `null` quando a média reconstruída difere mais de 3% da legenda (`p95_motivo`, `erro_media_pct`); `lido_em` e `url` do gráfico. Ausente quando o gráfico do PTT não foi lido na data.",
+      "examples": [
+       {
+        "atual_bps": 10790000000,
+        "erro_media_pct": 0.19,
+        "lido_em": "2026-11-29T01:55:00+00:00",
+        "maximo_bps": 14260000000,
+        "media_bps": 5990000000,
+        "p95_bps": 11883333333,
+        "url": "https://old.ix.br/stats/c708bb5c3fe29877ade751f68a5bc40e/se/images/pix/agregado_bps-weekly.png"
+       }
+      ],
+      "title": "Trafego"
+     },
      "uf": {
       "description": "Unidade Federativa",
       "examples": [
@@ -2494,7 +2515,7 @@
    "url": "http://localhost/fontes"
   },
   "title": "Arandurapé",
-  "version": "2.1.3"
+  "version": "2.2.83"
  },
  "openapi": "3.1.0",
  "paths": {
@@ -11169,7 +11190,7 @@
   },
   "/api/v1/ixps": {
    "get": {
-    "description": "Retorna a lista compacta de todos os IXPs do IX.br com métricas resumidas por AFI (v6/v4).\n\nCada entrada inclui contagens de ASNs, prefixos e percentuais de cobertura.\nQuando não há dados coletados para um AFI, o campo correspondente é `{\"status\": \"missing\"}`. Cada AFI traz `coleta` (`ok`, `vazia`:\na coleta funcionou e o looking glass respondeu com a tabela vazia, `missing`); `status` só é `ok` com rotas nas duas famílias.\n\nCada entrada traz também `route_servers` (sessões up e down por família nos route servers com cache de vizinhos atual, `null` sem route server consultado) e `cdns_curados`\n(CDNs da lista curada com ASN no cadastro do PTT); `interligacao` diz a fonte e a data dessas duas colunas.\n\nUse `?status=ok` para ver apenas IXPs com coleta completa (`?status=partial` lista os que têm uma família vazia ou ausente), ou `?uf=SP`\npara filtrar por estado.",
+    "description": "Retorna a lista compacta de todos os IXPs do IX.br com métricas resumidas por AFI (v6/v4).\n\nCada entrada inclui contagens de ASNs, prefixos e percentuais de cobertura.\nQuando não há dados coletados para um AFI, o campo correspondente é `{\"status\": \"missing\"}`. Cada AFI traz `coleta` (`ok`, `vazia`:\na coleta funcionou e o looking glass respondeu com a tabela vazia, `missing`); `status` só é `ok` com rotas nas duas famílias.\n\nCada entrada traz também `route_servers` (sessões up e down por família nos route servers com cache de vizinhos atual, `null` sem route server consultado) e `cdns_curados`\n(CDNs da lista curada com ASN no cadastro do PTT); `interligacao` diz a fonte e a data dessas duas colunas.\n\nCom o gráfico semanal do IX.br lido na data, a entrada traz `trafego` (máximo, média e valor atual da legenda, em bps, e o percentil 95 estimado pelo gráfico).\n\nUse `?status=ok` para ver apenas IXPs com coleta completa (`?status=partial` lista os que têm uma família vazia ou ausente), ou `?uf=SP`\npara filtrar por estado.",
     "operationId": "list_ixps_api_v1_ixps_get",
     "parameters": [
      {

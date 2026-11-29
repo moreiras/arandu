@@ -757,3 +757,11 @@ def test_contatos_sem_conta_com_oauth_devolve_o_desafio_pela_cadeia_inteira(srv,
     assert isinstance(out, CallToolResult) and out.isError
     assert out.structuredContent["contatos_liberados"] is False and "conta" in out.content[0].text
     assert out.meta["mcp/www_authenticate"][0].startswith("Bearer ") and "resource_metadata=" in out.meta["mcp/www_authenticate"][0]
+
+
+def test_ixp_detalhe_e_ixp_lista_trazem_o_trafego_semanal(srv):
+    det = call(srv, "ixp_detalhe", {"code": "za"})
+    assert det["trafego"]["maximo_bps"] == 1_250_000_000_000 and det["trafego"]["p95_bps"] == 1_130_000_000_000
+    assert "trafego" not in call(srv, "ixp_detalhe", {"code": "zc"})
+    lista = {e["code"]: e for e in call(srv, "ixp_lista", {})["ixps"]}
+    assert lista["zb"]["trafego"]["p95_bps"] is None and "trafego" not in lista["zc"]

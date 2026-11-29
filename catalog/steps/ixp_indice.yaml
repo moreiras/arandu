@@ -13,6 +13,7 @@ parcial:
 depois_de:
 - fulltable_routeviews
 - ixbr_api
+- ixbr_trafego
 - lacnic_delegated
 - bgp_ixp
 - metricas_ixp_asn

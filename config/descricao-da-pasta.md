@@ -15,6 +15,7 @@ Configuração versionada do pipeline, da API e do MCP. Segredos (chaves de API,
 | `peeringdb_ixps.yaml` | IXPs consultados no PeeringDB: os externos acompanhados (`external`) e os do IX.br com o `pdb_ix_id` (`ixbr`). |
 | `pix.yaml` | Localização física dos PIX do IX.br (curada; gerada por `scripts/scrape_pix_locations.py` e completada por `scripts/geocode_pix_entries.py` e `scripts/inject_pix_from_llm.py`). |
 | `cdns.yaml` | CDNs e grandes provedores de conteúdo acompanhados e seus ASNs. |
+| `ixbr_trafego_glifos.json` | Gabarito de glifos da legenda dos gráficos de tráfego do IX.br (bitmap → caractere), curado com `python -m sources.ixbr_trafego.collect --treinar` a partir de legendas conferidas por uma pessoa. |
 | `bgp_communities.yaml` | Communities BGP conhecidas de operadores brasileiros, com o texto legível de cada uma. |
 | `as_relationships.yaml` | Parâmetros do algoritmo de inferência de relações entre ASNs (produto `as_relationships`; metodologia em `docs/metodologia-relacoes-asns.md`). |
 | `curada_marcas_operadoras.yaml` | Tabela curada marca → raiz do CNPJ, usada para atribuir reclamações e marcas a operadoras (`core/marcas.py`). |

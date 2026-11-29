@@ -533,6 +533,15 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `members[].asn` | int | ASN do membro cadastrado. | Servido pela API lendo raw/{date}/{ixp}/ixbr_members.json (o raw não pode ser removido antes da retenção do snapshot). | ixp_docs → ixps/index.json#ixbr_members_count |
 | `members[].name` | str | Nome do membro como cadastrado no IX.br. | Servido pela API lendo o raw (ver members[].asn). | — |
 
+### [ixbr_trafego](fontes/ixbr_trafego.md) — IX.br — tráfego agregado semanal por PTT (gráfico de old.ix.br)
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `ixps[ixp].maximo_bps / media_bps / atual_bps` | int | Maximum, Average e Current da legenda do gráfico semanal, em bits por segundo: o maior valor e a média das médias de 30 minutos dos últimos 7 dias, e a última média de 30 minutos antes da coleta. | Cada glifo da legenda, recortado entre colunas vazias, é procurado por igualdade exata num gabarito curado (`config/ixbr_trafego_glifos.json`, montado com `--treinar` a partir de legendas conferidas por uma pessoa). Glifo desconhecido num número faz a leitura do PTT falhar: nada é adivinhado. A legenda tem 3 a 4 algarismos significativos. | ixp_docs → ixps/index.json#trafego |
+| `ixps[ixp].p95_bps` | int | Percentil 95 estimado das médias de 30 minutos da semana (não é o p95 de amostras de 5 minutos usado em cobrança de trânsito, que seria maior). | Altura do verde em cada coluna da área do gráfico (cerca de 400 colunas, uma a cada 25 minutos), com a fração do pixel suavizado da borda; escala pelo Maximum (a coluna mais alta). Conferência: a média das colunas × escala tem de ficar a até 3% do Average da legenda; fora disso o p95 sai null, com o motivo. | ixp_docs → ixps/index.json#trafego |
+| `ixps[ixp].erro_media_pct / colunas / colunas_sem_dado` | float / int | Diferença entre a média reconstruída do gráfico e o Average da legenda (qualidade da estimativa do p95), colunas medidas e colunas sem verde. | — | ixp_docs → ixps/index.json#trafego |
+| `falhas` | dict | PTTs sem leitura nesta coleta e o motivo (legenda ilegível, página sem o gráfico, erro de rede). | — | — |
+
 ### [lacnic_delegated](fontes/lacnic_delegated.md) — ASNs delegados ao Brasil (LACNIC delegated-extended)
 
 | Campo | Tipo | Significado | Tratamento | Publicado em |
@@ -1139,6 +1148,7 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `v6/v4.ixp_space` | int | Espaço de endereços anunciado no IXP (/48 em IPv6; endereços em IPv4). | União de prefixos, sem dupla contagem. | ixp_docs → ixps/{ixp}.json#v4 |
 | `v6/v4.br_prefix_coverage_pct` | float | % do espaço declarado ao Registro.br coberto por prefixos vistos no IXP. | — | ixp_docs → ixps/{ixp}.json#v4 |
 | `v6/v4.ixp_vs_fulltable_space_pct` | float | Espaço do IXP como % do espaço da tabela global. | — | ixp_docs → ixps/{ixp}.json#v4 |
+| `trafego` | dict | Tráfego agregado do PTT na última semana, do gráfico semanal do IX.br: `maximo_bps`, `media_bps`, `atual_bps` (legenda), `p95_bps` (estimado pela altura das colunas; null quando a conferência da média falha, com `p95_motivo`), `erro_media_pct`, `lido_em` e `url`. Ausente sem leitura do PTT na data. | Copiado de `ixbr_trafego` (normalizado da mesma data); o PTT sem leitura fica sem o campo, nunca com zero. | ixp_docs → ixps/index.json#trafego |
 | `ixbr_members_count` | int | Membros cadastrados no IX.br (inclui bilaterais). | — | ixp_docs → ixps/index.json#ixbr_members_count |
 | `status` | str | ok, parcial ou ausente conforme a coleta da família no IXP. | — | ixp_docs → ixps/index.json#status |
 | `asn_direct_union_count / asn_origin_union_count` | int | Tamanho da união (não a soma) de ASNs entre todos os IXPs. | — | ixp_docs → ixps/_aggregate.json#asn_direct_union_count |

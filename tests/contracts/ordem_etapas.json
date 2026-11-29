@@ -1,6 +1,7 @@
 [
  "ooni_bloqueios",
  "manrs_participantes",
+ "ixbr_trafego",
  "ixbr_alice",
  "ixbr_alice_rotas",
  "ipv4_vigia",

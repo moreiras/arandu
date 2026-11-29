@@ -191,6 +191,14 @@ class IXPIndexEntry(BaseModel):
     cdns_curados: Optional[int] = Field(
         None, description="CDNs da lista curada com ASN no cadastro de participantes do PTT (curadoria incompleta por natureza; não mede tráfego); `null` sem o produto no snapshot", examples=[50]
     )
+    trafego: Optional[Any] = Field(
+        None, description="Tráfego agregado do PTT na última semana, lido do gráfico semanal do IX.br (médias de 30 minutos): `maximo_bps`, `media_bps` e `atual_bps` "
+                          "da legenda do gráfico; `p95_bps` é o percentil 95 ESTIMADO pela altura de cada coluna do gráfico (não é o p95 de amostras de 5 minutos), "
+                          "`null` quando a média reconstruída difere mais de 3% da legenda (`p95_motivo`, `erro_media_pct`); `lido_em` e `url` do gráfico. "
+                          "Ausente quando o gráfico do PTT não foi lido na data.",
+        examples=[{"maximo_bps": 14260000000, "p95_bps": 11883333333, "media_bps": 5990000000, "atual_bps": 10790000000, "erro_media_pct": 0.19,
+                   "lido_em": "2026-11-29T01:55:00+00:00", "url": "https://old.ix.br/stats/c708bb5c3fe29877ade751f68a5bc40e/se/images/pix/agregado_bps-weekly.png"}],
+    )
 
 
 class IXPListResponse(BaseModel):

@@ -65,6 +65,7 @@
 | [ixbr_alice](fontes/ixbr_alice.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | aberta | — |
 | [ixbr_alice_rotas](fontes/ixbr_alice_rotas.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | aberta | — |
 | [ixbr_api](fontes/ixbr_api.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | aberta | — |
+| [ixbr_trafego](fontes/ixbr_trafego.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | aberta | — |
 | [lacnic_delegated](fontes/lacnic_delegated.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | aberta | — |
 | [lacnic_historico](fontes/lacnic_historico.md) | bruta | nao_verificado | nao_verificado | nao_verificado | não | nenhuma | — |
 | [lacnic_listas](fontes/lacnic_listas.md) | bruta | nao_verificado | nao_verificado | nao_verificado | não | nenhuma | — |
@@ -95,6 +96,6 @@
 
 ## Totais (uso comercial efetivo)
 
-- `nao_verificado`: 48
+- `nao_verificado`: 49
 - `permitido`: 23
 - `restrito`: 13

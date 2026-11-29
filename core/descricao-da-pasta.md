@@ -58,6 +58,7 @@ Formato de arquivo e recorte de cada fonte, compartilhados pelo coletor (`source
 | `ipv4_subasignacao.py` | Sub-asignações de IPv4: adaptador com esquema **hipotético**, pronto e desativado até a fonte existir. |
 | `irr.py` | Dumps de IRR (RPSL): `route`/`route6` e `aut-num` dos ASNs brasileiros, em fluxo. |
 | `ixbr_communities.py` | Communities do IX.br pelo dicionário do Alice-LG. |
+| `ixbr_trafego.py` | Tráfego semanal dos PTTs lido do gráfico PNG do RRDtool: legenda por gabarito de glifos (sem OCR) e p95 estimado pela altura das colunas. |
 | `manrs.py` | Participantes do MANRS. |
 | `moas.py` | MOAS: definição, "como ler", limites e o motivo quando não medido; o que a API e o MCP servem da análise de roteamento e do resumo em cada snapshot. |
 | `ooni.py` | Medições do OONI: classificação e agregação por ASN. |
