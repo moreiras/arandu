@@ -19,6 +19,7 @@ import { AreaInfluenciaBloco } from './blocks/AreaInfluenciaBloco'
 import { RouteServersBloco } from './blocks/RouteServersBloco'
 import { RejeicoesBloco } from './blocks/RejeicoesBloco'
 import { PotencialBloco } from './blocks/PotencialBloco'
+import { TrafegoBloco } from './blocks/TrafegoBloco'
 import { InstalacoesBloco } from './blocks/InstalacoesBloco'
 import { ConteudoBloco } from './blocks/ConteudoBloco'
 import { EntrouSaiuBloco } from './blocks/EntrouSaiuBloco'
@@ -29,7 +30,7 @@ const base = { entidade: 'ixp' as const }
 
 /** Lentes da página: cada bloco pertence a uma; aba sem bloco aplicável some. */
 registrarAbas('ixp', [
-  { id: 'resumo', rotulo: 'Resumo', descricao: 'Indicadores em destaque e o potencial de crescimento do PTT.' },
+  { id: 'resumo', rotulo: 'Resumo', descricao: 'Indicadores em destaque, o tráfego da semana e o potencial de crescimento do PTT.' },
   { id: 'participantes', rotulo: 'Participantes', descricao: 'Tabela única de participantes (cadastro, sessão direta, originador, route server, rejeição, acessos fixos do SICI e CDNs) e, em cada linha aberta, os prefixos por família de IP.' },
   { id: 'route-servers', rotulo: 'Route servers', descricao: 'Sessões, rejeições e a política dos route servers do PTT.' },
   { id: 'cobertura', rotulo: 'Cobertura', descricao: 'Prefixos e ASNs visíveis no PTT, em IPv6 e IPv4, e o espaço de endereços (Hilbert).' },
@@ -38,7 +39,7 @@ registrarAbas('ixp', [
   { id: 'historico', rotulo: 'Histórico', descricao: 'O que mudou no PTT entre os snapshots.' },
 ])
 const ABA: Record<string, string> = {
-  sintese: 'resumo', destaque: 'resumo', posicao: 'resumo', territorio: 'resumo', potencial: 'resumo', 'indicadores-as': 'resumo',
+  sintese: 'resumo', destaque: 'resumo', posicao: 'resumo', territorio: 'resumo', potencial: 'resumo', 'indicadores-as': 'resumo', trafego: 'resumo',
   participantes: 'participantes', 'entrou-saiu': 'participantes', conteudo: 'conteudo',
   'route-servers': 'route-servers', rejeicoes: 'route-servers',
   'indicadores-v4': 'cobertura', 'indicadores-v6': 'cobertura', 'hilbert-v4': 'cobertura', 'hilbert-v6': 'cobertura',
@@ -56,6 +57,8 @@ def({ id: 'territorio', titulo: 'No território', ordem: 13, depende: ['useIxp',
 def({ id: 'destaque', titulo: 'Indicadores em destaque', ordem: 10, depende: ['useIxp', 'ixps', 'ixp-est-users', 'snapshot-details'], fontes: ['ixbr_api', 'lg_ixbr', 'registro_br', 'apnic_pop'],
   selo: 'estimado', nota: 'participantes e originadores são medidos; usuários são estimativa APNIC Labs', Componente: DestaqueBloco })
 def({ id: 'indicadores-as', titulo: 'Indicadores de AS', ordem: 20, depende: ['ixps', 'snapshot-details'], fontes: ['ixbr_api', 'lg_ixbr', 'registro_br', 'fulltable_routeviews'], selo: 'fato', Componente: IndicadoresAsBloco })
+def({ id: 'trafego', titulo: 'Tráfego', ordem: 25, depende: ['useIxpPerfil'], fontes: ['ixbr_trafego'], selo: 'estimado',
+  nota: 'máximo, média e atual são os da legenda do gráfico semanal do IX.br (médias de 30 minutos); o percentil 95 é estimado pela altura das colunas do gráfico', aplicavel: (c) => !!c.trafego, Componente: TrafegoBloco })
 def({ id: 'indicadores-v6', titulo: 'Indicadores IPv6', ordem: 30, depende: ['useIxp', 'ixps'], fontes: ['lg_ixbr', 'fulltable_routeviews', 'registro_br'], selo: 'fato', Componente: IndicadoresV6Bloco })
 def({ id: 'indicadores-v4', titulo: 'Indicadores IPv4', ordem: 40, depende: ['useIxp', 'ixps'], fontes: ['lg_ixbr', 'fulltable_routeviews', 'registro_br'], selo: 'fato', Componente: IndicadoresV4Bloco })
 def({ id: 'potencial', titulo: 'Potencial de crescimento', ordem: 50, depende: ['ixp-potential'], fontes: ['prefix_geo', 'global_prefix_geo', 'curada_pix', 'apnic_pop'], selo: 'estimado',

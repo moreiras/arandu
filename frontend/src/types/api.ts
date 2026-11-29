@@ -192,10 +192,24 @@ export interface IXPIndexEntry {
   route_servers?: { v6: SessoesRsFamilia | null; v4: SessoesRsFamilia | null; rs_sem_vizinhos_atuais: number } | null
   /** CDNs da lista curada com ASN no cadastro do PTT; `null` sem o produto no snapshot. */
   cdns_curados?: number | null
+  /** Tráfego agregado da última semana, lido do gráfico semanal do IX.br; ausente sem leitura do PTT na data. */
+  trafego?: TrafegoPtt
   v4: IXPIndexAfi | IXPAfiMissing
   v6: IXPIndexAfi | IXPAfiMissing
 }
 export interface SessoesRsFamilia { up: number; down: number; sessoes: number; rs: number }
+/** Tráfego semanal de um PTT (gráfico do IX.br, médias de 30 minutos): legenda do gráfico e p95 estimado pela altura das colunas. */
+export interface TrafegoPtt {
+  maximo_bps: number
+  media_bps: number
+  atual_bps: number
+  /** Estimado pelo gráfico; `null` quando a média reconstruída difere mais de 3% da legenda (`p95_motivo`). */
+  p95_bps: number | null
+  p95_motivo?: string
+  erro_media_pct?: number | null
+  lido_em?: string
+  url?: string
+}
 
 /** Documento completo de IXP (/api/v1/ixps/{code}) — quando há dados para o AFI */
 export interface IXPAfiFull {

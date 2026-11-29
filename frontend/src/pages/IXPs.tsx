@@ -157,7 +157,7 @@ function IXPsLista() {
 
       <div className="space-y-2">
         <h2 className="text-base font-semibold text-gray-800">
-          Áreas de influência dos PTTs
+          Áreas de influência e tráfego dos PTTs
         </h2>
         {loadingIXPs ? (
           <div className="h-[460px] bg-gray-100 rounded-lg animate-pulse" />

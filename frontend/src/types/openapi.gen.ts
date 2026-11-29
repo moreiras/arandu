@@ -2505,6 +2505,8 @@ export interface paths {
          *     Cada entrada traz também `route_servers` (sessões up e down por família nos route servers com cache de vizinhos atual, `null` sem route server consultado) e `cdns_curados`
          *     (CDNs da lista curada com ASN no cadastro do PTT); `interligacao` diz a fonte e a data dessas duas colunas.
          *
+         *     Com o gráfico semanal do IX.br lido na data, a entrada traz `trafego` (máximo, média e valor atual da legenda, em bps, e o percentil 95 estimado pelo gráfico).
+         *
          *     Use `?status=ok` para ver apenas IXPs com coleta completa (`?status=partial` lista os que têm uma família vazia ou ausente), ou `?uf=SP`
          *     para filtrar por estado.
          */
@@ -5748,6 +5750,11 @@ export interface components {
              * @description Status da coleta: **ok** (rotas em v6 e v4), **partial** (uma família sem bruto ou com a tabela vazia; ver `coleta` em cada família), **missing** (sem dados)
              */
             status: string;
+            /**
+             * Trafego
+             * @description Tráfego agregado do PTT na última semana, lido do gráfico semanal do IX.br (médias de 30 minutos): `maximo_bps`, `media_bps` e `atual_bps` da legenda do gráfico; `p95_bps` é o percentil 95 ESTIMADO pela altura de cada coluna do gráfico (não é o p95 de amostras de 5 minutos), `null` quando a média reconstruída difere mais de 3% da legenda (`p95_motivo`, `erro_media_pct`); `lido_em` e `url` do gráfico. Ausente quando o gráfico do PTT não foi lido na data.
+             */
+            trafego?: unknown | null;
             /**
              * Uf
              * @description Unidade Federativa
