@@ -1,5 +1,17 @@
 # Notas de versão
 
+## v2.2.85 (coletor do MANRS, 2026-11-29)
+
+- **`manrs_participantes` volta a coletar.** O site do MANRS foi redesenhado em 2026-11 e a tabela de participantes perdeu o `id` e as
+  classes por coluna: a coleta falhou de 2026-11-21 a 29 e o resumo `manrs/resumo.json.gz` usava a lista de 2026-11-10. O parser
+  (`core.manrs`) acha agora a tabela pelos rótulos do cabeçalho (`data-label`) e lê o valor de cada célula em `data-csv`; coluna faltando,
+  linha com células a mais ou a menos e valor de ação desconhecido falham alto. O formato antigo continua lido, para reprocessar brutos.
+- **Normalizado (interno, nunca publicado):** `roteamento` ganha `irr_marca` e `rpki_marca` (IRR e RPKI viraram colunas separadas);
+  `medido_em` passa a `null`, porque a página não informa mais a data da medição do Observatório. No resumo publicado, `fonte.medido_em`
+  fica `null` e a interface mostra "data não informada".
+- Conferido com a página real de 2026-11-29: 1.205 organizações, 351 com área BR; os 1.608 ASNs da lista de 2026-11-10 estão todos na
+  leitura nova, que traz mais 7.
+
 ## v2.2.84 (tráfego semanal dos PTTs, 2026-11-29)
 
 - **Tráfego semanal de cada PTT do IX.br.** Fonte nova `ixbr_trafego` (etapa semanal, opcional): lê o gráfico semanal de tráfego agregado
