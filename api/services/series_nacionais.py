@@ -75,7 +75,8 @@ def _ponto_roteamento(store, data: str) -> dict:
         except (KeyError, TypeError):
             valores[k] = None
     # `definicao` é o texto da regra de "rota brasileira" (P_BR): mudou a definição, mudou o método (D4)
-    meta = {"base": "rotas brasileiras (P_BR) na tabela global", "metodo": _hash(r.get("definicao")), "cobertura": {"vrps": r.get("vrps")}}
+    meta = {"base": "rotas brasileiras (P_BR) na tabela global", "metodo": _hash(r.get("definicao")),
+            "metodo_descricao": "definição de rota brasileira", "cobertura": {"vrps": r.get("vrps")}}
     return {"date": data, "valores": valores, "meta": meta}
 
 
@@ -103,7 +104,7 @@ def _ponto_seguranca(store, data: str) -> dict:
         fontes = pr.get("fontes") or {}
         metodo = f"regras {regras.get('hash')}"
         for k in ("prontidao_pronto_pct", "prontidao_indice"):
-            metas[k] = {"base": "ASNs brasileiros com índice de prontidão", "metodo": metodo, "cobertura": cob,
+            metas[k] = {"base": "ASNs brasileiros com índice de prontidão", "metodo": metodo, "metodo_descricao": "regras do índice de prontidão", "cobertura": cob,
                         "fontes": {"spoofer": (fontes.get("spoofer") or {}).get("janela"), "irr": (fontes.get("irr") or {}).get("serial")}}
     if isinstance(sg, dict) and isinstance(sg.get("brasil"), dict):
         b = sg["brasil"]
@@ -162,7 +163,8 @@ def serie(store, familia: str, de: Optional[str] = None, ate: Optional[str] = No
         a = comp.anotar_serie(serie_m, mid, unidade="pp" if pp else "absoluta")
         out_m.append({
             "id": mid, "rotulo": rotulo, "unidade": unidade, "selo": selo, "fonte": fonte, "desenhar_linha": a["desenhar_linha"], "segmentos": a["segmentos"],
-            **({"variacao": _var_publica(a["variacao"])} if "variacao" in a else {}), **({"nota": a["nota"]} if "nota" in a else {}),
+            **({"variacao": _var_publica(a["variacao"])} if "variacao" in a else {}),
+            **{k: a[k] for k in ("nota", "cortes", "medida_desde", "medida_sem_desde") if k in a},
             "pontos": [{"date": p["date"], "valor": p["valor"], "comparavel_com_anterior": p["comparavel_com_anterior"], "motivos": p["motivos"],
                         "detalhes": p.get("detalhes", []), "avisos": p["avisos"], "meta": _limpa(p["meta"])} for p in a["pontos"]],
         })

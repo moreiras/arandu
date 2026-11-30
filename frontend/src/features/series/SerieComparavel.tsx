@@ -5,7 +5,9 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { ComoLer, LinhaProveniencia } from '../../components/ui'
 import { VerDados } from '../../components/ui/VerDados'
-import type { MetricaSerie, SerieNacional } from '../../services/api'
+import { formatarData } from '../../lib/datas'
+import { palavra } from '../../lib/sintese'
+import type { CorteSerie, MetricaSerie, SerieNacional } from '../../services/api'
 
 type Regra = SerieNacional['regra']
 
@@ -17,10 +19,31 @@ export function textoVariacao(v: MetricaSerie['variacao'], regra: Pick<Regra, 'm
   if (!v) return null
   if (v.calculada && v.absoluta != null) {
     const unidade = v.unidade === 'pp' ? ' p.p.' : ''
-    return `${v.absoluta >= 0 ? '+' : ''}${num(v.absoluta)}${unidade} entre ${v.de} e ${v.para}`
+    return `${v.absoluta >= 0 ? '+' : ''}${num(v.absoluta)}${unidade} entre ${formatarData(v.de)} e ${formatarData(v.para)}`
   }
   const porque = v.motivos.map((m) => regra.motivos[m] ?? m).join('; ')
-  return `Variação não calculada entre ${v.de} e ${v.para}${porque ? `: ${porque}` : ''}`
+  return `Variação não calculada entre ${formatarData(v.de)} e ${formatarData(v.para)}${porque ? `: ${porque}` : ''}`
+}
+
+/**
+ * Resumo curto dos cortes de uma série (a `nota` da API: início e fim da medida e os cortes resumidos), visível, e o detalhe de cada corte recolhido.
+ * O texto de cada corte vem pronto da API (`core/comparabilidade.py`), já agrupado por período e sem identificadores internos do método.
+ */
+export function NotaCortes({ nota, cortes, testId = 'serie-nota' }: { nota?: string; cortes?: CorteSerie[]; testId?: string }) {
+  if (!nota) return null
+  const n = cortes?.length ?? 0
+  return (
+    <div className="mt-0.5 space-y-1">
+      <p className="text-xs text-gray-600" data-testid={testId}>{nota}</p>
+      {n > 0 && (
+        <ComoLer titulo={`Ver ${palavra(n, 'o corte', `os ${n} cortes`)}`} testId="serie-cortes">
+          <ul className="list-disc space-y-0.5 pl-4 text-xs">
+            {cortes!.map((c) => <li key={`${c.tipo}-${c.de}`}>{c.texto}</li>)}
+          </ul>
+        </ComoLer>
+      )}
+    </div>
+  )
 }
 
 /**
@@ -49,10 +72,10 @@ export function SerieComparavel({ metrica, regra }: { metrica: MetricaSerie; reg
       {ultimo && <div className="text-titulo-2 tabular-nums text-gray-900">{num(ultimo.valor as number)}{unidade}</div>}
       <LinhaProveniencia selo={metrica.selo} fonte={metrica.fonte} dataRef={ultimo?.date} />
       <svg viewBox={`0 0 ${L} ${A}`} className="mt-1 h-24 w-full text-primario-600" role="img"
-        aria-label={`${metrica.rotulo}: ${pts.length} snapshots de ${pts[0]?.date} a ${pts[pts.length - 1]?.date}, ${cortes} ${cortes === 1 ? 'corte' : 'cortes'} onde os pontos não são comparáveis. Os valores estão na tabela abaixo.`}>
+        aria-label={`${metrica.rotulo}: ${pts.length} snapshots de ${formatarData(pts[0]?.date)} a ${formatarData(pts[pts.length - 1]?.date)}, ${cortes} ${palavra(cortes, 'corte', 'cortes')} onde os pontos não são comparáveis. Os valores estão na tabela abaixo.`}>
         {pts.map((p, i) => p.comparavel_com_anterior === false && (
           <line key={`c${p.date}`} x1={(x(i) + x(i - 1)) / 2} x2={(x(i) + x(i - 1)) / 2} y1={0} y2={A} stroke="currentColor" strokeOpacity={0.45} strokeDasharray="3 3">
-            <title>{`Corte antes de ${p.date}: pontos não comparáveis`}</title>
+            <title>{`Corte antes de ${formatarData(p.date)}: pontos não comparáveis`}</title>
           </line>
         ))}
         {metrica.segmentos.filter((s) => s.length >= regra.min_pontos_linha).map((s) => (
@@ -60,12 +83,12 @@ export function SerieComparavel({ metrica, regra }: { metrica: MetricaSerie; reg
         ))}
         {pts.map((p, i) => p.valor != null && (
           <circle key={p.date} cx={x(i)} cy={y(p.valor)} r={3} fill={p.comparavel_com_anterior === false ? 'white' : 'currentColor'} stroke="currentColor" strokeWidth={1.5}>
-            <title>{`${p.date}: ${num(p.valor)}${unidade}${p.comparavel_com_anterior === false ? ' (não comparável com o anterior)' : ''}`}</title>
+            <title>{`${formatarData(p.date)}: ${num(p.valor)}${unidade}${p.comparavel_com_anterior === false ? ' (não comparável com o anterior)' : ''}`}</title>
           </circle>
         ))}
       </svg>
       {variacao && <p className="text-xs text-gray-700" data-testid="serie-variacao">{variacao}</p>}
-      {metrica.nota && <p className="mt-0.5 text-xs text-gray-600" data-testid="serie-nota">{metrica.nota}</p>}
+      <NotaCortes nota={metrica.nota} cortes={metrica.cortes} />
       <VerDados dados={dados} rotulos={{ data: 'Data', valor: `Valor${unidade ? ' (%)' : ''}`, comparavel: 'Comparável com o anterior' }} campos={['data', 'valor', 'comparavel']} />
     </figure>
   )

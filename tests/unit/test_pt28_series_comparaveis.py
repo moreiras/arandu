@@ -102,7 +102,7 @@ def test_tendencia_de_asn_estrangeiro_nao_atravessa_a_data_atipica():
     assert [p["comparavel_com_anterior"] for p in t["serie"]] == [None, True, False, False]
     assert "data_atipica" in t["serie"][2]["motivos"]
     assert t["variacao"]["calculada"] is False and t["variacao"]["absoluta"] is None
-    assert "2026-07-05" in t["nota"]
+    assert "05/07/2026" in t["nota"] and t["cortes"][0]["motivos"][0]["codigo"] == "data_atipica"
 
 
 def test_tendencia_de_asn_brasileiro_na_mesma_data_continua_comparavel():
@@ -159,7 +159,9 @@ def test_serie_de_roteamento_corta_na_mudanca_da_definicao_de_rota_brasileira(tm
     assert [p["comparavel_com_anterior"] for p in v6["pontos"]] == [None, True, False, True]
     assert v6["pontos"][2]["motivos"] == ["metodo_mudou"] and v6["desenhar_linha"] is False
     assert v6["variacao"]["de"] == "2026-11-15" and v6["variacao"]["absoluta"] == 2 and v6["variacao"]["unidade"] == "pp"
-    assert "2026-11-15" in v6["nota"]
+    assert v6["nota"] == "Um corte na série, em 15/11/2026, por mudança de método."
+    # o hash da definição fica no meta do ponto; o texto do corte diz o que mudou
+    assert v6["cortes"][0]["motivos"][0]["detalhe"] == "definição de rota brasileira" and v6["pontos"][2]["meta"]["metodo"]
     assert (v6["selo"], "RFC 6811" in v6["fonte"]) == ("fato", True) and r["regra"]["versao"]
     assert list(m)[0].endswith("_v6") and list(m)[4].endswith("_v4")                       # IPv6 antes de IPv4
 
@@ -204,7 +206,7 @@ def test_serie_de_seguranca_nao_compara_quando_a_cobertura_de_filtragem_triplica
     pronto = m["prontidao_pronto_pct"]
     assert pronto["pontos"][1]["comparavel_com_anterior"] is False and "cobertura_mudou" in pronto["pontos"][1]["motivos"]
     assert pronto["variacao"]["calculada"] is False and pronto["variacao"]["absoluta"] is None and pronto["selo"] == "inferido"
-    assert "1407 para 4144" in pronto["nota"]
+    assert "1407 para 4144" in pronto["cortes"][0]["texto"] and "mudança de cobertura" in pronto["nota"]
     assert m["rov_media_ponderada_pct"]["pontos"][1]["comparavel_com_anterior"] is False      # cobertura do próprio ROV mudou
     assert m["dnssec_media_ponderada_pct"]["pontos"][1]["comparavel_com_anterior"] is True      # DNSSEC manteve 3000 ASNs medidos
     assert m["dnssec_media_ponderada_pct"]["pontos"][1]["meta"]["as_of"] == "2026-11-21" and m["rov_media_ponderada_pct"]["selo"] == "estimado"
@@ -248,7 +250,7 @@ def test_perfil_de_asn_estrangeiro_marca_o_corte_na_data_atipica_e_nao_calcula_a
     b = h.perfil(_RepoPerfil(datas, asns=asns), "asn", "7", True, datas[-2:])
     roa = _metrica(b, "n_roa")
     assert [p["comparavel_com_anterior"] for p in roa["pontos"]] == [None, True, False, False]
-    assert roa["variacao"]["calculada"] is False and roa["variacao"]["absoluta"] is None and "2026-07-05" in roa["nota"]
+    assert roa["variacao"]["calculada"] is False and roa["variacao"]["absoluta"] is None and "05/07/2026" in roa["nota"]
     assert _metrica(b, "p4")["variacao"]["calculada"] is True            # a data atípica só vale para as métricas marcadas
     assert b["regra"]["min_pontos_linha"] == 4 and b["regra"]["texto"]
 

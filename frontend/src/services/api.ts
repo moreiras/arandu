@@ -1415,6 +1415,10 @@ export function fetchMudancasResumo(from?: string): Promise<MudancasResumo> {
 }
 /** Motivo pelo qual dois pontos não são comparáveis (regra única em `core/comparabilidade.py`; o texto vem da API). */
 export interface MotivoIncomparavel { codigo: string; texto: string; detalhe?: string }
+/** Um corte da série (`core/comparabilidade.py`): snapshots seguidos sem a medida, ou pontos seguidos não comparáveis pelos mesmos motivos. `texto` já vem pronto. */
+export interface CorteSerie {
+  tipo: 'sem_medida' | 'nao_comparavel'; de: string; ate: string; snapshots: number; motivos: MotivoIncomparavel[]; texto: string
+}
 export interface DiffSnapshots {
   a: string
   b: string
@@ -1436,6 +1440,7 @@ export interface PontoSerie {
 export interface MetricaSerie {
   id: string; rotulo: string; unidade: string; selo: 'fato' | 'estimado' | 'inferido'; fonte: string
   desenhar_linha: boolean; segmentos: number[][]; nota?: string; pontos: PontoSerie[]
+  cortes?: CorteSerie[]; medida_desde?: string; medida_sem_desde?: string
   variacao?: { de: string; para: string; calculada: boolean; absoluta: number | null; unidade: string | null; motivos: string[] }
 }
 export interface SerieNacional {

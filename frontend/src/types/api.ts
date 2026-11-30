@@ -2064,6 +2064,10 @@ export interface MetricaHistorico {
   pontos: Array<{ date: string; comparavel_com_anterior: boolean | null; motivos: string[] }>
   variacao?: { de: string; para: string; calculada: boolean; absoluta: number | null; unidade: string | null; pct: number | null; motivos: string[] }
   nota?: string
+  /** Cortes agrupados, com o texto do detalhe pronto (`core/comparabilidade.py`); a `nota` é o resumo curto deles. */
+  cortes?: Array<{ tipo: 'sem_medida' | 'nao_comparavel'; de: string; ate: string; snapshots: number; motivos: Array<{ codigo: string; texto: string; detalhe?: string }>; texto: string }>
+  medida_desde?: string
+  medida_sem_desde?: string
 }
 
 /** Indicadores do SICI. Dado DECLARADO à Anatel; parcela e HHI são sobre acessos declarados, não sobre receita. */

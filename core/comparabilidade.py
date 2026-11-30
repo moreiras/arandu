@@ -13,7 +13,8 @@ Um ponto é `{"date": AAAA-MM-DD, "valor": número ou None, "meta": {...}}`, com
   base      identificador da população ou da fonte do número (outra base = outro número, não variação);
   metodo    identificador do método ou da regra de cálculo (hash das regras, definição de "rota brasileira"...);
   cobertura {nome: número} do que sustenta o ponto (ASNs medidos, PTTs coletados...);
-  coleta_ok falso quando a coleta do ponto foi parcial ou falhou.
+  coleta_ok falso quando a coleta do ponto foi parcial ou falhou;
+  base_descricao, metodo_descricao  texto legível de `base` e `metodo` para o motivo (sem ele, o motivo de método não leva detalhe).
 
 Motivos que impedem a variação: `ausente`, `base_diferente`, `metodo_mudou`, `cobertura_mudou`, `data_atipica`. `lacuna` (semanas sem snapshot entre os
 pontos) só avisa. A variação nunca vira zero por falta de dado, e a regra não atribui causa: diz que os pontos não são comparáveis e por quê."""
@@ -39,6 +40,14 @@ MOTIVOS: dict[str, str] = {
     "cobertura_mudou": "a cobertura da coleta ou da medição mudou muito entre os pontos",
     "data_atipica": "um dos pontos está numa data atípica marcada",
     "lacuna": "há semanas sem snapshot entre os dois pontos",
+}
+# Forma curta de cada motivo, para a frase-resumo da série ("2 cortes na série, por falta da medida e mudança de método").
+MOTIVOS_CURTOS: dict[str, str] = {
+    "ausente": "falta da medida",
+    "base_diferente": "mudança de base",
+    "metodo_mudou": "mudança de método",
+    "cobertura_mudou": "mudança de cobertura",
+    "data_atipica": "data atípica",
 }
 BLOQUEIAM = ("ausente", "base_diferente", "metodo_mudou", "cobertura_mudou", "data_atipica")
 
@@ -116,10 +125,12 @@ def avaliar(a: dict, b: dict, metrica: Optional[str] = None, estrangeiro: bool =
     if a.get("valor") is None or b.get("valor") is None:
         motivos.append(_motivo("ausente"))           # sem medida não há o que comparar: base, método e cobertura do ponto vazio não entram
     else:
+        # `base` e `metodo` podem ser identificadores internos (hash da definição): o texto do motivo usa a descrição legível do ponto
+        # (`base_descricao`, `metodo_descricao`), e o identificador fica só no `meta` estruturado
         if ma.get("base") != mb.get("base"):
-            motivos.append(_motivo("base_diferente", f"{ma.get('base')} e {mb.get('base')}"))
+            motivos.append(_motivo("base_diferente", mb.get("base_descricao") or f"{ma.get('base')} e {mb.get('base')}"))
         if ma.get("metodo") != mb.get("metodo"):
-            motivos.append(_motivo("metodo_mudou", f"{ma.get('metodo')} e {mb.get('metodo')}"))
+            motivos.append(_motivo("metodo_mudou", mb.get("metodo_descricao")))
         det = _cobertura_mudou(ma, mb)
         if det:
             motivos.append(_motivo("cobertura_mudou", det))
@@ -150,15 +161,104 @@ def variacao(a: dict, b: dict, metrica: Optional[str] = None, unidade: str = "ab
     return out
 
 
+def data_br(d: str) -> str:
+    """AAAA-MM-DD como DD/MM/AAAA, o formato de data do texto visível; outro formato volta como veio."""
+    a, m, dia = (d.split("-") + ["", ""])[:3] if isinstance(d, str) else ("", "", "")
+    return f"{dia}/{m}/{a}" if len(a) == 4 and len(m) == 2 and len(dia) == 2 else str(d)
+
+
+def _lista(itens: list[str]) -> str:
+    return itens[0] if len(itens) == 1 else ", ".join(itens[:-1]) + " e " + itens[-1]
+
+
+def _periodo(c: dict) -> str:
+    n = c["snapshots"]
+    return f"em {data_br(c['de'])}" if n == 1 else f"de {data_br(c['de'])} a {data_br(c['ate'])} ({n} snapshots)"
+
+
+def _texto_corte(c: dict) -> str:
+    """Uma linha do detalhe recolhido: período e motivo por extenso, com o detalhe legível (nunca o identificador interno do método)."""
+    if c["tipo"] == "sem_medida":
+        return f"Sem a medida {_periodo(c)}."
+    motivos = "; ".join(m["texto"] + (f" ({m['detalhe']})" if m.get("detalhe") else "") for m in c["motivos"])
+    p = _periodo(c)
+    return f"{p[0].upper()}{p[1:]}: {motivos}."
+
+
+def _nota(desde: Optional[str], sem_desde: Optional[str], cortes: list[dict]) -> Optional[str]:
+    """A frase curta, visível ao lado da série: início e fim da medida e os cortes resumidos (o detalhe de cada um vai em `cortes`)."""
+    partes = []
+    if desde:
+        partes.append(f"Medida disponível desde {data_br(desde)}.")
+    if sem_desde:
+        partes.append(f"Sem a medida desde {data_br(sem_desde)}.")
+    if len(cortes) == 1:
+        c = cortes[0]
+        if c["tipo"] == "sem_medida":
+            partes.append(f"Um corte na série: sem a medida {_periodo(c)}.")
+        else:
+            partes.append(f"Um corte na série, {_periodo(c)}, por {_lista([MOTIVOS_CURTOS[m['codigo']] for m in c['motivos']])}.")
+    elif cortes:
+        curtos = list(dict.fromkeys(MOTIVOS_CURTOS[m["codigo"]] for c in cortes for m in c["motivos"]))
+        partes.append(f"{len(cortes)} cortes na série, por {_lista(curtos)}.")
+    return " ".join(partes) or None
+
+
+def _cortes(marcados: list[dict], ini: int, fim: int) -> list[dict]:
+    """Cortes entre a primeira e a última medida. Snapshots seguidos sem a medida viram UM corte (`sem_medida`, com o período); pontos seguidos não
+    comparáveis pelos mesmos motivos também se agrupam num só (`nao_comparavel`). O ponto que fecha uma lacuna não é comparável com o anterior só por
+    ele estar vazio: esse motivo já está no `sem_medida`, e só os outros motivos dele (data atípica, por exemplo) viram corte próprio."""
+    brutos: list[tuple[int, dict]] = []
+    i = ini + 1
+    while i <= fim:
+        p = marcados[i]
+        if p.get("valor") is None:
+            j = i
+            while marcados[j + 1].get("valor") is None:
+                j += 1
+            brutos.append((j, {"tipo": "sem_medida", "de": p["date"], "ate": marcados[j]["date"], "snapshots": j - i + 1, "motivos": [_motivo("ausente")]}))
+            resto = [m for m in marcados[j + 1].get("detalhes", []) if m["codigo"] != "ausente"]
+            if resto:
+                brutos.append((j + 1, {"tipo": "nao_comparavel", "de": marcados[j + 1]["date"], "ate": marcados[j + 1]["date"], "snapshots": 1, "motivos": resto}))
+            i = j + 2
+            continue
+        if p["comparavel_com_anterior"] is False:
+            brutos.append((i, {"tipo": "nao_comparavel", "de": p["date"], "ate": p["date"], "snapshots": 1, "motivos": list(p.get("detalhes", []))}))
+        i += 1
+    cortes: list[dict] = []
+    ultimo_i = -2
+    for i, c in brutos:
+        ant = cortes[-1] if cortes else None
+        if (ant and c["tipo"] == ant["tipo"] == "nao_comparavel" and ultimo_i == i - 1
+                and [m["codigo"] for m in ant["motivos"]] == [m["codigo"] for m in c["motivos"]]):
+            ant["ate"], ant["snapshots"] = c["ate"], ant["snapshots"] + 1
+            # o detalhe só fica se for o mesmo em todo o grupo (a cobertura de cada par, por exemplo, muda de um para outro)
+            ant["motivos"] = [m if m.get("detalhe") == n.get("detalhe") else {k: v for k, v in m.items() if k != "detalhe"} for m, n in zip(ant["motivos"], c["motivos"])]
+        else:
+            cortes.append(c)
+        ultimo_i = i
+    for c in cortes:
+        c["texto"] = _texto_corte(c)
+    return cortes
+
+
 def anotar_serie(pontos: list[dict], metrica: Optional[str] = None, estrangeiro: bool = False, unidade: str = "absoluta") -> dict:
-    """Marca cada ponto com `comparavel_com_anterior` (None no primeiro) e `motivos`, divide a série em segmentos de pontos comparáveis seguidos e
-    calcula a variação do último segmento. `desenhar_linha` só é verdadeiro com `MIN_PONTOS_LINHA` ou mais pontos no último segmento."""
+    """Marca cada ponto com `comparavel_com_anterior` e `motivos`, divide a série em segmentos de pontos comparáveis seguidos e calcula a variação do
+    último segmento. `desenhar_linha` só é verdadeiro com `MIN_PONTOS_LINHA` ou mais pontos no último segmento.
+
+    Snapshots sem a medida antes da primeira ou depois da última não são cortes: são o começo e o fim da medida (`medida_desde`, `medida_sem_desde`), e
+    os pontos deles ficam com `comparavel_com_anterior` None, como o primeiro de toda série. `cortes` traz cada corte, agrupado e com o texto do
+    detalhe; `nota` é a frase curta que resume tudo (início, fim e cortes)."""
+    com_valor = [i for i, p in enumerate(pontos) if p.get("valor") is not None]
+    ini = com_valor[0] if com_valor else len(pontos)
+    fim = com_valor[-1] if com_valor else -1
     marcados: list[dict] = []
     segmentos: list[list[int]] = []
     for i, p in enumerate(pontos):
-        if i == 0:
+        if i <= ini or i > fim:
             marcados.append({**p, "comparavel_com_anterior": None, "motivos": [], "avisos": []})
-            segmentos.append([0] if p.get("valor") is not None else [])
+            if i == ini:
+                segmentos.append([i])
             continue
         av = avaliar(pontos[i - 1], p, metrica, estrangeiro)
         marcados.append({**p, "comparavel_com_anterior": av["comparavel"], "motivos": [m["codigo"] for m in av["motivos"]],
@@ -174,8 +274,16 @@ def anotar_serie(pontos: list[dict], metrica: Optional[str] = None, estrangeiro:
         out["variacao"] = variacao(pontos[ultimo[0]], pontos[ultimo[-1]], metrica, unidade, estrangeiro)
     elif len(pontos) >= 2:
         out["variacao"] = variacao(pontos[-2], pontos[-1], metrica, unidade, estrangeiro)
-    cortes = [p for p in marcados[1:] if p["comparavel_com_anterior"] is False]
+    desde = pontos[ini]["date"] if 0 < ini < len(pontos) else None
+    sem_desde = pontos[fim + 1]["date"] if 0 <= fim < len(pontos) - 1 else None
+    cortes = _cortes(marcados, ini, fim) if com_valor else []
+    if desde:
+        out["medida_desde"] = desde
+    if sem_desde:
+        out["medida_sem_desde"] = sem_desde
     if cortes:
-        out["nota"] = "Série cortada onde os pontos não são comparáveis: " + "; ".join(
-            f"{p['date']} ({', '.join(m['texto'] + (' [' + m['detalhe'] + ']' if m.get('detalhe') else '') for m in p['detalhes'])})" for p in cortes) + "."
+        out["cortes"] = cortes
+    nota = _nota(desde, sem_desde, cortes)
+    if nota:
+        out["nota"] = nota
     return out
