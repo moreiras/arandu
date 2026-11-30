@@ -22,7 +22,7 @@ vi.mock('../auth/AuthContext', async (original) => ({
 
 const cnpj = (n: number, empresa: string, asns?: number[]) => ({ cnpj: `9000000${n}000129`, empresa, assinantes: 10, asns, has_scm: true })
 const grupo = (id: string, nome: string, tamanho: number, assinantes: number, asns?: number[]) => ({
-  grupo_id: id, classificacao: 'total', tamanho, assinantes, usuarios_apnic: 0, visibilidade_bgp: true,
+  grupo_id: id, nome, classificacao: 'total', tamanho, assinantes, usuarios_apnic: 0, visibilidade_bgp: true, asns,
   cnpjs: Array.from({ length: tamanho }, (_, i) => cnpj(i + 1, i === 0 ? nome : `${nome} ${i}`, i === 0 ? asns : undefined)), municipios: [],
 })
 
@@ -74,6 +74,22 @@ describe('/grupos: seleção por teclado e controles com estado (GRUPOS-E2, OPER
     const outro = botoes.find((b) => b.getAttribute('aria-pressed') === 'false')!
     fireEvent.click(outro)
     expect(outro).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('filtro de ASN: com ASN, sem ASN e todos, com aria-pressed e o total no título', async () => {
+    montar()
+    const tabela = await screen.findByRole('table', { name: 'Grupos econômicos' })
+    const linksDeGrupo = () => within(tabela).getAllByRole('link').map((l) => l.getAttribute('href')).filter((h) => h?.startsWith('/grupo/'))
+    const filtro = screen.getByRole('group', { name: 'Filtro de ASN' })
+    expect(within(filtro).getByRole('button', { name: 'Com e sem ASN' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(filtro).getByRole('button', { name: 'Com ASN' }))
+    expect(within(filtro).getByRole('button', { name: 'Com ASN' })).toHaveAttribute('aria-pressed', 'true')
+    expect(linksDeGrupo()).toEqual(['/grupo/g1'])
+    expect(screen.getByRole('heading', { name: /com asn \(1\)/ })).toBeInTheDocument()
+    fireEvent.click(within(filtro).getByRole('button', { name: 'Sem ASN' }))
+    expect(linksDeGrupo()).toEqual(['/grupo/g2'])
+    fireEvent.click(within(filtro).getByRole('button', { name: 'Com e sem ASN' }))
+    expect(linksDeGrupo()).toHaveLength(2)
   })
 
   it('os números de "ASN ×N" ficam em texto, não só no title', async () => {

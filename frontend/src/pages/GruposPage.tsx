@@ -59,6 +59,15 @@ const ESCOPO_LABEL: Record<Escopo, string> = {
   individuais: 'Empresas individuais',
 }
 
+type FiltroAsn = 'todos' | 'com' | 'sem'
+const FILTRO_ASN_LABEL: Record<FiltroAsn, string> = {
+  todos: 'Com e sem ASN',
+  com: 'Com ASN',
+  sem: 'Sem ASN',
+}
+/** ASNs do grupo: os de qualquer CNPJ do grupo, inclusive os que entram pela raiz (`asns`, montado pela API). */
+const temAsn = (g: GrupoSocietarioRow) => (g.asns?.length ?? 0) > 0
+
 function norm(t: string): string {
   return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
@@ -238,6 +247,15 @@ export function GruposPage() {
     else next.set('escopo', e)
     setParams(next, { replace: true })
   }
+  // Filtro de ASN na URL (?asn=com|sem), como o escopo: vale para o gráfico e para a tabela.
+  const asnUrl = params.get('asn')
+  const filtroAsn: FiltroAsn = asnUrl === 'com' || asnUrl === 'sem' ? asnUrl : 'todos'
+  const setFiltroAsn = (f: FiltroAsn) => {
+    const next = new URLSearchParams(params)
+    if (f === 'todos') next.delete('asn')
+    else next.set('asn', f)
+    setParams(next, { replace: true })
+  }
   const [busca, setBusca] = useState('')
   const [limite, setLimite] = useState(PAGE_SIZE)
 
@@ -259,10 +277,11 @@ export function GruposPage() {
 
   const todos = data?.grupos ?? []
   const grupos = useMemo(() => {
-    if (escopo === 'todos') return todos
     const individual = escopo === 'individuais'
-    return todos.filter(g => (g.classificacao === 'individual') === individual)
-  }, [todos, escopo])
+    return todos.filter(g =>
+      (escopo === 'todos' || (g.classificacao === 'individual') === individual)
+      && (filtroAsn === 'todos' || temAsn(g) === (filtroAsn === 'com')))
+  }, [todos, escopo, filtroAsn])
   // Destaque (seleção) e grupo exibido no mapa: ambos só mudam ao clicar.
   const highlightId = selectedId
   const focusedId = selectedId
@@ -470,7 +489,7 @@ export function GruposPage() {
         <div className="px-4 py-3 border-b border-gray-100 flex items-start justify-between flex-wrap gap-3">
           <div>
             <h2 className="text-sm font-semibold text-gray-700">
-              {ESCOPO_LABEL[escopo]} ({fmt(tabela.length)})
+              {ESCOPO_LABEL[escopo]}{filtroAsn !== 'todos' && `, ${FILTRO_ASN_LABEL[filtroAsn].toLowerCase()}`} ({fmt(tabela.length)})
             </h2>
             <p className="text-xs text-gray-400">
               Clique no nome para abrir a página do grupo, com indicadores técnicos e de mercado. Clique num cabeçalho para ordenar;
@@ -502,6 +521,20 @@ export function GruposPage() {
                   className={`px-2 py-1 ${escopo === e ? 'bg-primario-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
                 >
                   {ESCOPO_LABEL[e]}
+                </button>
+              ))}
+            </div>
+            <div role="group" aria-label="Filtro de ASN" className="inline-flex rounded border border-gray-200 overflow-hidden text-xs">
+              {(Object.keys(FILTRO_ASN_LABEL) as FiltroAsn[]).map(f => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => { setFiltroAsn(f); setLimite(PAGE_SIZE) }}
+                  aria-pressed={filtroAsn === f}
+                  title={f === 'todos' ? undefined : 'ASN de qualquer CNPJ do grupo, inclusive os ligados pela raiz do CNPJ'}
+                  className={`px-2 py-1 ${filtroAsn === f ? 'bg-primario-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+                >
+                  {FILTRO_ASN_LABEL[f]}
                 </button>
               ))}
             </div>
