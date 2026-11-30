@@ -36,10 +36,12 @@ describe('síntese da operadora', () => {
     expect(f.find((x) => x.id === 'sem-declaracao')!.texto).toBe('A empresa tem outorga SCM, mas não declarou acessos ao SICI em 08/2026.')
   })
 
-  it('vínculo ASN ↔ CNPJ (D5): mesmo CNPJ é fato; raiz, marca e AS estrangeiro são frases à parte com selo inferido', () => {
+  it('vínculo ASN ↔ CNPJ (D5): mesmo CNPJ é fato; raiz, marca, rede de terceiro e AS estrangeiro são frases à parte com selo inferido', () => {
     const vinc = [
       { asn: 26615, vinculo: 'raiz', selo: 'inferido', cnpj_registro: '02421421011741' },
       { asn: 14571, vinculo: 'marca', selo: 'inferido', cnpj_registro: '76535764000143', marca: 'OI', base: 'b', data: '2026-11-07' },
+      { asn: 7738, vinculo: 'rede_terceiro', selo: 'inferido', cnpj_registro: '02041460000193', marca: 'NIO', base: 'b', data: '2026-11-29' },
+      { asn: 8167, vinculo: 'rede_terceiro', selo: 'inferido', cnpj_registro: '02041460000193', marca: 'NIO', base: 'b', data: '2026-11-29' },
       { asn: 14593, vinculo: 'estrangeiro', selo: 'inferido', cnpj_registro: null, marca: 'STARLINK', base: 'b', data: '2026-11-24' },
     ]
     const f = sinteseOperadora('X', { ...base, data: { asns: [], asns_vinculados: vinc } as any } as OperadoraCtx)
@@ -48,6 +50,7 @@ describe('síntese da operadora', () => {
     expect(por['asns-raiz']).toMatchObject({ id: 'asns-raiz', selo: 'inferido', texto: 'O AS26615 está registrado em outro CNPJ da mesma raiz (matriz ou filial da mesma empresa).' })
     expect(por['asns-marca'].selo).toBe('inferido')
     expect(por['asns-marca'].texto).toBe('Pela marca OI (tabela curada do projeto), a empresa se associa a AS14571, que é de outra empresa.')
+    expect(por['asns-rede_terceiro']).toMatchObject({ selo: 'inferido', texto: 'Pela tabela curada do projeto, a empresa não tem AS próprio e é atendida pela rede de outra empresa: AS7738 e AS8167.' })
     expect(por['asns-estrangeiro'].texto).toBe('Pela marca STARLINK (tabela curada do projeto), a empresa é atendida por um AS estrangeiro: AS14593.')
   })
 

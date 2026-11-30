@@ -34,11 +34,15 @@ def normalizar(s: str | None) -> str:
 
 
 def carregar_curada(caminho: Path | None = None) -> dict:
-    """`{"versao", "curada_em", "fonte_da_curadoria", "marcas": {normalizada: {"marca", "raizes", "base", "data"}}, "aliases_consumidor_gov", "asns_estrangeiros"}`.
+    """`{"versao", "curada_em", "fonte_da_curadoria", "marcas": {normalizada: {"marca", "raizes", "base", "data"}}, "aliases_consumidor_gov", "asns_estrangeiros",
+    "redes_de_terceiro", "nomes_curados"}`.
 
     `asns_estrangeiros` liga a raiz de uma operadora brasileira a ASNs de fora do Brasil da mesma marca (Starlink → AS14593): o vínculo
     `estrangeiro` do índice ASN ↔ CNPJ (`api/services/operadoras.py`). Fica fora de `marcas` porque não liga nome de marca a raiz (não
-    mexe no RQUAL nem no Consumidor.gov.br). Falha alto em raiz mal formada e em entrada sem base ou data."""
+    mexe no RQUAL nem no Consumidor.gov.br). `redes_de_terceiro` liga a raiz de uma operadora sem ASN próprio aos ASNs de OUTRA raiz cuja rede a
+    atende (Nio → V.tal): o vínculo `rede_terceiro`. `nomes_curados` (`{raiz: {"nome", "base", "data"}}`) troca o nome declarado ao SICI quando ele
+    ficou para trás (a Client Co vendida pela Oi continua declarando "OI"); quem exibe guarda o declarado ao lado. Falha alto em raiz mal formada e
+    em entrada sem base ou data."""
     doc = yaml.safe_load((caminho or CAMINHO_CURADA).read_text(encoding="utf-8"))
     marcas = {}
     for m in doc["marcas"]:
@@ -59,8 +63,32 @@ def carregar_curada(caminho: Path | None = None) -> dict:
         if not raizes or any(not re.fullmatch(r"\d{8}", r) for r in raizes) or not asns or not e.get("base") or not e.get("data"):
             raise ValueError(f"curada_marcas_operadoras: entrada de AS estrangeiro incompleta em {e.get('marca')}: raízes, ASNs, base e data são obrigatórios")
         estrangeiros.append({"marca": e["marca"], "raizes": raizes, "asns": asns, "base": e["base"], "data": str(e["data"])})
+    terceiros = []
+    for t in doc.get("redes_de_terceiro") or []:
+        raizes, rede = [str(r) for r in t.get("raizes") or []], [str(r) for r in t.get("raizes_rede") or []]
+        if (not raizes or not rede or any(not re.fullmatch(r"\d{8}", r) for r in raizes + rede) or set(raizes) & set(rede)
+                or not t.get("base") or not t.get("data")):
+            raise ValueError(f"curada_marcas_operadoras: rede de terceiro incompleta em {t.get('marca')}: raízes, raízes da rede (outras), base e data são obrigatórios")
+        terceiros.append({"marca": t["marca"], "raizes": raizes, "raizes_rede": rede, "base": t["base"], "data": str(t["data"])})
+    nomes = {}
+    for n in doc.get("nomes_curados") or []:
+        raiz = str(n.get("raiz") or "")
+        if not re.fullmatch(r"\d{8}", raiz) or not n.get("nome") or not n.get("base") or not n.get("data") or raiz in nomes:
+            raise ValueError(f"curada_marcas_operadoras: nome curado inválido ou repetido para a raiz {raiz!r}: raiz, nome, base e data são obrigatórios")
+        nomes[raiz] = {"nome": n["nome"], "base": n["base"], "data": str(n["data"])}
     return {"versao": doc["versao"], "curada_em": str(doc["curada_em"]), "fonte_da_curadoria": doc["fonte_da_curadoria"], "marcas": marcas, "aliases_consumidor_gov": aliases,
-            "asns_estrangeiros": estrangeiros}
+            "asns_estrangeiros": estrangeiros, "redes_de_terceiro": terceiros, "nomes_curados": nomes}
+
+
+def aplicar_nome_curado(agg: dict, nomes: dict[str, dict], cnpj: str) -> None:
+    """Troca no lugar o `empresa` de uma linha do SICI pelo nome curado da raiz, guardando o declarado em `empresa_declarada` e a base em
+    `empresa_nome_base`. Sem nome curado, ou com o mesmo nome, a linha fica como veio."""
+    n = nomes.get((cnpj or "")[:8])
+    if not n or normalizar(n["nome"]) == normalizar(agg.get("empresa")):
+        return
+    agg["empresa_declarada"] = agg.get("empresa", "")
+    agg["empresa"] = n["nome"]
+    agg["empresa_nome_base"] = n["base"]
 
 
 def indice_fantasia(outorgas: Iterable[dict]) -> dict[str, set[str]]:

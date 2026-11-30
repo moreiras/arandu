@@ -25,12 +25,14 @@ from core.sociedade_anonima import marca_do_cnpj
 
 #: Vínculo ASN ↔ CNPJ (decisão D5), do mais forte ao mais fraco. `cnpj`: o ASN está registrado no Registro.br com o mesmo CNPJ de 14 dígitos (fato);
 #: `raiz`: com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial da mesma pessoa jurídica (inferido); `marca`: com a raiz de outra empresa da mesma marca na
-#: tabela curada `config/curada_marcas_operadoras.yaml` (inferido); `estrangeiro`: AS de fora do Brasil ligado à marca pela seção `asns_estrangeiros` da mesma tabela
-#: (inferido, rótulo próprio). `nenhum`: nada disso.
-VINCULOS_ASN = ("cnpj", "raiz", "marca", "estrangeiro")
-SELO_VINCULO = {"cnpj": "fato", "raiz": "inferido", "marca": "inferido", "estrangeiro": "inferido"}
+#: tabela curada `config/curada_marcas_operadoras.yaml` (inferido); `rede_terceiro`: AS de OUTRA empresa cuja rede atende a operadora, pela seção
+#: `redes_de_terceiro` da mesma tabela (inferido; a Nio, sem ASN próprio, pela rede da V.tal); `estrangeiro`: AS de fora do Brasil ligado à marca pela
+#: seção `asns_estrangeiros` (inferido, rótulo próprio). `nenhum`: nada disso.
+VINCULOS_ASN = ("cnpj", "raiz", "marca", "rede_terceiro", "estrangeiro")
+SELO_VINCULO = {"cnpj": "fato", "raiz": "inferido", "marca": "inferido", "rede_terceiro": "inferido", "estrangeiro": "inferido"}
 REGRA_VINCULO = ("Vínculo ASN ↔ CNPJ: `cnpj` = ASN registrado no Registro.br com o mesmo CNPJ (fato); `raiz` = com outro CNPJ da mesma raiz de 8 dígitos, matriz "
-                 "ou filial (inferido); `marca` = com a raiz de outra empresa da mesma marca na tabela curada do projeto (inferido); `estrangeiro` = AS de fora do "
+                 "ou filial (inferido); `marca` = com a raiz de outra empresa da mesma marca na tabela curada do projeto (inferido); `rede_terceiro` = AS de outra "
+                 "empresa cuja rede atende a operadora, pela tabela curada (inferido); `estrangeiro` = AS de fora do "
                  "Brasil ligado pela marca (inferido); `nenhum` = nenhum desses. Somas de rede usam só `cnpj` e `raiz` (a mesma pessoa jurídica).")
 
 
@@ -597,7 +599,7 @@ class OperadorasService:
 
     def vinculo_asn_index(self, date_str: str) -> dict:
         """Índice do vínculo ASN ↔ CNPJ de uma data: `por_raiz` {raiz: [(asn, cnpj14)]} (Registro.br, via `cnpj_asns_index`), `marcas_por_raiz`
-        {raiz: [marca]} e `estrangeiros_por_raiz` {raiz: [entrada]} da tabela curada (`core.marcas.carregar_curada`). Cacheado por data."""
+        {raiz: [marca]}, `terceiros_por_raiz` e `estrangeiros_por_raiz` {raiz: [entrada]} da tabela curada (`core.marcas.carregar_curada`). Cacheado por data."""
         atual = self._vinculo_cache.get(date_str)
         if atual is not None:
             return atual
@@ -612,7 +614,7 @@ class OperadorasService:
             curada = marcas.carregar_curada()
         except Exception:
             _log.warning("curada_marcas_operadoras ilegível: vínculo ASN ↔ CNPJ sem `marca` nem `estrangeiro`", exc_info=True)
-            curada = {"marcas": {}, "asns_estrangeiros": []}
+            curada = {"marcas": {}, "asns_estrangeiros": [], "redes_de_terceiro": []}
         marcas_por_raiz: dict[str, list[dict]] = {}
         for chave in sorted(curada["marcas"]):
             m = curada["marcas"][chave]
@@ -622,7 +624,12 @@ class OperadorasService:
         for e in curada.get("asns_estrangeiros") or []:
             for r in e["raizes"]:
                 estrangeiros_por_raiz.setdefault(r, []).append(e)
-        idx = {"por_raiz": por_raiz, "marcas_por_raiz": marcas_por_raiz, "estrangeiros_por_raiz": estrangeiros_por_raiz, "memo": {}}
+        terceiros_por_raiz: dict[str, list[dict]] = {}
+        for t in curada.get("redes_de_terceiro") or []:
+            for r in t["raizes"]:
+                terceiros_por_raiz.setdefault(r, []).append(t)
+        idx = {"por_raiz": por_raiz, "marcas_por_raiz": marcas_por_raiz, "terceiros_por_raiz": terceiros_por_raiz,
+               "estrangeiros_por_raiz": estrangeiros_por_raiz, "memo": {}}
         self._vinculo_cache[date_str] = idx
         return idx
 
@@ -671,6 +678,10 @@ class OperadorasService:
                 if outra != raiz:
                     for asn, reg in idx["por_raiz"].get(outra, ()):
                         por(asn, "marca", cnpj_registro=reg, marca=m["marca"], base=m["base"], data=m["data"])
+        for t in idx["terceiros_por_raiz"].get(raiz, ()):
+            for outra in t["raizes_rede"]:
+                for asn, reg in idx["por_raiz"].get(outra, ()):
+                    por(asn, "rede_terceiro", cnpj_registro=reg, marca=t["marca"], base=t["base"], data=t["data"])
         for e in idx["estrangeiros_por_raiz"].get(raiz, ()):
             for asn in e["asns"]:
                 por(asn, "estrangeiro", cnpj_registro=None, marca=e["marca"], base=e["base"], data=e["data"])
@@ -680,7 +691,7 @@ class OperadorasService:
         return out
 
     def asn_vinculo(self, date_str: str, cnpj: str) -> str:
-        """O vínculo mais forte do CNPJ com algum ASN (`cnpj`, `raiz`, `marca`, `estrangeiro`) ou `nenhum`."""
+        """O vínculo mais forte do CNPJ com algum ASN (`cnpj`, `raiz`, `marca`, `rede_terceiro`, `estrangeiro`) ou `nenhum`."""
         v = self.asns_vinculados(date_str, cnpj)
         return v[0]["vinculo"] if v else "nenhum"
 
@@ -690,13 +701,13 @@ class OperadorasService:
 
     def vinculo_resumo(self, date_str: str, cnpj: str) -> dict:
         """Campos do vínculo numa linha de collection: `asn_vinculo`, `asns_vinculados` (todos os vínculos) e `com_asn` (algum ASN brasileiro
-        ligado: `cnpj`, `raiz` ou `marca`; o `estrangeiro` não conta)."""
+        ligado: `cnpj`, `raiz`, `marca` ou `rede_terceiro`; o `estrangeiro` não conta)."""
         v = self.asns_vinculados(date_str, cnpj)
         vinculo = v[0]["vinculo"] if v else "nenhum"
-        return {"asn_vinculo": vinculo, "asns_vinculados": [x["asn"] for x in v], "com_asn": vinculo in ("cnpj", "raiz", "marca")}
+        return {"asn_vinculo": vinculo, "asns_vinculados": [x["asn"] for x in v], "com_asn": vinculo in ("cnpj", "raiz", "marca", "rede_terceiro")}
 
     def _marcar_vinculo(self, date_str: str, row: dict) -> None:
-        # `asns` segue sendo o do mesmo CNPJ (fato); o vínculo pela raiz, pela marca e o estrangeiro vêm em `asns_vinculados`
+        # `asns` segue sendo o do mesmo CNPJ (fato); o vínculo pela raiz, pela marca, pela rede de terceiro e o estrangeiro vêm em `asns_vinculados`
         row.update(self.vinculo_resumo(date_str, row.get("cnpj", "")))
 
     def asns_do_grupo(self, date_str: str, cnpjs: list[str]) -> list[dict]:

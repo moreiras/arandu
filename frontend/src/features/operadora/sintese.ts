@@ -53,7 +53,7 @@ export function sinteseOperadora(nome: string, c: OperadoraCtx): FraseComFonte[]
   const d = c.data
   if (d?.municipios) f.push({ id: 'municipios', ...sici, dataRef: i?.mes_referencia ?? snap, texto: `A empresa declara acessos em ${plural(d.municipios, 'município', 'municípios')}${c.hasSici ? `, e ${p1(c.b2cPct)}% dos acessos são de pessoa física (B2C).` : '.'}` })
   const asns = d?.asns?.length ? d.asns : (c.dataMovel?.asns ?? [])
-  // sintese-operadora-3 (D5): o fato é o ASN no mesmo CNPJ; raiz, marca e AS estrangeiro vêm em frases à parte, com selo inferido
+  // sintese-operadora-3 (D5): o fato é o ASN no mesmo CNPJ; raiz, marca, rede de terceiro e AS estrangeiro vêm em frases à parte, com selo inferido
   f.push({
     id: 'asns', selo: 'fato', fonte: 'Registro.br (ASNs do mesmo CNPJ)', dataRef: snap,
     texto: asns.length ? `No Registro.br, ${plural(asns.length, 'ASN está registrado', 'ASNs estão registrados')} com este CNPJ.` : 'No Registro.br, nenhum ASN está registrado com este CNPJ.',
@@ -63,13 +63,15 @@ export function sinteseOperadora(nome: string, c: OperadoraCtx): FraseComFonte[]
   const raiz = vinc.filter((x) => x.vinculo === 'raiz')
   const vinculo = { selo: 'inferido' as const, fonte: 'Registro.br e tabela de marcas curada pelo projeto', dataRef: snap }
   if (raiz.length) f.push({ id: 'asns-raiz', ...vinculo, texto: `${raiz.length === 1 ? 'O' : 'Os'} ${as_(raiz)} ${raiz.length === 1 ? 'está registrado' : 'estão registrados'} em outro CNPJ da mesma raiz (matriz ou filial da mesma empresa).` })
-  for (const tipo of ['marca', 'estrangeiro'] as const) {
+  for (const tipo of ['marca', 'rede_terceiro', 'estrangeiro'] as const) {
     const xs = vinc.filter((x) => x.vinculo === tipo)
     if (!xs.length) continue
     const marca = xs[0].marca ? ` ${xs[0].marca}` : ''
     f.push({ id: `asns-${tipo}`, ...vinculo, texto: tipo === 'marca'
       ? `Pela marca${marca} (tabela curada do projeto), a empresa se associa a ${as_(xs)}, que é de outra empresa.`
-      : `Pela marca${marca} (tabela curada do projeto), a empresa é atendida por um AS estrangeiro: ${as_(xs)}.` })
+      : tipo === 'rede_terceiro'
+        ? `Pela tabela curada do projeto, a empresa não tem AS próprio e é atendida pela rede de outra empresa: ${as_(xs)}.`
+        : `Pela marca${marca} (tabela curada do projeto), a empresa é atendida por um AS estrangeiro: ${as_(xs)}.` })
   }
   return f
 }

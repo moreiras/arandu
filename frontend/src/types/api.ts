@@ -885,6 +885,9 @@ export interface SiciAcessos {
   asn?: number
   cnpj: string
   empresa?: string
+  /** Marca declarada ao SICI, quando a tabela curada a troca por um nome atual (`empresa`); `empresa_nome_base` diz por quê. */
+  empresa_declarada?: string
+  empresa_nome_base?: string
   grupo?: string
   porte?: string
   acessos: number
@@ -1222,9 +1225,9 @@ export interface SiciStats {
 }
 
 /** Vínculo ASN ↔ CNPJ (decisão D5), do mais forte ao mais fraco: `cnpj` = mesmo CNPJ (fato); `raiz` = outro CNPJ da mesma raiz de 8
- *  dígitos, matriz ou filial (inferido); `marca` = raiz de outra empresa da mesma marca na tabela curada (inferido); `estrangeiro` = AS de
- *  fora do Brasil ligado pela marca (inferido). */
-export type AsnVinculo = 'cnpj' | 'raiz' | 'marca' | 'estrangeiro'
+ *  dígitos, matriz ou filial (inferido); `marca` = raiz de outra empresa da mesma marca na tabela curada (inferido); `rede_terceiro` = AS de
+ *  outra empresa cuja rede atende a operadora, pela tabela curada (inferido); `estrangeiro` = AS de fora do Brasil ligado pela marca (inferido). */
+export type AsnVinculo = 'cnpj' | 'raiz' | 'marca' | 'rede_terceiro' | 'estrangeiro'
 
 export interface AsnVinculado {
   asn: number
@@ -1802,6 +1805,8 @@ export interface SiciMovelAcessos {
   asn?: number
   cnpj: string
   empresa?: string
+  empresa_declarada?: string
+  empresa_nome_base?: string
   grupo?: string
   porte?: string
   /** Acessos padrão (voz/dados de linha pessoal) — exclui M2M e PONTO_DE_SERVICO */

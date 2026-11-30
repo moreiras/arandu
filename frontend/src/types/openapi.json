@@ -2515,7 +2515,7 @@
    "url": "http://localhost/fontes"
   },
   "title": "Arandurapé",
-  "version": "2.2.83"
+  "version": "2.2.85"
  },
  "openapi": "3.1.0",
  "paths": {
@@ -3555,7 +3555,7 @@
   },
   "/api/v1/acessos/operadora/{cnpj}": {
    "get": {
-    "description": "Unifica, por CNPJ: outorga(s) SCM, ASNs do Registro.br com agregação de rede\n(usuários, blocos IPv4/v6, IX.br, RPKI/ASPA, alertas) e, quando a operadora\ndeclara ao SICI, os acessos de banda larga fixa. Existe se **qualquer** desses\ntrês existir — o bloco `sici` vem ausente quando não há declaração.\n\n`municipios_detalhe` traz, por município, os acessos da operadora e, do total declarado no município (mês `mes_referencia` do SICI): `municipio_acessos`, `share`\n(parcela da operadora em %, nula sem o índice do município), `municipio_operadores` (declarantes) e `municipio_hhi` (HHI local por CNPJ, método do projeto).\n\n`asns` são os registrados com o mesmo CNPJ (fato). `asns_vinculados` traz todos os ASNs ligados ao CNPJ, cada um com `vinculo`\n(`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `marca` = tabela curada, `estrangeiro` = AS de fora ligado pela marca) e\n`selo` (fato só no `cnpj`); `asn_vinculo` é o mais forte (ou `nenhum`). `rede` soma os ASNs de `cnpj` e `raiz` (a mesma pessoa\njurídica) e marca o `vinculo` de cada um; os de `marca` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.",
+    "description": "Unifica, por CNPJ: outorga(s) SCM, ASNs do Registro.br com agregação de rede\n(usuários, blocos IPv4/v6, IX.br, RPKI/ASPA, alertas) e, quando a operadora\ndeclara ao SICI, os acessos de banda larga fixa. Existe se **qualquer** desses\ntrês existir — o bloco `sici` vem ausente quando não há declaração.\n\n`municipios_detalhe` traz, por município, os acessos da operadora e, do total declarado no município (mês `mes_referencia` do SICI): `municipio_acessos`, `share`\n(parcela da operadora em %, nula sem o índice do município), `municipio_operadores` (declarantes) e `municipio_hhi` (HHI local por CNPJ, método do projeto).\n\n`asns` são os registrados com o mesmo CNPJ (fato). `asns_vinculados` traz todos os ASNs ligados ao CNPJ, cada um com `vinculo`\n(`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `marca` = tabela curada, `rede_terceiro` = AS de outra empresa cuja rede atende a\noperadora, pela tabela curada, `estrangeiro` = AS de fora ligado pela marca) e\n`selo` (fato só no `cnpj`); `asn_vinculo` é o mais forte (ou `nenhum`). `rede` soma os ASNs de `cnpj` e `raiz` (a mesma pessoa\njurídica) e marca o `vinculo` de cada um; os de `marca`, `rede_terceiro` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.",
     "operationId": "acessos_operadora_api_v1_acessos_operadora__cnpj__get",
     "parameters": [
      {
@@ -3784,7 +3784,7 @@
       }
      },
      {
-      "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`).",
+      "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, marca curada ou rede de terceiro curada; ver `asn_vinculo`).",
       "in": "query",
       "name": "com_asn",
       "required": false,
@@ -3797,7 +3797,7 @@
          "type": "null"
         }
        ],
-       "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`).",
+       "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, marca curada ou rede de terceiro curada; ver `asn_vinculo`).",
        "title": "Com Asn"
       }
      },

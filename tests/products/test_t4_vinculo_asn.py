@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""T4/T5 (PT-09, decisão D5): vínculo ASN ↔ CNPJ com `asn_vinculo` ∈ {cnpj, raiz, marca, estrangeiro, nenhum}, uma regra por teste e uma
+"""T4/T5 (PT-09, decisão D5): vínculo ASN ↔ CNPJ com `asn_vinculo` ∈ {cnpj, raiz, marca, rede_terceiro, estrangeiro, nenhum}, uma regra por teste e uma
 superfície por teste (operadora, grupo, grupos, /ases, Home, MCP), sobre o cenário 10 do dataset sintético (GRUPO-E2, GRUPO-E7, HOME-E2,
 GRUPOS 5.1, ASES 5.3)."""
 import asyncio
@@ -23,6 +23,7 @@ OPS = {o["cnpj"]: o for o in market.operators(MUNDO)}
 RAIZ = make_cnpj(SEM_ASN_FILIAL)                 # matriz que declara ao SICI sem ASN no próprio CNPJ; o AS está na filial 0002
 MARCA = make_cnpj(203)                           # "Provedor Sem ASN 4": marca curada DELTA com a raiz de 64499
 ESTRANGEIRO = make_cnpj(204)                     # "Provedor Sem ASN 5": EPSILON → AS 4200000100 (US)
+TERCEIRO = make_cnpj(202)                        # "Provedor Sem ASN 3 S.A.": rede de terceiro BETA → ASNs do Provedor 07, exibido como BETA
 NENHUM = make_cnpj(200)                          # "Provedor Sem ASN 1": nenhum vínculo
 DOIS_ASNS = MUNDO.ases[64500].cnpj               # cenário 3: o mesmo CNPJ com 64500 e 64501
 ROOT = Path(__file__).resolve().parents[2]
@@ -75,9 +76,40 @@ def test_regra_estrangeiro_tem_rotulo_proprio(api):
                                      "marca": "EPSILON", "base": d["asns_vinculados"][0]["base"], "data": "2026-11-24"}]
 
 
+def test_regra_rede_terceiro_lista_os_asns_da_outra_empresa_fora_da_soma(api):
+    """Operadora sem ASN atendida pela rede de outra empresa (Nio pela V.tal): os ASNs da outra raiz, com rótulo próprio, fora da soma de rede."""
+    d = _operadora(api, TERCEIRO)
+    rede = OPS[make_cnpj(7)]["asns"]
+    assert d["asns"] == [] and d["asn_vinculo"] == "rede_terceiro" and d["rede"] is None
+    assert [x["asn"] for x in d["asns_vinculados"]] == rede
+    assert all(x["vinculo"] == "rede_terceiro" and x["selo"] == "inferido" and x["cnpj_registro"][:8] == "90000007" and x["marca"] == "BETA"
+               and x["base"] and x["data"] == "2026-11-29" for x in d["asns_vinculados"])
+
+
+def test_nome_curado_troca_o_declarado_ao_sici_e_guarda_o_original(api):
+    """Marca declarada ao SICI que ficou para trás (a Client Co ainda declara OI): o nome curado vai para `empresa` e o declarado fica em `empresa_declarada`."""
+    d = _operadora(api, TERCEIRO)
+    assert d["empresa"] == "BETA" and d["empresa_declarada"] == "Provedor Sem ASN 3 S.A." and d["empresa_nome_base"].startswith("sintético")
+    outra = _operadora(api, NENHUM)
+    assert outra["empresa"] == "Provedor Sem ASN 1 Ltda" and "empresa_declarada" not in outra
+
+
 def test_regra_nenhum(api):
     d = _operadora(api, NENHUM)
     assert d["asn_vinculo"] == "nenhum" and d["asns_vinculados"] == [] and d["rede"] is None
+
+
+@pytest.mark.parametrize("secao", [
+    'redes_de_terceiro:\n  - {marca: X, raizes: ["12345678"], raizes_rede: ["12345678"], base: "b", data: 2026-11-29}\n',   # a rede é da própria raiz
+    'redes_de_terceiro:\n  - {marca: X, raizes: ["12345678"], raizes_rede: ["87654321"], base: "b"}\n',                    # sem data
+    'nomes_curados:\n  - {raiz: "12345678", nome: X, base: "b"}\n',                                                        # sem data
+])
+def test_tabela_curada_rejeita_rede_de_terceiro_e_nome_curado_incompletos(tmp_path, secao):
+    from core import marcas
+    p = tmp_path / "c.yaml"
+    p.write_text('versao: 1\ncurada_em: 2026-11-24\nfonte_da_curadoria: teste\nmarcas: []\n' + secao, encoding="utf-8")
+    with pytest.raises(ValueError):
+        marcas.carregar_curada(p)
 
 
 def test_tabela_curada_rejeita_estrangeiro_sem_data(tmp_path):
@@ -160,7 +192,7 @@ def test_superficie_home_destaque_sem_asn(api):
     r = api.post("/api/v1/query/operadoras", json=corpo, params={"date": T1}, headers=ALLOWED)
     assert r.status_code == 200, r.text[:300]
     itens = {i["cnpj"]: i["asn_vinculo"] for i in r.json()["items"]}
-    assert RAIZ not in itens and MARCA not in itens
+    assert RAIZ not in itens and MARCA not in itens and TERCEIRO not in itens
     assert itens[ESTRANGEIRO] == "estrangeiro" and itens[NENHUM] == "nenhum"
     assert set(itens.values()) <= {"nenhum", "estrangeiro"}
 
@@ -168,7 +200,7 @@ def test_superficie_home_destaque_sem_asn(api):
 def test_superficie_listas_com_asn_seguem_o_vinculo(api):
     """`/acessos/operadoras` e `/outorgas` filtram `com_asn` pela mesma regra (fonte única)."""
     sem = {r["cnpj"] for r in _get(api, "/acessos/operadoras", com_asn="false", limit=500)["items"]}
-    assert RAIZ not in sem and MARCA not in sem and ESTRANGEIRO in sem
+    assert RAIZ not in sem and MARCA not in sem and TERCEIRO not in sem and ESTRANGEIRO in sem
     out = _get(api, "/outorgas", com_asn="false", limit=500)["items"]
     assert {r["cnpj"] for r in out} >= {ESTRANGEIRO, NENHUM} and RAIZ not in {r["cnpj"] for r in out}
     assert next(r for r in out if r["cnpj"] == ESTRANGEIRO)["asn_vinculo"] == "estrangeiro"
