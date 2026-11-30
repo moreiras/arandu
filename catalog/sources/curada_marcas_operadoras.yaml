@@ -7,7 +7,8 @@ arquivo: config/curada_marcas_operadoras.yaml
 publicavel: true
 descricao: Tabela curada que liga o nome da marca ou da prestadora, como aparece no RQUAL e nas reclamações da Anatel, à raiz do CNPJ (8 dígitos). Feita à mão com a razão social e o nome fantasia das outorgas da
   Anatel e os grupos do SICI; marca fora da tabela só casa por nome fantasia único (regra automática, rotulada) e, sem casamento, fica sem CNPJ. Usada também pelo Consumidor.gov.br
-  e pelo vínculo ASN ↔ CNPJ (decisão D5), em que `marca` liga as raízes de uma mesma marca e `asns_estrangeiros` traz AS de fora do Brasil da marca.
+  e pelo vínculo ASN ↔ CNPJ (decisão D5), em que `marca` liga as raízes de uma mesma marca, `redes_de_terceiro` liga uma operadora sem ASN à rede de outra empresa e
+  `asns_estrangeiros` traz AS de fora do Brasil da marca. `nomes_curados` troca a marca declarada ao SICI quando ela ficou para trás.
 origem:
   formato: YAML mantido à mão em config/
   licenca: Curadoria do projeto (dados públicos; nada de pessoa física)
@@ -39,6 +40,16 @@ campos:
   tipo: str / lista / lista / str / data
   significado: AS de fora do Brasil ligado pela marca a uma operadora brasileira (raízes), com o que sustenta o vínculo e a data da conferência.
   tratamento: Vínculo `estrangeiro` do índice ASN ↔ CNPJ (decisão D5), lido pela API (`api/services/operadoras.py`); a seção `marcas` dá o vínculo `marca`. Selo inferido; o AS estrangeiro não entra nas somas de rede da operadora.
+- nome: redes_de_terceiro[].marca / raizes / raizes_rede / base / data
+  tipo: str / lista / lista / str / data
+  significado: Operadora sem ASN próprio (raízes) atendida pela rede de outra empresa (raízes da rede), com o que sustenta o vínculo e a data da conferência.
+  tratamento: Vínculo `rede_terceiro` do índice ASN ↔ CNPJ (decisão D5), lido pela API (`api/services/operadoras.py`). Selo inferido; os ASNs da outra empresa não entram nas somas de rede da operadora.
+- nome: nomes_curados[].raiz / nome / base / data
+  tipo: str / str / str / data
+  significado: Nome exibido para a raiz no lugar da marca declarada ao SICI, quando ela ficou para trás (troca de dono ou de nome), com a base e a data.
+  tratamento: Aplicado ao publicar o SICI (`products/sici/build.py`); o declarado segue em `empresa_declarada` e aparece na página da operadora.
+  publicado_em:
+  - sici → sici.json.gz#cnpjs
 limites: Cobre as marcas de maior volume e as do RQUAL; as demais só casam por nome fantasia único. O grupo econômico da marca pode ser maior do que as raízes listadas.
 retencao:
   normalizado: git

@@ -17,10 +17,10 @@ import { ComoLer } from '../../components/ui/ComoLer'
 import type { ServicoOperadora } from './servicos'
 
 /** Rótulo curto do vínculo ASN ↔ CNPJ (D5) na tela. */
-const ROTULO_VINCULO: Record<string, string> = { cnpj: 'mesmo CNPJ', raiz: 'mesma raiz do CNPJ', marca: 'mesma marca', estrangeiro: 'AS estrangeiro' }
+const ROTULO_VINCULO: Record<string, string> = { cnpj: 'mesmo CNPJ', raiz: 'mesma raiz do CNPJ', marca: 'mesma marca', rede_terceiro: 'rede de outra empresa', estrangeiro: 'AS estrangeiro' }
 
 /** Cabeçalho da página de operadora: nome com selos de outorga, grupo, porte, razão social/CNPJ/sede, outros CNPJs do grupo, contatos e ASNs. */
-export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc, hasSeac, credenciadaSmp, razaoSocial, cnpjFinal, municipio, uf, grupoCnpjs, grupoSocietario, grupoSocietarioCarregando, contactsAvailable, fetchContacts, asns, vinculados = [], snapshot }: {
+export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc, hasSeac, credenciadaSmp, razaoSocial, cnpjFinal, municipio, uf, grupoCnpjs, grupoSocietario, grupoSocietarioCarregando, contactsAvailable, fetchContacts, asns, nomeDeclarado, nomeBase, vinculados = [], snapshot }: {
   nome: string
   grupo?: string
   porte?: string
@@ -41,7 +41,10 @@ export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc
   contactsAvailable?: ContactsAvailable
   fetchContacts: () => Promise<any>
   asns: number[]
-  /** Vínculo ASN ↔ CNPJ (D5) além do mesmo CNPJ: raiz, marca e estrangeiro, com selo inferido. */
+  /** Marca declarada ao SICI quando a tabela curada mostra outro nome (`nome`), e a base da troca. */
+  nomeDeclarado?: string
+  nomeBase?: string
+  /** Vínculo ASN ↔ CNPJ (D5) além do mesmo CNPJ: raiz, marca, rede de terceiro e estrangeiro, com selo inferido. */
   vinculados?: AsnVinculado[]
   snapshot?: string
 }) {
@@ -78,6 +81,11 @@ export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc
           <span className="font-mono">{fmtCnpj(cnpjFinal)}</span>
           {municipio && <span> · sede em {municipio}/{uf}</span>}
         </div>
+        {nomeDeclarado && (
+          <p className="text-sm text-gray-500 mt-0.5" data-testid="nome-declarado">
+            Declarada ao SICI como {nomeDeclarado}; o nome exibido vem da tabela curada do projeto{nomeBase ? ` (${nomeBase})` : ''}.
+          </p>
+        )}
         {/* OPERADORA-E10: duas definições de grupo, cada uma com a sua origem; o SICI é declarado, o societário é inferido */}
         <dl className="text-sm text-gray-500 mt-1 space-y-1" aria-label="Grupos da operadora">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1" data-testid="grupo-sici">

@@ -177,7 +177,7 @@ def acessos_operadoras(
     limit: int = Query(100, ge=1, le=1000),
     uf: Optional[str] = Query(None, description="UF da sede (cadastro SCM)."),
     q: Optional[str] = Query(None, description="Busca por empresa, razão social ou CNPJ."),
-    com_asn: Optional[bool] = Query(None, description="Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`)."),
+    com_asn: Optional[bool] = Query(None, description="Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, marca curada ou rede de terceiro curada; ver `asn_vinculo`)."),
     ativo: Optional[bool] = Query(None, description="true = só quem declara acesso no mês; false = só quem não declara. "
                                   "Omitido: `fixa` = true (a lista do SICI fixo); `movel` = todas (outorgadas e credenciadas "
                                   "do SMP, com e sem declaração)."),
@@ -341,9 +341,10 @@ três existir — o bloco `sici` vem ausente quando não há declaração.
 (parcela da operadora em %, nula sem o índice do município), `municipio_operadores` (declarantes) e `municipio_hhi` (HHI local por CNPJ, método do projeto).
 
 `asns` são os registrados com o mesmo CNPJ (fato). `asns_vinculados` traz todos os ASNs ligados ao CNPJ, cada um com `vinculo`
-(`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `marca` = tabela curada, `estrangeiro` = AS de fora ligado pela marca) e
+(`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `marca` = tabela curada, `rede_terceiro` = AS de outra empresa cuja rede atende a
+operadora, pela tabela curada, `estrangeiro` = AS de fora ligado pela marca) e
 `selo` (fato só no `cnpj`); `asn_vinculo` é o mais forte (ou `nenhum`). `rede` soma os ASNs de `cnpj` e `raiz` (a mesma pessoa
-jurídica) e marca o `vinculo` de cada um; os de `marca` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.
+jurídica) e marca o `vinculo` de cada um; os de `marca`, `rede_terceiro` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.
 """,
 )
 def acessos_operadora(

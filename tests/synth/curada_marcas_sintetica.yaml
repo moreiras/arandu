@@ -13,3 +13,7 @@ aliases_consumidor_gov:
   - {nome: "Beta Net", marca: BETA, base: "sintético: nome da BETA no Consumidor.gov.br"}
 asns_estrangeiros:
   - {marca: EPSILON, raizes: ["90000204"], asns: [4200000100], data: 2026-11-24, base: "sintético: Provedor Sem ASN 5 Ltda atendido pelo AS 4200000100 (Foreign Net 1 Inc, US) (cenário 10)"}
+redes_de_terceiro:
+  - {marca: BETA, raizes: ["90000202"], raizes_rede: ["90000007"], data: 2026-11-29, base: "sintético: Provedor Sem ASN 3 S.A. atendido pela rede do Provedor 07 Telecom Ltda (cenário 10, rede de terceiro)"}
+nomes_curados:
+  - {raiz: "90000202", nome: BETA, data: 2026-11-29, base: "sintético: o Provedor Sem ASN 3 S.A. passou a operar como BETA (cenário 10, nome curado)"}

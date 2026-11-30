@@ -9,8 +9,9 @@
 # `curada_em`). A comparação ignora acento, caixa e pontuação.
 #
 # A mesma tabela alimenta o vínculo ASN ↔ CNPJ (decisão D5): uma operadora cuja raiz está numa marca recebe, com o rótulo `marca` e selo inferido, os ASNs das outras
-# raízes da marca (a Client Co, raiz 53420564, recebe os ASNs da Oi S.A., raiz 76535764). Ver `asns_estrangeiros` no fim do arquivo.
-versao: 2
+# raízes da marca (a Claro NXT, raiz 66970229, recebe os ASNs da Claro S.A., raiz 40432544). Ver `redes_de_terceiro`, `nomes_curados` e `asns_estrangeiros` no fim
+# do arquivo.
+versao: 3
 curada_em: 2026-11-07
 fonte_da_curadoria: razão social e nome fantasia das outorgas da Anatel (snapshot 2026-11-05) e grupos do SICI do Arandurapé
 marcas:
@@ -18,7 +19,12 @@ marcas:
   - {marca: CLARO, raizes: ["40432544", "66970229"], base: "Claro S.A. e Claro NXT Telecomunicações (grupo TELECOM AMERICAS no SICI)"}
   - {marca: NET, raizes: ["66970229", "40432544"], base: "marca NET do grupo Claro; Claro NXT Telecomunicações e Claro S.A. (grupo TELECOM AMERICAS no SICI)"}
   - {marca: TIM, raizes: ["02421421"], base: "TIM S.A., nome TIM nas outorgas e no SICI (grupo TELECOM ITALIA)"}
-  - {marca: OI, raizes: ["76535764", "53420564"], base: "Oi S.A. e Client Co Serviços de Rede Nordeste (grupo OI no SICI)"}
+  # Oi, Nio e V.tal (decisão do mantenedor em 2026-11-29): a Client Co (Oi Fibra, hoje Nio) foi vendida pela Oi à V.tal, venda concluída em 2025-02-28 (fato relevante da
+  # Oi de 2025-03-05), e a V.tal é controlada por fundos do BTG Pactual desde 2022, com a Oi minoritária. As três ficam em marcas separadas, embora o SICI de 2026-09
+  # ainda traga Client Co e V.tal com a empresa e o grupo "OI".
+  - {marca: OI, raizes: ["76535764"], data: 2026-11-29, base: "Oi S.A. (empresa e grupo OI no SICI); a Client Co (53420564) saiu da marca com a venda à V.tal em 2025"}
+  - {marca: NIO, raizes: ["53420564"], data: 2026-11-29, base: "Client Co Serviços de Rede Nordeste S.A., a antiga Oi Fibra, vendida à V.tal em 2025 (fato relevante da Oi de 2025-03-05) e rebatizada Nio"}
+  - {marca: V.TAL, raizes: ["02041460"], data: 2026-11-29, base: "V.tal - Rede Neutra de Telecomunicações S.A., nome fantasia V.tal nas outorgas de SCM e STFC; controlada por fundos do BTG Pactual"}
   # SKY + Zaaz (P2, decisão do mantenedor em 2026-11-25): a raiz 65476221 (Zaaz no Ne Ltda) entra pela declaração ao SICI fixo, que traz a
   # empresa no grupo econômico "SKY/ZAAZ" (snapshot 2026-11-22). Vínculo por marca: selo inferido; a relação societária não foi conferida.
   - {marca: SKY, raizes: ["00497373", "65476221"], data: 2026-11-25, base: "Sky Serviços de Banda Larga Ltda (outorgas de SCM, SeAC e SMP) e Zaaz no Ne Ltda (grupo SKY/ZAAZ declarado ao SICI fixo)"}
@@ -47,7 +53,7 @@ marcas:
   - {marca: DATORA, raizes: ["39495486"], base: "Datora Telecomunicações Ltda, razão social nas outorgas (nome fantasia Data Telecom); incluída para o Consumidor.gov.br"}
   - {marca: NET ANGRA, raizes: ["31150034"], base: "TSCM Net Angra Telecomunicações Ltda, razão social nas outorgas; incluída para o Consumidor.gov.br"}
 # Apelidos do Consumidor.gov.br: o "Nome Fantasia" que a empresa usa lá, ligado a uma marca da tabela acima (as raízes são as da marca). Só entra apelido sem dúvida; o que
-# ficou de fora (NIO e OI Fibra, que mudaram de dono; Claro Fixo - Embratel, cuja raiz não é a da Claro S.A.; Click Telecom, nome usado por dezenas de provedores) fica sem CNPJ.
+# ficou de fora (OI Fibra, nome anterior à venda da Client Co à V.tal; Claro Fixo - Embratel, cuja raiz não é a da Claro S.A.; Click Telecom, nome usado por dezenas de provedores) fica sem CNPJ.
 aliases_consumidor_gov:
   - {nome: "Vivo - Telefônica", marca: VIVO, base: "mesma Telefônica Brasil S.A. da marca VIVO"}
   - {nome: "Claro Celular", marca: CLARO, base: "linha móvel da Claro S.A."}
@@ -68,3 +74,14 @@ aliases_consumidor_gov:
 asns_estrangeiros:
   - {marca: STARLINK, raizes: ["40154884"], asns: [14593], data: 2026-11-24,
      base: "Starlink Brazil Serviços de Internet Ltda. (CNPJ 40154884000153, empresa no SICI fixo) e AS14593, nome SPACEX-STARLINK, Space Exploration Technologies Corporation, US (snapshot 2026-11-22); ligação pela marca Starlink, sem CNPJ no AS"}
+# Operadora sem ASN próprio atendida pela rede de OUTRA empresa (vínculo `rede_terceiro` do índice ASN ↔ CNPJ, decisão D5): a operadora recebe, com selo inferido e rótulo
+# próprio, os ASNs registrados nas `raizes_rede`, nunca somados aos números de rede dela. Cada linha: `marca` (da operadora), `raizes` (da operadora), `raizes_rede`
+# (da empresa dona da rede), `base` e `data` (todos obrigatórios).
+redes_de_terceiro:
+  - {marca: NIO, raizes: ["53420564"], raizes_rede: ["02041460"], data: 2026-11-29,
+     base: "a Client Co (Nio) não tem ASN no Registro.br e foi vendida à V.tal com a base de clientes de fibra da Oi; os ASNs 7738, 8167, 22745 e 52320 estão registrados em nome da V.tal (decisão do mantenedor em 2026-11-29)"}
+# Nome exibido no lugar da marca declarada ao SICI quando ela ficou para trás (troca de dono ou de nome). O declarado continua no artefato (`empresa_declarada`) e na página da
+# operadora. Cada linha: `raiz`, `nome`, `base` e `data` (todos obrigatórios).
+nomes_curados:
+  - {raiz: "53420564", nome: NIO, data: 2026-11-29, base: "a Client Co declara a marca OI ao SICI, mas foi vendida à V.tal em 2025 e opera como Nio"}
+  - {raiz: "02041460", nome: V.TAL, data: 2026-11-29, base: "a V.tal declara a marca OI ao SICI, mas é controlada por fundos do BTG Pactual desde 2022 e usa o nome fantasia V.tal nas outorgas"}

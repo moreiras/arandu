@@ -1,5 +1,19 @@
 # Notas de versão
 
+## v2.2.86 (Nio e V.tal fora da marca OI, 2026-11-29)
+
+- **Tabela curada de marcas (versão 3).** A marca OI, declarada ao SICI, juntava Oi S.A., V.tal e Client Co; a Client Co (hoje Nio) foi
+  vendida à V.tal, e a V.tal não é controlada pela Oi. A marca OI fica só com a Oi S.A. (`76535764`); entram as marcas NIO (`53420564`) e
+  V.TAL (`02041460`) (decisão do mantenedor, 2026-11-29). Com isso a Client Co deixa de herdar AS14571 e AS27710.
+- **Vínculo ASN ↔ CNPJ `rede_terceiro`** (seção `redes_de_terceiro` da tabela curada): a empresa sem AS próprio é ligada aos ASNs da
+  empresa cuja rede a atende, com selo de inferido e frase própria na síntese da operadora. Fica fora das somas de rede, como `marca`,
+  mas conta em `com_asn`. A Nio passa a listar os ASNs da V.tal. O enum `vinculo` ganha o valor em `/acessos/operadora/{cnpj}`, `query`
+  e no MCP.
+- **Nome curado** (seção `nomes_curados`): o nome exibido da operadora vem da tabela curada quando ela o define, e o declarado ao SICI
+  fica em `empresa_declarada`, com a base em `empresa_nome_base` (aditivos em `sici` e `sici_movel`). Na página da operadora, o cabeçalho
+  diz como a empresa foi declarada e de onde vem o nome exibido. Client Co aparece como NIO e V.tal como V.TAL.
+- Só snapshots novos mudam; os publicados continuam com a marca OI. Telefônica Brasil e Telxius seguem separadas.
+
 ## v2.2.85 (coletor do MANRS, 2026-11-29)
 
 - **`manrs_participantes` volta a coletar.** O site do MANRS foi redesenhado em 2026-11 e a tabela de participantes perdeu o `id` e as

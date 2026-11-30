@@ -90,7 +90,7 @@ export function OperadoraPage() {
       <CabecalhoOperadora
         nome={nome} grupo={grupo} porte={porte} hasScm={hasScm} hasSmp={hasSmp} hasStfc={hasStfc} hasSeac={hasSeac} credenciadaSmp={credenciamentoSmp(servicos)}
         razaoSocial={outorga?.razao_social} cnpjFinal={cnpjFinal} municipio={outorga?.municipio} uf={outorga?.uf}
-        grupoCnpjs={grupoCnpjs} grupoSocietario={relacionadas.data?.grupo_societario} grupoSocietarioCarregando={relacionadas.isLoading} contactsAvailable={contactsAvailable} fetchContacts={fetchContacts} asns={asns} vinculados={vinculados} snapshot={snapshot}
+        grupoCnpjs={grupoCnpjs} grupoSocietario={relacionadas.data?.grupo_societario} grupoSocietarioCarregando={relacionadas.isLoading} contactsAvailable={contactsAvailable} fetchContacts={fetchContacts} asns={asns} nomeDeclarado={data?.empresa_declarada || dataMovel?.empresa_declarada} nomeBase={data?.empresa_nome_base || dataMovel?.empresa_nome_base} vinculados={vinculados} snapshot={snapshot}
       />
       {!versaoAntiga && <FichaOperadora nome={nome} ctx={ctx} />}
       {/* cadastro, crédito/sanções e contratos somem quando não há registro (404); com erro de acesso ou rede, a página avisa */}

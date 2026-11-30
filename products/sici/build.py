@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from core import compose
+from core import compose, marcas
 from core.common import normalized_path, now_iso, published_path
 from core.jsonio import carregar_json_gz, gravar_json_gz
 from core.outorgas import SERVICOS
@@ -91,6 +91,14 @@ def _classify_divergencia(users: Optional[int], acessos: int,
     }
 
 
+def _aplicar_nomes_curados(cnpjs: dict) -> None:
+    """Nome curado no lugar da marca declarada ao SICI quando ela ficou para trás (`nomes_curados` da tabela curada): a Client Co, vendida pela Oi
+    à V.tal em 2025, continua declarando "OI". O declarado segue no artefato (`empresa_declarada`), para quem quiser conferir a fonte."""
+    nomes = marcas.carregar_curada()["nomes_curados"]
+    for cnpj, agg in cnpjs.items():
+        marcas.aplicar_nome_curado(agg, nomes, cnpj)
+
+
 def publicar_sici(base: Path, date_str: str, log, republicar_scm: bool = False) -> dict:
     """
     Publica os acessos declarados ao SICI, cruzados com ASN por CNPJ.
@@ -116,6 +124,7 @@ def publicar_sici(base: Path, date_str: str, log, republicar_scm: bool = False) 
     cnpjs: dict = data.get("cnpjs", {})
     mes_ref = data.get("mes_referencia", "")
     cnpj_to_asns, asn_to_cnpj = _cnpj_to_asns_map(norm_dir)
+    _aplicar_nomes_curados(cnpjs)
 
     # --- cruzamento CNPJ → ASN ---------------------------------------------
     matched = matched_acessos = 0
@@ -242,6 +251,7 @@ def _sici_summary(agg: dict, mes_ref: str) -> dict:
     return {
         "mes_referencia":         mes_ref,
         "empresa":                agg.get("empresa", ""),
+        **{k: agg[k] for k in ("empresa_declarada", "empresa_nome_base") if k in agg},
         "grupo":                  agg.get("grupo", ""),
         "porte":                  agg.get("porte", ""),
         "acessos":                agg.get("acessos", 0),
@@ -384,6 +394,7 @@ def publicar_sici_movel(base: Path, date_str: str, log) -> dict:
     cnpjs: dict = data.get("cnpjs", {})
     mes_ref = data.get("mes_referencia", "")
     cnpj_to_asns, asn_to_cnpj = _cnpj_to_asns_map(norm_dir)
+    _aplicar_nomes_curados(cnpjs)
 
     matched = matched_acessos = 0
     for cnpj, agg in cnpjs.items():

@@ -292,7 +292,8 @@ def top_operators(
         uf: UF da SEDE da operadora (cadastro SCM) — não é onde estão os clientes.
         ibge: Código IBGE — ranking dentro de um município específico.
         com_asn: True/False para filtrar por ter ASN brasileiro vinculado: mesmo CNPJ (fato), mesma raiz de 8 dígitos ou marca da
-            tabela curada (inferidos). Cada item traz `asn_vinculo` (cnpj, raiz, marca, estrangeiro ou nenhum) e `asns_vinculados`.
+            tabela curada ou rede de terceiro curada (inferidos). Cada item traz `asn_vinculo` (cnpj, raiz, marca, rede_terceiro,
+            estrangeiro ou nenhum) e `asns_vinculados`.
         min_acessos: Mínimo de acessos declarados.
         metric: acessos | capacidade (só fixa) | municipios.
         limit: Quantas operadoras retornar.
