@@ -45,8 +45,10 @@ def mudancas(a: dict, b: dict, ixp_a: list[dict], ixp_b: list[dict]) -> dict:
             catalogo_asns.append({"cdn": nome, "asns_incluidos": sorted(sb - sa), "asns_retirados": sorted(sa - sb)})
         ma, mb = set(x.get("ixbr") or []), set(y.get("ixbr") or [])
         for ptt in sorted(ma ^ mb):
-            pa = {"date": da, "valor": int(ptt in ma), "meta": {"base": base_a, "coleta_ok": cobre[da].get(ptt, False)}}
-            pb = {"date": db, "valor": int(ptt in mb), "meta": {"base": base_b, "coleta_ok": cobre[db].get(ptt, False)}}
+            # `base` é o hash da lista de ASNs da CDN no catálogo; o texto do motivo diz o que mudou, e a lista mudada vem em `catalogo`
+            desc = "lista de ASNs da CDN no catálogo"
+            pa = {"date": da, "valor": int(ptt in ma), "meta": {"base": base_a, "base_descricao": desc, "coleta_ok": cobre[da].get(ptt, False)}}
+            pb = {"date": db, "valor": int(ptt in mb), "meta": {"base": base_b, "base_descricao": desc, "coleta_ok": cobre[db].get(ptt, False)}}
             av = comp.avaliar(pa, pb)
             item = {"cdn": nome, "ptt": ptt}
             if not av["comparavel"]:

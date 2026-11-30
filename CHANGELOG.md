@@ -1,5 +1,19 @@
 # Notas de versão
 
+## v2.2.87 (cortes das séries resumidos, 2026-11-30)
+
+- **Cortes das séries numa frase curta.** A nota das séries (nacionais de /bgp, tendência e linha do tempo dos perfis) listava um corte por
+  snapshot e chegava a 18 entradas iguais ("falta a medida em um dos pontos") seguidas do hash da definição do método. Agora:
+  snapshots sem a medida antes da primeira ou depois da última não são corte e viram "Medida disponível desde" e "Sem a medida desde"
+  (campos `medida_desde` e `medida_sem_desde`; esses pontos ficam com `comparavel_com_anterior` nulo, como o primeiro de toda série);
+  lacuna no meio vira um corte só, com o período; cortes seguidos pelos mesmos motivos se agrupam. O campo novo `cortes` traz cada
+  corte (`tipo` `sem_medida` ou `nao_comparavel`, `de`, `ate`, `snapshots`, `motivos` e o `texto` pronto), e a `nota` passa a ser a frase
+  curta, com datas em DD/MM/AAAA. Na tela, a frase fica visível e o detalhe de cada corte, recolhido.
+- **Sem identificador interno no texto do motivo.** O motivo "método mudou" usa a descrição legível (`metodo_descricao`: "definição de
+  rota brasileira", "regras do índice de prontidão") e a base das CDNs em `/cdns/mudancas` diz "lista de ASNs da CDN no catálogo"; o hash
+  continua no `meta` de cada ponto.
+- Variação e datas visíveis da série e da linha do tempo em DD/MM/AAAA.
+
 ## v2.2.86 (Nio e V.tal fora da marca OI, 2026-11-29)
 
 - **Tabela curada de marcas (versão 3).** A marca OI, declarada ao SICI, juntava Oi S.A., V.tal e Client Co; a Client Co (hoje Nio) foi

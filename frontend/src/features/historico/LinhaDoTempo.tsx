@@ -6,8 +6,9 @@
 import { Link } from '../../components/layout/LinkDatado'
 import { ComoLer } from '../../components/ui'
 import { VerDados } from '../../components/ui/VerDados'
+import { formatarData } from '../../lib/datas'
 import type { HistoricoBloco, HistoricoEvento, MetricaHistorico } from '../../types/api'
-import { textoVariacao } from '../series/SerieComparavel'
+import { NotaCortes, textoVariacao } from '../series/SerieComparavel'
 import { fraseEvento, METRICAS_ESCOPO, ROTULO_ESTADO, ROTULO_METRICA } from './rotulos'
 
 const fmt = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
@@ -69,7 +70,7 @@ export function LinhaDoTempo({ historico, escopo }: { historico?: HistoricoBloco
   return (
     <div className="space-y-4">
       <p className="text-xs text-gray-500">
-        {historico.serie.length} {historico.serie.length === 1 ? 'snapshot' : 'snapshots'} com histórico, de {historico.serie[0].date} a {historico.serie[historico.serie.length - 1].date}
+        {historico.serie.length} {historico.serie.length === 1 ? 'snapshot' : 'snapshots'} com histórico, de {formatarData(historico.serie[0].date)} a {formatarData(historico.serie[historico.serie.length - 1].date)}
         {historico.snapshots_com_historico > historico.serie.length && ` (${historico.snapshots_com_historico} existem)`}. Os eventos são diferenças observadas entre snapshots, sem causa atribuída.
       </p>
       {!historico.completo && (
@@ -85,10 +86,10 @@ export function LinhaDoTempo({ historico, escopo }: { historico?: HistoricoBloco
             <div key={m} className="rounded border border-gray-200 p-2" data-testid="linha-do-tempo-metrica" data-metrica={m}>
               <div className="text-xs text-gray-500">{ROTULO_METRICA[m] ?? m}</div>
               <div className="text-lg font-semibold tabular-nums">{fmt(pontos[pontos.length - 1].v)}</div>
-              <div className="text-xs text-gray-500 tabular-nums">em {pontos[pontos.length - 1].date}</div>
+              <div className="text-xs text-gray-500 tabular-nums">em {formatarData(pontos[pontos.length - 1].date)}</div>
               <Mini pontos={pontos} datasEvento={datasEvento} metrica={anotada} minLinha={regra?.min_pontos_linha ?? 4} />
               {variacao && <div className="text-xs text-gray-600" data-testid="linha-do-tempo-variacao">{variacao}</div>}
-              {anotada?.nota && <div className="mt-0.5 text-xs text-gray-600">{anotada.nota}</div>}
+              <NotaCortes nota={anotada?.nota} cortes={anotada?.cortes} testId="linha-do-tempo-nota" />
             </div>
           )
         })}

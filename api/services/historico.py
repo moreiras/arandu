@@ -247,8 +247,7 @@ def tendencia(repo: HistoricoRepo, escopo: str, metrica: str, de: Optional[str] 
                 "motivos": [m["codigo"] for m in v["motivos"]]}
     out = {"escopo": escopo, "metrica": metrica, "total": len(serie), "serie": serie, "variacao": variacao,
            "segmentos": a["segmentos"], "desenhar_linha": a["desenhar_linha"], "comparabilidade": comp.regra()["texto"]}
-    if "nota" in a:
-        out["nota"] = a["nota"]
+    out.update({k: a[k] for k in ("nota", "cortes", "medida_desde", "medida_sem_desde") if k in a})
     return out
 
 
@@ -281,8 +280,7 @@ def _metricas_perfil(escopo: str, serie: list[dict], colunas: list[str], estrang
         if v:
             m["variacao"] = {"de": v["de"], "para": v["para"], "calculada": v["calculada"], "absoluta": v.get("absoluta"), "unidade": v.get("unidade"), "pct": v.get("pct"),
                              "motivos": [x["codigo"] for x in v["motivos"]]}
-        if "nota" in a:
-            m["nota"] = a["nota"]
+        m.update({k: a[k] for k in ("nota", "cortes", "medida_desde", "medida_sem_desde") if k in a})
         out.append(m)
     return out
 

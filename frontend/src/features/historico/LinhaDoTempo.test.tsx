@@ -26,10 +26,10 @@ describe('LinhaDoTempo', () => {
   it('desenha uma miniatura por métrica com o valor mais recente, a data e, sem anotação da API, nenhuma variação', () => {
     const { container } = ver(historico)
     const cartao = screen.getAllByTestId('linha-do-tempo-metrica')[0]
-    expect(cartao.textContent).toMatch(/Usuários estimados \(APNIC\)140em 2026-10-31/)
+    expect(cartao.textContent).toMatch(/Usuários estimados \(APNIC\)140em 31\/10\/2026/)
     expect(screen.queryByTestId('linha-do-tempo-variacao')).toBeNull()
     expect(container.querySelectorAll('svg').length).toBe(3)
-    expect(screen.getByText(/3 snapshots com histórico, de 2026-10-29 a 2026-10-31/)).toBeTruthy()
+    expect(screen.getByText(/3 snapshots com histórico, de 29\/10\/2026 a 31\/10\/2026/)).toBeTruthy()
   })
 
   it('lista os eventos como diferença observada, com o estado e o destaque de RPKI inválido', () => {
@@ -72,7 +72,7 @@ describe('LinhaDoTempo com a regra de comparabilidade (PT-28)', () => {
   it('variação calculada aparece com o intervalo; a linha só liga trechos com 4 pontos comparáveis', () => {
     const m = { id: 'users', desenhar_linha: true, segmentos: [[0, 1, 2, 3]], pontos: pontos([null, true, true, true]), variacao: { de: '2026-10-01', para: '2026-10-04', calculada: true, absoluta: 3, unidade: 'absoluta', pct: 3, motivos: [] } }
     const { container } = ver(base([m], 4))
-    expect(screen.getByTestId('linha-do-tempo-variacao').textContent).toBe('+3 entre 2026-10-01 e 2026-10-04')
+    expect(screen.getByTestId('linha-do-tempo-variacao').textContent).toBe('+3 entre 01/10/2026 e 04/10/2026')
     expect(container.querySelectorAll('polyline').length).toBe(1)
   })
 
@@ -81,7 +81,7 @@ describe('LinhaDoTempo com a regra de comparabilidade (PT-28)', () => {
     const { container } = ver(base([m], 3))
     expect(container.querySelectorAll('polyline').length).toBe(0)
     expect(container.querySelectorAll('line[stroke-dasharray="3 3"]').length).toBe(1)
-    expect(screen.getByTestId('linha-do-tempo-variacao').textContent).toMatch(/Variação não calculada entre 2026-10-01 e 2026-10-03: um dos pontos está numa data atípica marcada/)
+    expect(screen.getByTestId('linha-do-tempo-variacao').textContent).toMatch(/Variação não calculada entre 01\/10\/2026 e 03\/10\/2026: um dos pontos está numa data atípica marcada/)
   })
 
   it('traz o "Como ler" da regra, a tabela dos mesmos números e a marca de data atípica no evento', () => {

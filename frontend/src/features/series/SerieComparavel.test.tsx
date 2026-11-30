@@ -22,7 +22,9 @@ const cortada: MetricaSerie = {
   segmentos: [[0, 1], [2, 3]],
   pontos: [ponto('2026-11-01', 50, null), ponto('2026-11-08', 52), ponto('2026-11-15', 60, false, ['metodo_mudou']), ponto('2026-11-22', 62)],
   variacao: { de: '2026-11-15', para: '2026-11-22', calculada: true, absoluta: 2, unidade: 'pp', motivos: [] },
-  nota: 'Série cortada onde os pontos não são comparáveis: 2026-11-15 (o método ou a regra de cálculo mudou entre os pontos).',
+  nota: 'Um corte na série, em 15/11/2026, por mudança de método.',
+  cortes: [{ tipo: 'nao_comparavel', de: '2026-11-15', ate: '2026-11-15', snapshots: 1, motivos: [{ codigo: 'metodo_mudou', texto: 'o método ou a regra de cálculo mudou entre os pontos', detalhe: 'definição de rota brasileira' }],
+    texto: 'Em 15/11/2026: o método ou a regra de cálculo mudou entre os pontos (definição de rota brasileira).' }],
 }
 
 describe('SerieComparavel', () => {
@@ -31,8 +33,14 @@ describe('SerieComparavel', () => {
     expect(container.querySelectorAll('polyline')).toHaveLength(0)
     expect(container.querySelectorAll('circle')).toHaveLength(4)
     expect(container.querySelectorAll('line')).toHaveLength(1)
-    expect(screen.getByTestId('serie-nota').textContent).toContain('2026-11-15')
-    expect(screen.getByTestId('serie-variacao').textContent).toBe('+2 p.p. entre 2026-11-15 e 2026-11-22')
+    expect(screen.getByTestId('serie-nota').textContent).toBe('Um corte na série, em 15/11/2026, por mudança de método.')
+    // o detalhe de cada corte fica recolhido, com o texto pronto da API
+    const recolhido = screen.getByTestId('serie-cortes')
+    expect(recolhido.tagName).toBe('DETAILS')
+    expect(recolhido.hasAttribute('open')).toBe(false)
+    expect(recolhido.textContent).toContain('Ver o corte')
+    expect(recolhido.textContent).toContain('Em 15/11/2026: o método ou a regra de cálculo mudou entre os pontos (definição de rota brasileira).')
+    expect(screen.getByTestId('serie-variacao').textContent).toBe('+2 p.p. entre 15/11/2026 e 22/11/2026')
     expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/1 corte/)
     const tabela = within(screen.getByTestId('ver-dados')).getByRole('table')
     expect(tabela.textContent).toContain('Não: o método ou a regra de cálculo mudou entre os pontos')
@@ -40,10 +48,18 @@ describe('SerieComparavel', () => {
   })
 
   it('desenha a linha quando o trecho tem 4 pontos comparáveis', () => {
-    const m: MetricaSerie = { ...cortada, desenhar_linha: true, segmentos: [[0, 1, 2, 3]], nota: undefined, pontos: [ponto('2026-11-01', 50, null), ponto('2026-11-08', 52), ponto('2026-11-15', 53), ponto('2026-11-22', 55)] }
+    const m: MetricaSerie = { ...cortada, desenhar_linha: true, segmentos: [[0, 1, 2, 3]], nota: undefined, cortes: undefined, pontos: [ponto('2026-11-01', 50, null), ponto('2026-11-08', 52), ponto('2026-11-15', 53), ponto('2026-11-22', 55)] }
     const { container } = render(<SerieComparavel metrica={m} regra={regra} />)
     expect(container.querySelectorAll('polyline')).toHaveLength(1)
     expect(container.querySelectorAll('line')).toHaveLength(0)
+    expect(screen.queryByTestId('serie-nota')).toBeNull()
+  })
+
+  it('medida que começa tarde mostra só a frase curta, sem recolhido de cortes', () => {
+    const m: MetricaSerie = { ...cortada, nota: 'Medida disponível desde 15/11/2026.', cortes: undefined, medida_desde: '2026-11-15' }
+    render(<SerieComparavel metrica={m} regra={regra} />)
+    expect(screen.getByTestId('serie-nota').textContent).toBe('Medida disponível desde 15/11/2026.')
+    expect(screen.queryByTestId('serie-cortes')).toBeNull()
   })
 
   it('ponto sem valor não vira zero: não é desenhado e aparece como traço na tabela', () => {
