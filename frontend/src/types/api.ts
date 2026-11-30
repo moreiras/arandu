@@ -1376,7 +1376,7 @@ export interface GrupoSocietarioCnpj {
 }
 
 /** Regra pela qual o nome do grupo foi escolhido (D5): marca curada, o CNPJ com mais acessos no SICI, ou o menor CNPJ (nenhum declara acessos). */
-export type NomeGrupoRegra = 'marca_curada' | 'maior_acesso_sici' | 'menor_cnpj'
+export type NomeGrupoRegra = 'grupo_curado' | 'marca_curada' | 'maior_acesso_sici' | 'menor_cnpj'
 
 /** S.A. no agrupamento (P8): o quadro da Receita de S.A. não traz acionistas, então não liga. Presente só quando `grupo_inferivel` é `false`. */
 export interface GrupoNaoInferivel {
@@ -3186,10 +3186,10 @@ export interface GrupoTecnico {
 export interface GrupoRelacoes {
   grupo_id: string; classificacao: string | null; empresas: number; referencia_receita: string | null
   tipos: Record<string, string>
-  ligacoes: { tipo: string; tipo_rotulo: string; de: string; para: string; de_nome: string; para_nome: string; socios: number | null; forca?: 'forte' | 'fraca'; classes_qualificacao?: string[] }[]
+  ligacoes: { tipo: string; tipo_rotulo: string; de: string; para: string; de_nome: string; para_nome: string; socios: number | null; forca?: 'forte' | 'fraca' | 'curada'; classes_qualificacao?: string[]; base?: string; fonte?: string }[]
   /** Rótulos das classes de qualificação e da força da evidência, a regra de ligação e o resumo (só em snapshots novos). */
   classes?: Record<string, string>; forcas?: Record<string, string>; regra_ligacao?: string
-  resumo?: { ligacoes: number; fortes: number; fracas: number }
+  resumo?: { ligacoes: number; fortes: number; fracas: number; curadas?: number }
   fora_do_grupo: { total: number; itens: { cnpj: string; empresa: string; tipo: string; tipo_rotulo: string; socios_em_comum: number | null; liga_a: string[] }[] }
   controladoras_externas: { cnpj_basico: string; razao_social: string | null; situacao_cadastral: string | null; natureza_juridica: string | null; controla: string[] }[]
   natureza: string; limites: string

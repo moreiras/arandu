@@ -41,8 +41,10 @@ def carregar_curada(caminho: Path | None = None) -> dict:
     `estrangeiro` do índice ASN ↔ CNPJ (`api/services/operadoras.py`). Fica fora de `marcas` porque não liga nome de marca a raiz (não
     mexe no RQUAL nem no Consumidor.gov.br). `redes_de_terceiro` liga a raiz de uma operadora sem ASN próprio aos ASNs de OUTRA raiz cuja rede a
     atende (Nio → V.tal): o vínculo `rede_terceiro`. `nomes_curados` (`{raiz: {"nome", "base", "data"}}`) troca o nome declarado ao SICI quando ele
-    ficou para trás (a Client Co vendida pela Oi continua declarando "OI"); quem exibe guarda o declarado ao lado. Falha alto em raiz mal formada e
-    em entrada sem base ou data."""
+    ficou para trás (a Client Co vendida pela Oi continua declarando "OI"); quem exibe guarda o declarado ao lado. `grupos_curados`
+    (`[{"nome", "data", "vinculos": [{"raizes": (a, b), "base", "fonte"}]}]`) une no mesmo grupo de empresas duas raízes que o quadro da Receita não liga
+    (S.A. traz diretoria, não acionistas): a aresta `vinculo_curado` de `sources.socios_grupos`. Falha alto em raiz mal formada, em entrada sem base ou data
+    e em raiz de dois grupos curados."""
     doc = yaml.safe_load((caminho or CAMINHO_CURADA).read_text(encoding="utf-8"))
     marcas = {}
     for m in doc["marcas"]:
@@ -76,8 +78,22 @@ def carregar_curada(caminho: Path | None = None) -> dict:
         if not re.fullmatch(r"\d{8}", raiz) or not n.get("nome") or not n.get("base") or not n.get("data") or raiz in nomes:
             raise ValueError(f"curada_marcas_operadoras: nome curado inválido ou repetido para a raiz {raiz!r}: raiz, nome, base e data são obrigatórios")
         nomes[raiz] = {"nome": n["nome"], "base": n["base"], "data": str(n["data"])}
+    grupos, dono = [], {}
+    for g in doc.get("grupos_curados") or []:
+        if not g.get("nome") or not g.get("data") or not g.get("vinculos"):
+            raise ValueError(f"curada_marcas_operadoras: grupo curado {g.get('nome')!r} incompleto: nome, data e vínculos são obrigatórios")
+        vinculos = []
+        for v in g["vinculos"]:
+            raizes = [str(r) for r in v.get("raizes") or []]
+            if len(raizes) != 2 or len(set(raizes)) != 2 or any(not re.fullmatch(r"\d{8}", r) for r in raizes) or not v.get("base"):
+                raise ValueError(f"curada_marcas_operadoras: vínculo inválido no grupo curado {g['nome']!r}: duas raízes diferentes de 8 dígitos e base são obrigatórias")
+            for r in raizes:
+                if dono.setdefault(r, g["nome"]) != g["nome"]:
+                    raise ValueError(f"curada_marcas_operadoras: a raiz {r} está nos grupos curados {dono[r]!r} e {g['nome']!r}")
+            vinculos.append({"raizes": tuple(raizes), "base": v["base"], "fonte": v.get("fonte")})
+        grupos.append({"nome": g["nome"], "data": str(g["data"]), "vinculos": vinculos})
     return {"versao": doc["versao"], "curada_em": str(doc["curada_em"]), "fonte_da_curadoria": doc["fonte_da_curadoria"], "marcas": marcas, "aliases_consumidor_gov": aliases,
-            "asns_estrangeiros": estrangeiros, "redes_de_terceiro": terceiros, "nomes_curados": nomes}
+            "asns_estrangeiros": estrangeiros, "redes_de_terceiro": terceiros, "nomes_curados": nomes, "grupos_curados": grupos}
 
 
 def aplicar_nome_curado(agg: dict, nomes: dict[str, dict], cnpj: str) -> None:

@@ -1346,6 +1346,11 @@
    "tamanho": 2
   }
  ],
+ "grupos_curados": {
+  "aplicados": [],
+  "fonte": "config/curada_marcas_operadoras.yaml (grupos_curados)",
+  "fora_da_base": []
+ },
  "receita_dump_reference": "2026-09",
  "regra_qualificacao": {
   "a_confirmar": [

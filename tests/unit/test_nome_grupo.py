@@ -48,3 +48,28 @@ def test_lider_do_mercado_municipal_usa_a_mesma_regra():
     assert sem["empresa"] == "CLARO S.A." and sem["nome_regra"] == "maior_acesso_sici"                # não "EMBRATEL TV SAT ...", o nome mais longo
     com = calcular_mercado_grupos(muns, [{**grupos[0], "cnpjs": list(NOMES) + ["44444444000104"]}], CURADA)["municipios"]["1"]["lider_grupo"]
     assert com["empresa"] == "CLARO" and com["nome_regra"] == "marca_curada"
+
+
+def test_grupo_curado_da_o_nome_antes_da_marca_curada():
+    curado = {"nome": "V.tal-Nio", "vinculos": [{"raizes": ["11111111", "22222222"], "base": "a V.tal comprou a Client Co"}]}
+    r = nome_do_grupo(list(NOMES), {}, lambda c: NOMES.get(c, ""), CURADA, curado)
+    assert (r["nome"], r["nome_regra"], r["nome_base"]) == ("V.tal-Nio", "grupo_curado", "a V.tal comprou a Client Co") and "fora do quadro" in r["nome_regra_texto"]
+    assert nome_do_grupo(list(NOMES), {}, lambda c: NOMES.get(c, ""), CURADA, None)["nome_regra"] != "grupo_curado"
+
+
+def test_tabela_curada_traz_os_grupos_claro_e_vtal_nio_e_recusa_raiz_em_dois_grupos(tmp_path):
+    import pytest
+    from core import marcas
+    gs = {g["nome"]: g for g in marcas.carregar_curada()["grupos_curados"]}
+    assert {r for v in gs["Claro"]["vinculos"] for r in v["raizes"]} == {"40432544", "66970229", "08170849"}
+    assert {r for v in gs["V.tal-Nio"]["vinculos"] for r in v["raizes"]} == {"02041460", "53420564", "76535764"}
+    assert all(v["base"] for g in gs.values() for v in g["vinculos"])
+    cabeca = "versao: 1\ncurada_em: 2026-11-30\nfonte_da_curadoria: teste\nmarcas: []\n"
+    dois = cabeca + ("grupos_curados:\n  - {nome: A, data: 2026-11-30, vinculos: [{raizes: ['11111111', '22222222'], base: x}]}\n"
+                     "  - {nome: B, data: 2026-11-30, vinculos: [{raizes: ['22222222', '33333333'], base: y}]}\n")
+    (tmp_path / "c.yaml").write_text(dois, encoding="utf-8")
+    with pytest.raises(ValueError, match="grupos curados"):
+        marcas.carregar_curada(tmp_path / "c.yaml")
+    (tmp_path / "c.yaml").write_text(cabeca + "grupos_curados:\n  - {nome: A, data: 2026-11-30, vinculos: [{raizes: ['11111111', '11111111'], base: x}]}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="vínculo inválido"):
+        marcas.carregar_curada(tmp_path / "c.yaml")
