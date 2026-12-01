@@ -55,6 +55,7 @@ um traz o uso e as variáveis.
 | `sbom.sh` | SBOM CycloneDX (dependências Python e do frontend, componentes compilados; `--imagens` inclui as imagens) e verificação com o Grype; o mesmo que os jobs `sbom` da CI. |
 | `travar-dependencias.sh` | Regrava `requirements.lock` e `requirements-dev.lock` (transitivas e hashes) a partir dos `requirements*.txt`, na imagem-base de produção. |
 | `replay.py`, `replay_expected.json` | Reconstrói o publicado de uma data e compara com o original; as diferenças explicadas ficam no JSON. |
+| `avaliar_vinculos.py` | Mede o vínculo entre empresas e ASNs nos grupos (cobertura, referência `tests/fixtures/vinculos/referencia.yaml`, integridade, estabilidade, produtores) e grava `data/ops/vinculos/{data}.json` e a amostra de revisão. |
 | `scorecard.py` | Painel com testes, contratos, replay, tempos, disco, uso e coleta (`data/ops/scorecard/`). |
 | `conferir_estratos_snapshot.py` | Confere as relações entre ASNs de um snapshot publicado: rebaixo por estrato, cobertura da probabilidade calibrada e estabilidade. |
 | `codemod_1_2_2.py` | Codemod da renomeação das pastas de coleta e análise para `sources/` e `products/`; os testes dos atalhos (`collector/`, `enrich/`, `analysis/`) o usam como referência do mapeamento. |
