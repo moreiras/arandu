@@ -1,0 +1,35 @@
+# Parâmetros do vínculo entre empresas (grupo econômico) e dos sinais que o alimentam.
+# Plano: plano-melhoria-vinculos.md. Decisões do mantenedor M1 a M6 (2026-12-01).
+# Os valores iniciais são os do plano; a calibração (F0, scripts/avaliar_vinculos.py) os revisa. Mudança aqui muda grupos: registre no CHANGELOG.
+
+versao: 1
+
+grupo:
+  # Uma aresta provável não une dois componentes que já têm, cada um, pelo menos este número de raízes (guarda de fusão).
+  limite_fusao_provavel: 5
+
+societario:
+  # Holding ou pessoa com participação em mais raízes que isto não liga pelo salto de profundidade 1 (fundos, grandes grupos).
+  grau_max_profundidade_1: 25
+
+contato:
+  # Um contato só conta se aparece em no máximo este número de raízes do universo (e-mail, telefone, endereço) ...
+  max_raizes_contato: 2
+  # ... e o domínio corporativo, em no máximo este número.
+  max_raizes_dominio: 3
+  # Frequência em toda a Receita (todos os setores): acima disto o contato é de escritório, não da empresa.
+  max_empresas_receita: 3
+  # Domínios de e-mail gratuito: só igualdade exata do e-mail conta, e só como reforço.
+  dominios_gratuitos: [gmail.com, hotmail.com, hotmail.com.br, outlook.com, outlook.com.br, yahoo.com, yahoo.com.br, bol.com.br,
+                       uol.com.br, terra.com.br, live.com, icloud.com, msn.com, ig.com.br, globo.com, globomail.com, zipmail.com.br, r7.com]
+  # Termos que só rebaixam e ordenam a revisão (nunca decidem sozinhos).
+  termos_escritorio: [contab, contad, contabil, advoc, advs, juridic, assessor, consult, despach, legaliz, regulariz, outorga, licenc,
+                      escritorio, fiscal, auditor]
+  # Termos genéricos removidos do núcleo do domínio antes de comparar com o nome das empresas.
+  termos_genericos_dominio: [telecomunicacoes, telecom, internet, provedor, fibra, online, digital, conect, connect, servicos, ltda,
+                             wifi, rede, link, info, tele, web, net, tec, com, br]
+  tamanho_min_nucleo_dominio: 3
+
+dominio:
+  # Domínio de contato RDAP/PeeringDB de um ASN igual ao domínio corporativo da operadora: no máximo este número de raízes.
+  max_raizes_dominio_asn: 2
