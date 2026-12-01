@@ -233,3 +233,14 @@ def test_municipio_nao_reforca_sinal_de_endereco(base):
     scm = {"by_cnpj": {"32000001000100": rec("ALFA COMERCIO LTDA"), "32000002000100": rec("GAMA SERVICOS LTDA")}}
     x = _rodar(base, {"anatel_scm.json.gz": scm})[("32000001", "32000002")]
     assert x["grau"] == "indicio" and "municipio" not in x["detalhe"].get("reforcos", [])
+
+
+@pytest.mark.parametrize("nome_b, grau", [("OUTRA REDE LTDA", "indicio"), ("KYRONEX REDES LTDA", "provavel")])
+def test_dominio_do_asn_sozinho_so_e_provavel_com_a_marca_das_duas(base, nome_b, grau):
+    """Consultoria de ASN registra a rede do cliente com o próprio domínio: o domínio com o nome de um lado só não basta."""
+    docs = {"anatel_scm.json.gz": {"by_cnpj": {"33000001000100": [{"razao_social": "KYRONEX TELECOM LTDA", "email": "adm@kyronex.com.br"}],
+                                               "33000002000100": [{"razao_social": nome_b}]}},
+            "registro_br.json.gz": {"asns": [{"asn": 64512, "name": nome_b, "cnpj": "33000002000100"}]},
+            "rdap_contatos.json.gz": {"contatos": {"64512": {"status": "completo", "contatos": [{"papel": "technical", "email": "noc@kyronex.com.br"}]}}}}
+    x = _rodar(base, docs)[("33000001", "33000002")]
+    assert x["tipo"] == "dominio" and x["grau"] == grau

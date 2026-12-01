@@ -311,8 +311,9 @@ def _sinais_dos_pares(u: _Universo, cfg: dict, raizes_de: dict, descartes: Count
                 continue   # domínio de terceiro: o núcleo não está no nome de nenhuma das duas
             fa, fb = u.sinais[a][(tipo, valor)], u.sinais[b][(tipo, valor)]
             cruzado = tipo == "dominio" and ((fa <= CADASTRAIS and fb <= OPERACIONAIS) or (fb <= CADASTRAIS and fa <= OPERACIONAIS))
+            dos_dois = bool(nucleo) and all(any(nucleo in n.replace(" ", "") for n in u.nomes.get(r, ())) for r in (a, b))
             pares[(a, b)].append({"tipo": tipo, "fam": _familia(tipo), "fontes": fa | fb, "freq": freq, "escritorio": escritorio,
-                                  "cruzado": cruzado, "n_raizes": len(raizes)})
+                                  "cruzado": cruzado, "n_raizes": len(raizes), "marca_dos_dois": dos_dois})
             gerou = True
         if not gerou:
             descartes["dominio_sem_relacao_com_o_nome"] += 1
@@ -377,8 +378,12 @@ def calcular(u: _Universo, cfg: dict, date_str: str, centroides: dict | None = N
             ok = [s for s in cruzados if not s["escritorio"] and s["n_raizes"] <= dom_asn_max]
             if ok:
                 outro = any(s["fam"] in ("telefone", "endereco") for s in validos)
-                arestas.append(vinculos.aresta(a, b, "dominio", "forte" if outro else "provavel", evidencias(ok, True),
-                                               reforcos=reforcos, com_outro_contato=outro))
+                # Sozinho, o domínio do ASN só é provável quando é a marca das duas empresas: na amostra real de 2026-11-29, metade dos
+                # casos em que o domínio tinha o nome de um lado só era consultoria de ASN registrando a rede do cliente com o próprio domínio.
+                marca = any(s["marca_dos_dois"] for s in ok)
+                grau = "forte" if outro else "provavel" if marca else "indicio"
+                arestas.append(vinculos.aresta(a, b, "dominio", grau, evidencias(ok, True),
+                                               reforcos=reforcos, com_outro_contato=outro, marca_dos_dois=marca))
             elif any(s["escritorio"] for s in cruzados):
                 arestas.append(vinculos.aresta(a, b, "dominio", "indicio", evidencias(cruzados, True), termo_de_escritorio=True))
             else:
