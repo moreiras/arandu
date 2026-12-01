@@ -49,3 +49,12 @@ def test_lista_branca_remove_contato():
     est = rc.estabelecimento(_row(E_EMAIL="A@B.EXEMPLO", E_DDD1="11", E_TEL1="30001000", E_LOGRADOURO="RUA X", E_CEP="01000000"))
     assert {"em", "t", "en"} <= set(est)
     assert set(rc.publicavel(est)) == set(est) - {"em", "t", "en"}
+
+
+def test_telefone_ignora_o_nono_digito_e_descarta_ddd_inexistente():
+    from core import contatos
+    assert contatos.telefone("(11) 98888-7777") == contatos.telefone("11 8888-7777") == "1188887777"   # celular antes e depois do nono dígito
+    assert contatos.telefone("+55 11 98888-7777") == contatos.telefone("011 98888-7777") == "1188887777"
+    assert contatos.telefone("1130001000") == "1130001000"
+    assert contatos.telefone("0800 123 4567") is None and contatos.telefone("0300 123 4567") is None     # sem DDD: não é número local
+    assert contatos.telefone("3000-1000") is None and contatos.telefone("11 0000-0000") is None

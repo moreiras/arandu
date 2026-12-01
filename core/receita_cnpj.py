@@ -12,8 +12,8 @@ de ASN do Registro.br e das holdings sócias, e todo estabelecimento com CNAE 61
 
 Contato e endereço (decisão M4 do mantenedor, 2026-12-01, plano de vínculos): cada estabelecimento guardado leva `em` (e-mail em minúsculas), `t`
 (telefones DDD+número, só dígitos) e `en` (tipo do logradouro, logradouro, número, complemento, bairro e CEP), inclusive de pessoa natural, para casar
-empresas pelo contato. Esses campos existem SÓ no normalizado (`receita_cnpj.json.gz`): nunca vão para `published/`, API nem MCP. Quem publica a partir
-deste arquivo passa pela lista branca `CAMPOS_PUBLICAVEIS` / `publicavel()`.
+empresas pelo contato. Esses campos existem SÓ no normalizado, em `receita_cnpj_contatos.json.gz` (até o esquema 2, dentro de `receita_cnpj.json.gz`):
+nunca vão para `published/`, API nem MCP. Quem publica a partir do cadastro passa pela lista branca `CAMPOS_PUBLICAVEIS` / `publicavel()`.
 """
 from __future__ import annotations
 

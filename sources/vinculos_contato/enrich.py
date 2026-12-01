@@ -8,7 +8,7 @@
 
 Entradas (todas opcionais), em normalized/{date}/summary/:
   anatel_{scm,smp,stfc,seac}.json.gz   e-mail, telefone, endereço e município das outorgas (cadastral)
-  receita_cnpj.json.gz                 e-mail, telefones e endereço dos estabelecimentos e `contatos_frequencia` (cadastral)
+  receita_cnpj.json.gz                 nomes; receita_cnpj_contatos.json.gz: e-mail, telefones e endereço dos estabelecimentos e `contatos_frequencia` (cadastral)
   rdap_contatos.json.gz                e-mails dos contatos RDAP do ASN (operacional)
   peeringdb_contacts.json.gz           e-mails dos contatos PeeringDB (operacional)
   peeringdb_networks.json.gz           site da rede (só o domínio; operacional)
@@ -185,12 +185,21 @@ def _carregar(base: Path, date_str: str, cfg: dict, log) -> _Universo:
     rec = _ler(base, date_str, "receita_cnpj.json.gz", log)
     if rec is not None:
         u.entradas[RECEITA] = len(rec.get("estabelecimentos") or {})
-        u.freq_receita = rec.get("contatos_frequencia") or {}
         for raiz, e in (rec.get("empresa") or {}).items():
             u.nome(raiz, (e or {}).get("razao"))
         for raiz, ests in (rec.get("estabelecimentos") or {}).items():
-            for est in ests:   # arquivo antigo não tem em, t, en: só não gera sinal
+            for est in ests:
                 u.nome(raiz, est.get("n"))
+        # Desde o esquema 3 o contato vem num arquivo à parte (com `c` e `m`); até o esquema 2, nos próprios estabelecimentos. Esquema 1 não tem
+        # contato: só não gera sinal.
+        if rec.get("arquivo_contatos"):
+            rec = None                                   # o cadastro sai da memória antes de o arquivo de contato entrar
+            cont = _ler(base, date_str, "receita_cnpj_contatos.json.gz", log) or {}
+            por_raiz, u.freq_receita = cont.get("contatos"), cont.get("contatos_frequencia") or {}
+        else:
+            por_raiz, u.freq_receita = rec.get("estabelecimentos"), rec.get("contatos_frequencia") or {}
+        for raiz, ests in (por_raiz or {}).items():
+            for est in ests:
                 if est.get("m", 1) != 1:
                     # Só a matriz: filial de rede (agência bancária dentro de um tribunal, loja num shopping) divide endereço e telefone
                     # do prédio com outra empresa sem ligação nenhuma (medido em 2026-11-29: bancos, tribunais e supermercados num grupo só).

@@ -43,13 +43,17 @@ def dominio_do_email(email: Optional[str]) -> str:
 
 
 def telefone(texto) -> Optional[str]:
-    """DDD + 8 últimos dígitos, ou None se não há DDD (menos de 10 dígitos) ou o número é degenerado."""
+    """DDD + 8 últimos dígitos, ou None se não há DDD (menos de 10 dígitos), o DDD não existe ou o número é degenerado.
+
+    Os 8 últimos dígitos descartam o nono dígito do celular: o mesmo celular cadastrado antes (8 dígitos) e depois da mudança (9) dá a mesma chave.
+    Fixo e celular raramente colidem por isso: o fixo começa por 2 a 5, e o celular de 8 dígitos começava, em regra, por 6 a 9. DDD
+    brasileiro não tem zero (11 a 99): isso descarta 0800, 0300 e 0500, que viram "80", "30" e "50" quando o zero inicial sai."""
     d = re.sub(r"\D", "", str(texto or ""))
     if len(d) in (12, 13) and d.startswith("55"):
         d = d[2:]
     if len(d) in (11, 12) and d.startswith("0"):
         d = d[1:]
-    if len(d) not in (10, 11) or len(set(d[2:])) < 2:
+    if len(d) not in (10, 11) or "0" in d[:2] or len(set(d[2:])) < 2:
         return None
     return d[:2] + d[-8:]
 

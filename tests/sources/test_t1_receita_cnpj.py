@@ -25,6 +25,18 @@ def universo(base, date_str):
     write_gz(base / "normalized" / date_str / "summary" / "anatel_scm.json.gz", {"by_cnpj": {"11111111000191": []}})
 
 
+def rodar(date_str, base, log, **kw):
+    """Roda a coleta e devolve o cadastro com o arquivo de contato junto (`contatos`, `contatos_frequencia`, `contagem`)."""
+    resumo = rc.run(date_str, base, log, **kw)
+    s = base / "normalized" / date_str / "summary"
+    doc, cont = read_gz(s / "receita_cnpj.json.gz"), read_gz(s / rc.ARQ_CONTATOS)
+    assert resumo["dump_reference"] == doc["dump_reference"] == cont["dump_reference"] and resumo["esquema"] == doc["esquema"] == cont["esquema"] == rc.ESQUEMA
+    for chave in ("contatos", "contatos_frequencia", "contagem"):
+        assert chave not in doc
+        doc[chave] = cont[chave]
+    return doc
+
+
 def zip_de(fx, nome_zip, arquivo):
     return make_zip(nome_zip, fx("receita_cnpj", arquivo).read_bytes())
 
@@ -44,7 +56,7 @@ def montar(respx_mock, fx, partes=1):
 @respx.mock
 def test_recorta_o_universo_e_o_cnae_61_e_descarta_o_resto(base, log, fx, universo, date_str):
     montar(respx, fx)
-    r = rc.run(date_str, base, log)
+    r = rodar(date_str, base, log)
     assert r["dump_reference"] == "2026-10" and r["linhas_lidas"] == 7
     assert sorted(r["estabelecimentos"]) == ["11111111", "22222222", "33333333", "55555555"]          # 44444444 (CEP/DDD 61) e 66666666 ficam de fora
     assert [e["c"] for e in r["estabelecimentos"]["11111111"]] == ["11111111000191", "11111111000272"]  # matriz e filial, mesmo a filial de CNAE 4321500
@@ -54,7 +66,7 @@ def test_recorta_o_universo_e_o_cnae_61_e_descarta_o_resto(base, log, fx, univer
 @respx.mock
 def test_cnae_61_so_no_secundario_entra(base, log, fx, universo, date_str):
     montar(respx, fx)
-    r = rc.run(date_str, base, log)
+    r = rodar(date_str, base, log)
     est = r["estabelecimentos"]["33333333"][0]
     assert est["p"] == "4711301" and est["x"] == ["4321500", "6110803"] and est["s"] == "08" and est["m"] == 1
 
@@ -62,22 +74,26 @@ def test_cnae_61_so_no_secundario_entra(base, log, fx, universo, date_str):
 @respx.mock
 def test_guarda_contato_e_endereco_normalizados(base, log, fx, universo, date_str):
     montar(respx, fx)
-    r = rc.run(date_str, base, log)
-    e1 = r["estabelecimentos"]["11111111"][0]
+    r = rodar(date_str, base, log)
+    c = r["contatos"]
+    e1 = c["11111111"][0]
+    assert e1["c"] == "11111111000191" and e1["m"] == 1
     assert e1["em"] == "contato@fibraum.exemplo" and e1["t"] == ["1130001000"]
     assert e1["en"] == {"tl": "RUA", "lg": "RUA DAS FLORES", "nu": "100", "co": "SALA 2", "ba": "CENTRO", "cep": "01000000"}
-    assert "em" not in r["estabelecimentos"]["11111111"][1]                                 # filial sem e-mail: a chave não existe
-    e2 = r["estabelecimentos"]["22222222"][0]
+    assert all("em" not in x for x in c["11111111"] if x["c"] == "11111111000272")      # filial sem e-mail: a chave não existe
+    e2 = c["22222222"][0]
     assert e2["em"] == "contato@fibraum.exemplo" and e2["t"] == ["1130001000", "21988887777"]  # minúsculas; dois pares DDD/telefone
-    ei = r["estabelecimentos"]["55555555"][0]                                               # pessoa natural também (decisão M4)
+    ei = c["55555555"][0]                                                                   # pessoa natural também (decisão M4)
     assert ei["em"] == "fulano.pessoal@mail.exemplo" and ei["t"] == ["48991234567"] and ei["en"]["lg"] == "AVENIDA DAS ÁRVORES" and ei["en"]["cep"] == "88015100"
-    assert set(ei) <= set(rc_core.CAMPOS_PUBLICAVEIS) | set(rc_core.CAMPOS_DE_CONTATO)
+    assert set(ei) <= {"c", "m", *rc_core.CAMPOS_DE_CONTATO}
+    # o cadastro, que os outros módulos leem, fica só com os campos publicáveis
+    assert all(set(e) <= rc_core.CAMPOS_PUBLICAVEIS for ests in r["estabelecimentos"].values() for e in ests)
 
 
 @respx.mock
 def test_frequencia_conta_empresas_em_toda_a_receita_e_nunca_subestima(base, log, fx, universo, date_str):
     montar(respx, fx)
-    r = rc.run(date_str, base, log)
+    r = rodar(date_str, base, log)
     f = r["contatos_frequencia"]
     # o mesmo e-mail em 2 empresas (11111111 e 22222222); a filial de 11111111 não soma de novo o telefone (mesma empresa)
     assert f["email"]["contato@fibraum.exemplo"] >= 2 and f["dominio"]["fibraum.exemplo"] >= 2
@@ -97,7 +113,7 @@ def test_universo_inclui_titular_de_asn_e_holding(base, log, fx, date_str):
     write_gz(s / "registro_br.json.gz", {"asns": [{"asn": 64500, "cnpj": "66.666.666/0001-26"}]})      # outro ramo: só entra pelo ASN
     write_gz(s / "receita_socios.json.gz", {"holdings": ["44444444"], "by_cnpj_basico": {}})            # outro ramo: só entra como holding
     montar(respx, fx)
-    r = rc.run(date_str, base, log)
+    r = rodar(date_str, base, log)
     assert {"66666666", "44444444"} <= set(r["estabelecimentos"])
     assert r["universo_por_origem"] == {"outorga": 1, "sici": 1, "titular_asn": 1, "holding": 1}
     assert r["universo_cnpjs_basicos"] == 4 and r["empresa"]["66666666"]["nat"]
@@ -106,7 +122,7 @@ def test_universo_inclui_titular_de_asn_e_holding(base, log, fx, date_str):
 @respx.mock
 def test_sem_receita_socios_so_avisa(base, log, fx, universo, date_str):
     montar(respx, fx)
-    r = rc.run(date_str, base, log)
+    r = rodar(date_str, base, log)
     assert r["universo_por_origem"]["holding"] == 0 and r["universo_por_origem"]["outorga"] == 1
 
 
@@ -132,7 +148,7 @@ def test_contato_frequente_em_muitas_empresas_e_unico_em_uma(base, log, tmp_path
     linhas += [_linha("99999999", cnae="6110803", email="unico@raro.exemplo", tel="30002222", lg="RUA RARA", cep="02000000")]
     z = tmp_path / "e.zip"
     z.write_bytes(_zip_sintetico(linhas))
-    achados: dict = {}
+    achados = rc._Recorte()
     sk = rc._novo_sketch()
     assert rc._estabelecimentos(z, {"00000001"}, achados, sk) == (301, 2)
     f = rc._frequencias(achados, sk)
@@ -145,7 +161,7 @@ def test_filiais_seguidas_da_mesma_empresa_contam_uma_vez(base, log, tmp_path, m
     linhas = [_linha("11111111", ordem=f"{i:04d}", email="x@y.exemplo", tel="30003333") for i in range(1, 6)] + [_linha("22222222", cnae="6110803", email="x@y.exemplo", tel="30003333")]
     z = tmp_path / "e.zip"
     z.write_bytes(_zip_sintetico(linhas))
-    achados: dict = {}
+    achados = rc._Recorte()
     sk = rc._novo_sketch()
     rc._estabelecimentos(z, {"11111111"}, achados, sk)
     assert rc._frequencias(achados, sk)["email"]["x@y.exemplo"] == 2                                  # 2 empresas, não 6 linhas
@@ -165,9 +181,19 @@ def test_mes_coletado_no_esquema_antigo_e_refeito(base, log, fx, universo, date_
 
 
 @respx.mock
+def test_sem_o_arquivo_de_contato_o_mes_e_refeito(base, log, fx, universo, date_str):
+    montar(respx, fx)
+    rc.run(date_str, base, log)
+    (base / "normalized" / date_str / "summary" / rc.ARQ_CONTATOS).unlink()
+    antes = len([c for c in respx.calls if c.request.method == "GET"])
+    rodar(date_str, base, log)
+    assert len([c for c in respx.calls if c.request.method == "GET"]) > antes
+
+
+@respx.mock
 def test_empresario_individual_fica_sem_razao_social_e_sem_nome_fantasia(base, log, fx, universo, date_str):
     montar(respx, fx)
-    r = rc.run(date_str, base, log)
+    r = rodar(date_str, base, log)
     assert "razao" not in r["empresa"]["55555555"] and r["empresa"]["55555555"]["nat"] == "2135"
     assert "n" not in r["estabelecimentos"]["55555555"][0]
     assert "FULANO" not in str(r) and "JOSE DA SILVA" not in str(r)
@@ -177,7 +203,7 @@ def test_empresario_individual_fica_sem_razao_social_e_sem_nome_fantasia(base, l
 @respx.mock
 def test_empresas_simples_e_tabelas_so_dos_cnpjs_guardados(base, log, fx, universo, date_str):
     montar(respx, fx)
-    r = rc.run(date_str, base, log)
+    r = rodar(date_str, base, log)
     assert sorted(r["empresa"]) == ["11111111", "22222222", "33333333", "55555555"] and "66666666" not in r["simples"]
     assert r["empresa"]["22222222"] == {"nat": "2062", "capital": 50000.0, "porte": "03", "razao": "NET DOIS SERVICOS DE INTERNET LTDA"}
     assert r["simples"]["22222222"]["simples"] is True and r["simples"]["22222222"]["simples_in"] == "2019-01-01" and r["simples"]["22222222"]["simples_out"] is None
@@ -189,7 +215,7 @@ def test_empresas_simples_e_tabelas_so_dos_cnpjs_guardados(base, log, fx, univer
 @respx.mock
 def test_varias_partes_somam_e_uma_requisicao_por_vez_com_credencial(base, log, fx, universo, date_str):
     montar(respx, fx, partes=2)
-    r = rc.run(date_str, base, log)
+    r = rodar(date_str, base, log)
     assert r["linhas_lidas"] == 14 and r["estabelecimentos_guardados"] == 10                 # a mesma parte servida 2×: as linhas dobram
     assert all(c.request.headers.get("Authorization", "").startswith("Basic ") for c in respx.calls)
     assert all(c.request.headers.get("User-Agent", "").startswith("arandurape/") for c in respx.calls)

@@ -108,7 +108,7 @@ def test_modulos_servidos_nao_leem_os_campos_de_contato():
     for pasta in ("api", "mcp_server", "products", "publish"):
         for arq in (RAIZ / pasta).rglob("*.py"):
             texto = arq.read_text(encoding="utf-8")
-            assert "contatos_frequencia" not in texto, arq
+            assert "contatos_frequencia" not in texto and "receita_cnpj_contatos" not in texto, arq     # nem o arquivo de contato (esquema 3)
     # quem lê o receita_cnpj para publicar usa a lista branca
     assert "rc.publicavel(" in (RAIZ / "products" / "cadastro_empresas" / "build.py").read_text(encoding="utf-8")
 

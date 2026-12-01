@@ -258,3 +258,19 @@ def test_dominio_frequente_sem_a_marca_de_todas_continua_descartado(base):
     scm = {"by_cnpj": {f"3500000{i}000100": [{"razao_social": n, "email": "adm@quorvax.com.br"}]
                        for i, n in ((1, "QUORVAX INTERNET LTDA"), (2, "QUORVAX SERVICOS LTDA"), (3, "OUTRA EMPRESA LTDA"), (4, "MAIS UMA LTDA"))}}
     assert _rodar(base, {"anatel_scm.json.gz": scm}) == {}
+
+
+def test_contato_da_receita_em_arquivo_a_parte_da_o_mesmo_resultado(base, tmp_path):
+    """Esquema 3 da Receita: o contato vem em `receita_cnpj_contatos.json.gz`; o resultado é o mesmo do esquema 2 (contato dentro do cadastro)."""
+    em, t = "contato@jetztelecom.com.br", ["1130001000"]
+    empresa = {"32000001": {"razao": "JETZ TELECOM LTDA"}, "32000002": {"razao": "JETZ FIBRA LTDA"}}
+    freq = {"email": {em: 2}, "dominio": {"jetztelecom.com.br": 2}, "telefone": {"1130001000": 2}}
+    junto = {"empresa": empresa, "contatos_frequencia": freq,
+             "estabelecimentos": {r: [{"c": r + "000100", "m": 1, "em": em, "t": t}] for r in empresa}}
+    antes = _rodar(base, {"receita_cnpj.json.gz": junto})
+    assert antes
+    outra = tmp_path / "outra"
+    separado = {"empresa": empresa, "arquivo_contatos": "receita_cnpj_contatos.json.gz",
+                "estabelecimentos": {r: [{"c": r + "000100", "m": 1}] for r in empresa}}
+    cont = {"contatos_frequencia": freq, "contatos": {r: [{"c": r + "000100", "m": 1, "em": em, "t": t}] for r in empresa}}
+    assert _rodar(outra, {"receita_cnpj.json.gz": separado, "receita_cnpj_contatos.json.gz": cont}) == antes

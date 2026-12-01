@@ -51,12 +51,16 @@ Campos novos (os antigos continuam, por compatibilidade):
 - Topo: `regra_agrupamento` (texto e parâmetros publicados), `produtores` (cabeçalhos), `fusoes_bloqueadas` (lista de pares de raízes),
   `indicios` (só a contagem), `efeito_da_regra` (comparação com a regra anterior).
 
-## 4. `receita_cnpj.json.gz` (só normalizado; nunca publicado)
+## 4. `receita_cnpj.json.gz` e `receita_cnpj_contatos.json.gz` (só normalizado; nunca publicado)
 
 - Universo: outorgas, SICI, titulares de ASN do Registro.br e holdings sócias (lidas de `receita_socios`), além do CNAE 61.
-- Cada estabelecimento do universo ganha `em` (e-mail em minúsculas), `t` (lista de telefones `DDD+número`, só dígitos) e `en`
-  (`{"tl", "lg", "nu", "co", "ba", "cep"}`).
-- `contatos_frequencia`: `{"email": {valor: n}, "dominio": {valor: n}, "telefone": {valor: n}, "endereco": {chave: n}}`, só para os
+- Esquema 3: o cadastro (`receita_cnpj.json.gz`) só tem campos publicáveis e aponta o arquivo de contato em `arquivo_contatos`. O contato
+  fica em `receita_cnpj_contatos.json.gz`, lido só por `vinculos_contato`: `contatos[raiz]` é a lista dos estabelecimentos com algum
+  contato, cada um com `c` (CNPJ), `m` (1 matriz, 2 filial), `em` (e-mail em minúsculas), `t` (lista de telefones `DDD+número`, só
+  dígitos) e `en` (`{"tl", "lg", "nu", "co", "ba", "cep"}`). No esquema 2, `em`, `t`, `en` e `contatos_frequencia` ficavam no cadastro.
+- A chave de telefone para casar é `DDD + 8 últimos dígitos` (`core.contatos.telefone`): o nono dígito do celular não conta, e número
+  sem DDD válido (0800, 0300) é descartado.
+- `contatos_frequencia` (no arquivo de contato): `{"email": {valor: n}, "dominio": {valor: n}, "telefone": {valor: n}, "endereco": {chave: n}}`, só para os
   valores que aparecem no universo; `n` é o número de **empresas (CNPJs básicos) de qualquer setor** na Receita inteira. Contagem
   aproximada por count-min sketch, que só superestima (erro na direção segura: contato parece mais frequente e liga menos).
   `endereco` usa a chave `CEP|logradouro|número` normalizada.
