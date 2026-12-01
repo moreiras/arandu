@@ -165,7 +165,7 @@ def _roda(base, log, date_str, monkeypatch, quadros):
     return {k: cnpj(k) for k in "ABCDEF"}, sg.run(date_str, base, log)
 
 
-def test_administrador_diretor_e_presidente_sem_participacao_nao_ligam(base, log, date_str, monkeypatch):
+def test_administrador_diretor_e_presidente_sem_participacao_ligam_por_gestao_nao_por_participacao(base, log, date_str, monkeypatch):
     quadros = {"A": [s("2", "Diretor Comum", "***111111**", "10"), s("2", "Dona A", "***000001**", "22")],
                "B": [s("2", "Diretor Comum", "***111111**", "10"), s("2", "Dono B", "***000002**", "22")],
                "C": [s("2", "Presidente Comum", "***222222**", "16"), s("2", "Dono C", "***000003**", "22")],
@@ -173,27 +173,36 @@ def test_administrador_diretor_e_presidente_sem_participacao_nao_ligam(base, log
                "E": [s("2", "Admin Comum", "***333333**", "05"), s("2", "Dono E", "***000005**", "49")],
                "F": [s("2", "Admin Comum", "***333333**", "05"), s("2", "Dono F", "***000006**", "49")]}
     cn, r = _roda(base, log, date_str, monkeypatch, quadros)
-    assert r["grupos"] == [] and r["total_cnpjs_em_grupo"] == 0
-    assert all(not e["mesmo_grupo"] and not e["relacionadas_parcial"] for e in r["by_cnpj"].values())
-    assert r["efeito_da_regra"]["pares_ligados_so_por_cargo_sem_participacao"] == 3
-    assert r["efeito_da_regra"]["grupos_pela_regra_anterior"] == 3 and r["efeito_da_regra"]["grupos"] == 0
+    assert sorted(g["cnpj_basicos"] for g in r["grupos"]) == sorted([sorted(BASICOS[k] for k in par) for par in ("AB", "CD", "EF")])
+    assert all(g["tem_participacao"] is False and g["classificacao"] == "parcial" for g in r["grupos"])         # sem aresta de participação: nada de total/misto
+    for e in r["by_cnpj"].values():
+        assert not e["mesmo_grupo"] and [x["tipo_ligacao"] for x in e["relacionadas_parcial"]] == ["gestao"] and e["relacionadas_parcial"][0]["grau"] == "forte"
+        assert e["grau_no_grupo"] in ("forte", "provavel") and e["tipos_ligacao"] == ["gestao"] and e["sem_outorga"] is False
+    ef = r["efeito_da_regra"]
+    assert ef["pares_ligados_so_por_cargo_sem_participacao"] == 3 and ef["grupos_pela_regra_anterior"] == 3     # a regra D5 anterior (todo registro liga)
+    assert ef["regra_anterior_participacao_so_outorgas"]["grupos"] == 0 and ef["regra_anterior_participacao_so_outorgas"]["grupos_novos"] == 3
+    assert ef["arestas_no_grupo"] == {"gestao": {"forte": 3}}
 
 
 def test_socio_com_participacao_liga_e_a_aresta_guarda_a_classe_sem_nome(base, log, date_str, monkeypatch):
     quadros = {"A": [s("2", "Maria Comum", "***111111**", "22"), s("2", "Diretor Comum", "***222222**", "10")],
                "B": [s("2", "Maria Comum", "***111111**", "49"), s("2", "Diretor Comum", "***222222**", "10"), s("2", "Outro", "***999999**", "22")]}
     cn, r = _roda(base, log, date_str, monkeypatch, quadros)
-    rel = r["by_cnpj"][cn["A"]]["relacionadas_parcial"]
-    assert [x["cnpj"] for x in rel] == [cn["B"]] and rel[0]["socios_em_comum"] == 1                       # só Maria conta; o diretor em comum não
+    rel = [x for x in r["by_cnpj"][cn["A"]]["relacionadas_parcial"] if x["tipo_ligacao"] == "societaria"]
+    assert [x["cnpj"] for x in rel] == [cn["B"]] and rel[0]["socios_em_comum"] == 1                       # só Maria conta como participação; o diretor em comum liga por gestão
     assert rel[0]["classes_qualificacao"] == ["socio", "socio_administrador"] and rel[0]["qualificacoes_em_comum"] == ["22", "49"]
-    assert rel[0]["nomes_em_comum"] == []
+    assert rel[0]["nomes_em_comum"] == [] and rel[0]["grau"] == "forte" and rel[0]["evidencias"][0]["tipo"] == "socio_em_comum"
+    gestao = [x for x in r["by_cnpj"][cn["A"]]["relacionadas_parcial"] if x["tipo_ligacao"] == "gestao"]
+    assert len(gestao) == 1 and gestao[0]["evidencias"][0]["tipo"] == "administrador_em_comum" and gestao[0]["qualificacoes"] == ["10"]
     assert "Maria" not in str(r["by_cnpj"]) and "Diretor Comum" not in str(r["by_cnpj"])                    # nome de pessoa física não é gravado
 
 
-def test_participacao_so_de_um_lado_nao_liga(base, log, date_str, monkeypatch):
+def test_participacao_so_de_um_lado_liga_por_gestao_e_nao_por_participacao(base, log, date_str, monkeypatch):
     quadros = {"A": [s("2", "Pessoa X", "***111111**", "22")], "B": [s("2", "Pessoa X", "***111111**", "10")]}
-    _, r = _roda(base, log, date_str, monkeypatch, quadros)
-    assert r["grupos"] == []                                                                               # dono em A e diretor em B: gestão em B não é quadro comum
+    cn, r = _roda(base, log, date_str, monkeypatch, quadros)
+    (g,) = r["grupos"]                                                                                      # dono em A e diretor em B: gestão
+    assert g["tem_participacao"] is False and [x["tipo_ligacao"] for x in r["by_cnpj"][cn["A"]]["relacionadas_parcial"]] == ["gestao"]
+    assert r["by_cnpj"][cn["A"]]["relacionadas_parcial"][0]["qualificacoes"] == ["10", "22"]
 
 
 def test_qualificacao_ausente_ou_fora_da_tabela_nao_liga(base, log, date_str, monkeypatch):
@@ -243,15 +252,19 @@ def _roda_com_natureza(base, log, date_str, monkeypatch, quadros, naturezas):
     return _roda(base, log, date_str, monkeypatch, quadros)
 
 
-def test_sa_ligada_so_por_diretores_nao_liga_e_sai_nao_inferivel(base, log, date_str, monkeypatch):
+def test_sa_ligada_por_diretores_liga_por_gestao_e_continua_nao_inferivel_por_participacao(base, log, date_str, monkeypatch):
     quadros = {"A": [s("2", "Diretor Comum", "***111111**", "10"), s("2", "Conselheiro Comum", "***222222**", "08")],
                "B": [s("2", "Diretor Comum", "***111111**", "10"), s("2", "Conselheiro Comum", "***222222**", "08")],
                "C": [s("2", "Pessoa Y", "***333333**", "22")], "D": [s("2", "Pessoa Y", "***333333**", "22")]}        # mesmo sócio com participação, mas C e D são S.A.
     cn, r = _roda_com_natureza(base, log, date_str, monkeypatch, quadros, {"A": "2054", "B": "2046", "C": "2054", "D": "2054", "E": "2062", "F": "2062"})
-    assert r["grupos"] == [] and r["total_cnpjs_em_grupo"] == 0
-    for k in "ABCD":
+    assert [g["cnpj_basicos"] for g in r["grupos"]] == [sorted([BASICOS["A"], BASICOS["B"]])]                   # A e B: gestão em S.A. liga (M3); C e D: quadro de S.A. não liga por participação
+    for k in "AB":
         e = r["by_cnpj"][cn[k]]
-        assert e["grupo_inferivel"] is False and e["motivo"] == "sa_quadro_sem_acionistas" and e["grupo_id"] is None and not e["mesmo_grupo"] and not e["relacionadas_parcial"]
+        assert e["grupo_inferivel"] is False and e["motivo"] == "sa_quadro_sem_acionistas" and e["grupo_id"] == f"grp_{BASICOS['A']}"
+        assert [x["tipo_ligacao"] for x in e["relacionadas_parcial"]] == ["gestao"] and e["relacionadas_parcial"][0]["qualificacoes"] == ["08", "10"]
+    for k in "CD":
+        e = r["by_cnpj"][cn[k]]
+        assert e["grupo_inferivel"] is False and e["grupo_id"] is None and not e["mesmo_grupo"] and not e["relacionadas_parcial"]
     for k in "EF":
         assert "grupo_inferivel" not in r["by_cnpj"][cn[k]]
     assert r["efeito_da_regra"]["sociedades_anonimas_sem_inferencia"] == 4 and r["efeito_da_regra"]["natureza_juridica_disponivel"] is True
@@ -319,3 +332,218 @@ def test_vinculo_curado_com_raiz_fora_da_base_e_ignorado_e_registrado(base, log,
     r = sg.run(date_str, base, log, curada=_curada((BASICOS["A"], "99999999")))
     assert r["grupos"] == [] and r["grupos_curados"]["aplicados"] == []
     assert r["grupos_curados"]["fora_da_base"][0]["raizes"] == [BASICOS["A"], "99999999"]
+
+
+# --- Vínculos entre empresas (plano-melhoria-vinculos.md, F1 e F2): universo ampliado, holding, gestão, titular, grau e guardas ---
+
+def _cn(raiz):
+    return raiz + "0001" + sg._cnpj_check_digits(raiz + "0001")
+
+
+def _mundo(base, log, date_str, monkeypatch, quadros, *, outorgas, registro=None, natureza=None, config=None, produtores=None):
+    """Roda o agrupamento com raízes arbitrárias: `outorgas` {raiz: razão social}, `quadros` {raiz: [registros]} (inclui holdings), `registro` {raiz: cnpj de 14 dígitos}
+    dos titulares de ASN, `natureza` {raiz: nat}, `config` sobreposta ao config/vinculos.yaml e `produtores` {nome: [arestas]}."""
+    from core import vinculos as v
+
+    monkeypatch.setattr(sg, "BRASILAPI_DELAY", 0)
+    monkeypatch.setattr(sg, "_fetch_cartao_cnpj", lambda cnpj, client: {"razao_social": ""})
+    cfg = v.carregar_config()
+    monkeypatch.setattr(sg, "carregar_config", lambda: {**cfg, **{k: {**cfg.get(k, {}), **x} for k, x in (config or {}).items()}})
+    summary = base / "normalized" / date_str / "summary"
+    write_gz(summary / "anatel_scm.json.gz", {"by_cnpj": {_cn(r): [{"logradouro": f"Rua {r}", "municipio": "Cidade", "uf": "SP", "razao_social": razao}] for r, razao in outorgas.items()}})
+    write_gz(summary / "receita_socios.json.gz", {"dump_reference": "2026-11", "generated_at": "2026-11-16T00:00:00", "by_cnpj_basico": quadros})
+    if registro is not None:
+        write_gz(summary / "registro_br.json.gz", {"asns": [{"asn": 64500 + i, "name": "X", "cnpj": c} for i, c in enumerate(registro.values())]})
+    if natureza is not None:
+        write_gz(summary / "receita_cnpj.json.gz", {"empresa": {r: {"nat": n} for r, n in natureza.items()}})
+    for nome, arestas in (produtores or {}).items():
+        v.gravar_produtor(base, date_str, nome, arestas, fontes={"teste": "x"})
+    return sg.run(date_str, base, log, curada={"grupos_curados": []})
+
+
+A_, B_, H_, T_ = "10000001", "10000002", "20000001", "30000001"
+
+
+def test_holding_fora_do_universo_liga_pelo_quadro_dela_e_fica_rotulada(base, log, date_str, monkeypatch):
+    # Lexcom: A tem como sócia a holding H; os sócios PF de H são sócios-administradores de B
+    quadros = {A_: [s("1", "HOLDING H", H_, "22"), s("2", "Admin A", "***999999**", "05")],
+               H_: [s("2", "Pessoa X", "***111111**", "22"), s("2", "Pessoa Y", "***222222**", "22")],
+               B_: [s("2", "Pessoa X", "***111111**", "49"), s("2", "Pessoa Y", "***222222**", "49")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A LTDA", B_: "B LTDA"})
+    (g,) = r["grupos"]
+    assert g["cnpj_basicos"] == [A_, B_, H_] and g["graus"] == {"forte": 3, "provavel": 0} and g["tamanho"] == 3
+    h = {m["cnpj_basico"]: m for m in g["membros"]}[H_]
+    assert h["sem_outorga"] is True and h["papel"] == "holding" and h["grau"] == "forte"
+    assert _cn(A_) in g["cnpjs"] and sg._matriz_cnpj(H_) in g["cnpjs"]                                           # a matriz da holding entra, com 14 dígitos
+    eh = r["by_cnpj"][sg._matriz_cnpj(H_)]
+    assert eh["sem_outorga"] is True and eh["papel"] == "holding" and eh["grupo_id"] == g["grupo_id"] and eh["grau_no_grupo"] == "forte"
+    assert r["by_cnpj"][_cn(A_)]["sem_outorga"] is False and "papel" not in r["by_cnpj"][_cn(A_)]
+    por_cnpj = {x["cnpj"]: x for x in r["by_cnpj"][_cn(B_)]["mesmo_grupo"] + r["by_cnpj"][_cn(B_)]["relacionadas_parcial"]}
+    rel = por_cnpj[sg._matriz_cnpj(H_)]                                                                            # B e a holding têm o mesmo quadro de pessoas: relação total
+    assert rel["tipo_relacao"] == "quadro_identico"
+    assert rel["tipo_ligacao"] == "societaria" and rel["grau"] == "forte" and {e["tipo"] for e in rel["evidencias"]} == {"socio_em_comum", "holding_profundidade_1"}
+    assert r["efeito_da_regra"]["arestas_holding_profundidade_1"] == 2
+    ant = r["efeito_da_regra"]["regra_anterior_participacao_so_outorgas"]
+    assert ant["grupos"] == 0 and ant["grupos_novos"] == 1 and ant["membros_sem_outorga"] == 1
+    assert "Pessoa X" not in str(r["by_cnpj"]) and "***111111**" not in str(r)
+
+
+def test_arquivo_antigo_sem_o_quadro_da_holding_nao_liga(base, log, date_str, monkeypatch):
+    quadros = {A_: [s("1", "HOLDING H", H_, "22")], B_: [s("2", "Pessoa X", "***111111**", "49")]}                 # só as outorgas têm quadro (receita_socios antigo)
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A LTDA", B_: "B LTDA"})
+    assert r["grupos"] == [] and sg._matriz_cnpj(H_) not in r["by_cnpj"]
+
+
+def test_holding_de_uma_so_empresa_nao_forma_grupo_nem_membro(base, log, date_str, monkeypatch):
+    quadros = {A_: [s("1", "HOLDING H", H_, "22")], H_: [s("2", "Pessoa X", "***111111**", "22")], B_: [s("2", "Outra", "***222222**", "22")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A LTDA", B_: "B LTDA"})
+    assert r["grupos"] == [] and r["efeito_da_regra"]["guarda_de_grau"]["holdings_de_uma_so_raiz_fora_do_grupo"] == 1
+    assert [h["cnpj_basico"] for h in r["by_cnpj"][_cn(A_)]["holdings_externas"]] == [H_]                        # o cadastro dela continua na empresa controlada
+
+
+def test_titular_de_asn_sem_outorga_entra_como_membro_com_o_cnpj_do_registro(base, log, date_str, monkeypatch):
+    cnpj_t = T_ + "0007" + sg._cnpj_check_digits(T_ + "0007")                                                      # filial: o Registro.br pode trazer qualquer estabelecimento
+    quadros = {A_: [s("2", "Dona Comum", "***111111**", "22")], T_: [s("2", "Dona Comum", "***111111**", "49")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A LTDA"}, registro={T_: cnpj_t})
+    (g,) = r["grupos"]
+    assert g["cnpj_basicos"] == [A_, T_] and cnpj_t in g["cnpjs"]
+    t = {m["cnpj_basico"]: m for m in g["membros"]}[T_]
+    assert t["sem_outorga"] is True and t["papel"] == "titular_asn"
+    assert r["by_cnpj"][cnpj_t]["grupo_id"] == g["grupo_id"] and r["by_cnpj"][cnpj_t]["papel"] == "titular_asn" and sg._matriz_cnpj(T_) not in r["by_cnpj"]
+
+
+def test_gestao_05_de_um_lado_e_49_do_outro_liga(base, log, date_str, monkeypatch):
+    # Acessanet: a mesma pessoa é administradora (05) numa empresa e sócia-administradora (49) na outra
+    quadros = {A_: [s("2", "Pessoa Comum", "***111111**", "05"), s("2", "Dono A", "***222222**", "22")],
+               B_: [s("2", "Pessoa Comum", "***111111**", "49")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A LTDA", B_: "B LTDA"})
+    (g,) = r["grupos"]
+    rel = r["by_cnpj"][_cn(A_)]["relacionadas_parcial"]
+    assert [(x["cnpj"], x["tipo_ligacao"], x["grau"]) for x in rel] == [(_cn(B_), "gestao", "forte")]
+    assert rel[0]["evidencias"][0]["tipo"] == "administrador_em_comum" and rel[0]["qualificacoes"] == ["05", "49"] and rel[0]["pessoas_em_comum"] == 1
+    assert g["graus"] == {"forte": 2, "provavel": 0} and g["tem_participacao"] is False
+
+
+def test_gestao_no_quadro_de_sa_liga_e_a_sa_continua_sem_acionistas_no_quadro(base, log, date_str, monkeypatch):
+    quadros = {A_: [s("2", "Diretor Comum", "***111111**", "10")], B_: [s("2", "Diretor Comum", "***111111**", "22")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A S.A.", B_: "B LTDA"}, natureza={A_: "2054", B_: "2062"})
+    (g,) = r["grupos"]
+    assert g["cnpj_basicos"] == [A_, B_] and r["by_cnpj"][_cn(A_)]["grupo_inferivel"] is False and "grupo_inferivel" not in r["by_cnpj"][_cn(B_)]
+
+
+def test_procurador_e_demais_representantes_nao_ligam(base, log, date_str, monkeypatch):
+    quadros = {A_: [s("2", "Advogado Comum", "***111111**", "17"), s("2", "Dono A", "***222222**", "22")],
+               B_: [s("2", "Advogado Comum", "***111111**", "22")],
+               "10000003": [s("2", "Inventariante Comum", "***333333**", "12")], "10000004": [s("2", "Inventariante Comum", "***333333**", "49")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A", B_: "B", "10000003": "C", "10000004": "D"})
+    assert r["grupos"] == []
+
+
+def test_guarda_de_grau_pessoa_em_muitas_empresas_nao_liga_mas_a_participacao_direta_continua(base, log, date_str, monkeypatch):
+    r1, r2, r3, r4, r5 = raizes = [f"1000000{i}" for i in range(1, 6)]
+    quadros = {r1: [s("2", "Fundo", "***111111**", "22")], r2: [s("2", "Fundo", "***111111**", "22")], r3: [s("2", "Fundo", "***111111**", "22")],
+               r4: [s("2", "Admin Fundo", "***222222**", "10")], r5: [s("2", "Admin Fundo", "***222222**", "49"), s("1", "R1", r1, "22")]}
+    outorgas = {x: x for x in raizes}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas=outorgas, config={"societario": {"grau_max_profundidade_1": 2}})
+    # r1, r2 e r3 têm o mesmo sócio (3 > 2): não ligam por sócio em comum; r5 é controlada por r1 (participação direta continua); r4 e r5 ligam por gestão
+    assert [g["cnpj_basicos"] for g in r["grupos"]] == [[r1, r4, r5]]
+    assert r["efeito_da_regra"]["guarda_de_grau"]["chaves_cortadas"] == {"socio_em_comum": 1, "gestao": 0, "titular": 0}
+    r = _mundo(base, log, "2026-12-02", monkeypatch, quadros, outorgas=outorgas)                                     # padrão (25): o sócio em comum liga as três
+    assert [g["cnpj_basicos"] for g in r["grupos"]] == [raizes] and r["efeito_da_regra"]["guarda_de_grau"]["chaves_cortadas"]["socio_em_comum"] == 0
+
+
+def test_guarda_de_grau_vale_tambem_para_a_gestao(base, log, date_str, monkeypatch):
+    r1, r2, r3 = raizes = [f"1000000{i}" for i in range(1, 4)]
+    quadros = {r1: [s("2", "Pessoa Comum", "***111111**", "10")], r2: [s("2", "Pessoa Comum", "***111111**", "10")], r3: [s("2", "Pessoa Comum", "***111111**", "49")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={x: x for x in raizes}, config={"societario": {"grau_max_profundidade_1": 2}})
+    assert r["grupos"] == [] and r["efeito_da_regra"]["guarda_de_grau"]["chaves_cortadas"]["gestao"] == 1
+
+
+def _mei(raiz_mei, razao_mei, nome_socio, doc_socio):
+    return dict(quadros={A_: [s("2", nome_socio, doc_socio, "49")]}, outorgas={A_: "A LTDA", raiz_mei: razao_mei}, natureza={raiz_mei: "2135", A_: "2062"})
+
+
+def test_mei_pelo_cpf_na_razao_social_liga_com_grau_forte(base, log, date_str, monkeypatch):
+    m = "40000001"
+    r = _mundo(base, log, date_str, monkeypatch, **_mei(m, "ANA RITA SILVA 12345678909", "Ana Rita Silva", "***456789**"))
+    (g,) = r["grupos"]
+    rel = r["by_cnpj"][_cn(m)]["relacionadas_parcial"]
+    assert [(x["cnpj"], x["tipo_ligacao"], x["grau"]) for x in rel] == [(_cn(A_), "titular", "forte")] and rel[0]["evidencias"][0]["tipo"] == "titular_mei_cpf"
+    assert rel[0]["evidencias"][0]["fonte"] == "anatel_scm" and g["graus"]["forte"] == 2
+    saida = str(r)
+    assert "ANA RITA" not in saida.upper() and "12345678909" not in saida and "456789" not in saida              # nem nome nem CPF na saída
+
+
+def test_mei_com_razao_abreviada_e_cpf_liga_e_cpf_com_outros_digitos_ou_outra_pessoa_nao(base, log, date_str, monkeypatch):
+    m = "40000001"
+    r = _mundo(base, log, date_str, monkeypatch, **_mei(m, "A R SILVA 12345678909", "Ana Rita Silva", "***456789**"))      # Fibercom: a razão social abrevia o nome
+    assert [g["cnpj_basicos"] for g in r["grupos"]] == [[A_, m]]
+    r = _mundo(base, log, "2026-12-02", monkeypatch, **_mei(m, "ANA RITA SILVA 12345678909", "Ana Rita Silva", "***000000**"))
+    assert r["grupos"] == []
+    r = _mundo(base, log, "2026-12-03", monkeypatch, **_mei(m, "ANA RITA SILVA 12345678909", "Carla Souza Lima", "***456789**"))      # mesmos dígitos, outra pessoa
+    assert r["grupos"] == []
+
+
+def test_mei_sem_cpf_na_razao_so_por_nome_e_provavel(base, log, date_str, monkeypatch):
+    m = "40000001"
+    r = _mundo(base, log, date_str, monkeypatch, **_mei(m, "JOSE CARLOS PEREIRA", "Jose Carlos Pereira", "***456789**"))
+    (g,) = r["grupos"]
+    rel = r["by_cnpj"][_cn(m)]["relacionadas_parcial"]
+    assert [(x["tipo_ligacao"], x["grau"]) for x in rel] == [("titular", "provavel")] and rel[0]["evidencias"][0]["tipo"] == "titular_mei_nome"
+    assert g["graus"] == {"forte": 1, "provavel": 1} and {x["cnpj_basico"]: x["grau"] for x in g["membros"]} == {A_: "forte", m: "provavel"}
+
+
+def test_so_empresario_individual_pela_natureza_conta_como_mei(base, log, date_str, monkeypatch):
+    m = "40000001"
+    kw = _mei(m, "ANA RITA SILVA 12345678909", "Ana Rita Silva", "***456789**")
+    kw["natureza"] = {m: "2062", A_: "2062"}
+    assert _mundo(base, log, date_str, monkeypatch, **kw)["grupos"] == []
+
+
+def _prod(a, b, grau, tipo="contato", tipo_ev="email_comum"):
+    from core.vinculos import aresta
+
+    return aresta(a, b, tipo, grau, [{"tipo": tipo_ev, "fonte": "anatel_scm", "data": "2026-11-29", "frequencia": 2}])
+
+
+def test_produtor_externo_provavel_entra_no_grupo_rotulado_e_indicio_fica_fora(base, log, date_str, monkeypatch):
+    c3 = "10000003"
+    quadros = {A_: [s("2", "Dona A", "***111111**", "22")], B_: [s("2", "Dono B", "***222222**", "22")], c3: [s("2", "Dono C", "***333333**", "22")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A", B_: "B", c3: "C"}, produtores={"contato": [_prod(A_, B_, "provavel"), _prod(A_, c3, "indicio")]})
+    (g,) = r["grupos"]
+    assert g["cnpj_basicos"] == [A_, B_] and g["graus"] == {"forte": 1, "provavel": 1} and r["indicios"] == 1
+    assert {m["cnpj_basico"]: (m["grau"], m["tipos"]) for m in g["membros"]} == {A_: ("forte", []), B_: ("provavel", ["contato"])}
+    rel = r["by_cnpj"][_cn(A_)]["relacionadas_parcial"]
+    assert [(x["cnpj"], x["tipo_ligacao"], x["grau"]) for x in rel] == [(_cn(B_), "contato", "provavel")] and rel[0]["evidencias"][0]["tipo"] == "email_comum"
+    assert r["by_cnpj"][_cn(B_)]["grau_no_grupo"] == "provavel" and r["by_cnpj"][_cn(c3)]["grupo_id"] is None
+    assert r["produtores"]["contato"]["arestas"] == 2 and r["regra_agrupamento"]["parametros"]["limite_fusao_provavel"] == 5
+
+
+def test_guarda_de_fusao_bloqueia_aresta_provavel_entre_dois_grupos_grandes(base, log, date_str, monkeypatch):
+    c = lambda i: f"1000000{i}"
+    quadros = {c(1): [s("2", "P1", "***111111**", "22")], c(2): [s("2", "P1", "***111111**", "22")], c(3): [s("2", "P2", "***222222**", "22")], c(4): [s("2", "P2", "***222222**", "22")]}
+    outorgas = {c(i): str(i) for i in range(1, 5)}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas=outorgas, config={"grupo": {"limite_fusao_provavel": 2}}, produtores={"contato": [_prod(c(2), c(3), "provavel")]})
+    assert [g["cnpj_basicos"] for g in r["grupos"]] == [[c(1), c(2)], [c(3), c(4)]]
+    assert r["fusoes_bloqueadas"] == [{"a": c(2), "b": c(3), "tipo": "contato", "grau": "provavel"}] and r["efeito_da_regra"]["fusoes_bloqueadas"] == 1
+    r = _mundo(base, log, "2026-12-02", monkeypatch, quadros, outorgas=outorgas, produtores={"contato": [_prod(c(2), c(3), "provavel")]})   # limite 5: funde
+    assert len(r["grupos"]) == 1 and r["grupos"][0]["tamanho"] == 4 and r["fusoes_bloqueadas"] == []
+
+
+def test_fusao_registra_o_id_antigo_na_equivalencia_e_o_grupo_fundido_no_efeito(base, log, date_str, monkeypatch):
+    c = lambda i: f"1000000{i}"
+    quadros = {c(2): [s("2", "P1", "***111111**", "22")], c(3): [s("2", "P1", "***111111**", "22"), s("2", "Pessoa Comum", "***333333**", "10")],
+               c(4): [s("2", "P2", "***222222**", "22"), s("2", "Pessoa Comum", "***333333**", "49")], c(5): [s("2", "P2", "***222222**", "22")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={c(i): str(i) for i in range(2, 6)})
+    (g,) = r["grupos"]
+    assert g["grupo_id"] == f"grp_{c(2)}" and r["equivalencia_grupo_id"][f"grp_{c(4)}"] == g["grupo_id"]
+    ef = r["efeito_da_regra"]["regra_anterior_participacao_so_outorgas"]
+    assert ef["grupos"] == 2 and ef["grupos_fundidos"] == 1 and ef["grupos_novos"] == 0 and ef["cnpjs_basicos_que_entraram_em_grupo"] == 0     # a gestão fundiu os dois grupos de participação
+
+
+def test_regra_publicada_descreve_participacao_e_gestao():
+    regra = sg.regra_publicada()
+    cl = regra["classes"]
+    assert cl["administracao"]["liga"] is False and cl["administracao"]["liga_por"] == ["gestao"]
+    assert cl["socio_administrador"]["liga_por"] == ["participacao"] and cl["representacao"]["liga_por"] == [] and cl["representacao"]["gestao_do_outro_lado"] is False
+    assert set(regra["modos"]) == {"participacao", "gestao"}

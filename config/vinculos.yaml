@@ -33,3 +33,10 @@ contato:
 dominio:
   # Domínio de contato RDAP/PeeringDB de um ASN igual ao domínio corporativo da operadora: no máximo este número de raízes.
   max_raizes_dominio_asn: 2
+
+titular:
+  # Empresário individual (natureza 2135) sem CPF na razão social: o nome idêntico ao de um sócio PF só liga (grau provável) se esse nome
+  # aparece em no máximo este número de raízes (nome comum não vale).
+  max_raizes_nome: 3
+  # Similaridade mínima entre o nome do MEI (razão social sem os dígitos) e o do sócio PF quando os 6 dígitos centrais do CPF casam.
+  similaridade_min: 0.9
