@@ -147,6 +147,9 @@ def sici_movel(world: World) -> dict:
             "serie_total": [{"mes": mes, "acessos": sum(v["acessos"] for v in cnpjs.values()), "cnpjs": len(cnpjs)}]}
 
 
+HOLDING_LEXCOM = "55500002"        # cenário 13: PJ sem outorga, com quadro lido
+
+
 def _socio(ident, nome, doc, qual="49"):
     return {"identificador_socio": ident, "nome_socio": nome, "cnpj_cpf_socio": doc, "qualificacao_socio": qual,
             "data_entrada_sociedade": "20200101", "representante_legal": "***000000**", "nome_representante": "", "faixa_etaria": "4"}
@@ -170,17 +173,32 @@ def receita_socios(world: World) -> dict:
     by_basico[basico(64508)] = [_socio("1", "HOLDING EXEMPLO PARTICIPACOES SA", holding), _socio("2", "Carla Exemplo Lima", "***333333**")]
     by_basico[basico(64509)] = [_socio("1", "HOLDING EXEMPLO PARTICIPACOES SA", holding), _socio("2", "Diego Exemplo Rocha", "***444444**")]
     by_basico[basico(65536)] = [_socio("1", by_asn[64511].name, basico(64511))]     # 64511 controla 65536 com exclusividade
-    # cenário 11 (D5): as duas últimas operadoras sem ASN têm o mesmo diretor (10) e o mesmo presidente (16), sem participação: não formam grupo
+    # cenário 11 (D5 e M3): as duas últimas operadoras sem ASN têm o mesmo diretor (10) e o mesmo presidente (16), sem participação: não ligam por participação,
+    # mas ligam por gestão (grupo de dois, só com vínculo `gestao`)
     for op in operators(world)[-2:]:
         by_basico[op["cnpj"][:8]] += [_socio("2", "Diretor Exemplo Comum", "***555555**", "10"), _socio("2", "Presidente Exemplo Comum", "***666666**", "16")]
-    # cenário 12 (P8): o quadro da S.A. traz só gestão (diretor 10, presidente 16, conselheiro 08), igual nas duas: não liga. A 1ª S.A. é sócia (22) com
-    # participação da Ltda SemASN1, que mantém o sócio pessoa física dela: a ligação vem do quadro da Ltda e continua.
+    # cenário 12 (P8 e M3): o quadro da S.A. traz só gestão (diretor 10, presidente 16, conselheiro 08) e não gera vínculo de participação. A 2ª S.A. (SemASN3) tem
+    # gestão própria, sem pessoa em comum: fica sozinha e `grupo_inferivel: false`. A 1ª S.A. é sócia (22) com participação da Ltda SemASN1, que mantém o sócio
+    # pessoa física dela: a ligação vem do quadro da Ltda e continua; e o diretor dela é sócio-administrador (49) da Provedor 22 (gestão no quadro de S.A.).
     sa1, sa2 = sociedades_anonimas(world)
-    gestao = [_socio("2", "Diretor SA Comum", "***777777**", "10"), _socio("2", "Presidente SA Comum", "***888888**", "16"), _socio("2", "Conselheiro SA Comum", "***999999**", "08")]
-    by_basico[sa1["cnpj"][:8]] = [dict(s) for s in gestao]
-    by_basico[sa2["cnpj"][:8]] = [dict(s) for s in gestao]
+    by_basico[sa1["cnpj"][:8]] = [_socio("2", "Diretor SA Comum", "***777777**", "10"), _socio("2", "Presidente SA Um", "***888888**", "16"), _socio("2", "Conselheiro SA Um", "***999999**", "08")]
+    by_basico[sa2["cnpj"][:8]] = [_socio("2", "Diretor SA Isolada", "***717171**", "10"), _socio("2", "Presidente SA Isolada", "***727272**", "16"), _socio("2", "Conselheiro SA Isolada", "***737373**", "08")]
     ltda = operators(world)[-8]
     by_basico[ltda["cnpj"][:8]] += [_socio("1", sa1["razao_social"], sa1["cnpj"][:8], "22")]
+    ops = operators(world)
+    by_basico[ops[20]["cnpj"][:8]] += [_socio("2", "Diretor SA Comum", "***777777**", "49")]
+    # cenário 13 (holding fora do universo, caso Lexcom): a 17ª operadora tem como sócia a holding H (sem outorga), cujos dois sócios PF são sócios-administradores da 18ª.
+    # Sem o quadro de H (receita_socios antigo) as duas não se ligam; com ele, formam um grupo com H como membro sem outorga.
+    holding2 = HOLDING_LEXCOM
+    by_basico[ops[16]["cnpj"][:8]] += [_socio("1", "HOLDING LEXCOM EXEMPLO PARTICIPACOES SA", holding2, "22")]
+    by_basico[holding2] = [_socio("2", "Lia Exemplo Prado", "***121212**", "22"), _socio("2", "Mario Exemplo Prado", "***343434**", "22")]
+    by_basico[ops[17]["cnpj"][:8]] += [_socio("2", "Lia Exemplo Prado", "***121212**", "49"), _socio("2", "Mario Exemplo Prado", "***343434**", "49")]
+    # cenário 14 (gestão 05 × 49, caso Acessanet): a mesma pessoa é administradora (05) numa e sócia-administradora (49) na outra; sem participação em comum
+    by_basico[ops[18]["cnpj"][:8]] += [_socio("2", "Gestora Exemplo Tavares", "***565656**", "05")]
+    by_basico[ops[19]["cnpj"][:8]] += [_socio("2", "Gestora Exemplo Tavares", "***565656**", "49")]
+    # cenário 16 (guarda de grau): o mesmo sócio PF (um fundo, na prática) em 26 empresas (> `grau_max_profundidade_1` = 25) não liga nenhuma por sócio em comum
+    for op in ops[:9] + ops[16:33]:
+        by_basico[op["cnpj"][:8]] += [_socio("2", "Gestor Exemplo de Fundos", "***787878**", "22")]
     return {"snapshot_date": world.instant, "generated_at": "2026-01-01T00:00:00+00:00", "dump_reference": "2026-09",
             "parts_processed": 1, "target_cnpj_basicos": len(by_basico), "matched_cnpj_basicos": len(by_basico),
             "by_cnpj_basico": by_basico}
