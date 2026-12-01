@@ -42,11 +42,17 @@ cruzar os sócios das empresas já presentes na base (SCM/SMP/STFC/SeAC deste
 mesmo snapshot) — o resto é descartado em streaming, arquivo .zip por vez,
 sem carregar o CSV inteiro em memória.
 
-Entrada: normalized/{date}/summary/anatel_{scm,smp,stfc,seac}.json.gz
-         (`anatel_scm`, `anatel_smp`, `anatel_stfc`, `anatel_seac`) — usa a união das chaves `by_cnpj` como
-         conjunto-alvo de CNPJs. Se nenhuma dessas fontes estiver disponível
-         para a data, a execução falha (não há o que cruzar).
-Saída:   normalized/{date}/summary/receita_socios.json.gz
+Entrada: o conjunto-alvo (CNPJs básicos) é a união de três origens (`core.universo_telecom.origens_do_alvo`), decisão M5 do mantenedor (2026-12-01):
+         - `outorga`: chaves `by_cnpj` de normalized/{date}/summary/anatel_{scm,smp,stfc,seac}.json.gz;
+         - `sici`: chaves de `cnpjs` de sici_acessos.json.gz;
+         - `titular_asn`: `asns[].cnpj` de registro_br.json.gz;
+         e, em profundidade 1, as `holding`: sócios PJ (identificador 1) do quadro das três origens cujo básico não está no alvo. As partes do dump
+         ficam num diretório temporário durante a execução (baixadas uma vez, uma requisição por vez) para a SEGUNDA passada só das holdings novas;
+         o diretório é apagado no fim, também se a coleta falhar. Não recursa além disso (sócias das holdings não entram). Fonte ausente gera aviso e
+         não derruba a coleta; sem nenhum CNPJ nas três origens, a execução falha (não há o que cruzar).
+Saída:   normalized/{date}/summary/receita_socios.json.gz, com `alvo_por_origem` (outorga, sici, titular_asn, holding: tamanho de cada origem,
+         que podem se sobrepor), `holdings_segunda_passada` (candidatas e com quadro encontrado) e `holdings` (os CNPJs básicos da segunda passada).
+         `by_cnpj_basico` traz também o quadro das holdings.
 
 Uso:
     python -m sources.receita_socios.collect --date 2026-09-27
@@ -59,6 +65,7 @@ import base64
 import csv
 import io
 import re
+import shutil
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
@@ -74,11 +81,11 @@ from core.common import (
     load_settings,
     normalized_path,
     now_iso,
-    read_json_gz,
     today_str,
     write_json_gz,
 )
 from core.site import USER_AGENT
+from core.universo_telecom import origens_do_alvo
 
 
 
@@ -105,28 +112,9 @@ _PROPFIND_BODY = (
     '<d:propfind xmlns:d="DAV:"><d:prop><d:displayname/><d:resourcetype/></d:prop></d:propfind>'
 )
 
-# Fontes já normalizadas cujo `by_cnpj` define o universo de interesse.
-_BASE_SOURCES = ("anatel_scm.json.gz", "anatel_smp.json.gz",
-                  "anatel_stfc.json.gz", "anatel_seac.json.gz")
-
-
 def _webdav_auth_header() -> dict[str, str]:
     token_b64 = base64.b64encode(f"{SHARE_TOKEN}:".encode()).decode()
     return {"Authorization": f"Basic {token_b64}"}
-
-
-def _load_target_cnpjs(base: Path, date_str: str, log) -> set[str]:
-    """União dos CNPJs (14 dígitos) presentes nas outorgas já normalizadas."""
-    cnpjs: set[str] = set()
-    for name in _BASE_SOURCES:
-        path = normalized_path(base, date_str, "summary", name)
-        if not path.exists():
-            log.info("fonte base ausente, ignorando", source=name)
-            continue
-        data = read_json_gz(path)
-        by_cnpj = (data or {}).get("by_cnpj", {})
-        cnpjs.update(by_cnpj.keys())
-    return cnpjs
 
 
 def _propfind_children(client: httpx.Client, url: str) -> list[dict]:
@@ -185,24 +173,35 @@ def _list_socios_files(client: httpx.Client, month: str, log) -> list[str]:
     return files
 
 
-def _download_to_tempfile(client: httpx.Client, url: str, log) -> Path:
-    tmp = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)
+def _download_to_tempfile(client: httpx.Client, url: str, log, tmpdir: Path | None = None) -> Path:
+    tmp = tempfile.NamedTemporaryFile(suffix=".zip", delete=False, dir=str(tmpdir) if tmpdir else None)
     tmp_path = Path(tmp.name)
-    with client.stream("GET", url, headers=_webdav_auth_header(), timeout=600) as resp:
-        resp.raise_for_status()
-        total = 0
-        with tmp as f:
-            for chunk in resp.iter_bytes(chunk_size=1024 * 1024):
-                f.write(chunk)
-                total += len(chunk)
+    try:
+        with client.stream("GET", url, headers=_webdav_auth_header(), timeout=600) as resp:
+            resp.raise_for_status()
+            total = 0
+            with tmp as f:
+                for chunk in resp.iter_bytes(chunk_size=1024 * 1024):
+                    f.write(chunk)
+                    total += len(chunk)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
     log.info("parte baixada", url=url, size_mb=round(total / 1_048_576, 1))
     return tmp_path
 
 
+def _basico_do_socio_pj(cnpj_cpf: str) -> str | None:
+    """CNPJ básico (8 dígitos) de um sócio pessoa jurídica. O campo traz os 8 dígitos; se vier o CNPJ completo (14), vale o prefixo."""
+    d = "".join(c for c in (cnpj_cpf or "") if c.isdigit())
+    return d[:8] if len(d) in (8, 14) else None
+
+
 def _process_part(zip_path: Path, target_basicos: set[str],
-                   by_cnpj_basico: dict[str, list[dict]], log) -> int:
+                   by_cnpj_basico: dict[str, list[dict]], log, holdings: set[str] | None = None) -> int:
     """Extrai em streaming as linhas cujo cnpj_basico está no conjunto-alvo.
 
+    Se `holdings` vier, acumula nele o CNPJ básico dos sócios PJ (identificador 1) das linhas casadas.
     Retorna o número de linhas casadas nesta parte.
     """
     matched = 0
@@ -230,41 +229,65 @@ def _process_part(zip_path: Path, target_basicos: set[str],
                         "faixa_etaria": row[10].strip(),
                     })
                     matched += 1
+                    if holdings is not None and row[1].strip() == "1":
+                        b = _basico_do_socio_pj(row[3])
+                        if b and b != cnpj_basico:
+                            holdings.add(b)
     return matched
 
 
 def run(date_str: str, base: Path, log) -> dict:
-    target_cnpjs = _load_target_cnpjs(base, date_str, log)
-    if not target_cnpjs:
+    """Duas passadas sobre as MESMAS partes (baixadas uma vez, apagadas no fim, também se falhar):
+
+    1. alvo = outorgas ∪ SICI ∪ titulares de ASN (Registro.br); guarda o quadro e anota os sócios PJ cujo básico está fora do alvo;
+    2. holdings = esses sócios PJ; guarda o quadro delas. Profundidade 1: as sócias das holdings não entram."""
+    origens = origens_do_alvo(base, date_str, log)
+    for nome, conj in origens.items():
+        if not conj:
+            log.warning("origem do alvo sem CNPJs", origem=nome, data=date_str)
+    target_basicos: set[str] = set().union(*origens.values())
+    if not target_basicos:
         raise RuntimeError(
-            "Nenhum CNPJ base encontrado (SCM/SMP/STFC/SeAC). "
-            "Rode anatel_scm, anatel_smp, anatel_stfc e anatel_seac para esta data antes de receita_socios."
+            "Nenhum CNPJ base encontrado (SCM/SMP/STFC/SeAC, SICI ou titulares de ASN do Registro.br). "
+            "Rode anatel_scm, anatel_smp, anatel_stfc, anatel_seac, anatel_sici e registro_br para esta data antes de receita_socios."
         )
-    target_basicos = {cnpj[:8] for cnpj in target_cnpjs if len(cnpj) == 14}
-    log.info("CNPJs-alvo carregados", total_cnpjs=len(target_cnpjs),
-             total_cnpj_basicos=len(target_basicos))
+    log.info("CNPJs-alvo carregados", total_cnpj_basicos=len(target_basicos), **{f"origem_{k}": len(v) for k, v in origens.items()})
 
     by_cnpj_basico: dict[str, list[dict]] = {}
-
-    with httpx.Client(follow_redirects=True,
-                       headers={"User-Agent": USER_AGENT}) as client:
-        month = _discover_latest_month(client, log)
-        file_names = _list_socios_files(client, month, log)
-        if not file_names:
-            raise RuntimeError(
-                f"Nenhum arquivo de sócios encontrado em {WEBDAV_ROOT}{month}/. "
-                "A estrutura do compartilhamento pode ter mudado — verifique manualmente."
-            )
-
-        for name in file_names:
-            url = WEBDAV_ROOT + month + "/" + name
-            log.info("processando parte", part=name)
-            tmp_path = _download_to_tempfile(client, url, log)
-            try:
-                matched = _process_part(tmp_path, target_basicos, by_cnpj_basico, log)
+    holdings_candidatas: set[str] = set()
+    tmpdir_pai = base / "raw" / "_receita_tmp"
+    tmpdir_pai.mkdir(parents=True, exist_ok=True)
+    tmpdir = Path(tempfile.mkdtemp(prefix="socios_", dir=str(tmpdir_pai)))
+    try:
+        with httpx.Client(follow_redirects=True,
+                           headers={"User-Agent": USER_AGENT}) as client:
+            month = _discover_latest_month(client, log)
+            file_names = _list_socios_files(client, month, log)
+            if not file_names:
+                raise RuntimeError(
+                    f"Nenhum arquivo de sócios encontrado em {WEBDAV_ROOT}{month}/. "
+                    "A estrutura do compartilhamento pode ter mudado — verifique manualmente."
+                )
+            partes: list[Path] = []
+            for name in file_names:
+                url = WEBDAV_ROOT + month + "/" + name
+                log.info("processando parte", part=name)
+                tmp_path = _download_to_tempfile(client, url, log, tmpdir)
+                partes.append(tmp_path)
+                matched = _process_part(tmp_path, target_basicos, by_cnpj_basico, log, holdings_candidatas)
                 log.info("parte processada", part=name, linhas_casadas=matched)
-            finally:
-                tmp_path.unlink(missing_ok=True)
+
+        novas = holdings_candidatas - target_basicos
+        com_quadro = 0
+        if novas:
+            log.info("segunda passada: holdings fora do alvo", holdings=len(novas))
+            segunda: dict[str, list[dict]] = {}
+            for caminho in partes:
+                _process_part(caminho, novas, segunda, log)
+            com_quadro = len(segunda)
+            by_cnpj_basico.update(segunda)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
     output = {
         "snapshot_date": date_str,
@@ -273,6 +296,10 @@ def run(date_str: str, base: Path, log) -> dict:
         "dump_reference": month,
         "parts_processed": len(file_names),
         "target_cnpj_basicos": len(target_basicos),
+        "alvo_por_origem": {"outorga": len(origens["outorga"]), "sici": len(origens["sici"]),
+                            "titular_asn": len(origens["titular_asn"]), "holding": len(novas)},
+        "holdings_segunda_passada": {"candidatas": len(novas), "com_quadro": com_quadro},
+        "holdings": sorted(novas),
         "matched_cnpj_basicos": len(by_cnpj_basico),
         "by_cnpj_basico": by_cnpj_basico,
     }
@@ -280,7 +307,7 @@ def run(date_str: str, base: Path, log) -> dict:
     dst = normalized_path(base, date_str, "summary", "receita_socios.json.gz")
     write_json_gz(dst, output)
     log.info("receita_socios saved", path=str(dst),
-             matched_cnpj_basicos=len(by_cnpj_basico))
+             matched_cnpj_basicos=len(by_cnpj_basico), holdings=len(novas))
     return output
 
 

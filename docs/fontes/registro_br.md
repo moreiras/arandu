@@ -57,7 +57,7 @@ Mapeia ASN→prefixos e inclui ASNs estrangeiros que receberam blocos BR (ex.: A
 
 ## Quem usa
 
-- **Fontes derivadas:** `bgp_updates_routeviews`, `cnpj_geo`, `fulltable_routeviews`, `irr_route_objects`, `prefix_geo`, `rdap`, `vinculos_contato`
+- **Fontes derivadas:** `bgp_updates_routeviews`, `cnpj_geo`, `fulltable_routeviews`, `irr_route_objects`, `prefix_geo`, `rdap`, `receita_cnpj`, `receita_socios`, `vinculos_contato`
 - **Produtos:** `as_relationships`, `asn_docs`, `ixp_docs`, `mapas_prefixos`, `outorgas`, `regiao_municipios`, `routing_analysis`, `sici`, `snapshot`, `transito`
 
 ## Pendências (nao_verificado)

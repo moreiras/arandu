@@ -46,7 +46,7 @@ from itertools import combinations
 from pathlib import Path
 from urllib.parse import urlparse
 
-from core import vinculos
+from core import contatos, vinculos
 from core.common import configure_logging, data_dir, normalized_path, now_iso, read_json_gz, today_str, write_json_gz
 
 CAMINHO_CENTROIDES = Path(__file__).resolve().parent.parent.parent / "config" / "municipios-centroides.json"
@@ -65,9 +65,6 @@ _PALAVRAS_COMUNS = {"LTDA", "EIRELI", "EPP", "SERVICOS", "COMUNICACAO", "COMUNIC
 #: Domínios que o site de uma rede costuma apontar mas que não são da empresa.
 _DOMINIOS_SOCIAIS = {"facebook.com", "instagram.com", "linktr.ee", "wa.me", "whatsapp.com", "linkedin.com", "twitter.com", "x.com",
                      "youtube.com", "google.com", "sites.google.com", "wixsite.com", "wordpress.com", "blogspot.com"}
-_SEGUNDO_NIVEL_BR = {"com", "net", "org", "gov", "edu", "eng", "ind", "inf", "tec", "srv", "eco", "art", "mil", "blog", "app", "dev", "log"}
-_TIPOS_LOGRADOURO = {"RUA", "R", "AVENIDA", "AV", "AVE", "TRAVESSA", "TV", "TRAV", "ESTRADA", "EST", "RODOVIA", "ROD", "PRACA", "PCA", "ALAMEDA",
-                     "AL", "LARGO", "VIA", "BECO"}
 _RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _EVIDENCIA = {"email": "email_comum", "gratuito": "email_comum", "dominio": "dominio_comum", "telefone": "telefone_comum",
               "endereco": "endereco_comum"}
@@ -75,22 +72,8 @@ _EVIDENCIA = {"email": "email_comum", "gratuito": "email_comum", "dominio": "dom
 
 # --- normalização -------------------------------------------------------------------------------------------------------------------
 
-def _norm(s: str | None) -> str:
-    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().upper()
-    return re.sub(r"\s+", " ", re.sub(r"[^A-Z0-9]+", " ", s)).strip()
-
-
 def _compacto(s: str | None) -> str:
-    return _norm(s).replace(" ", "")
-
-
-def _dominio_registravel(host: str) -> str:
-    partes = [p for p in (host or "").strip().lower().strip(".").split(".") if p]
-    if len(partes) < 2:
-        return ""
-    if partes[-1] == "br" and len(partes) >= 3 and partes[-2] in _SEGUNDO_NIVEL_BR:
-        return ".".join(partes[-3:])
-    return ".".join(partes[-2:])
+    return contatos.norm(s).replace(" ", "")
 
 
 def emails(texto) -> list[str]:
@@ -111,35 +94,11 @@ def dominio_do_site(url: str | None) -> str:
         host = urlparse(u if "//" in u else "//" + u).hostname or ""
     except ValueError:
         return ""
-    return _dominio_registravel(host)
-
-
-def telefone(texto) -> str | None:
-    """DDD + 8 últimos dígitos, ou None se não há DDD (menos de 10 dígitos) ou o número é degenerado."""
-    d = re.sub(r"\D", "", str(texto or ""))
-    if len(d) in (12, 13) and d.startswith("55"):
-        d = d[2:]
-    if len(d) in (11, 12) and d.startswith("0"):
-        d = d[1:]
-    if len(d) not in (10, 11) or len(set(d[2:])) < 2:
-        return None
-    return d[:2] + d[-8:]
+    return contatos.dominio_registravel(host)
 
 
 def _telefones(texto) -> list[str]:
-    return [t for t in (telefone(x) for x in re.split(r"[;,/]+", str(texto or ""))) if t]
-
-
-def chave_endereco(cep, logradouro, numero) -> str | None:
-    """`CEP|LOGRADOURO|NÚMERO` sem acento, em maiúsculas e sem o tipo do logradouro (rua, avenida...). None sem CEP, rua ou número."""
-    c = re.sub(r"\D", "", str(cep or ""))
-    palavras = _norm(logradouro).split()
-    nu = re.search(r"\d+", str(numero or ""))
-    if len(c) != 8 or not palavras or not nu or int(nu.group()) == 0:
-        return None
-    if len(palavras) > 1 and palavras[0] in _TIPOS_LOGRADOURO:
-        palavras = palavras[1:]
-    return f"{c}|{' '.join(palavras)}|{nu.group()}"
+    return [t for t in (contatos.telefone(x) for x in re.split(r"[;,/]+", str(texto or ""))) if t]
 
 
 def nucleo_dominio(dominio: str, genericos: list[str], tamanho_min: int) -> str | None:
@@ -185,7 +144,7 @@ class _Universo:
     def email(self, raiz: str, texto, fonte: str, gratuitos: set[str]) -> None:
         for e in emails(texto):
             host = e.split("@", 1)[1]
-            dom = _dominio_registravel(host)
+            dom = contatos.dominio_registravel(host)
             if dom in gratuitos or host in gratuitos:
                 self.sinal(raiz, "gratuito", e, fonte)   # só o e-mail exato, como reforço; o domínio gratuito nunca conta
                 self.descartes["dominio_gratuito_nunca_conta"] += 1
@@ -195,8 +154,8 @@ class _Universo:
 
     def nome(self, raiz: str, *nomes) -> None:
         for n in nomes:
-            if _norm(n):
-                self.nomes[raiz].add(_norm(n))
+            if contatos.norm(n):
+                self.nomes[raiz].add(contatos.norm(n))
 
 
 def _raiz(cnpj) -> str | None:
@@ -232,7 +191,7 @@ def _carregar(base: Path, date_str: str, cfg: dict, log) -> _Universo:
                 u.email(raiz, r.get("email"), fonte, gratuitos)
                 for t in _telefones(r.get("telefone")):
                     u.sinal(raiz, "telefone", t, fonte)
-                u.sinal(raiz, "endereco", chave_endereco(r.get("cep"), r.get("logradouro"), r.get("numero")) or "", fonte)
+                u.sinal(raiz, "endereco", contatos.chave_endereco(r.get("cep"), r.get("logradouro"), r.get("numero")) or "", fonte)
                 if re.fullmatch(r"\d{7}", str(r.get("codigo_ibge") or "")):
                     u.ibge[raiz].add(str(r["codigo_ibge"]))
     rec = _ler(base, date_str, "receita_cnpj.json.gz", log)
@@ -246,9 +205,9 @@ def _carregar(base: Path, date_str: str, cfg: dict, log) -> _Universo:
                 u.nome(raiz, est.get("n"))
                 u.email(raiz, est.get("em"), RECEITA, gratuitos)
                 for t in est.get("t") or []:
-                    u.sinal(raiz, "telefone", telefone(t) or "", RECEITA)
+                    u.sinal(raiz, "telefone", contatos.telefone(t) or "", RECEITA)
                 en = est.get("en") or {}
-                u.sinal(raiz, "endereco", chave_endereco(en.get("cep"), f"{en.get('tl') or ''} {en.get('lg') or ''}", en.get("nu")) or "", RECEITA)
+                u.sinal(raiz, "endereco", contatos.chave_endereco(en.get("cep"), f"{en.get('tl') or ''} {en.get('lg') or ''}", en.get("nu")) or "", RECEITA)
     sici = _ler(base, date_str, "sici_acessos.json.gz", log)
     if sici is not None:
         for cnpj, v in (sici.get("cnpjs") or {}).items():
@@ -335,7 +294,7 @@ def _sinais_dos_pares(u: _Universo, cfg: dict, raizes_de: dict, descartes: Count
     for (tipo, valor), raizes in sorted(raizes_de.items()):
         if len(raizes) < 2:
             continue
-        dom = _dominio_registravel(valor.split("@", 1)[1] if tipo in ("email", "gratuito") else valor) if tipo != "telefone" and tipo != "endereco" else ""
+        dom = contatos.dominio_registravel(valor.split("@", 1)[1] if tipo in ("email", "gratuito") else valor) if tipo != "telefone" and tipo != "endereco" else ""
         if tipo == "email":   # o e-mail herda a frequência do domínio (o funcionário da consultoria atende vários clientes)
             freq, limite = max(len(raizes), len(raizes_de.get(("dominio", dom), ()))), max_contato
             recv = max([x for x in (_freq_receita(u.freq_receita, "email", valor), _freq_receita(u.freq_receita, "dominio", dom)) if x is not None],

@@ -4,7 +4,7 @@
 
 `receita_socios` · tipo **bruta** · ativa
 
-Lê, em streaming e arquivo a arquivo, as partes de Sócios do dump mensal do CNPJ e guarda só os sócios dos CNPJs já presentes na base (SCM/SMP/STFC/SeAC). Não guarda o dump (vários GB).
+Lê, em streaming e arquivo a arquivo, as partes de Sócios do dump mensal do CNPJ e guarda só os sócios dos CNPJs do alvo, a saber outorgas (SCM/SMP/STFC/SeAC), SICI, titulares de ASN do Registro.br e, em profundidade 1, as holdings (sócios PJ desses CNPJs que não estão no alvo), numa segunda passada sobre as mesmas partes. Não guarda o dump (vários GB).
 
 ## Resumo
 
@@ -17,7 +17,7 @@ Lê, em streaming e arquivo a arquivo, as partes de Sócios do dump mensal do CN
 | Coleta hoje → alvo | mensal → mensal |
 | Frescor máximo | 45d |
 | Chaves | `cnpj` |
-| Entradas | — |
+| Entradas | `anatel_scm`, `anatel_smp`, `anatel_stfc`, `anatel_seac`, `anatel_sici`, `registro_br` |
 | Amostra de teste | `tests/fixtures/raw/receita_socios/` |
 
 ## Origem e licença
@@ -44,10 +44,12 @@ Lê, em streaming e arquivo a arquivo, as partes de Sócios do dump mensal do CN
 | `by_cnpj_basico[cnpj8][].data_entrada_sociedade` | str | Data de entrada do sócio na sociedade. | — | — |
 | `by_cnpj_basico[cnpj8][].faixa_etaria` ⚠️ dado pessoal/contato | str | Código da faixa etária do sócio PF (1=0–12 … 9=80+; 0=não se aplica). | — | — |
 | `dump_reference` | str | Mês de referência (AAAA-MM) do dump da Receita usado. | — | — |
+| `alvo_por_origem` | dict | Tamanho (CNPJs básicos) de cada origem do alvo: `outorga`, `sici`, `titular_asn` (Registro.br) e `holding` (sócios PJ fora do alvo, da segunda passada). As origens podem se sobrepor. | — | — |
+| `holdings_segunda_passada / holdings` | dict | Quantas holdings foram buscadas na segunda passada (`candidatas`), quantas tinham quadro (`com_quadro`) e a lista dos CNPJs básicos (`holdings`). Profundidade 1, ou seja, sócias das holdings não entram. | — | — |
 
 ## Limites
 
-Sócio PJ só traz o CNPJ básico (8 dígitos). Sócio oculto/indireto não aparece. Cadência efetiva: download no máximo a cada 30 dias (marcador em data/receita_socios_last_run.json).
+Sócio PJ só traz o CNPJ básico (8 dígitos). Sócio oculto/indireto não aparece. Holding só em profundidade 1 (decisão M5). Cadência efetiva: download no máximo a cada 30 dias (marcador em data/receita_socios_last_run.json).
 
 ## Retenção
 
@@ -55,7 +57,7 @@ Sócio PJ só traz o CNPJ básico (8 dígitos). Sócio oculto/indireto não apar
 
 ## Quem usa
 
-- **Fontes derivadas:** `socios_grupos`
+- **Fontes derivadas:** `receita_cnpj`, `socios_grupos`
 
 ## Pendências (nao_verificado)
 

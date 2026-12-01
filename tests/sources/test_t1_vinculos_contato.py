@@ -11,6 +11,7 @@ import structlog
 
 from core import vinculos
 from core.common import normalized_path, read_json_gz, write_json_gz
+from core import contatos
 from sources.vinculos_contato import enrich
 
 DATA = "2026-12-01"
@@ -196,8 +197,8 @@ def test_receita_antiga_sem_campos_de_contato_nao_quebra(base, fx):
 
 def test_normalizacao():
     assert enrich.emails("A@X.com.br; b@y.com, A@x.com.br  c@z.org") == ["a@x.com.br", "b@y.com", "c@z.org"]
-    assert enrich.telefone("+55 (11) 98888-7777") == "1188887777" and enrich.telefone("3333-4444") is None
-    assert enrich.chave_endereco("01001-000", "Av. Paulista", "1000 conj 2") == enrich.chave_endereco("01001000", "PAULISTA", "1000")
+    assert contatos.telefone("+55 (11) 98888-7777") == "1188887777" and contatos.telefone("3333-4444") is None
+    assert contatos.chave_endereco("01001-000", "Av. Paulista", "1000 conj 2") == contatos.chave_endereco("01001000", "PAULISTA", "1000")
     assert enrich.dominio_do_site("https://www.exemplo.com.br/x") == "exemplo.com.br"
     cfg = enrich._config()
     assert enrich.nucleo_dominio("jetztelecom.com.br", cfg["termos_genericos_dominio"], 3) == "JETZ"

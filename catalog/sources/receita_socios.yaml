@@ -6,7 +6,8 @@ ativa: true
 modulo: sources.receita_socios.collect
 publicavel: true
 descricao: Lê, em streaming e arquivo a arquivo, as partes de Sócios do dump mensal do CNPJ e guarda só
-  os sócios dos CNPJs já presentes na base (SCM/SMP/STFC/SeAC). Não guarda o dump (vários GB).
+  os sócios dos CNPJs do alvo, a saber outorgas (SCM/SMP/STFC/SeAC), SICI, titulares de ASN do Registro.br e, em profundidade 1, as holdings
+  (sócios PJ desses CNPJs que não estão no alvo), numa segunda passada sobre as mesmas partes. Não guarda o dump (vários GB).
 origem:
   url: https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9
   formato: zip/csv (;-delimitado, latin-1, sem cabeçalho) via WebDAV Nextcloud
@@ -16,6 +17,13 @@ origem:
   nota: 'Dados abertos do CNPJ da Receita (Decreto 8.777/2016). A página oficial exige JavaScript e não
     foi lida em 2026-10-13; o domínio antigo dadosabertos.rfb.gov.br saiu do ar (confirmado em 2026-09).
     Contém pessoa física (CPF parcialmente mascarado): LGPD.'
+entradas:
+- anatel_scm
+- anatel_smp
+- anatel_stfc
+- anatel_seac
+- anatel_sici
+- registro_br
 cadencia:
   fonte_atualiza: mensal
   coleta: mensal
@@ -57,7 +65,13 @@ campos:
 - nome: dump_reference
   tipo: str
   significado: Mês de referência (AAAA-MM) do dump da Receita usado.
-limites: 'Sócio PJ só traz o CNPJ básico (8 dígitos). Sócio oculto/indireto não aparece. Cadência efetiva:
+- nome: alvo_por_origem
+  tipo: dict
+  significado: 'Tamanho (CNPJs básicos) de cada origem do alvo: `outorga`, `sici`, `titular_asn` (Registro.br) e `holding` (sócios PJ fora do alvo, da segunda passada). As origens podem se sobrepor.'
+- nome: holdings_segunda_passada / holdings
+  tipo: dict
+  significado: Quantas holdings foram buscadas na segunda passada (`candidatas`), quantas tinham quadro (`com_quadro`) e a lista dos CNPJs básicos (`holdings`). Profundidade 1, ou seja, sócias das holdings não entram.
+limites: 'Sócio PJ só traz o CNPJ básico (8 dígitos). Sócio oculto/indireto não aparece. Holding só em profundidade 1 (decisão M5). Cadência efetiva:
   download no máximo a cada 30 dias (marcador em data/receita_socios_last_run.json).'
 retencao:
   normalizado: 2 versões (dado pessoal)
