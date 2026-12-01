@@ -529,8 +529,12 @@ Pares confirmados que ainda faltam:
   - Leitura rápida: gestão e titular parecem plausíveis.
   - O contato provável é dominado por pares de empresários individuais com o mesmo e-mail e telefone na Receita, possivelmente da mesma
     família. Esse estrato decide se o grau provável pode continuar entrando no grupo (M2).
-- **Memória da coleta da Receita:** o pico do cgroup chegou ao teto de 3 GiB do worker, sem OOM (inclui cache de arquivo). Antes da produção:
-  medir o RSS ou reduzir a largura do count-min sketch.
+- **Memória da coleta da Receita (resolvido em 2026-12-01):** os 728 mil estabelecimentos em dicts ocupavam 1,4 GiB, e qualquer leitor do
+  `receita_cnpj.json.gz` com contato chegava a 3,1 GiB só para abri-lo. Agora o contato vai para `receita_cnpj_contatos.json.gz` (lido só
+  por `vinculos_contato`) e o recorte fica em texto JSON durante a coleta. Medido no dev com o dump de 2026-11 e teto de 3 GiB: coleta com
+  pico de 1,5 GiB no processo (o cgroup chega a 3 GiB pelo cache dos ZIPs baixados, que o kernel recupera), `vinculos_contato` com 2,2 GiB,
+  e o cadastro sem contato abre com ~1,9 GiB (simulado). O mesmo dump deu 42.044 arestas de contato contra 42.065 antes: as diferenças
+  (0,2%, quase todas indício) vêm do DDD inválido descartado e do sketch, cujo hash é sorteado por processo.
 - **Tempo da coleta da Receita:** a do cadastro levou 68 minutos no servidor de desenvolvimento.
 - **F4:** os coletores precisam rodar algumas semanas em `arandu continuo` para cobrir os domínios corporativos.
 - **`/privacidade`:** precisa do texto do mantenedor sobre o contato gravado (M4).
