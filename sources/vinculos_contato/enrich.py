@@ -101,19 +101,7 @@ def _telefones(texto) -> list[str]:
     return [t for t in (contatos.telefone(x) for x in re.split(r"[;,/]+", str(texto or ""))) if t]
 
 
-def nucleo_dominio(dominio: str, genericos: list[str], tamanho_min: int) -> str | None:
-    """Primeiro rótulo do domínio sem os termos genéricos nas pontas; None se sobra menos que `tamanho_min`."""
-    nucleo = _compacto((dominio or "").split(".")[0])
-    ordenados = sorted({_compacto(g) for g in genericos if g}, key=len, reverse=True)
-    mudou = True
-    while mudou and nucleo:
-        mudou = False
-        for g in ordenados:
-            if len(nucleo) > len(g) and nucleo.startswith(g):
-                nucleo, mudou = nucleo[len(g):], True
-            elif len(nucleo) > len(g) and nucleo.endswith(g):
-                nucleo, mudou = nucleo[:-len(g)], True
-    return nucleo if len(nucleo) >= tamanho_min and nucleo not in ordenados else None
+nucleo_dominio = contatos.nucleo_dominio
 
 
 def km(a: list[float], b: list[float]) -> float:

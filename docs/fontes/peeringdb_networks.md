@@ -61,7 +61,7 @@ Só ASNs que têm cadastro no PeeringDB (5.429 de 9.119 ASNs BR em 2026-10-11); 
 
 ## Quem usa
 
-- **Fontes derivadas:** `peeringdb_contacts`, `peeringdb_fac`, `peeringdb_intl_geo`, `vinculos_contato`
+- **Fontes derivadas:** `peeringdb_contacts`, `peeringdb_fac`, `peeringdb_intl_geo`, `rdap_dominios`, `sites_cnpj`, `vinculos_contato`, `vinculos_dominio_site`
 - **Produtos:** `asn_docs`
 
 ## Pendências (nao_verificado)

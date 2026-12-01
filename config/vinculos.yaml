@@ -33,6 +33,11 @@ contato:
 dominio:
   # Domínio de contato RDAP/PeeringDB de um ASN igual ao domínio corporativo da operadora: no máximo este número de raízes.
   max_raizes_dominio_asn: 2
+  # Domínio compartilhado por mais raízes que isto é de terceiro (escritório de contabilidade, hospedagem, consultoria): não gera
+  # aresta de titular de domínio, de site nem de redirecionamento (sources/vinculos_dominio_site).
+  max_raizes_dominio_titular: 3
+  # Página que publica CNPJ de tantas raízes ou mais (A, B, C...) pode ser lista de parceiros ou de clientes: o vínculo sai provável, nunca forte.
+  site_raizes_lista: 3
 
 receita:
   # Count-min sketch da frequência de e-mail, domínio, telefone e endereço em TODAS as linhas de Estabelecimentos da Receita (~60 milhões).

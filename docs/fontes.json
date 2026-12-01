@@ -6763,6 +6763,98 @@
       "uso_comercial_efetivo": "nao_verificado"
     },
     {
+      "id": "rdap_dominios",
+      "nome": "Titular dos domínios .br corporativos no RDAP do Registro.br (CNPJ)",
+      "tipo": "bruta",
+      "ativa": true,
+      "modulo": "sources.rdap_dominios.collect",
+      "publicavel": false,
+      "exposicao": "nenhuma",
+      "descricao": "Consulta `GET https://rdap.registro.br/domain/{dominio}` (RDAP, RFC 9083) em rodízio lento, um domínio por vez, para os domínios `.br` corporativos (fora dos provedores de e-mail gratuito e dos órgãos públicos) que aparecem nos e-mails das outorgas da Anatel, nos contatos RDAP dos ASNs e no website do PeeringDB. Guarda só o domínio, a data da leitura, o CNPJ do titular (entidade `registrant`, `publicIds` do tipo `cnpj`, dígito verificador conferido) e a situação. CPF de titular pessoa física NÃO é gravado, nem nome, endereço, e-mail ou representante legal. Alimenta o produtor `vinculos_dominio_site` (domínio de contato usado por uma empresa e titular de outra). Dado interno: só em normalized/, nunca em published/, API ou MCP. A resposta incompleta (sem o `registrant`) não conta como leitura.",
+      "origem": {
+        "url": "https://rdap.registro.br/domain/",
+        "formato": "JSON RDAP (RFC 9083; entidade `registrant` com `publicIds[{type, identifier}]`, `vcardArray`, `legalRepresentative`)",
+        "licenca": "nao_verificado",
+        "termos": "nao_verificado",
+        "uso_comercial": "nao_verificado",
+        "nota": "Serviço público do Registro.br, o mesmo host do `rdap_contatos`. Termos de uso do RDAP não lidos pelo executor. Formato conferido em 2026-12-01 com duas consultas (nic.br e registro.br): a resposta traz o documento do titular (`publicIds` com `type: cnpj`; para pessoa física o tipo é de CPF). Coletor com User-Agent identificado, uma consulta por vez e intervalo de `RDAP_DOMINIOS_INTERVALO_S` (padrão 10 s, conservador: a medição do `rdap_contatos` mostra que ritmo alto degrada a resposta sem aviso)."
+      },
+      "cadencia": {
+        "fonte_atualiza": "continua",
+        "coleta": "diaria",
+        "coleta_atual": "diaria",
+        "frescor_maximo": "90d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [
+        "anatel_scm",
+        "anatel_smp",
+        "anatel_stfc",
+        "anatel_seac",
+        "rdap_contatos",
+        "peeringdb_networks"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [
+          "summary/rdap_dominios.json.gz"
+        ],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [
+        "cnpj"
+      ],
+      "campos": [
+        {
+          "nome": "dominios[dominio].documento",
+          "tipo": "str",
+          "significado": "CNPJ de 14 dígitos do titular do domínio no Registro.br (dígito verificador conferido); nulo se o titular não tem CNPJ.",
+          "tratamento": "Titular pessoa física (CPF) fica sem documento: nada é gravado. Só alimenta a aresta `titular_dominio` do vínculo entre empresas; nunca sai por API, MCP ou published/.",
+          "publicado_em": [],
+          "sensivel": true
+        },
+        {
+          "nome": "dominios[dominio].em / tentou_em / status",
+          "tipo": "dict",
+          "significado": "Data da última leitura VÁLIDA (`em`; nula se só houve respostas incompletas), data da última tentativa e situação (`ok`, `titular_sem_cnpj`, `nao_encontrado`, `incompleto`).",
+          "tratamento": "Incompleta não conta como leitura: a anterior continua valendo com a data dela. Lido há menos de 60 dias não volta ao rodízio.",
+          "publicado_em": [],
+          "sensivel": false
+        },
+        {
+          "nome": "cobertura",
+          "tipo": "dict",
+          "significado": "Domínios no universo, com leitura válida, com CNPJ, titular sem CNPJ, não encontrados e datas da leitura mais antiga e mais recente.",
+          "tratamento": "Declarada (\"N de M domínios lidos\"); domínio sem leitura não é domínio sem titular.",
+          "publicado_em": [],
+          "sensivel": false
+        }
+      ],
+      "limites": "Cobertura em rodízio (dias até cobrir o universo dependem do ritmo). Só domínios `.br`. O titular do domínio é o que o Registro.br publica; pode ser contador, consultoria ou provedor de hospedagem, por isso a aresta só vale para domínio usado por poucas empresas. Sem nome, endereço, e-mail nem representante legal.",
+      "retencao": {
+        "normalizado": "2 versões (o estado do rodízio vive no mais recente)"
+      },
+      "fixture": "tests/fixtures/raw/rdap_dominios/",
+      "pendencias": [
+        "Termos de uso do RDAP do Registro.br não lidos (licenca/uso_comercial/termos nao_verificado). Mesmo host do rdap_contatos: o executor serializa as duas coletas.",
+        "Ritmo (RDAP_DOMINIOS_INTERVALO_S) e doses por execução: confirmar com `arandu continuo` real (medir se a resposta degrada)."
+      ],
+      "etapa": {
+        "args": [
+          "--date",
+          "{date}"
+        ],
+        "tentativas": 1,
+        "espera_s": 0,
+        "continua": true,
+        "destinos": [],
+        "aceita_force": true
+      },
+      "nao_verificado": 3,
+      "uso_comercial_efetivo": "restrito"
+    },
+    {
       "id": "receita_cnpj",
       "nome": "Cadastro das empresas de telecom (dados abertos do CNPJ — Receita Federal)",
       "tipo": "bruta",
@@ -7701,6 +7793,104 @@
       "uso_comercial_efetivo": "nao_verificado"
     },
     {
+      "id": "sites_cnpj",
+      "nome": "CNPJ publicado na página inicial dos sites das empresas e redirecionamento de domínio",
+      "tipo": "bruta",
+      "ativa": true,
+      "modulo": "sources.sites_cnpj.collect",
+      "publicavel": false,
+      "exposicao": "nenhuma",
+      "descricao": "Para os domínios corporativos (e-mails das outorgas da Anatel, contatos RDAP dos ASNs e website do PeeringDB), baixa SÓ a página inicial (https; se a conexão falhar, http), em rodízio lento, e extrai os CNPJs de dígito verificador válido (rodapé \"CNPJ 00.000.000/0000-00\"). Respeita o `robots.txt` de cada host (lido uma vez por rodada; proibido ou indisponível: não baixa), uma requisição por vez, no mínimo 1 s entre requisições (padrão 1,5 s), tempo curto, no máximo 1 MiB lido por página, até 4 redirecionamentos (cada salto confere o `robots.txt` do host) e registra o host final do redirecionamento. Guarda só: domínio, data, host e domínio finais, CNPJs válidos e situação. NADA do conteúdo da página. Alimenta o produtor `vinculos_dominio_site` (site publica o CNPJ de outra empresa; domínio que redireciona para o de outra empresa). Dado interno: só em normalized/.",
+      "origem": {
+        "url": "https://{dominio}/",
+        "formato": "HTML da página inicial de sites de terceiros (só o CNPJ é extraído; o conteúdo não é guardado)",
+        "licenca": "nao_verificado",
+        "termos": "nao_verificado",
+        "uso_comercial": "nao_verificado",
+        "nota": "Sites de terceiros, sem termos únicos. Condições da coleta: `User-Agent` identificado, `robots.txt` respeitado, uma requisição por vez, ≥ 1 s entre requisições, só a página inicial, só CNPJ (dado público de pessoa jurídica que a própria empresa publica) extraído. O destino é um molde (`{dominio}`): o executor o trata como um único destino e nunca roda duas coletas dele ao mesmo tempo."
+      },
+      "cadencia": {
+        "fonte_atualiza": "irregular",
+        "coleta": "diaria",
+        "coleta_atual": "diaria",
+        "frescor_maximo": "60d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [
+        "anatel_scm",
+        "anatel_smp",
+        "anatel_stfc",
+        "anatel_seac",
+        "rdap_contatos",
+        "peeringdb_networks"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [
+          "summary/sites_cnpj.json.gz"
+        ],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [
+        "cnpj"
+      ],
+      "campos": [
+        {
+          "nome": "dominios[dominio].cnpjs",
+          "tipo": "list[str]",
+          "significado": "CNPJs de 14 dígitos, com dígito verificador válido, encontrados na página inicial do domínio.",
+          "tratamento": "Só o número; nada do texto em volta. Sem pontuação, só conta depois da palavra \"CNPJ\". Uma página com CNPJ de 3 raízes ou mais pode ser lista de parceiros: o vínculo sai provável, nunca forte.",
+          "publicado_em": [],
+          "sensivel": false
+        },
+        {
+          "nome": "dominios[dominio].host_final / dominio_final",
+          "tipo": "str",
+          "significado": "Host em que a página inicial terminou depois dos redirecionamentos, e o domínio registrável dele.",
+          "tratamento": "Só o host, nunca a URL completa. Base da aresta `redirecionamento_dominio`.",
+          "publicado_em": [],
+          "sensivel": false
+        },
+        {
+          "nome": "dominios[dominio].em / tentou_em / status",
+          "tipo": "dict",
+          "significado": "Data da leitura, data da tentativa e situação (`ok`, `robots_proibe`, `robots_indisponivel`, `sem_resposta`, `http_erro`, `nao_texto`, `redirecionamentos_demais`).",
+          "tratamento": "Lido há menos de 30 dias não volta ao rodízio.",
+          "publicado_em": [],
+          "sensivel": false
+        },
+        {
+          "nome": "cobertura",
+          "tipo": "dict",
+          "significado": "Domínios no universo, lidos, contagem por situação, com CNPJ e datas da leitura mais antiga e mais recente.",
+          "publicado_em": [],
+          "sensivel": false
+        }
+      ],
+      "limites": "Cobertura em rodízio. Só a página inicial e só o primeiro 1 MiB do documento (rodapé além disso não é visto); site que monta o rodapé por JavaScript não é lido; página que proíbe por `robots.txt` não é baixada. O CNPJ no site pode ser de parceiro, de cliente ou de contador, por isso a aresta depende do número de raízes na página.",
+      "retencao": {
+        "normalizado": "2 versões (o estado do rodízio vive no mais recente)"
+      },
+      "fixture": "tests/fixtures/raw/sites_cnpj/",
+      "pendencias": [
+        "Termos de uso dos sites de terceiros não se aplicam em bloco; a regra é o `robots.txt` de cada host. Confirmar com o mantenedor a coleta de páginas iniciais de sites de empresas (decisão M6, 2026-12-01)."
+      ],
+      "etapa": {
+        "args": [
+          "--date",
+          "{date}"
+        ],
+        "tentativas": 1,
+        "espera_s": 0,
+        "continua": true,
+        "destinos": [],
+        "aceita_force": true
+      },
+      "nao_verificado": 3,
+      "uso_comercial_efetivo": "restrito"
+    },
+    {
       "id": "smp_geo",
       "nome": "Geolocalização das outorgas SMP (Nominatim)",
       "tipo": "derivada",
@@ -7820,7 +8010,8 @@
         "anatel_smp",
         "anatel_stfc",
         "anatel_seac",
-        "receita_cnpj"
+        "receita_cnpj",
+        "vinculos_dominio_site"
       ],
       "saidas": {
         "bruto": [],
@@ -7934,7 +8125,7 @@
         "Linguagem de evidência antes de qualquer afirmação sobre empresas."
       ],
       "nao_verificado": 2,
-      "uso_comercial_efetivo": "nao_verificado"
+      "uso_comercial_efetivo": "restrito"
     },
     {
       "id": "stfc_geo",
@@ -8185,6 +8376,63 @@
         "normalizado": "4 semanas (deriva de dado de contato)"
       },
       "fixture": "tests/fixtures/raw/vinculos_contato/",
+      "pendencias": [],
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "restrito"
+    },
+    {
+      "id": "vinculos_dominio_site",
+      "nome": "Vínculos entre empresas por titular de domínio e por CNPJ no site (produtor do grupo econômico)",
+      "tipo": "derivada",
+      "ativa": true,
+      "modulo": "sources.vinculos_dominio_site.enrich",
+      "publicavel": false,
+      "exposicao": "nenhuma",
+      "descricao": "Produtor `dominio_site` do vínculo entre empresas (plano-melhoria-vinculos.md, F4). Cruza os domínios corporativos que cada raiz de CNPJ usa nos contatos (e-mails das outorgas, contatos RDAP dos ASNs, website do PeeringDB) com o titular do domínio no RDAP (`rdap_dominios`) e com o CNPJ publicado no site (`sites_cnpj`) e grava as arestas: `titular_dominio` (tipo `dominio`, forte), `site_publica_cnpj` (tipo `site`; forte se a página publica também o CNPJ da outra empresa ou só uma outra raiz, provável com 3 raízes ou mais) e `redirecionamento_dominio` (tipo `dominio`, provável). Domínio usado por mais de 3 raízes é de terceiro e não liga. A aresta leva só as raízes, o tipo, o grau e a evidência {tipo, fonte, data}: nunca domínio, URL, e-mail nem conteúdo de página. Lido pelo agrupamento (`socios_grupos`), que o combina às demais arestas.",
+      "cadencia": {
+        "fonte_atualiza": "continua",
+        "coleta": "diaria",
+        "coleta_atual": "diaria",
+        "frescor_maximo": "30d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [
+        "rdap_dominios",
+        "sites_cnpj",
+        "anatel_scm",
+        "anatel_smp",
+        "anatel_stfc",
+        "anatel_seac",
+        "rdap_contatos",
+        "peeringdb_networks",
+        "registro_br"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [
+          "summary/vinculos_dominio_site.json.gz"
+        ],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [
+        "cnpj"
+      ],
+      "campos": [
+        {
+          "nome": "arestas[]",
+          "tipo": "list[dict]",
+          "significado": "Aresta do contrato de vínculo (docs/vinculos-contrato.md, seção 1): raízes `a` e `b` (8 dígitos), `tipo` (`dominio` ou `site`), `grau` (`forte` ou `provavel`) e `evidencias[]` com `tipo` (`titular_dominio`, `site_publica_cnpj`, `redirecionamento_dominio`), `fonte` e `data`.",
+          "tratamento": "Inferido; rotulado forte ou provável. Sem nome de pessoa, e-mail, telefone, domínio nem URL.",
+          "publicado_em": [],
+          "sensivel": false
+        }
+      ],
+      "limites": "Depende da cobertura dos dois coletores em rodízio (domínio ainda não lido não gera aresta). Domínio de contador, consultoria ou hospedagem pode ter titular e site que ligam empresas sem relação de grupo; o limite de raízes por domínio e o grau provável para páginas com vários CNPJs reduzem, e a calibração (F0) mede, o erro.",
+      "retencao": {
+        "normalizado": "2 versões"
+      },
+      "fixture": "tests/fixtures/raw/rdap_dominios/",
       "pendencias": [],
       "nao_verificado": 0,
       "uso_comercial_efetivo": "restrito"
@@ -16026,9 +16274,39 @@
       "descricao": "Passo do build do snapshot: serviços observados pelo Shodan por ASN (com a data da leitura do rodízio), serviços em portas de risco por classe, CVEs se o plano as tiver, e agregado derivado por UF, com a cobertura declarada. Lê o normalizado da fonte `shodan_exposicao`; sem ele não gera nada. Só contagens, sem lista de IPs, sem ranking de ASN."
     },
     {
+      "id": "sites_cnpj",
+      "nome": "CNPJ publicado na página inicial dos sites das empresas e redirecionamento de domínio",
+      "ordem": -140,
+      "runner": "worker",
+      "modulo": "sources.sites_cnpj.collect",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [
+        "sites_cnpj"
+      ],
+      "produtos": [],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 0,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": false,
+      "continua": true,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Etapa declarada em catalog/sources/sites_cnpj.yaml."
+    },
+    {
       "id": "siasg_contratos",
       "nome": "Compras.gov.br (PNCP, Lei 14.133) — resultados de itens por fornecedor de telecom, em rodízio",
-      "ordem": -138,
+      "ordem": -139,
       "runner": "worker",
       "modulo": "sources.siasg_contratos.collect",
       "args": [
@@ -16059,7 +16337,7 @@
     {
       "id": "receita_cnpj",
       "nome": "Cadastro das empresas de telecom (dados abertos do CNPJ — Receita Federal)",
-      "ordem": -137,
+      "ordem": -138,
       "runner": "worker",
       "modulo": "sources.receita_cnpj.collect",
       "args": [
@@ -16085,6 +16363,36 @@
       "destinos": [],
       "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/receita_cnpj.yaml."
+    },
+    {
+      "id": "rdap_dominios",
+      "nome": "Titular dos domínios .br corporativos no RDAP do Registro.br (CNPJ)",
+      "ordem": -137,
+      "runner": "worker",
+      "modulo": "sources.rdap_dominios.collect",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [
+        "rdap_dominios"
+      ],
+      "produtos": [],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 0,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": false,
+      "continua": true,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Etapa declarada em catalog/sources/rdap_dominios.yaml."
     },
     {
       "id": "rdap_contatos",
@@ -18915,6 +19223,36 @@
       "destinos": [],
       "aceita_force": true,
       "descricao": "Passo do build do snapshot: atribui os acessos de banda larga fixa do SICI de cada município e operadora (CNPJ) ao PTT mais próximo entre os que a operadora enxerga, em duas visões (ASNs diretamente conectados, ou todos os que anunciam prefixo próprio no PTT), e publica P50, P80 e P90 da distância, a mediana por operadora, as faixas por município e o PTT principal de cada município. Inferência, com o método e os PTTs de PIX aproximado à vista."
+    },
+    {
+      "id": "vinculos_dominio_site",
+      "nome": "Vínculos por titular de domínio e CNPJ no site",
+      "ordem": -45,
+      "runner": "worker",
+      "modulo": "sources.vinculos_dominio_site.enrich",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [
+        "vinculos_dominio_site"
+      ],
+      "produtos": [],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": false,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Produtor do vínculo entre empresas; roda antes do agrupamento (socios_grupos), que lê o arquivo."
     },
     {
       "id": "anatel_outorgas",

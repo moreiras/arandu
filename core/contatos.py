@@ -64,3 +64,28 @@ def chave_endereco(cep, logradouro, numero) -> Optional[str]:
     if len(palavras) > 1 and palavras[0] in TIPOS_LOGRADOURO:
         palavras = palavras[1:]
     return f"{c}|{' '.join(palavras)}|{nu.group()}"
+
+
+def compacto(s: Optional[str]) -> str:
+    return norm(s).replace(" ", "")
+
+
+def nucleo_dominio(dominio: str, genericos: list[str], tamanho_min: int) -> Optional[str]:
+    """Primeiro rótulo do domínio sem os termos genéricos nas pontas; None se sobra menos que `tamanho_min`."""
+    nucleo = compacto((dominio or "").split(".")[0])
+    ordenados = sorted({compacto(g) for g in genericos if g}, key=len, reverse=True)
+    mudou = True
+    while mudou and nucleo:
+        mudou = False
+        for g in ordenados:
+            if len(nucleo) > len(g) and nucleo.startswith(g):
+                nucleo, mudou = nucleo[len(g):], True
+            elif len(nucleo) > len(g) and nucleo.endswith(g):
+                nucleo, mudou = nucleo[:-len(g)], True
+    return nucleo if len(nucleo) >= tamanho_min and nucleo not in ordenados else None
+
+
+def dominio_bate_com_nome(dominio: str, nomes: set[str], genericos: list[str], tamanho_min: int) -> bool:
+    """O núcleo do domínio aparece em algum dos nomes (já compactados com `compacto`): o domínio é da própria empresa, não de terceiro."""
+    n = nucleo_dominio(dominio, genericos, tamanho_min)
+    return bool(n) and any(n in x for x in nomes if x)

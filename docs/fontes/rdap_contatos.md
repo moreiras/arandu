@@ -53,7 +53,7 @@ Cobertura em rodízio (dias até cobrir o universo dependem do ritmo). Contatos 
 
 ## Quem usa
 
-- **Fontes derivadas:** `vinculos_contato`
+- **Fontes derivadas:** `rdap_dominios`, `sites_cnpj`, `vinculos_contato`, `vinculos_dominio_site`
 
 ## Pendências (nao_verificado)
 
