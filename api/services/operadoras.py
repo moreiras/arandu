@@ -307,6 +307,7 @@ class OperadorasService:
                 "classificacao": g.get("classificacao", "parcial"),
                 "tamanho": g.get("tamanho", len(g.get("cnpjs", []))),
                 "cnpjs": g.get("cnpjs", []),
+                **({"curado": g["curado"]} if g.get("curado") else {}),
             }
             for g in socios_data.get("grupos", [])
         ]
@@ -433,7 +434,7 @@ class OperadorasService:
 
             rows.append({
                 "grupo_id": g["grupo_id"],
-                **nome_do_grupo(cnpjs, assinantes_por_cnpj, lambda c: self._display_name_for_cnpj(date_str, c), curada_marcas),
+                **nome_do_grupo(cnpjs, assinantes_por_cnpj, lambda c: self._display_name_for_cnpj(date_str, c), curada_marcas, g.get("curado")),
                 "classificacao": g["classificacao"],
                 "tamanho": g["tamanho"],
                 "sociedades_anonimas": len(raizes_sa),             # empresas (raízes) do grupo cujo quadro não informa acionistas (P8)
@@ -534,7 +535,7 @@ class OperadorasService:
                 curada = None
             resumo = {
                 "grupo_id": g["grupo_id"], "classificacao": g["classificacao"], "tamanho": g["tamanho"],
-                **nome_do_grupo(g["cnpjs"], acessos, lambda c: self._display_name_for_cnpj(date_str, c), curada),
+                **nome_do_grupo(g["cnpjs"], acessos, lambda c: self._display_name_for_cnpj(date_str, c), curada, g.get("curado")),
                 "integrantes": [{"cnpj": c, "empresa": self._display_name_for_cnpj(date_str, c), **self.outorgas_flags_for_cnpj(date_str, c)}
                                 for c in g["cnpjs"] if c != cnpj][:LIMITE_INTEGRANTES_CABECALHO],
                 "integrantes_total": len([c for c in g["cnpjs"] if c != cnpj]),

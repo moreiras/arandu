@@ -56,6 +56,9 @@ Componentes conectados (sócio em comum OU propriedade direta, total ou
 parcial) definem os "grupos societários" (`grupo_id`) — um agrupamento mais
 amplo e transitivo, útil para navegação, mas que não deve ser confundido com
 as relações diretas TOTAL/PARCIAL entre um par específico de empresas.
+Grupos curados (`grupos_curados` em `config/curada_marcas_operadoras.yaml`, decisão do mantenedor em 2026-11-30): vínculos de controle ou participação que o quadro da
+Receita não mostra (S.A.), conferidos em fonte pública, entram como aresta `vinculo_curado` (com base e fonte) e unem os componentes. A aresta curada não entra na
+classificação total/parcial do grupo, que continua dizendo só o que a Receita mostra; o grupo sai com `curado` (nome e vínculos aplicados).
 O `grupo_id` é `grp_` + o menor CNPJ básico do componente: o mesmo conjunto tem o mesmo id
 em snapshots diferentes; `equivalencia_grupo_id` leva o id de cada membro ao id do grupo.
 
@@ -85,7 +88,7 @@ from core.common import (
 )
 from core.site import USER_AGENT
 from core.cpf import sem_socios_pessoa_fisica
-from core import sociedade_anonima as sa
+from core import marcas, sociedade_anonima as sa
 from sources.socios_grupos.qualificacoes import classe_da_qualificacao, liga_empresas, regra_publicada
 
 BRASILAPI_URL = "https://brasilapi.com.br/api/cnpj/v1/{cnpj}"
@@ -267,7 +270,24 @@ def _sa_basicos(base: Path, date_str: str, alvo: set[str], log) -> tuple[set[str
     return {b for b in alvo if sa.e_sociedade_anonima((empresas.get(b) or {}).get("nat"))}, True
 
 
-def run(date_str: str, base: Path, log) -> dict:
+def _vinculos_curados(curada: dict | None, alvo: set[str]) -> tuple[list[dict], list[dict], dict[str, str]]:
+    """(vínculos com as duas raízes na base, vínculos com raiz fora dela, {raiz: nome do grupo curado}) da tabela curada."""
+    aplicados, fora, nomes = [], [], {}
+    for g in (curada or {}).get("grupos_curados") or []:
+        for v in g["vinculos"]:
+            item = {"grupo": g["nome"], "data": g["data"], "raizes": list(v["raizes"]), "base": v["base"], "fonte": v.get("fonte")}
+            if all(r in alvo for r in v["raizes"]):
+                aplicados.append(item)
+                nomes.update({r: g["nome"] for r in v["raizes"]})
+            else:
+                fora.append(item)
+    return aplicados, fora, nomes
+
+
+def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
+    """`curada`: a tabela de `core.marcas.carregar_curada` (padrão: a do repositório; os testes injetam uma)."""
+    if curada is None:
+        curada = marcas.carregar_curada()
     socios_path = normalized_path(base, date_str, "summary", "receita_socios.json.gz")
     if not socios_path.exists():
         raise FileNotFoundError(
@@ -362,6 +382,17 @@ def run(date_str: str, base: Path, log) -> dict:
                 _add_edge(socio_basico, cnpj_basico, "controle_parcial_exercido", "alta",
                           total_socios=len(socios), **ev)
 
+    # --- Vínculos curados (S.A. sem acionistas no quadro): unem componentes, com base e fonte; nunca por nome nem por palpite ---
+    curados_aplicados, curados_fora, nome_curado_por_basico = _vinculos_curados(curada, target_basicos)
+    for v in curados_aplicados:
+        a, b = v["raizes"]
+        uf.union(a, b)
+        ev = {"base": v["base"], "fonte": v.get("fonte"), "grupo_curado": v["grupo"], "data_curadoria": v["data"]}
+        _add_edge(a, b, "vinculo_curado", "curada", **ev)
+        _add_edge(b, a, "vinculo_curado", "curada", **ev)
+    for v in curados_fora:
+        log.warning("socios_grupos: vínculo curado com raiz fora da base de operadoras", grupo=v["grupo"], raizes=v["raizes"])
+
     # --- Sócio em comum: casa só pares que de fato compartilham aquele sócio COM participação nas duas empresas,
     # nunca todo o resto do componente conectado (isso seria transitividade sem
     # evidência: A e C podem estar no mesmo grupo só porque ambos se ligam a B,
@@ -441,8 +472,8 @@ def run(date_str: str, base: Path, log) -> dict:
         tem_total = tem_parcial = False
         for m in members:
             for outro, rel in edges.get(m, {}).items():
-                if outro not in members_set:
-                    continue
+                if outro not in members_set or rel["tipo"] == "vinculo_curado":
+                    continue          # a aresta curada une, mas a classificação diz só o que o quadro da Receita mostra
                 if rel["tipo"] in _TOTAL_TIPOS:
                     tem_total = True
                 else:
@@ -454,12 +485,14 @@ def run(date_str: str, base: Path, log) -> dict:
         else:
             classificacao = "parcial"
 
+        curados = sorted({nome_curado_por_basico[m] for m in members if m in nome_curado_por_basico})
         grupos.append({
             "grupo_id": grupo_id,
             "cnpj_basicos": sorted(members),
             "cnpjs": sorted({c for m in members for c in basico_to_full.get(m, set())}),
             "tamanho": len(members),
             "classificacao": classificacao,
+            **({"curado": {"nome": curados[0], "vinculos": [v for v in curados_aplicados if v["raizes"][0] in members_set]}} if curados else {}),
         })
 
     by_cnpj: dict[str, dict] = {}
@@ -492,6 +525,9 @@ def run(date_str: str, base: Path, log) -> dict:
                             entry["nomes_em_comum"] = rel["nomes_em_comum"]
                         if "total_socios" in rel:
                             entry["total_socios_da_controlada"] = rel["total_socios"]
+                        for k in ("base", "fonte", "grupo_curado", "data_curadoria"):
+                            if rel.get(k):
+                                entry[k] = rel[k]
                         relacionadas_parcial.append(entry)
 
         holdings_out = [
@@ -544,6 +580,7 @@ def run(date_str: str, base: Path, log) -> dict:
             "natureza_juridica_disponivel": natureza_disponivel,
         },
         "regra_sociedade_anonima": sa.regra_publicada(),
+        "grupos_curados": {"fonte": "config/curada_marcas_operadoras.yaml (grupos_curados)", "aplicados": curados_aplicados, "fora_da_base": curados_fora},
         "equivalencia_grupo_id": {f"grp_{m}": g["grupo_id"] for g in grupos for m in g["cnpj_basicos"] if f"grp_{m}" != g["grupo_id"]},
         "grupos": grupos,
         "by_cnpj": by_cnpj,

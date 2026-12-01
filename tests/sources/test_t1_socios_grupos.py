@@ -287,3 +287,35 @@ def test_lista_de_naturezas_de_sa_publicada_com_a_pendencia_da_comandita(base, l
 def test_sem_receita_cnpj_nao_identifica_sa_e_avisa_no_efeito(base, log, date_str, monkeypatch):
     _, r = _roda(base, log, date_str, monkeypatch, {"A": [s("2", "Diretor", "***111111**", "10")]})
     assert r["efeito_da_regra"]["natureza_juridica_disponivel"] is False and r["efeito_da_regra"]["sociedades_anonimas_sem_inferencia"] == 0
+
+
+# --- Grupos curados (decisão do mantenedor em 2026-11-30): vínculo entre S.A. que o quadro da Receita não mostra ---
+
+def _curada(*vinculos, nome="Grupo Curado"):
+    return {"grupos_curados": [{"nome": nome, "data": "2026-11-30", "vinculos": [{"raizes": tuple(v), "base": f"base {v[0]}-{v[1]}", "fonte": "https://exemplo.invalid/fato"} for v in vinculos]}]}
+
+
+def test_vinculo_curado_une_sa_e_traz_a_controlada_pelo_quadro_sem_mudar_a_classificacao(base, log, date_str, monkeypatch):
+    quadros = {"A": [s("2", "Diretor", "***111111**", "10")],                                                    # S.A. (como a Claro NXT)
+               "B": [s("2", "Diretor", "***222222**", "10")],                                                    # S.A. (como a Desktop)
+               "C": [s("1", "B S.A.", BASICOS["B"], "22"), s("2", "Dona C", "***333333**", "49")]}             # Ltda controlada em parte por B
+    write_gz(base / "normalized" / date_str / "summary" / "receita_cnpj.json.gz", {"empresa": {BASICOS["A"]: {"nat": "2054"}, BASICOS["B"]: {"nat": "2054"}, BASICOS["C"]: {"nat": "2062"}}})
+    monkeypatch.setattr(sg, "BRASILAPI_DELAY", 0)
+    cn, sem = _roda(base, log, date_str, monkeypatch, quadros)
+    assert [g["cnpj_basicos"] for g in sem["grupos"]] == [sorted([BASICOS["B"], BASICOS["C"]])]              # sem curadoria: A fica de fora
+    r = sg.run(date_str, base, log, curada=_curada((BASICOS["A"], BASICOS["B"])))
+    (g,) = r["grupos"]
+    assert g["cnpj_basicos"] == sorted(BASICOS[k] for k in "ABC") and g["grupo_id"] == f"grp_{BASICOS['A']}"
+    assert g["classificacao"] == "parcial"                                                                        # só a aresta B→C, da Receita, classifica
+    assert g["curado"]["nome"] == "Grupo Curado" and [v["raizes"] for v in g["curado"]["vinculos"]] == [[BASICOS["A"], BASICOS["B"]]]
+    rel = {x["cnpj"]: x for x in r["by_cnpj"][cn["A"]]["relacionadas_parcial"]}
+    assert rel[cn["B"]]["tipo_relacao"] == "vinculo_curado" and rel[cn["B"]]["base"].startswith("base") and rel[cn["B"]]["fonte"].startswith("https://")
+    assert r["by_cnpj"][cn["A"]]["grupo_inferivel"] is False                                                     # a S.A. continua marcada (o quadro não traz acionistas)
+    assert r["grupos_curados"]["aplicados"][0]["grupo"] == "Grupo Curado" and r["grupos_curados"]["fora_da_base"] == []
+
+
+def test_vinculo_curado_com_raiz_fora_da_base_e_ignorado_e_registrado(base, log, date_str, monkeypatch):
+    _roda(base, log, date_str, monkeypatch, {"A": [s("2", "P", "***1**", "22")]})
+    r = sg.run(date_str, base, log, curada=_curada((BASICOS["A"], "99999999")))
+    assert r["grupos"] == [] and r["grupos_curados"]["aplicados"] == []
+    assert r["grupos_curados"]["fora_da_base"][0]["raizes"] == [BASICOS["A"], "99999999"]

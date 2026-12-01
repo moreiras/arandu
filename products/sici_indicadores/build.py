@@ -421,17 +421,18 @@ def calcular_mercado_grupos(municipios: dict[str, dict], grupos: list[dict], cur
     entidade = lambda c: grupo_de.get(c, c)  # noqa: E731
 
     cnpjs_do_grupo = {g["grupo_id"]: g.get("cnpjs", []) for g in grupos if g.get("classificacao") != "individual"}
+    curado_do_grupo = {g["grupo_id"]: g["curado"] for g in grupos if g.get("curado")}
     acessos_cnpj: dict[str, int] = defaultdict(int)
     for ops in por_mun.values():
         for c, a in ops.items():
             acessos_cnpj[c] += a
 
     def nome_grupo(e: str) -> dict:
-        """Nome do grupo pela regra única (`core.nome_grupo`): marca curada, senão o CNPJ com mais acessos. Entidade que não é grupo é o próprio CNPJ."""
+        """Nome do grupo pela regra única (`core.nome_grupo`): grupo curado, marca curada, senão o CNPJ com mais acessos. Entidade que não é grupo é o próprio CNPJ."""
         membros = cnpjs_do_grupo.get(e)
         if not membros:
             return {"nome": nomes.get(e, "") or e, "nome_regra": None}
-        r = nome_do_grupo(membros, acessos_cnpj, lambda c: nomes.get(c, ""), curada)
+        r = nome_do_grupo(membros, acessos_cnpj, lambda c: nomes.get(c, ""), curada, curado_do_grupo.get(e))
         return {"nome": r["nome"], "nome_regra": r["nome_regra"]}
 
     muns: dict[str, dict] = {}

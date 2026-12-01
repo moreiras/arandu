@@ -65,6 +65,12 @@ campos:
   tratamento: 'Decisão P8: grupo não inferido pelo quadro de S.A.; a ligação que vem do quadro de outra empresa em que a S.A. é sócia com participação continua. Comandita por ações (2097) fica como pendência, sem caso no universo. Sem nomes.'
   publicado_em:
   - grupos_societarios → grupos_societarios.json.gz#by_cnpj
+- nome: grupos[].curado / grupos_curados
+  tipo: dict
+  significado: 'Grupo unido por vínculo curado (`grupos_curados` em `config/curada_marcas_operadoras.yaml`): `curado` traz o nome curado e os vínculos aplicados; `grupos_curados` no topo lista os vínculos aplicados e os que ficaram fora (raiz fora da base). Cada vínculo aparece em `by_cnpj[cnpj].relacionadas_parcial` com `tipo_relacao` = `vinculo_curado`, `base`, `fonte` e `grupo_curado`.'
+  tratamento: 'Decisão do mantenedor (2026-11-30): controle ou participação entre S.A., que o quadro da Receita não mostra (P8), conferidos em fonte pública (fato relevante, notícia, declaração ao SICI). Une os grupos, mas não entra na classificação total/parcial, que continua dizendo só o que a Receita mostra. O nome curado vale antes da marca curada (`core.nome_grupo`).'
+  publicado_em:
+  - grupos_societarios → grupos_societarios.json.gz#grupos
 - nome: efeito_da_regra.sociedades_anonimas_sem_inferencia
   tipo: int
   significado: Quantas raízes de CNPJ do universo são S.A. e ficam sem inferência pelo quadro (P8).

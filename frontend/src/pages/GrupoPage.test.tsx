@@ -213,4 +213,19 @@ describe('/grupo/:id: D5 (PT-10)', () => {
     expect(screen.getByTestId('grupo-forca-resumo')).toHaveTextContent('1 de 2 ligações são fortes')
     expect(screen.getByTestId('grupo-forca-resumo')).toHaveTextContent('pode ser homonímia')
   })
+
+  it('aba Relações: vínculo curado com base, link para a fonte e força "curada"', async () => {
+    const rel = {
+      ...relacoes, forcas: { curada: 'vínculo conferido em fonte pública' }, resumo: { ligacoes: 1, fortes: 0, fracas: 0, curadas: 1 },
+      ligacoes: [{ ...relacoes.ligacoes[0], tipo: 'vinculo_curado', tipo_rotulo: 'Vínculo curado', socios: null, forca: 'curada', classes_qualificacao: [],
+        base: 'a controladora comprou 72,83% da controlada', fonte: 'https://exemplo.invalid/fato' }],
+    }
+    server.use(http.get('*/api/v1/grupos/g1', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('include') === 'relacoes' ? { ...comNome, relacoes: rel } : comNome)))
+    montar('g1', '?aba=relacoes')
+    const t = await screen.findByRole('table', { name: 'Ligações entre as empresas do grupo' })
+    expect(within(t).getByText('curada')).toBeInTheDocument()
+    expect(within(t).getByText(/comprou 72,83%/)).toBeInTheDocument()
+    expect(within(t).getByRole('link', { name: /fonte/ })).toHaveAttribute('href', 'https://exemplo.invalid/fato')
+    expect(screen.getByTestId('grupo-forca-resumo')).toHaveTextContent('1 ligação é curada')
+  })
 })

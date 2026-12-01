@@ -5,8 +5,9 @@
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """Nome de exibição de um grupo societário, por regra visível na página (decisão D5; substitui o nome mais longo).
 
-Duas regras, nesta ordem, e o resultado diz qual valeu:
+Três regras, nesta ordem, e o resultado diz qual valeu:
 
+  0. `grupo_curado`: o nome do grupo curado (`grupos_curados` da tabela curada), quando o grupo foi unido por vínculo curado (`sources.socios_grupos`).
   1. `marca_curada`: uma marca da tabela curada (`config/curada_marcas_operadoras.yaml`) cujas raízes de CNPJ estão **todas** no grupo; havendo mais de uma,
      a que cobre mais raízes e, em empate, a primeira da tabela. Marca que cobre só parte das raízes de um conjunto maior não nomeia um grupo menor.
   2. `maior_acesso_sici`: o nome do CNPJ do grupo com mais acessos fixos declarados ao SICI; em empate (ou sem acesso declarado nenhum), o de menor CNPJ.
@@ -18,14 +19,19 @@ from __future__ import annotations
 from typing import Callable, Iterable
 
 REGRAS = {
+    "grupo_curado": "nome do grupo curado: vínculos de controle ou participação conferidos em fonte pública, fora do quadro da Receita",
     "marca_curada": "marca curada que cobre as raízes de CNPJ do grupo",
     "maior_acesso_sici": "nome do CNPJ do grupo com mais acessos fixos declarados ao SICI",
     "menor_cnpj": "nome do menor CNPJ do grupo (nenhum declara acessos fixos ao SICI)",
 }
 
 
-def nome_do_grupo(cnpjs: Iterable[str], acessos: dict[str, int], nome_de: Callable[[str], str], curada: dict | None) -> dict:
-    """`{"nome", "nome_regra", "nome_regra_texto", "nome_base"}` para os CNPJs do grupo; `acessos` = acessos fixos declarados por CNPJ."""
+def nome_do_grupo(cnpjs: Iterable[str], acessos: dict[str, int], nome_de: Callable[[str], str], curada: dict | None, curado: dict | None = None) -> dict:
+    """`{"nome", "nome_regra", "nome_regra_texto", "nome_base"}` para os CNPJs do grupo; `acessos` = acessos fixos declarados por CNPJ; `curado` = o `curado`
+    do grupo em `grupos_societarios` (nome e vínculos aplicados)."""
+    if curado and curado.get("nome"):
+        base = "; ".join(v["base"] for v in curado.get("vinculos") or [])
+        return {"nome": curado["nome"], "nome_regra": "grupo_curado", "nome_regra_texto": REGRAS["grupo_curado"], "nome_base": base or curado["nome"]}
     cnpjs = sorted(set(cnpjs))
     raizes = {c[:8] for c in cnpjs}
     melhor = None

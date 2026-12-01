@@ -1,5 +1,19 @@
 # Notas de versão
 
+## v2.2.88 (grupos curados e filtro de ASN em /grupos, 2026-12-01)
+
+- **Grupos curados** (seção `grupos_curados` da tabela curada): o quadro da Receita de uma S.A. traz a diretoria, não os acionistas, e
+  deixava soltas empresas do mesmo grupo. Cada vínculo curado liga duas raízes de CNPJ, com base e fonte, e vira a aresta
+  `vinculo_curado` (confiança `curada`) em `socios_grupos`. Entram o grupo **Claro** (Claro S.A., Claro NXT e Desktop, controlada pela
+  Claro NXT desde 2026-10-01) e o grupo **V.tal-Nio** (Oi S.A., V.tal e Client Co/Nio) (decisão do mantenedor, 2026-11-30). O vínculo
+  une os grupos, mas não muda a classificação total, parcial ou misto, que segue só o quadro da Receita. O grupo leva o bloco `curado`
+  e o nome curado (regra `grupo_curado`, antes da marca curada); a aba Relações mostra a ligação com base, fonte e força "curada", e o
+  resumo conta as ligações curadas (`resumo.curadas`). O topo de `grupos_societarios` ganha `grupos_curados` (aplicados e fora da base).
+- **Filtro de ASN em /grupos:** "Com e sem ASN", "Com ASN" e "Sem ASN" no topo da tabela, guardado na URL (`?asn=com|sem`) e aplicado
+  também ao gráfico.
+- O vínculo Oi ↔ V.tal se apoia na participação minoritária da Oi (27,26%), cuja venda ao BTG foi autorizada em 2026-04-01 sem
+  conclusão confirmada; a base do vínculo registra a incerteza.
+
 ## v2.2.87 (cortes das séries resumidos, 2026-11-30)
 
 - **Cortes das séries numa frase curta.** A nota das séries (nacionais de /bgp, tendência e linha do tempo dos perfis) listava um corte por
