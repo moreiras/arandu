@@ -133,7 +133,7 @@ def test_superficie_grupo_inclui_as_da_filial(api):
     """GRUPO-E2: o grupo da empresa recebe o AS da filial; usuários e visibilidade BGP deixam de ser zero e falso."""
     g = _get(api, f"/grupos/ind_{RAIZ[:8]}")
     assert g["asns"] == [AS_FILIAL]
-    assert g["asns_vinculados"] == [{"asn": AS_FILIAL, "vinculo": "raiz", "selo": "inferido", "cnpj_registro": MUNDO.ases[AS_FILIAL].cnpj}]
+    assert g["asns_vinculados"] == [{"asn": AS_FILIAL, "vinculo": "raiz", "selo": "inferido", "grau": "forte", "cnpj_registro": MUNDO.ases[AS_FILIAL].cnpj}]
     assert g["usuarios_apnic"] == MUNDO.ases[AS_FILIAL].users and g["visibilidade_bgp"] is True
     # cenário 3: dois ASNs do mesmo CNPJ somam uma vez cada
     g3 = _get(api, f"/grupos/empresa/{DOIS_ASNS}")

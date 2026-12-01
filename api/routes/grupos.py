@@ -47,7 +47,9 @@ inclui móvel) e a distribuição municipal agregada desses acessos. Cada CNPJ
 traz os ASNs registrados com o mesmo CNPJ (`asns`) e as flags de outorga Anatel.
 O grupo traz `asns`: os do mesmo CNPJ de uma das empresas mais os de outro CNPJ
 da mesma raiz de 8 dígitos (filial que não declara; vínculo `raiz`, inferido,
-listados à parte em `asns_raiz`). `usuarios_apnic` soma cada ASN uma vez;
+listados à parte em `asns_raiz`). `graus` conta as empresas por grau no grupo (`forte`, `provavel`) e `somas_fortes` repete as somas
+(`assinantes`, `usuarios_apnic`, `asns`, `municipios`, `empresas`) só com as empresas de grau forte: a diferença é o que depende de vínculo provável.
+`usuarios_apnic` soma cada ASN uma vez;
 `visibilidade_bgp` = algum desses ASes origina ao menos um bloco IPv6/IPv4 na
 tabela BGP global.
 
@@ -66,6 +68,8 @@ def list_grupos(
 
     grupos = store.grupos_societarios_overview(date_str)
     individuais = sum(1 for g in grupos if g["classificacao"] == "individual")
+    # a composição por empresa (`membros`) é de `GET /grupos/{id}`; a lista leva só a contagem por grau (`graus`) e as somas só de fortes
+    grupos = [{k: v for k, v in g.items() if k != "membros"} for g in grupos]
     return {
         "snapshot_date": date_str,
         "total": len(grupos),
@@ -98,13 +102,17 @@ def _soma(valores) -> float:
     "/grupos/{grupo_id}",
     summary="Um grupo societário consolidado (composição, mercado, rede, crédito, sanções e contratos)",
     description="""
-Página de grupo: composição (CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,
+Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,
 municípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (PNCP) **das empresas do grupo**.
 
 **Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero
 (o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`
-(`ind_<cnpj básico>` para empresa individual). Só sócio com participação societária liga empresas (administrador, diretor e presidente sem participação não ligam).
-Sociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas, e não liga empresas; a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo). A ligação que vem do quadro de outra empresa em que a S.A. é sócia com participação continua.
+(`ind_<cnpj básico>` para empresa individual).
+O grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):
+a ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas
+são prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Empresa `sem_outorga` é a que está no grupo sem
+outorga da Anatel (titular de ASN no Registro.br, holding). A evidência sai só pelo tipo; contato, nome de pessoa e documento não saem.
+Sociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas; em snapshots anteriores ao plano de vínculos ela não liga empresas e a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo).
 Um `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.
 """,
 )
@@ -149,9 +157,12 @@ def get_grupo(
         "usuarios_apnic": g["usuarios_apnic"],
         "visibilidade_bgp": g["visibilidade_bgp"],
         "cnpjs": g["cnpjs"],
+        "membros": g["membros"],
+        "graus": g["graus"],
+        "somas_fortes": g["somas_fortes"],
         "asns": asns,
         "asns_vinculados": vinculados,
-        "regra_vinculo": "ASNs do grupo: os registrados no Registro.br com o CNPJ de uma das empresas (`vinculo` = `cnpj`, fato) e os registrados em outro CNPJ da mesma raiz de 8 dígitos, como uma filial que não declara (`raiz`, inferido). Marca curada não liga ASN a grupo. Somas de usuários e visibilidade usam cada ASN uma vez.",
+        "regra_vinculo": "ASNs do grupo: os registrados no Registro.br com o CNPJ de uma das empresas (`vinculo` = `cnpj`, fato) e os registrados em outro CNPJ da mesma raiz de 8 dígitos, como uma filial que não declara (`raiz`, inferido). Cada ASN traz o `grau` da empresa que o registra no grupo (`forte` ou `provavel`). Marca curada não liga ASN a grupo. Somas de usuários e visibilidade usam cada ASN uma vez; `somas_fortes` conta só as empresas de grau forte.",
         "municipios": g["municipios"],
         "empresas": len(raizes),
         "credito_publico": {
@@ -176,7 +187,7 @@ def get_grupo(
             "valor_homologado": _soma(c.get("valor_homologado") for c in lidas),
             "natureza": "resultados de itens publicados no PNCP, não contratos assinados nem pagamentos; coleta em rodízio, só o CNPJ de matriz e só a Lei 14.133",
         },
-        "limites": "Soma das empresas do grupo que têm o dado; as contagens `empresas_*` dizem quantas têm. A composição do grupo é inferida do quadro societário da Receita: cada ligação entre duas empresas é direta, e o grupo reúne as empresas ligadas em cadeia (duas podem estar no grupo sem ligação direta entre si); nomes de sócios não são públicos.",
+        "limites": "Soma das empresas do grupo que têm o dado; as contagens `empresas_*` dizem quantas têm. A composição do grupo é inferida: reúne participação societária (quadro da Receita), administração em comum, titular, contato, domínio, site e vínculos curados. Cada ligação entre duas empresas é direta, e o grupo reúne as empresas ligadas em cadeia (duas podem estar no grupo sem ligação direta entre si). Empresas de grau provável entram no grupo e nas somas, sempre rotuladas, porque a ligação tem menos evidência e pode haver homonímia ou contato compartilhado; `somas_fortes` mostra o recorte só com as de grau forte. Nomes de pessoas, contatos e endereços não são públicos: a evidência sai só pelo tipo.",
     }
     extras = {x.strip() for x in (include or "").split(",") if x.strip()}
     if "regulatorio" in extras:

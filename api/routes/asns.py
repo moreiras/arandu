@@ -511,6 +511,13 @@ def documento_asn(store: Store, date_str: str, asn: int) -> Optional[dict]:
         {"asn": v["asn"], "name": names.get(str(v["asn"])) or "", "cnpj": v["cnpj_registro"], "vinculo": "raiz", "selo": "inferido"}
         for v in store.asns_vinculados(date_str, cnpj_digits) if v["vinculo"] == "raiz"
     ] if len(cnpj_digits) == 14 else []
+    # ASNs de outras empresas do mesmo grupo econômico: vínculo `grupo`, inferido, com o grau (forte ou provável), o tipo da ligação e as evidências
+    # (só o tipo, a fonte e a data; nunca o contato, o nome nem o documento).
+    doc["same_grupo_asns"] = [
+        {"asn": v["asn"], "name": names.get(str(v["asn"])) or "", "cnpj": v["cnpj_registro"], "vinculo": "grupo", "selo": "inferido",
+         "grau": v["grau"], "tipo_ligacao": v["tipo_ligacao"], "evidencias": v["evidencias"]}
+        for v in store.asns_vinculados(date_str, cnpj_digits) if v["vinculo"] == "grupo"
+    ] if len(cnpj_digits) == 14 else []
 
     # Nomes alternativos (com origem), deduplicados contra o nome do AS.
     alt: list[dict] = []
