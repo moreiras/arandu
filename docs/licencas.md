@@ -80,6 +80,7 @@
 | [prefix_geo](fontes/prefix_geo.md) | derivada | CC BY 4.0 (DB-IP); dados do GeoNames sob CC BY | permitido | nao_verificado | sim | aberta | https://db-ip.com/db/lite.php |
 | [rdap](fontes/rdap.md) | derivada | — | — | nao_verificado | sim | aberta | — |
 | [rdap_contatos](fontes/rdap_contatos.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | login | nao_verificado |
+| [rdap_dominios](fontes/rdap_dominios.md) | bruta | nao_verificado | nao_verificado | restrito | não | nenhuma | nao_verificado |
 | [receita_cnpj](fontes/receita_cnpj.md) | bruta | Dados Abertos (Decreto 8.777/2016) | nao_verificado | nao_verificado | sim | aberta | https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/dados-abertos/cadastros/cnpj |
 | [receita_socios](fontes/receita_socios.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | aberta | https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/dados-abertos/cadastros/cnpj |
 | [registro_br](fontes/registro_br.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | aberta | — |
@@ -89,13 +90,15 @@
 | [seac_geo](fontes/seac_geo.md) | derivada | ODbL 1.0 (dados OpenStreetMap) | restrito | restrito | sim | aberta | https://operations.osmfoundation.org/policies/nominatim/ |
 | [shodan_exposicao](fontes/shodan_exposicao.md) | bruta | Shodan API — uso em produtos permitido com atribuição ao Shodan | nao_verificado | nao_verificado | sim | aberta | nao_verificado |
 | [siasg_contratos](fontes/siasg_contratos.md) | bruta | Dados abertos pela Lei 12.527/2011 (LAI) e pela Lei 14.133/2021 (art. 174, PNCP); sem licença nominal publicada. Decisão do mantenedor (2026-11-10) | permitido | nao_verificado | sim | aberta | https://www.gov.br/compras/pt-br/cidadao/compras-publicas-dados-abertos |
+| [sites_cnpj](fontes/sites_cnpj.md) | bruta | nao_verificado | nao_verificado | restrito | não | nenhuma | nao_verificado |
 | [smp_geo](fontes/smp_geo.md) | derivada | ODbL 1.0 (dados OpenStreetMap) | restrito | restrito | sim | aberta | https://operations.osmfoundation.org/policies/nominatim/ |
-| [socios_grupos](fontes/socios_grupos.md) | derivada | nao_verificado | nao_verificado | nao_verificado | sim | aberta | https://brasilapi.com.br/ |
+| [socios_grupos](fontes/socios_grupos.md) | derivada | nao_verificado | nao_verificado | restrito | sim | aberta | https://brasilapi.com.br/ |
 | [stfc_geo](fontes/stfc_geo.md) | derivada | ODbL 1.0 (dados OpenStreetMap) | restrito | restrito | sim | aberta | https://operations.osmfoundation.org/policies/nominatim/ |
 | [telegeography_cables](fontes/telegeography_cables.md) | bruta | CC BY-SA 4.0 (conforme declarado no código do coletor) | restrito | restrito | sim | aberta | — |
+| [vinculos_dominio_site](fontes/vinculos_dominio_site.md) | derivada | — | — | restrito | não | nenhuma | — |
 
 ## Totais (uso comercial efetivo)
 
-- `nao_verificado`: 48
+- `nao_verificado`: 47
 - `permitido`: 24
-- `restrito`: 13
+- `restrito`: 17

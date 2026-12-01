@@ -654,6 +654,14 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `contatos[asn].em / tentou_em / status / incompletas` | dict | Data da última leitura VÁLIDA (`em`; nula se só houve respostas incompletas), data da última tentativa, situação (`completo`, `parcial_confirmado`, `nao_encontrado`, `incompleto`) e quantas respostas incompletas em ritmo saudável o ASN acumulou. | Incompleta não conta como leitura válida: a leitura anterior continua valendo com a data dela. `parcial_confirmado` = faltou e-mail em duas consultas com a fonte respondendo bem (ausência real, não degradação). | asn_docs → /api/v1/asns/{asn}/contacts |
 | `cobertura` | dict | ASNs no universo (Registro.br), com leitura válida, completos, parcial confirmado, não encontrados, só incompletos, datas da leitura mais antiga e mais recente. | Declarada ("N de M ASNs com contato lido; leitura mais antiga em AAAA-MM-DD"); ASN sem leitura não é ASN sem contato. | asn_docs → /api/v1/asns/{asn}/contacts |
 
+### [rdap_dominios](fontes/rdap_dominios.md) — Titular dos domínios .br corporativos no RDAP do Registro.br (CNPJ)
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `dominios[dominio].documento` ⚠️ dado pessoal/contato | str | CNPJ de 14 dígitos do titular do domínio no Registro.br (dígito verificador conferido); nulo se o titular não tem CNPJ. | Titular pessoa física (CPF) fica sem documento: nada é gravado. Só alimenta a aresta `titular_dominio` do vínculo entre empresas; nunca sai por API, MCP ou published/. | — |
+| `dominios[dominio].em / tentou_em / status` | dict | Data da última leitura VÁLIDA (`em`; nula se só houve respostas incompletas), data da última tentativa e situação (`ok`, `titular_sem_cnpj`, `nao_encontrado`, `incompleto`). | Incompleta não conta como leitura: a anterior continua valendo com a data dela. Lido há menos de 60 dias não volta ao rodízio. | — |
+| `cobertura` | dict | Domínios no universo, com leitura válida, com CNPJ, titular sem CNPJ, não encontrados e datas da leitura mais antiga e mais recente. | Declarada ("N de M domínios lidos"); domínio sem leitura não é domínio sem titular. | — |
+
 ### [receita_cnpj](fontes/receita_cnpj.md) — Cadastro das empresas de telecom (dados abertos do CNPJ — Receita Federal)
 
 | Campo | Tipo | Significado | Tratamento | Publicado em |
@@ -737,6 +745,15 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `uasg[codigo]` | dict | Unidade de compra ativa (UASG) com nome, UF, município (nome e IBGE) e CNPJ do órgão. | Tabela renovada a cada 30 dias (45 páginas); dá o município do órgão comprador para todo item, sem GET por contratação. | contratos → contratos/municipios.json.gz#municipios |
 | `faixas / ultima_execucao` | dict | Faixa (A, B ou C) de cada raiz do universo e a medição da última rodada (fornecedores lidos, requisições, segundos, motivo da parada, raízes sem leitura). | — | contratos → contratos/operadoras.json.gz#cobertura |
 
+### [sites_cnpj](fontes/sites_cnpj.md) — CNPJ publicado na página inicial dos sites das empresas e redirecionamento de domínio
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `dominios[dominio].cnpjs` | list[str] | CNPJs de 14 dígitos, com dígito verificador válido, encontrados na página inicial do domínio. | Só o número; nada do texto em volta. Sem pontuação, só conta depois da palavra "CNPJ". Uma página com CNPJ de 3 raízes ou mais pode ser lista de parceiros: o vínculo sai provável, nunca forte. | — |
+| `dominios[dominio].host_final / dominio_final` | str | Host em que a página inicial terminou depois dos redirecionamentos, e o domínio registrável dele. | Só o host, nunca a URL completa. Base da aresta `redirecionamento_dominio`. | — |
+| `dominios[dominio].em / tentou_em / status` | dict | Data da leitura, data da tentativa e situação (`ok`, `robots_proibe`, `robots_indisponivel`, `sem_resposta`, `http_erro`, `nao_texto`, `redirecionamentos_demais`). | Lido há menos de 30 dias não volta ao rodízio. | — |
+| `cobertura` | dict | Domínios no universo, lidos, contagem por situação, com CNPJ e datas da leitura mais antiga e mais recente. | — | — |
+
 ### [smp_geo](fontes/smp_geo.md) — Geolocalização das outorgas SMP (Nominatim)
 
 | Campo | Tipo | Significado | Tratamento | Publicado em |
@@ -777,6 +794,12 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `cables[].length / owners / rfs_year / is_planned` | str\|int\|bool | Extensão, proprietários, ano de entrada em serviço e se é planejado. | — | mapas_infraestrutura → maps/submarine_cables.geojson |
 | `cables[].landing_countries` | list[str] | Países de aterragem. | — | mapas_infraestrutura → maps/submarine_cables.geojson |
 | `landing_points[]` | dict | Pontos de aterragem (nome, id, geometria). | — | mapas_infraestrutura → maps/submarine_landing_points.geojson |
+
+### [vinculos_dominio_site](fontes/vinculos_dominio_site.md) — Vínculos entre empresas por titular de domínio e por CNPJ no site (produtor do grupo econômico)
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `arestas[]` | list[dict] | Aresta do contrato de vínculo (docs/vinculos-contrato.md, seção 1): raízes `a` e `b` (8 dígitos), `tipo` (`dominio` ou `site`), `grau` (`forte` ou `provavel`) e `evidencias[]` com `tipo` (`titular_dominio`, `site_publica_cnpj`, `redirecionamento_dominio`), `fonte` e `data`. | Inferido; rotulado forte ou provável. Sem nome de pessoa, e-mail, telefone, domínio nem URL. | — |
 
 ## Produtos
 

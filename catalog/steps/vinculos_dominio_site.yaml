@@ -1,0 +1,10 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: vinculos_dominio_site
+nome: Vínculos por titular de domínio e CNPJ no site
+ordem: -45
+modulo: sources.vinculos_dominio_site.enrich
+aceita_force: true
+fontes:
+- vinculos_dominio_site
+politica_falha: opcional
+descricao: Produtor do vínculo entre empresas; roda antes do agrupamento (socios_grupos), que lê o arquivo.

@@ -28,6 +28,7 @@ entradas:
 - anatel_stfc
 - anatel_seac
 - receita_cnpj
+- vinculos_dominio_site
 saidas:
   normalizado:
   - summary/grupos_societarios.json.gz

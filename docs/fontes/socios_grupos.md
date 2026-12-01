@@ -17,7 +17,7 @@ Cruza o quadro societário das operadoras SCM/SMP/STFC/SeAC: propriedade direta 
 | Coleta hoje → alvo | semanal → semanal |
 | Frescor máximo | 8d |
 | Chaves | `cnpj`, `grupo` |
-| Entradas | `receita_socios`, `anatel_scm`, `anatel_smp`, `anatel_stfc`, `anatel_seac`, `receita_cnpj` |
+| Entradas | `receita_socios`, `anatel_scm`, `anatel_smp`, `anatel_stfc`, `anatel_seac`, `receita_cnpj`, `vinculos_dominio_site` |
 | Amostra de teste | `tests/fixtures/raw/receita_socios/` |
 
 ## Origem e licença

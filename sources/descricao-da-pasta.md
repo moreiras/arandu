@@ -88,6 +88,8 @@ por `scripts/` (ver `config/descricao-da-pasta.md` e `scripts/descricao-da-pasta
 | `prefix_geo/` | Geolocalização dos prefixos do Registro.br (DB-IP City Lite) | `enrich.py` |
 | `rdap/` | Organizações BR a partir do Registro.br (ASN→nome/CNPJ) | `enrich.py` |
 | `rdap_contatos/` | Contatos dos ASNs do Brasil no RDAP do Registro.br (administrativo e abuso) | `collect.py` |
+| `rdap_dominios/` | CNPJ do titular dos domínios .br corporativos no RDAP do Registro.br (rodízio; CPF nunca gravado) | `collect.py` |
+| `sites_cnpj/` | CNPJ no rodapé da página inicial dos sites das empresas e redirecionamento de domínio (rodízio, robots.txt) | `collect.py` |
 | `receita_cnpj/` | Cadastro das empresas de telecom (dados abertos do CNPJ — Receita Federal) | `collect.py` |
 | `receita_socios/` | Quadro societário (dados abertos do CNPJ — Receita Federal) | `collect.py` |
 | `registro_br/` | Blocos e ASNs do Registro.br (nicbr-asn-blk) | `collect.py` |
@@ -97,7 +99,9 @@ por `scripts/` (ver `config/descricao-da-pasta.md` e `scripts/descricao-da-pasta
 | `seac_geo/` | Geolocalização das outorgas SEAC (Nominatim) | `enrich.py` |
 | `shodan_exposicao/` | Shodan — contagens de serviços expostos por ASN do Brasil (API principal, atribuição obrigatória) | `collect.py` |
 | `siasg_contratos/` | Compras.gov.br (PNCP, Lei 14.133) — resultados de itens por fornecedor de telecom, em rodízio | `collect.py` |
+| `sites_cnpj/` | CNPJ no rodapé da página inicial dos sites das empresas e redirecionamento de domínio (rodízio, robots.txt respeitado) | `collect.py` |
 | `smp_geo/` | Geolocalização das outorgas SMP (Nominatim) | `enrich.py` |
 | `socios_grupos/` | Grupos societários entre operadoras (cruzamento do QSA) | `enrich.py` |
 | `stfc_geo/` | Geolocalização das outorgas STFC (Nominatim) | `enrich.py` |
 | `telegeography_cables/` | Cabos submarinos (TeleGeography) | `collect.py` |
+| `vinculos_dominio_site/` | Produtor de vínculos entre empresas: titular de domínio (RDAP), CNPJ no site e redirecionamento | `enrich.py` |
