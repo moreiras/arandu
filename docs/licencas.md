@@ -93,9 +93,10 @@
 | [socios_grupos](fontes/socios_grupos.md) | derivada | nao_verificado | nao_verificado | nao_verificado | sim | aberta | https://brasilapi.com.br/ |
 | [stfc_geo](fontes/stfc_geo.md) | derivada | ODbL 1.0 (dados OpenStreetMap) | restrito | restrito | sim | aberta | https://operations.osmfoundation.org/policies/nominatim/ |
 | [telegeography_cables](fontes/telegeography_cables.md) | bruta | CC BY-SA 4.0 (conforme declarado no código do coletor) | restrito | restrito | sim | aberta | — |
+| [vinculos_contato](fontes/vinculos_contato.md) | derivada | — | — | restrito | não | nenhuma | — |
 
 ## Totais (uso comercial efetivo)
 
 - `nao_verificado`: 48
 - `permitido`: 24
-- `restrito`: 13
+- `restrito`: 14

@@ -53,6 +53,10 @@ Contatos autodeclarados; só os POCs de visibilidade Public. Servidos com cota p
 - **bruto:** 2 versões (dado pessoal)
 - **normalizado:** 4 semanas (dado pessoal)
 
+## Quem usa
+
+- **Fontes derivadas:** `vinculos_contato`
+
 ## Pendências (nao_verificado)
 
 - Uso comercial e redistribuição de dados do PeeringDB dependem de autorização do PeeringDB (AUP); confirmar com o PeeringDB e o jurídico.

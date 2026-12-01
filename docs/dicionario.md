@@ -778,6 +778,14 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `cables[].landing_countries` | list[str] | Países de aterragem. | — | mapas_infraestrutura → maps/submarine_cables.geojson |
 | `landing_points[]` | dict | Pontos de aterragem (nome, id, geometria). | — | mapas_infraestrutura → maps/submarine_landing_points.geojson |
 
+### [vinculos_contato](fontes/vinculos_contato.md) — Vínculos entre empresas por contato em comum
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `arestas[]` | list[dict] | Aresta entre duas raízes de CNPJ: `a`, `b`, `tipo` (`contato` ou `dominio`), `grau` (`forte`, `provavel`, `indicio`), `evidencias` e `detalhe` (reforços, número de tipos de contato, se há fonte operacional). | Evidência só com tipo, fonte, data e frequência: nunca e-mail, telefone, endereço nem domínio de pessoa (core.vinculos.aresta rejeita outras chaves; teste de privacidade em tests/sources/test_t1_vinculos_contato.py). O contato de origem fica no normalizado das fontes, que já é restrito. | — |
+| `metricas` | dict | Arestas por tipo e grau, contatos descartados por regra (frequência no universo, frequência na Receita, domínio sem relação com o nome, termo de escritório, domínio gratuito), raízes com sinal e entradas lidas. | — | — |
+| `contatos_frequentes.dominios[]` | list[dict] | Domínios corporativos em mais raízes que o limite, com o número de raízes e de empresas na Receita, para a revisão mensal dos limites e dos termos (plano 5.4, regra 7). | Arquivo interno, não publicável. E-mails, telefones e endereços frequentes saem só como histograma de contagens, sem o valor. | — |
+
 ## Produtos
 
 ### [abuso_agregado](produtos/abuso_agregado.md) — Abuso agregado por ASN (Feodo Tracker)

@@ -1,0 +1,9 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: vinculos_contato
+nome: Vínculos por contato em comum
+ordem: 47
+modulo: sources.vinculos_contato.enrich
+fontes:
+- vinculos_contato
+politica_falha: opcional
+descricao: Produz as arestas de contato e de domínio que o agrupamento (socios_grupos) combina; roda antes dele.
