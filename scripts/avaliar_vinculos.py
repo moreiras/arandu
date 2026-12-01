@@ -126,6 +126,16 @@ class Dados:
         rc = rc or {}
         self.ei: set[str] = {r for r, e in (rc.get("empresa") or {}).items() if pessoa_natural.e_empresario_individual(codigo=(e or {}).get("nat"))}
         self.ei |= {r for r, s in (rc.get("simples") or {}).items() if (s or {}).get("mei")}
+        # Nome de quem não declara ao SICI nem tem ASN (holding, operadora sem acessos declarados): outorga da Anatel, depois a razão da Receita.
+        self.nome_outro: dict[str, str] = {}
+        for arq in ("anatel_scm.json.gz", "anatel_smp.json.gz", "anatel_stfc.json.gz", "anatel_seac.json.gz"):
+            for c, recs in ((_ler(base, date, arq) or {}).get("by_cnpj") or {}).items():
+                r = _digitos(c)[:8]
+                if recs and len(r) == 8:
+                    self.nome_outro.setdefault(r, (recs[0] or {}).get("nome_fantasia") or (recs[0] or {}).get("razao_social") or "")
+        for r, e in (rc.get("empresa") or {}).items():
+            if (e or {}).get("razao"):
+                self.nome_outro.setdefault(r, e["razao"])
         self._asn_atual: dict[str, bool] = {}
 
     def asn_pelo_vinculo_atual(self, raiz: str) -> bool:
@@ -150,7 +160,7 @@ class Dados:
         """Nome de empresa que a amostra pode mostrar. Empresário individual sai pelo rótulo; sem a natureza jurídica (receita_cnpj), nenhum nome sai."""
         if not self.receita_ok:
             return "(nome omitido: natureza jurídica indisponível)"
-        nome = self.nome_sici.get(raiz) or self.nome_registro.get(raiz) or ""
+        nome = self.nome_sici.get(raiz) or self.nome_registro.get(raiz) or self.nome_outro.get(raiz) or ""
         if raiz in self.ei or pessoa_natural.e_empresario_individual(texto=nome):
             return EI_ROTULO
         return nome
