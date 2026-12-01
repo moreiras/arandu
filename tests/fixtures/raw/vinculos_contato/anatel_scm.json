@@ -1,0 +1,425 @@
+{
+ "snapshot_date": "2026-12-01",
+ "by_cnpj": {
+  "10000001000100": [
+   {
+    "razao_social": "ALFA TELECOM LTDA",
+    "nome_fantasia": "",
+    "email": "contato@alfa.net.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "10000002000100": [
+   {
+    "razao_social": "ALFA SERVICOS DE INTERNET ME",
+    "nome_fantasia": "",
+    "email": "Contato@Alfa.net.br; financeiro@alfa.net.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "20000001000100": [
+   {
+    "razao_social": "PROVEDOR RAIZ0X0Q ME",
+    "nome_fantasia": "",
+    "email": "cli0@meiraconsult.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "20000002000100": [
+   {
+    "razao_social": "PROVEDOR RAIZ1X1Q ME",
+    "nome_fantasia": "",
+    "email": "cli1@meiraconsult.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "20000003000100": [
+   {
+    "razao_social": "PROVEDOR RAIZ2X2Q ME",
+    "nome_fantasia": "",
+    "email": "cli2@meiraconsult.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "20000004000100": [
+   {
+    "razao_social": "PROVEDOR RAIZ3X3Q ME",
+    "nome_fantasia": "",
+    "email": "cli3@meiraconsult.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "20000005000100": [
+   {
+    "razao_social": "PROVEDOR RAIZ4X4Q ME",
+    "nome_fantasia": "",
+    "email": "cli4@meiraconsult.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "30000001000100": [
+   {
+    "razao_social": "ORGX NETWORKS LTDA",
+    "nome_fantasia": "",
+    "email": "shared@orgx.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "30000002000100": [
+   {
+    "razao_social": "ORGX NETWORKS LTDA",
+    "nome_fantasia": "",
+    "email": "shared@orgx.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "30000003000100": [
+   {
+    "razao_social": "ORGX NETWORKS LTDA",
+    "nome_fantasia": "",
+    "email": "x2@orgx.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "30000004000100": [
+   {
+    "razao_social": "ORGX NETWORKS LTDA",
+    "nome_fantasia": "",
+    "email": "x3@orgx.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "40000001000100": [
+   {
+    "razao_social": "KAPPA LINK LTDA",
+    "nome_fantasia": "",
+    "email": "joao@gmail.com",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "40000002000100": [
+   {
+    "razao_social": "KAPPA CONECT SERVICOS",
+    "nome_fantasia": "",
+    "email": "joao@gmail.com",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "50000001000100": [
+   {
+    "razao_social": "SIGMA DADOS LTDA",
+    "nome_fantasia": "",
+    "email": "a@zzzcorp.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "50000002000100": [
+   {
+    "razao_social": "OMEGA REDES LTDA",
+    "nome_fantasia": "",
+    "email": "b@zzzcorp.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "60000001000100": [
+   {
+    "razao_social": "BETA FIBRA LTDA",
+    "nome_fantasia": "",
+    "email": "noc@beta.com.br",
+    "telefone": "(11) 3333-4444",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "60000002000100": [
+   {
+    "razao_social": "BETA CONECT SERVICOS",
+    "nome_fantasia": "",
+    "email": "",
+    "telefone": "11 3333 4444",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "61000001000100": [
+   {
+    "razao_social": "THETA LINK LTDA",
+    "nome_fantasia": "",
+    "email": "oi@theta.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "61000002000100": [
+   {
+    "razao_social": "THETA CONECT LTDA",
+    "nome_fantasia": "",
+    "email": "oi@theta.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "62000001000100": [
+   {
+    "razao_social": "LAMBDA NET LTDA",
+    "nome_fantasia": "",
+    "email": "oi@lambda.com.br",
+    "telefone": "2155556666",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "62000002000100": [
+   {
+    "razao_social": "LAMBDA TELECOM LTDA",
+    "nome_fantasia": "",
+    "email": "oi@lambda.com.br",
+    "telefone": "2155556666",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "70000001000100": [
+   {
+    "razao_social": "GAMA REDES LTDA",
+    "nome_fantasia": "",
+    "email": "contabil@gama.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "70000002000100": [
+   {
+    "razao_social": "GAMA SERVICOS LTDA",
+    "nome_fantasia": "",
+    "email": "contabil@gama.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "80000001000100": [
+   {
+    "razao_social": "DELTA INTERNET LTDA",
+    "nome_fantasia": "",
+    "email": "oi@delta.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "80000002000100": [
+   {
+    "razao_social": "DELTA FIBRA LTDA",
+    "nome_fantasia": "",
+    "email": "oi@delta.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "90000001000100": [
+   {
+    "razao_social": "EPSILON TELECOM LTDA",
+    "nome_fantasia": "",
+    "email": "adm@epsilon.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "91000001000100": [
+   {
+    "razao_social": "ZETA COMUNICACAO LTDA",
+    "nome_fantasia": "",
+    "email": "adm@zeta.com.br",
+    "telefone": "",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "92000001000100": [
+   {
+    "razao_social": "ETA SERVICOS LTDA",
+    "nome_fantasia": "",
+    "email": "adm@eta.com.br",
+    "telefone": "3166667777",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "92000002000100": [
+   {
+    "razao_social": "ETA REDES LTDA",
+    "nome_fantasia": "",
+    "email": "",
+    "telefone": "3166667777",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "10100001000100": [
+   {
+    "razao_social": "NOVO MUNDO LTDA",
+    "nome_fantasia": "",
+    "email": "",
+    "telefone": "1177778888",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": "3550308"
+   }
+  ],
+  "10100002000100": [
+   {
+    "razao_social": "HORIZONTE DADOS LTDA",
+    "nome_fantasia": "",
+    "email": "",
+    "telefone": "1177778888",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": "3550308"
+   }
+  ],
+  "11000001000100": [
+   {
+    "razao_social": "IOTA LINK LTDA",
+    "nome_fantasia": "",
+    "email": "",
+    "telefone": "",
+    "logradouro": "Rua das Acácias",
+    "numero": "120",
+    "cep": "01001-000",
+    "codigo_ibge": ""
+   }
+  ],
+  "11000002000100": [
+   {
+    "razao_social": "IOTA REDES LTDA",
+    "nome_fantasia": "",
+    "email": "",
+    "telefone": "",
+    "logradouro": "R DAS ACACIAS",
+    "numero": "120 sala 3",
+    "cep": "01001000",
+    "codigo_ibge": ""
+   }
+  ],
+  "12000001000100": [
+   {
+    "razao_social": "PRIMEIRA EMPRESA LTDA",
+    "nome_fantasia": "",
+    "email": "",
+    "telefone": "4188889999",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ],
+  "12000002000100": [
+   {
+    "razao_social": "OUTRA FIRMA LTDA",
+    "nome_fantasia": "",
+    "email": "",
+    "telefone": "4188889999",
+    "logradouro": "",
+    "numero": "",
+    "cep": "",
+    "codigo_ibge": ""
+   }
+  ]
+ }
+}

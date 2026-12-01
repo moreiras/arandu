@@ -1,0 +1,209 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Antonio M. Moreiras / Internet Bit a Bit
+# Este arquivo faz parte do Arandurape.
+# Licença: GNU Affero General Public License v3 ou posterior.
+# Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
+"""T1 — produtor de vínculos por contato (`sources.vinculos_contato.enrich`), sem rede, sobre amostra sintética."""
+import json
+
+import pytest
+import structlog
+
+from core import vinculos
+from core.common import normalized_path, read_json_gz, write_json_gz
+from sources.vinculos_contato import enrich
+
+DATA = "2026-12-01"
+ARQUIVOS = {"anatel_scm": "anatel_scm.json.gz", "receita_cnpj": "receita_cnpj.json.gz", "registro_br": "registro_br.json.gz",
+            "rdap_contatos": "rdap_contatos.json.gz", "peeringdb_contacts": "peeringdb_contacts.json.gz",
+            "peeringdb_networks": "peeringdb_networks.json.gz", "sici_acessos": "sici_acessos.json.gz"}
+LOG = structlog.get_logger()
+
+
+@pytest.fixture()
+def base_com_entradas(base, fx):
+    for nome, arq in ARQUIVOS.items():
+        write_json_gz(normalized_path(base, DATA, "summary", arq), json.loads(fx("vinculos_contato", nome + ".json").read_text(encoding="utf-8")))
+    return base
+
+
+@pytest.fixture()
+def saida(base_com_entradas):
+    enrich.run(DATA, base_com_entradas, LOG)
+    doc = read_json_gz(normalized_path(base_com_entradas, DATA, "summary", "vinculos_contato.json.gz"))
+    por_par: dict[tuple[str, str], dict] = {}
+    for x in doc["arestas"]:
+        por_par.setdefault((x["a"], x["b"]), {})[x["tipo"]] = x
+    return doc, por_par
+
+
+def _tipos(x):
+    return {e["tipo"] for e in x["evidencias"]}
+
+
+def test_email_corporativo_raro_em_comum_gera_aresta(saida):
+    _, p = saida
+    x = p[("10000001", "10000002")]["contato"]
+    assert x["grau"] == "provavel" and "nome" in x["detalhe"]["reforcos"]
+    assert {"email_comum", "dominio_comum"} == _tipos(x)
+
+
+def test_consultoria_com_dominio_em_muitas_raizes_nao_gera_aresta(saida):
+    _, p = saida
+    assert not [k for k in p if k[0].startswith("2000000")]
+
+
+def test_email_raro_com_dominio_frequente_nao_gera_aresta(saida):
+    _, p = saida
+    assert not [k for k in p if k[0].startswith("3000000")]
+
+
+def test_email_gratuito_igual_e_so_reforco(saida):
+    _, p = saida
+    x = p[("40000001", "40000002")]["contato"]
+    assert x["grau"] == "indicio" and x["detalhe"]["reforcos"] == ["nome", "email_gratuito"]
+    assert "dominio" not in p[("40000001", "40000002")] and "dominio_comum" not in _tipos(x)
+
+
+def test_dominio_que_nao_bate_com_o_nome_nao_conta(saida):
+    doc, p = saida
+    assert ("50000001", "50000002") not in p
+    assert doc["metricas"]["descartes"]["dominio_sem_relacao_com_o_nome"] >= 1
+
+
+def test_dois_tipos_com_fonte_operacional_dao_forte(saida):
+    _, p = saida
+    x = p[("60000001", "60000002")]["contato"]
+    assert x["grau"] == "forte" and x["detalhe"]["operacional"] and x["detalhe"]["tipos_de_contato"] == 2
+
+
+def test_dois_tipos_cadastrais_de_receita_e_anatel_dao_forte(saida):
+    _, p = saida
+    assert p[("61000001", "61000002")]["contato"]["grau"] == "forte"
+
+
+def test_dois_tipos_so_da_anatel_nao_dao_forte(saida):
+    _, p = saida
+    assert p[("62000001", "62000002")]["contato"]["grau"] == "provavel"
+
+
+def test_termo_de_escritorio_no_maximo_indicio(saida):
+    doc, p = saida
+    x = p[("70000001", "70000002")]["contato"]
+    assert x["grau"] == "indicio" and x["detalhe"]["termo_de_escritorio"]
+    assert doc["metricas"]["descartes"]["termo_de_escritorio_rebaixa_a_indicio"] >= 1
+
+
+def test_frequencia_na_receita_acima_do_limite_nao_gera_aresta(saida):
+    doc, p = saida
+    assert ("80000001", "80000002") not in p
+    assert doc["metricas"]["descartes"]["frequencia_na_receita"] >= 1
+
+
+def test_dominio_rdap_do_asn_e_provavel_e_nunca_forte_sozinho(saida):
+    _, p = saida
+    x = p[("90000001", "90000002")]["dominio"]
+    assert x["grau"] == "provavel" and _tipos(x) == {"dominio_rdap_asn"}
+    assert "contato" not in p[("90000001", "90000002")]
+
+
+def test_dominio_do_site_peeringdb_do_asn(saida):
+    _, p = saida
+    x = p[("91000001", "91000002")]["dominio"]
+    assert x["grau"] == "provavel" and _tipos(x) == {"dominio_peeringdb_asn"}
+
+
+def test_dominio_do_asn_com_outro_contato_e_forte(saida):
+    _, p = saida
+    assert p[("92000001", "92000002")]["dominio"]["grau"] == "forte"
+
+
+def test_municipio_e_reforco(saida):
+    _, p = saida
+    assert p[("10100001", "10100002")]["contato"]["grau"] == "provavel"
+    assert p[("10100001", "10100002")]["contato"]["detalhe"]["reforcos"] == ["municipio"]
+
+
+def test_endereco_com_tipo_de_logradouro_e_complemento_diferentes(saida):
+    _, p = saida
+    x = p[("11000001", "11000002")]["contato"]
+    assert x["grau"] == "provavel" and _tipos(x) == {"endereco_comum"}
+
+
+def test_contato_sem_reforco_e_indicio(saida):
+    _, p = saida
+    assert p[("12000001", "12000002")]["contato"]["grau"] == "indicio"
+
+
+def test_metricas_no_cabecalho_e_contrato(saida):
+    doc, _ = saida
+    assert doc["produtor"] == "contato" and doc["versao_contrato"] == 1
+    m = doc["metricas"]
+    assert m["arestas"]["contato"]["forte"] == 2 and m["arestas"]["dominio"]["forte"] == 2
+    assert m["descartes"]["frequencia_no_universo"] >= 1 and m["descartes"]["dominio_gratuito_nunca_conta"] >= 1
+    assert m["frequencia_receita_disponivel"] is True
+    vinculos.validar(doc["arestas"])
+
+
+def test_privacidade_das_arestas_e_do_arquivo_interno(base_com_entradas, saida):
+    doc, _ = saida
+    texto = json.dumps(doc, ensure_ascii=False)
+    interno = json.dumps(read_json_gz(normalized_path(base_com_entradas, DATA, "summary", "contatos_frequentes.json.gz")), ensure_ascii=False)
+    plantados = ["33334444", "44445555", "55556666", "77778888", "88889999", "66667777", "ACACIAS", "Acácias", "01001", "joao", "noc",
+                 "contabil", "financeiro"]
+    for t in (texto, interno):
+        assert "@" not in t
+        for p in plantados:
+            assert p not in t, p
+    for x in doc["arestas"]:
+        for e in x["evidencias"]:
+            assert set(e) <= {"tipo", "fonte", "data", "frequencia"}
+
+
+def test_arquivo_interno_traz_dominios_frequentes_sem_valor_de_contato(base_com_entradas, saida):
+    d = read_json_gz(normalized_path(base_com_entradas, DATA, "summary", "contatos_frequentes.json.gz"))
+    doms = {x["dominio"]: x for x in d["dominios"]}
+    assert doms["meiraconsult.com.br"]["raizes"] == 5 and doms["orgx.com.br"]["raizes"] == 4
+    assert set(d["contatos_acima_do_limite_por_numero_de_raizes"]) == {"email", "telefone", "endereco"}
+
+
+class _Log:
+    def __init__(self):
+        self.avisos = []
+
+    def info(self, *a, **k):
+        pass
+
+    def warning(self, msg, **k):
+        self.avisos.append(msg)
+
+
+def test_sem_nenhuma_entrada_grava_lista_vazia_e_avisa(base):
+    log = _Log()
+    enrich.run(DATA, base, log)
+    doc = read_json_gz(normalized_path(base, DATA, "summary", "vinculos_contato.json.gz"))
+    assert doc["arestas"] == [] and doc["fontes"] == {}
+    assert any("nenhuma entrada" in a for a in log.avisos)
+
+
+def test_receita_antiga_sem_campos_de_contato_nao_quebra(base, fx):
+    write_json_gz(normalized_path(base, DATA, "summary", "receita_cnpj.json.gz"),
+                  {"empresa": {"11111111": {"razao": "X LTDA"}}, "estabelecimentos": {"11111111": [{"c": "11111111000100", "m": 1}]}})
+    enrich.run(DATA, base, LOG)
+    doc = read_json_gz(normalized_path(base, DATA, "summary", "vinculos_contato.json.gz"))
+    assert doc["arestas"] == [] and doc["metricas"]["frequencia_receita_disponivel"] is False
+
+
+def test_normalizacao():
+    assert enrich.emails("A@X.com.br; b@y.com, A@x.com.br  c@z.org") == ["a@x.com.br", "b@y.com", "c@z.org"]
+    assert enrich.telefone("+55 (11) 98888-7777") == "1188887777" and enrich.telefone("3333-4444") is None
+    assert enrich.chave_endereco("01001-000", "Av. Paulista", "1000 conj 2") == enrich.chave_endereco("01001000", "PAULISTA", "1000")
+    assert enrich.dominio_do_site("https://www.exemplo.com.br/x") == "exemplo.com.br"
+    cfg = enrich._config()
+    assert enrich.nucleo_dominio("jetztelecom.com.br", cfg["termos_genericos_dominio"], 3) == "JETZ"
+    assert enrich.nucleo_dominio("netcom.com.br", cfg["termos_genericos_dominio"], 3) is None
+
+
+def test_distancia_entre_municipios():
+    c = enrich.ler_centroides()
+    assert enrich.km(c["3550308"], c["3548708"]) < 50 < enrich.km(c["3550308"], c["3509502"])
