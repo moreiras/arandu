@@ -466,3 +466,72 @@ Na F0, a lógica deles vira o `scripts/avaliar_vinculos.py`, com testes. Até l�
 - "sem ASN" é medido por raiz e ignora o vínculo `estrangeiro`;
 - a camada B não confere se o ASN do grupo é o mesmo apontado pelo relatório;
 - as camadas C a F medem a existência de sinal, não a correção do vínculo.
+
+## 10. Implementação e primeira medição com dado real (2026-12-01)
+
+Branch `vinculos/plano`, sem integração na `main` nem implantação. A medição foi feita no servidor de desenvolvimento sobre uma cópia dos
+normalizados de 2026-11-29, com a coleta da Receita refeita com o universo ampliado (dump 2026-11). Nada foi executado na produção.
+
+### 10.1 O que foi feito
+
+| Fase | Situação |
+|---|---|
+| Contrato e combinador (`core/vinculos.py`, `docs/vinculos-contrato.md`, `config/vinculos.yaml`) | feito |
+| F0/F7: avaliação (`scripts/avaliar_vinculos.py`) e conjunto de referência (`tests/fixtures/vinculos/referencia.yaml`, rótulos pendentes de revisão) | feito |
+| F1: quadro de sócios com titulares de ASN e holdings (segunda passada); grupo com membros sem outorga; ASN do grupo no CNPJ (vínculo `grupo`) | feito |
+| F2: gestão (sem conselheiro de administração) e titular de empresário individual | feito |
+| F3: contato e endereço da Receita gravados no normalizado (M4) e produtor de vínculos por contato | feito |
+| F4: coletores do RDAP de domínio e do CNPJ nos sites, e produtor | feito, **sem coleta real** (rodízio diário em `arandu continuo`) |
+| F5/F6: API, MCP e interface com grau, tipo de ligação e `somas_fortes` | feito; `somas_fortes` ainda não cobre crédito, sanções, contratos, HHI e `/grupos/{id}/municipios` |
+
+### 10.2 Ajustes feitos depois da medição real
+
+A primeira rodada real expôs falsos positivos que a revisão do plano não tinha previsto. Corrigidos:
+
+1. **Empresas fora do universo:** os produtores enxergam todo o CNAE 61 da Receita; 8.526 de 11.149 grupos não tinham nenhuma operadora.
+   Agora só entram arestas entre empresas do universo (outorgas, titulares de ASN e holdings com quadro lido).
+2. **Filiais:** agência bancária dentro de tribunal e loja de rede dividiam endereço com outra empresa e formavam um grupo de 44 empresas
+   com Banco do Brasil, Caixa, B3, Cielo e tribunais. Agora só a matriz da Receita gera sinal de contato.
+3. **Reforço circular:** "mesmo município" não reforça mais um sinal de endereço.
+4. **Conselheiro de administração (08 e 71):** deixa de formar vínculo de gestão (conselhos de S.A. de capital aberto).
+   **Decisão a confirmar pelo mantenedor**, porque restringe o alcance de M3.
+5. **Consultoria de ASN:** o domínio de contato do ASN sozinho só é provável quando é a marca das duas empresas.
+6. **Domínio da própria marca:** usado só por empresas com a marca no nome, vale acima do limite de raridade.
+7. **Normalização de contato unificada** (`core/contatos.py`) entre o coletor da Receita e o produtor.
+8. **Titular de domínio:** forte só se o nome do domínio está no nome de uma das duas empresas.
+
+### 10.3 Resultado (2026-11-29, dado real, servidor de desenvolvimento)
+
+| Métrica | Antes | Depois | Meta |
+|---|---|---|---|
+| CNPJs com ≥ 5.000 acessos sem ASN | 118 | 39 (44 só com fortes) | ≤ 70 |
+| Raízes com ≥ 1.000 acessos sem ASN | 829 | 541 | — |
+| Acessos em raízes sem ASN | 5,82 milhões | 3,88 milhões (−33%) | −30% |
+| Revocação nos 16 pares confirmados do relatório | 0,12 | 0,75 (todos fortes) | ≥ 0,80 |
+| Revocação nos 13 prováveis do relatório | 0 | 0,31 | — |
+| Falsos positivos fortes nos 6 negativos | — | 0 | 0 |
+| Grupos | — | 1.906 (5.424 raízes; 23 sem operadora) | — |
+| Maior grupo | — | 35 empresas (32 fortes), por participação societária | sem gigante |
+| Grupos com mais de 50% do total vindo de membros prováveis | — | 124 | revisar |
+
+Pares confirmados que ainda faltam:
+
+- **Redfox:** o domínio está em 28 empresas na Receita. O site do ASN publica o CNPJ do grupo, então a F4 deve pegar o caso quando o rodízio
+  chegar a esse domínio.
+- **Lexcom:** sem sócio em comum no dump oficial, nem por meio da holding. O telefone em comum é frequente demais na Receita.
+- **Fibercom:** a razão social do empresário individual abrevia o nome e tem sufixo.
+- **Nobre:** só há e-mail gratuito em comum.
+
+### 10.4 Pendências
+
+- **Precisão:** a amostra estratificada (307 pares, 11 estratos, semente 20261201) precisa de revisão humana na coluna `revisao`. Só ela
+  mede a precisão dos graus.
+  - Leitura rápida: gestão e titular parecem plausíveis.
+  - O contato provável é dominado por pares de empresários individuais com o mesmo e-mail e telefone na Receita, possivelmente da mesma
+    família. Esse estrato decide se o grau provável pode continuar entrando no grupo (M2).
+- **Memória da coleta da Receita:** o pico do cgroup chegou ao teto de 3 GiB do worker, sem OOM (inclui cache de arquivo). Antes da produção:
+  medir o RSS ou reduzir a largura do count-min sketch.
+- **Tempo da coleta da Receita:** a do cadastro levou 68 minutos no servidor de desenvolvimento.
+- **F4:** os coletores precisam rodar algumas semanas em `arandu continuo` para cobrir os domínios corporativos.
+- **`/privacidade`:** precisa do texto do mantenedor sobre o contato gravado (M4).
+- **Integração na `main`:** versão, CHANGELOG e tag, e depois implantação com `restart-safe.sh`.
