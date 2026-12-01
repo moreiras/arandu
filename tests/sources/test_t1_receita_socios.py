@@ -4,6 +4,7 @@ import httpx
 import pytest
 import respx
 
+from core.universo_telecom import origens_do_alvo
 from sources.receita_socios import collect as rs
 from tests.sources.conftest import make_zip, read_gz, write_gz
 
@@ -42,7 +43,7 @@ def test_filtra_pelos_cnpjs_basicos_da_base(base, log, alvo, dump, date_str):
     mount(respx, dump)
     r = rs.run(date_str, base, log)
     assert r["dump_reference"] == "2026-08" and r["parts_processed"] == 2          # Empresas0.zip é ignorado
-    assert r["target_cnpj_basicos"] == 3 and r["matched_cnpj_basicos"] == 3
+    assert r["target_cnpj_basicos"] == 3 and r["matched_cnpj_basicos"] == 4                 # 3 do alvo + a holding 11222333 (segunda passada)
     soc = r["by_cnpj_basico"]
     assert "99999999" not in soc
     assert [s["nome_socio"] for s in soc["19438160"] if s["identificador_socio"] == "2"][0].startswith("JOAO")
@@ -94,8 +95,76 @@ def test_http_erro_no_propfind(base, log, alvo, date_str):
         rs.run(date_str, base, log)
 
 
-def test_load_target_cnpjs_une_as_quatro_fontes(base, log, date_str):
+def test_origens_do_alvo_une_outorga_sici_e_titular_asn(base, log, date_str):
     s = base / "normalized" / date_str / "summary"
-    write_gz(s / "anatel_scm.json.gz", {"by_cnpj": {"1": [], "2": []}})
-    write_gz(s / "anatel_stfc.json.gz", {"by_cnpj": {"2": [], "3": []}})
-    assert rs._load_target_cnpjs(base, date_str, log) == {"1", "2", "3"}
+    write_gz(s / "anatel_scm.json.gz", {"by_cnpj": {"11111111000191": [], "22222222000100": []}})
+    write_gz(s / "anatel_stfc.json.gz", {"by_cnpj": {"22222222000100": [], "33333333000100": []}})
+    write_gz(s / "sici_acessos.json.gz", {"cnpjs": {"44444444000100": {}}})
+    write_gz(s / "registro_br.json.gz", {"asns": [{"asn": 1, "cnpj": "55.555.555/0001-00"}, {"asn": 2, "cnpj": ""}, {"asn": 3}]})
+    o = origens_do_alvo(base, date_str, log)
+    assert o == {"outorga": {"11111111", "22222222", "33333333"}, "sici": {"44444444"}, "titular_asn": {"55555555"}}
+
+
+@pytest.fixture()
+def alvo_completo(base, date_str):
+    """Quatro origens: outorga (19438160), sici (17131007), titular de ASN (31313131) e a sobreposição 18362941 (outorga e sici)."""
+    s = base / "normalized" / date_str / "summary"
+    write_gz(s / "anatel_scm.json.gz", {"by_cnpj": {"19438160000145": [], "18362941000130": []}})
+    write_gz(s / "sici_acessos.json.gz", {"cnpjs": {"17131007000145": {}, "18362941000130": {}}})
+    write_gz(s / "registro_br.json.gz", {"asns": [{"asn": 64500, "cnpj": "31313131000100"}]})
+
+
+@respx.mock
+def test_alvo_com_as_quatro_origens_e_holding_em_profundidade_1(base, log, alvo_completo, dump, date_str):
+    mount(respx, dump, files=("Socios0.zip",))
+    r = rs.run(date_str, base, log)
+    assert r["alvo_por_origem"] == {"outorga": 2, "sici": 2, "titular_asn": 1, "holding": 1}
+    assert r["target_cnpj_basicos"] == 4
+    assert r["holdings"] == ["11222333"] and r["holdings_segunda_passada"] == {"candidatas": 1, "com_quadro": 1}
+    soc = r["by_cnpj_basico"]
+    assert "31313131" in soc                                                           # titular de ASN entrou no alvo
+    assert [s["nome_socio"] for s in soc["11222333"] if s["identificador_socio"] == "2"] == ["SOCIA HOLDING FICTICIA"]
+    assert "77777777" not in soc and "77777777" not in r["holdings"]                      # profundidade 2 não entra
+    assert "99999999" not in soc
+
+
+@respx.mock
+def test_segunda_passada_usa_as_mesmas_partes_baixadas_uma_vez(base, log, alvo_completo, dump, date_str):
+    mount(respx, dump, files=("Socios0.zip", "Socios1.zip"))
+    rs.run(date_str, base, log)
+    baixadas = [c for c in respx.calls if c.request.method == "GET"]
+    assert len(baixadas) == 2                                                          # nenhuma requisição extra para a segunda passada
+
+
+@respx.mock
+def test_socio_pj_ja_no_alvo_nao_e_holding_nova(base, log, alvo_completo, dump, date_str):
+    mount(respx, dump, files=("Socios0.zip",))
+    r = rs.run(date_str, base, log)
+    assert "19438160" not in r["holdings"]
+
+
+@respx.mock
+def test_apaga_os_temporarios_no_fim(base, log, alvo_completo, dump, date_str):
+    mount(respx, dump, files=("Socios0.zip", "Socios1.zip"))
+    rs.run(date_str, base, log)
+    assert not list((base / "raw" / "_receita_tmp").iterdir())
+
+
+@respx.mock
+def test_apaga_os_temporarios_tambem_em_falha(base, log, alvo_completo, dump, date_str):
+    pasta = f"{rs.WEBDAV_ROOT}2026-08/"
+    respx.route(method="PROPFIND", url=rs.WEBDAV_ROOT).respond(207, text=multistatus(rs.WEBDAV_ROOT, [("2026-08", True)]))
+    respx.route(method="PROPFIND", url=pasta).respond(207, text=multistatus(pasta, [("Socios0.zip", False), ("Socios1.zip", False)]))
+    respx.get(url=f"{pasta}Socios0.zip").respond(200, content=dump)
+    respx.get(url=f"{pasta}Socios1.zip").respond(500)
+    with pytest.raises(httpx.HTTPStatusError):
+        rs.run(date_str, base, log)
+    assert not list((base / "raw" / "_receita_tmp").iterdir())                          # a parte 0, já baixada, também some
+
+
+@respx.mock
+def test_falta_de_uma_origem_nao_derruba_e_falta_de_todas_sim(base, log, dump, date_str):
+    write_gz(base / "normalized" / date_str / "summary" / "registro_br.json.gz", {"asns": [{"asn": 1, "cnpj": "18362941000130"}]})
+    mount(respx, dump, files=("Socios0.zip",))
+    r = rs.run(date_str, base, log)
+    assert r["alvo_por_origem"]["outorga"] == 0 and r["alvo_por_origem"]["titular_asn"] == 1 and "18362941" in r["by_cnpj_basico"]

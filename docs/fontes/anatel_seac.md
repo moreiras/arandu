@@ -56,7 +56,7 @@ Outorga/notificação não prova prestação efetiva de serviço nem tamanho da 
 
 ## Quem usa
 
-- **Fontes derivadas:** `bndes_operacoes`, `cgu_ceis_cnep`, `curada_marcas_operadoras`, `receita_cnpj`, `seac_geo`, `siasg_contratos`, `socios_grupos`
+- **Fontes derivadas:** `bndes_operacoes`, `cgu_ceis_cnep`, `curada_marcas_operadoras`, `receita_cnpj`, `receita_socios`, `seac_geo`, `siasg_contratos`, `socios_grupos`
 - **Produtos:** `cadastro_empresas`, `consumidor`, `outorgas`, `qualidade`
 
 ## Pendências (nao_verificado)

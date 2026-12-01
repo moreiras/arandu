@@ -6,12 +6,19 @@
 """Dados abertos do CNPJ (Receita Federal): layout dos arquivos e regras de recorte.
 
 Layout conferido em 2026-11-07 contra o arquivo real `Estabelecimentos1.zip` do mês 2026-10 (30 colunas, aspas, `;`, latin-1, sem cabeçalho) e
-contra `https://www.gov.br/receitafederal/dados/cnpj-metadados.pdf`. O recorte é o universo de telecom: CNPJs das outorgas e do SICI e todo
-estabelecimento com CNAE 61 (principal ou secundário). Não entram e-mail, telefone, logradouro, número, complemento, bairro nem CEP; sócios não passam
-por aqui (ficam no `receita_socios`). Empresário individual (natureza 213-5) não leva razão social nem nome fantasia: o nome é o da pessoa.
+contra `https://www.gov.br/receitafederal/dados/cnpj-metadados.pdf`. O recorte é o universo de telecom: CNPJs das outorgas, do SICI, dos titulares
+de ASN do Registro.br e das holdings sócias, e todo estabelecimento com CNAE 61 (principal ou secundário). Sócios não passam por aqui (ficam no
+`receita_socios`). Empresário individual (natureza 213-5) não leva razão social nem nome fantasia: o nome é o da pessoa.
+
+Contato e endereço (decisão M4 do mantenedor, 2026-12-01, plano de vínculos): cada estabelecimento guardado leva `em` (e-mail em minúsculas), `t`
+(telefones DDD+número, só dígitos) e `en` (tipo do logradouro, logradouro, número, complemento, bairro e CEP), inclusive de pessoa natural, para casar
+empresas pelo contato. Esses campos existem SÓ no normalizado (`receita_cnpj.json.gz`): nunca vão para `published/`, API nem MCP. Quem publica a partir
+deste arquivo passa pela lista branca `CAMPOS_PUBLICAVEIS` / `publicavel()`.
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Optional
 
 NATUREZA_EI = "2135"                     # Empresário (Individual): razão social = nome da pessoa física
@@ -22,7 +29,13 @@ PORTE = {"00": "nao_informado", "01": "micro", "03": "pequeno", "05": "demais"}
 
 # colunas de Estabelecimentos*.csv
 E_BASICO, E_ORDEM, E_DV, E_MATRIZ, E_FANTASIA, E_SITUACAO, E_DATA_SITUACAO, E_INICIO, E_CNAE, E_CNAE_SEC, E_UF, E_MUNICIPIO = 0, 1, 2, 3, 4, 5, 6, 10, 11, 12, 19, 20
+E_TIPO_LOG, E_LOGRADOURO, E_NUMERO, E_COMPLEMENTO, E_BAIRRO, E_CEP = 13, 14, 15, 16, 17, 18
+E_DDD1, E_TEL1, E_DDD2, E_TEL2, E_EMAIL = 21, 22, 23, 24, 27
 E_COLUNAS = 30
+
+#: Campos de um estabelecimento que podem sair em `published/`. Tudo o que não está aqui (em especial `em`, `t`, `en`) é interno.
+CAMPOS_PUBLICAVEIS = frozenset({"c", "m", "s", "d", "ds", "u", "mu", "p", "x", "n"})
+CAMPOS_DE_CONTATO = ("em", "t", "en")
 
 
 def dia(valor: str) -> Optional[str]:
@@ -41,8 +54,84 @@ def eh_telecom(cnae_principal: str, cnaes_sec: list[str]) -> bool:
     return (cnae_principal or "").startswith(TELECOM) or any(c.startswith(TELECOM) for c in cnaes_sec)
 
 
+def publicavel(est: dict) -> dict:
+    """O estabelecimento só com os campos de `CAMPOS_PUBLICAVEIS` (lista branca): sem e-mail, telefone nem endereço."""
+    return {k: v for k, v in est.items() if k in CAMPOS_PUBLICAVEIS}
+
+
+def _digitos(valor: str) -> str:
+    return "".join(c for c in (valor or "") if c.isdigit())
+
+
+def telefones(row: list[str]) -> list[str]:
+    """Telefones DDD+número (só dígitos) dos dois pares DDD/telefone; o fax não entra. Sem número de 7 a 9 dígitos, o par é descartado."""
+    out: list[str] = []
+    for i_ddd, i_tel in ((E_DDD1, E_TEL1), (E_DDD2, E_TEL2)):
+        ddd, tel = _digitos(row[i_ddd]), _digitos(row[i_tel])
+        if 7 <= len(tel) <= 9 and ddd:
+            t = ddd + tel
+            if t not in out:
+                out.append(t)
+    return out
+
+
+def contato(row: list[str]) -> dict:
+    """Contato e endereço de uma linha de Estabelecimentos (só as chaves não vazias de `em` e `t`; `en` quando há algum campo)."""
+    out: dict = {}
+    email = row[E_EMAIL].strip().lower()
+    if email:
+        out["em"] = email
+    tel = telefones(row)
+    if tel:
+        out["t"] = tel
+    en = {"tl": row[E_TIPO_LOG].strip(), "lg": row[E_LOGRADOURO].strip(), "nu": row[E_NUMERO].strip(), "co": row[E_COMPLEMENTO].strip(),
+          "ba": row[E_BAIRRO].strip(), "cep": _digitos(row[E_CEP])}
+    if any(en.values()):
+        out["en"] = en
+    return out
+
+
+_ESPACOS = re.compile(r"\s+")
+
+
+def _sem_acento(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+
+def chave_endereco(cep: str, logradouro: str, numero: str) -> Optional[str]:
+    """`CEP|LOGRADOURO|NUMERO` normalizado (maiúsculas, sem acento, espaços colapsados). Sem CEP ou sem logradouro não há chave."""
+    cep = _digitos(cep)
+    lg = _ESPACOS.sub(" ", _sem_acento(logradouro or "").upper()).strip()
+    nu = _ESPACOS.sub(" ", _sem_acento(numero or "").upper()).strip()
+    if len(cep) != 8 or not lg:
+        return None
+    return f"{cep}|{lg}|{nu}"
+
+
+def dominio_do_email(email: str) -> Optional[str]:
+    """Parte depois do `@`, em minúsculas; sem `@` válido, None."""
+    email = (email or "").strip().lower()
+    return (email.rpartition("@")[2].strip() or None) if "@" in email else None
+
+
+def chaves_de_contato(row: list[str]) -> list[tuple[str, str]]:
+    """[(tipo, valor normalizado)] de uma linha: `email`, `dominio`, `telefone` (um por telefone) e `endereco`. Vazios não entram."""
+    out: list[tuple[str, str]] = []
+    email = row[E_EMAIL].strip().lower()
+    if email:
+        out.append(("email", email))
+        d = dominio_do_email(email)
+        if d:
+            out.append(("dominio", d))
+    out.extend(("telefone", t) for t in telefones(row))
+    ch = chave_endereco(row[E_CEP], row[E_LOGRADOURO], row[E_NUMERO])
+    if ch:
+        out.append(("endereco", ch))
+    return out
+
+
 def estabelecimento(row: list[str]) -> dict:
-    """Linha de Estabelecimentos → registro compacto, sem endereço de rua, contato nem CEP."""
+    """Linha de Estabelecimentos → registro compacto. Leva contato e endereço (`em`, `t`, `en`; só interno, ver docstring do módulo)."""
     sec = cnaes_secundarios(row[E_CNAE_SEC])
     out = {"c": row[E_BASICO].strip() + row[E_ORDEM].strip() + row[E_DV].strip(),
            "m": 1 if row[E_MATRIZ].strip() == "1" else 2,
@@ -51,6 +140,7 @@ def estabelecimento(row: list[str]) -> dict:
     fantasia = row[E_FANTASIA].strip()
     if fantasia:
         out["n"] = fantasia
+    out.update(contato(row))
     return out
 
 

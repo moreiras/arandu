@@ -11,16 +11,31 @@ tabelas de apoio (`Municipios`, `Naturezas`, `Cnaes`). A coleta é autorizada pe
 condições da decisão: `User-Agent` identificado, UMA requisição por vez, pausa entre downloads e só os arquivos do mês corrente.
 
 São ~7,5 GB por mês (Estabelecimentos 5,8 GB em 10 partes, Empresas 1,4 GB, Simples 0,3 GB). Nada vai inteiro para `raw/`: cada parte é baixada para um arquivo temporário
-em `data/raw/_receita_tmp/`, lida em fluxo (sem carregar o CSV na memória) e apagada. Só fica o recorte de telecom:
+em `data/raw/_receita_tmp/`, lida em fluxo (sem carregar o CSV na memória) e apagada. Só fica o recorte:
 
-  * Estabelecimentos: os de CNPJs das outorgas (SCM, SMP, STFC, SeAC) e do SICI, e todo o que tem CNAE 61 principal ou secundário (`core.receita_cnpj`);
+  * Estabelecimentos: os de CNPJs das outorgas (SCM, SMP, STFC, SeAC), do SICI, dos titulares de ASN do Registro.br e das holdings sócias (lidas do
+    `receita_socios` da mesma data), e todo o que tem CNAE 61 principal ou secundário (`core.receita_cnpj`);
   * Empresas e Simples: os CNPJs básicos desses estabelecimentos.
 
-Limite assumido: é UMA passada pelos Estabelecimentos. Uma filial de CNAE diferente de 61 de uma empresa que só se revela telecom por outro
-estabelecimento, e que não está nas outorgas nem no SICI, não entra. Não entram e-mail, telefone, endereço de rua nem CEP; empresário individual (natureza 213-5) fica sem
-razão social e sem nome fantasia.
+Contato e endereço (decisão M4 do mantenedor, 2026-12-01): cada estabelecimento guardado leva `em`, `t` e `en` (ver `core.receita_cnpj`), inclusive de pessoa
+natural. Ficam SÓ neste arquivo normalizado: nunca em `published/`, API nem MCP (a regra de "dado pessoal em bruto não é gravado" tem aqui a exceção
+registrada no catálogo). Empresário individual (natureza 213-5) segue sem razão social e sem nome fantasia.
 
-Entrada:  normalized/{date}/summary/anatel_{scm,smp,stfc,seac}.json.gz e sici_acessos.json.gz (universo de CNPJs; sem nenhuma, só vale o CNAE 61).
+`contatos_frequencia`: quantas empresas, em TODA a Receita (qualquer setor), usam cada e-mail, domínio de e-mail, telefone e endereço
+(`CEP|LOGRADOURO|NUMERO`) que aparece nos estabelecimentos guardados. Para isso TODAS as linhas de Estabelecimentos são interpretadas, e as chaves vão a um
+count-min sketch (`core.count_min`; largura e profundidade em `config/vinculos.yaml`, seção `receita`), que só superestima: um contato parece mais
+frequente do que é e liga menos (erro na direção segura). A contagem é por estabelecimento, descontando as repetições consecutivas da mesma empresa (as linhas
+de um CNPJ básico vêm juntas); filiais separadas por outra empresa, ou em outra parte, ainda superestimam, também na direção segura.
+Custo medido em 2026-12-01 num arquivo sintético de 1 milhão de linhas (`scripts/medir_contagem_receita.py`, Mac, um núcleo): só filtrar o recorte, ~0,8 milhão de linhas/s;
+com a contagem (interpretar a linha por `split`, montar as chaves e atualizar o sketch), ~0,1 milhão de linhas/s, ou seja, ~10 minutos de CPU a cada 60 milhões de
+linhas (o dump real tem da ordem disso), sem contar o download (que domina). Memória: o sketch (3 × 2^28 bytes = 768 MiB) mais o recorte guardado; pico medido de
+850 MiB no arquivo sintético, antes de o recorte real (~600 mil empresas de CNAE 61, cada estabelecimento com endereço) somar o seu.
+
+Limite assumido: a seleção do recorte é UMA passada pelos Estabelecimentos. Uma filial de CNAE diferente de 61 de uma empresa que só se revela telecom por outro
+estabelecimento, e que não está no universo, não entra.
+
+Entrada:  normalized/{date}/summary/anatel_{scm,smp,stfc,seac}.json.gz, sici_acessos.json.gz, registro_br.json.gz e receita_socios.json.gz (`holdings`). Fonte ausente gera
+          aviso; sem nenhuma, só vale o CNAE 61. A etapa roda depois de `registro_br` e `receita_socios` (entradas no catálogo).
 Saída:    normalized/{date}/summary/receita_cnpj.json.gz
 
 Uso:
@@ -37,32 +52,37 @@ import tempfile
 import time
 import zipfile
 from pathlib import Path
+from typing import Optional
 
 import httpx
 
 from core import receita_cnpj as rc
 from core.common import configure_logging, data_dir, normalized_path, now_iso, read_json_gz, today_str, write_json_gz
+from core.count_min import CountMin
+from core.universo_telecom import origens_do_alvo
+from core.vinculos import carregar_config
 from sources.receita_socios.collect import WEBDAV_ROOT, _discover_latest_month, _propfind_children, _webdav_auth_header
 from core.site import USER_AGENT
 
 PAUSA_S = float(os.environ.get("RECEITA_PAUSA_S", "2"))          # entre downloads: uma requisição por vez e respiro para o servidor
-_OUTORGAS = ("anatel_scm.json.gz", "anatel_smp.json.gz", "anatel_stfc.json.gz", "anatel_seac.json.gz")
+ESQUEMA = 2                                                      # 2: com contato, endereço e contatos_frequencia (M4); o mês já coletado no esquema 1 é refeito
 
 
-def _universo(base: Path, date_str: str, log) -> set[str]:
-    """CNPJs básicos (8 dígitos) das outorgas e do SICI."""
-    basicos: set[str] = set()
-    for nome in _OUTORGAS:
-        p = normalized_path(base, date_str, "summary", nome)
-        if p.exists():
-            basicos.update(c[:8] for c in ((read_json_gz(p) or {}).get("by_cnpj") or {}) if len(c) == 14)
-        else:
-            log.info("fonte de outorga ausente", fonte=nome)
-    p = normalized_path(base, date_str, "summary", "sici_acessos.json.gz")
+def _universo(base: Path, date_str: str, log) -> tuple[set[str], dict[str, int]]:
+    """CNPJs básicos (8 dígitos) do universo e o tamanho de cada origem: outorgas, SICI, titulares de ASN e holdings sócias."""
+    origens = origens_do_alvo(base, date_str, log)
+    p = normalized_path(base, date_str, "summary", "receita_socios.json.gz")
     if p.exists():
-        cn = (read_json_gz(p) or {}).get("cnpjs") or {}
-        basicos.update(c[:8] for c in (cn.keys() if isinstance(cn, dict) else cn) if isinstance(c, str) and len(c) == 14)
-    return basicos
+        origens["holding"] = {h for h in ((read_json_gz(p) or {}).get("holdings") or []) if isinstance(h, str) and len(h) == 8}
+    else:
+        log.warning("receita_socios ausente: holdings sócias fora do universo", data=date_str)
+        origens["holding"] = set()
+    return set().union(*origens.values()), {k: len(v) for k, v in origens.items()}
+
+
+def _novo_sketch() -> CountMin:
+    cfg = (carregar_config().get("receita") or {})
+    return CountMin(int(cfg.get("sketch_largura_log2", 28)), int(cfg.get("sketch_profundidade", 3)))
 
 
 def _arquivos(client: httpx.Client, mes: str, log) -> dict[str, list[str]]:
@@ -103,28 +123,71 @@ def _tabela(client: httpx.Client, mes: str, nome: str, tmpdir: Path, log) -> dic
         caminho.unlink(missing_ok=True)
 
 
-def _estabelecimentos(caminho: Path, universo: set[str], achados: dict[str, list[dict]]) -> tuple[int, int]:
-    """Lê uma parte e guarda o recorte de telecom. Devolve (linhas lidas, linhas guardadas).
+def _campos(linha: str) -> Optional[list[str]]:
+    """Campos de uma linha de Estabelecimentos por `split` (bem mais rápido que o `csv`): todos vêm entre aspas, separados por `";"`.
+    Devolve None se o formato não bate (então o chamador usa o `csv`)."""
+    linha = linha.rstrip("\r\n")
+    if len(linha) < 2 or linha[0] != '"' or linha[-1] != '"':
+        return None
+    row = linha[1:-1].split('";"')
+    return row if len(row) == rc.E_COLUNAS else None
 
-    Pré-filtro barato antes de interpretar a linha: CNPJ básico no universo (8 dígitos entre aspas no começo) ou um `"61` / `,61` em qualquer campo (CNAE
-    principal, ou secundário no começo ou no meio da lista; também pega DDD, CEP e município); o falso positivo é raro e o teste exato vem em seguida."""
+
+def _estabelecimentos(caminho: Path, universo: set[str], achados: dict[str, list[dict]], sketch: Optional[CountMin] = None) -> tuple[int, int]:
+    """Lê uma parte, conta os contatos de TODAS as linhas no `sketch` e guarda o recorte. Devolve (linhas lidas, linhas guardadas).
+
+    Guarda se o CNPJ básico está no universo ou se há CNAE 61 (principal ou secundário). Cada chave de contato é contada uma vez por empresa
+    enquanto as linhas do mesmo CNPJ básico vêm seguidas."""
     lidas = guardadas = 0
+    ultimo = None
+    vistos: set[str] = set()
     with zipfile.ZipFile(caminho) as zf:
         for membro in zf.namelist():
             with zf.open(membro) as bruto, io.TextIOWrapper(bruto, encoding="latin-1", newline="") as texto:
                 for linha in texto:
                     lidas += 1
-                    basico = linha[1:9]
-                    if basico not in universo and '"61' not in linha and ',61' not in linha:
+                    row = _campos(linha)
+                    if row is None:
+                        row = next(csv.reader([linha], delimiter=";"), [])
+                        if len(row) < rc.E_COLUNAS:
+                            continue
+                    basico = row[rc.E_BASICO]
+                    if sketch is not None:
+                        if basico != ultimo:
+                            vistos.clear()
+                            ultimo = basico
+                        for tipo, valor in rc.chaves_de_contato(row):
+                            k = tipo + "|" + valor
+                            if k not in vistos:
+                                vistos.add(k)
+                                sketch.adicionar(k)
+                    if basico not in universo and not rc.eh_telecom(row[rc.E_CNAE], rc.cnaes_secundarios(row[rc.E_CNAE_SEC])):
                         continue
-                    row = next(csv.reader([linha], delimiter=";"))
-                    if len(row) < rc.E_COLUNAS:
-                        continue
-                    if basico not in universo and not rc.eh_telecom(row[rc.E_CNAE].strip(), rc.cnaes_secundarios(row[rc.E_CNAE_SEC])):
-                        continue
-                    achados.setdefault(row[rc.E_BASICO].strip(), []).append(rc.estabelecimento(row))
+                    achados.setdefault(basico.strip(), []).append(rc.estabelecimento(row))
                     guardadas += 1
     return lidas, guardadas
+
+
+def _frequencias(achados: dict[str, list[dict]], sketch: CountMin) -> dict[str, dict[str, int]]:
+    """`contatos_frequencia`: estimativa (nunca menor que a real, até 255) de empresas por valor, só para os valores dos estabelecimentos guardados."""
+    out: dict[str, dict[str, int]] = {"email": {}, "dominio": {}, "telefone": {}, "endereco": {}}
+    for ests in achados.values():
+        for e in ests:
+            valores: list[tuple[str, str]] = []
+            if e.get("em"):
+                valores.append(("email", e["em"]))
+                d = rc.dominio_do_email(e["em"])
+                if d:
+                    valores.append(("dominio", d))
+            valores.extend(("telefone", t) for t in e.get("t", []))
+            en = e.get("en") or {}
+            ch = rc.chave_endereco(en.get("cep", ""), en.get("lg", ""), en.get("nu", ""))
+            if ch:
+                valores.append(("endereco", ch))
+            for tipo, v in valores:
+                if v not in out[tipo]:
+                    out[tipo][v] = sketch.estimar(tipo + "|" + v)
+    return out
 
 
 def _recorte(client: httpx.Client, mes: str, nomes: list[str], basicos: set[str], tmpdir: Path, log, montar) -> dict[str, dict]:
@@ -146,11 +209,11 @@ def _recorte(client: httpx.Client, mes: str, nomes: list[str], basicos: set[str]
 
 def run(date_str: str, base: Path, log, force: bool = False) -> dict:
     dst = normalized_path(base, date_str, "summary", "receita_cnpj.json.gz")
-    universo = _universo(base, date_str, log)
+    universo, origens = _universo(base, date_str, log)
     tmpdir = base / "raw" / "_receita_tmp"
     with httpx.Client(follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
         mes = _discover_latest_month(client, log)
-        if dst.exists() and not force and (read_json_gz(dst) or {}).get("dump_reference") == mes:
+        if dst.exists() and not force and (read_json_gz(dst) or {}).get("dump_reference") == mes and (read_json_gz(dst) or {}).get("esquema") == ESQUEMA:
             log.info("mês já coletado; use --force para repetir", mes=mes)
             return read_json_gz(dst)
         arqs = _arquivos(client, mes, log)
@@ -160,13 +223,14 @@ def run(date_str: str, base: Path, log, force: bool = False) -> dict:
         cnaes_arq = _tabela(client, mes, arqs["Cnaes"][0], tmpdir, log) if arqs["Cnaes"] else {}
         naturezas = _tabela(client, mes, arqs["Naturezas"][0], tmpdir, log) if arqs["Naturezas"] else {}
         achados: dict[str, list[dict]] = {}
+        sketch = _novo_sketch()
         lidas = guardadas = 0
         try:
             for nome in arqs["Estabelecimentos"]:
                 time.sleep(PAUSA_S)
                 caminho = _baixar(client, f"{WEBDAV_ROOT}{mes}/{nome}", tmpdir, log)
                 try:
-                    a, b = _estabelecimentos(caminho, universo, achados)
+                    a, b = _estabelecimentos(caminho, universo, achados, sketch)
                 finally:
                     caminho.unlink(missing_ok=True)
                 lidas, guardadas = lidas + a, guardadas + b
@@ -184,13 +248,16 @@ def run(date_str: str, base: Path, log, force: bool = False) -> dict:
         if e.get("nat") == rc.NATUREZA_EI:
             for est in achados.get(basico, []):
                 est.pop("n", None)
+    frequencia = _frequencias(achados, sketch)
     saida = {
-        "snapshot_date": date_str, "generated_at": now_iso(), "fonte": "Receita Federal — dados abertos do CNPJ", "dump_reference": mes,
+        "esquema": ESQUEMA, "snapshot_date": date_str, "generated_at": now_iso(), "fonte": "Receita Federal — dados abertos do CNPJ", "dump_reference": mes,
         "fonte_url": WEBDAV_ROOT,
-        "universo_cnpjs_basicos": len(universo), "linhas_lidas": lidas, "estabelecimentos_guardados": guardadas, "empresas": len(achados),
+        "universo_cnpjs_basicos": len(universo), "universo_por_origem": origens, "linhas_lidas": lidas, "estabelecimentos_guardados": guardadas, "empresas": len(achados),
         "municipios_rfb": municipios, "naturezas": naturezas,
         "cnaes": {c: cnaes_arq[c] for c in sorted({x for ests in achados.values() for e in ests for x in [e["p"], *e["x"]]}) if c in cnaes_arq},
-        "empresa": empresas, "simples": simples, "estabelecimentos": achados,
+        "empresa": empresas, "simples": simples, "estabelecimentos": achados, "contatos_frequencia": frequencia,
+        "contagem": {"metodo": "count-min sketch, só superestima; por empresa onde as linhas do CNPJ vêm seguidas", "largura": sketch.largura, "profundidade": sketch.profundidade,
+                     "teto": 255},
     }
     write_json_gz(dst, saida)
     log.info("receita_cnpj gravado", caminho=str(dst), empresas=len(achados), estabelecimentos=guardadas, linhas=lidas)

@@ -3,6 +3,8 @@
 import pytest
 import respx
 
+from core import receita_cnpj as rc_core
+from core.count_min import CountMin
 from sources.receita_cnpj import collect as rc
 from sources.receita_socios import collect as rs
 from tests.sources.conftest import make_zip, read_gz, write_gz
@@ -14,6 +16,7 @@ PASTA = f"{rs.WEBDAV_ROOT}2026-10/"
 @pytest.fixture(autouse=True)
 def sem_pausa(monkeypatch):
     monkeypatch.setattr(rc, "PAUSA_S", 0)
+    monkeypatch.setattr(rc, "_novo_sketch", lambda: CountMin(16, 3))                      # o sketch de produção (768 MiB) não cabe em teste
 
 
 @pytest.fixture()
@@ -57,13 +60,108 @@ def test_cnae_61_so_no_secundario_entra(base, log, fx, universo, date_str):
 
 
 @respx.mock
-def test_nao_guarda_contato_endereco_nem_cep(base, log, fx, universo, date_str):
+def test_guarda_contato_e_endereco_normalizados(base, log, fx, universo, date_str):
     montar(respx, fx)
     r = rc.run(date_str, base, log)
-    texto = str(r)
-    for proibido in ("CONTATO@FIBRAUM", "RUA DAS FLORES", "30001000", "SALA 2", "01000000", "CENTRO"):
-        assert proibido not in texto
-    assert set(r["estabelecimentos"]["11111111"][0]) <= {"c", "m", "s", "d", "ds", "u", "mu", "p", "x", "n"}
+    e1 = r["estabelecimentos"]["11111111"][0]
+    assert e1["em"] == "contato@fibraum.exemplo" and e1["t"] == ["1130001000"]
+    assert e1["en"] == {"tl": "RUA", "lg": "RUA DAS FLORES", "nu": "100", "co": "SALA 2", "ba": "CENTRO", "cep": "01000000"}
+    assert "em" not in r["estabelecimentos"]["11111111"][1]                                 # filial sem e-mail: a chave não existe
+    e2 = r["estabelecimentos"]["22222222"][0]
+    assert e2["em"] == "contato@fibraum.exemplo" and e2["t"] == ["1130001000", "21988887777"]  # minúsculas; dois pares DDD/telefone
+    ei = r["estabelecimentos"]["55555555"][0]                                               # pessoa natural também (decisão M4)
+    assert ei["em"] == "fulano.pessoal@mail.exemplo" and ei["t"] == ["48991234567"] and ei["en"]["lg"] == "AVENIDA DAS ÁRVORES" and ei["en"]["cep"] == "88015100"
+    assert set(ei) <= set(rc_core.CAMPOS_PUBLICAVEIS) | set(rc_core.CAMPOS_DE_CONTATO)
+
+
+@respx.mock
+def test_frequencia_conta_empresas_em_toda_a_receita_e_nunca_subestima(base, log, fx, universo, date_str):
+    montar(respx, fx)
+    r = rc.run(date_str, base, log)
+    f = r["contatos_frequencia"]
+    # o mesmo e-mail em 2 empresas (11111111 e 22222222); a filial de 11111111 não soma de novo o telefone (mesma empresa)
+    assert f["email"]["contato@fibraum.exemplo"] >= 2 and f["dominio"]["fibraum.exemplo"] >= 2
+    assert f["telefone"]["1130001000"] >= 4 and f["telefone"]["48991234567"] >= 1             # 11111111, 22222222, 33333333 e 66666666
+    assert f["endereco"]["01000000|RUA DAS FLORES|100"] >= 4 and f["endereco"]["88015100|AVENIDA DAS ARVORES|77"] >= 1
+    assert r["contagem"]["teto"] == 255
+    for tipo, valores in f.items():                                                          # só valores dos estabelecimentos guardados
+        assert all(n >= 1 for n in valores.values())
+    assert "6130001000" not in f["telefone"]                                                 # 44444444 não foi guardada
+
+
+@respx.mock
+def test_universo_inclui_titular_de_asn_e_holding(base, log, fx, date_str):
+    s = base / "normalized" / date_str / "summary"
+    write_gz(s / "anatel_scm.json.gz", {"by_cnpj": {"11111111000191": []}})
+    write_gz(s / "sici_acessos.json.gz", {"cnpjs": {"22222222000102": {}}})
+    write_gz(s / "registro_br.json.gz", {"asns": [{"asn": 64500, "cnpj": "66.666.666/0001-26"}]})      # outro ramo: só entra pelo ASN
+    write_gz(s / "receita_socios.json.gz", {"holdings": ["44444444"], "by_cnpj_basico": {}})            # outro ramo: só entra como holding
+    montar(respx, fx)
+    r = rc.run(date_str, base, log)
+    assert {"66666666", "44444444"} <= set(r["estabelecimentos"])
+    assert r["universo_por_origem"] == {"outorga": 1, "sici": 1, "titular_asn": 1, "holding": 1}
+    assert r["universo_cnpjs_basicos"] == 4 and r["empresa"]["66666666"]["nat"]
+
+
+@respx.mock
+def test_sem_receita_socios_so_avisa(base, log, fx, universo, date_str):
+    montar(respx, fx)
+    r = rc.run(date_str, base, log)
+    assert r["universo_por_origem"]["holding"] == 0 and r["universo_por_origem"]["outorga"] == 1
+
+
+def test_campos_por_split_igual_ao_csv_e_cai_no_csv_quando_nao_bate(fx):
+    import csv
+    for linha in fx("receita_cnpj", "Estabelecimentos0.sample.csv").read_bytes().decode("latin-1").splitlines(keepends=True):
+        assert rc._campos(linha) == next(csv.reader([linha], delimiter=";"))
+    assert rc._campos('"a";"b"\n') is None and rc._campos("sem;aspas\n") is None
+
+
+def _zip_sintetico(linhas):
+    return make_zip("K.ESTABELE", "\n".join(linhas).encode("latin-1"))
+
+
+def _linha(basico, ordem="0001", cnae="4711301", email="", ddd="11", tel="", lg="RUA X", cep="01000000", nu="1"):
+    c = [basico, ordem, "00", "1", "", "02", "20200101", "01", "", "", "20200101", cnae, "", "RUA", lg, nu, "", "BAIRRO", cep, "SP", "7107", ddd, tel, "", "", "", "", email, "", ""]
+    return ";".join(f'"{x}"' for x in c)
+
+
+def test_contato_frequente_em_muitas_empresas_e_unico_em_uma(base, log, tmp_path, monkeypatch):
+    monkeypatch.setattr(rc, "_novo_sketch", lambda: CountMin(14, 3))
+    linhas = [_linha(f"{i:08d}", email="escritorio@contab.exemplo", tel="30001111") for i in range(300)]    # 300 empresas, mesmo e-mail e telefone
+    linhas += [_linha("99999999", cnae="6110803", email="unico@raro.exemplo", tel="30002222", lg="RUA RARA", cep="02000000")]
+    z = tmp_path / "e.zip"
+    z.write_bytes(_zip_sintetico(linhas))
+    achados: dict = {}
+    sk = rc._novo_sketch()
+    assert rc._estabelecimentos(z, {"00000001"}, achados, sk) == (301, 2)
+    f = rc._frequencias(achados, sk)
+    assert f["email"]["escritorio@contab.exemplo"] >= 255 and f["dominio"]["contab.exemplo"] >= 255      # satura no teto
+    assert f["email"]["unico@raro.exemplo"] <= 3 and f["telefone"]["1130002222"] <= 3 and f["endereco"]["02000000|RUA RARA|1"] <= 3
+
+
+def test_filiais_seguidas_da_mesma_empresa_contam_uma_vez(base, log, tmp_path, monkeypatch):
+    monkeypatch.setattr(rc, "_novo_sketch", lambda: CountMin(16, 3))
+    linhas = [_linha("11111111", ordem=f"{i:04d}", email="x@y.exemplo", tel="30003333") for i in range(1, 6)] + [_linha("22222222", cnae="6110803", email="x@y.exemplo", tel="30003333")]
+    z = tmp_path / "e.zip"
+    z.write_bytes(_zip_sintetico(linhas))
+    achados: dict = {}
+    sk = rc._novo_sketch()
+    rc._estabelecimentos(z, {"11111111"}, achados, sk)
+    assert rc._frequencias(achados, sk)["email"]["x@y.exemplo"] == 2                                  # 2 empresas, não 6 linhas
+
+
+@respx.mock
+def test_mes_coletado_no_esquema_antigo_e_refeito(base, log, fx, universo, date_str):
+    montar(respx, fx)
+    rc.run(date_str, base, log)
+    dst = base / "normalized" / date_str / "summary" / "receita_cnpj.json.gz"
+    doc = read_gz(dst)
+    doc.pop("esquema")
+    write_gz(dst, doc)
+    antes = len([c for c in respx.calls if c.request.method == "GET"])
+    rc.run(date_str, base, log)
+    assert len([c for c in respx.calls if c.request.method == "GET"]) > antes
 
 
 @respx.mock
