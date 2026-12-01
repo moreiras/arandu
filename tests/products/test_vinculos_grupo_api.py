@@ -134,7 +134,8 @@ def test_vinculo_grupo_na_operadora_com_grau_tipo_e_evidencia_sem_o_que_nao_sai(
     assert d["rede"]["asn_count"] == 1                                         # `grupo` lista, mas fica fora da soma de rede da operadora
     if modo == "sem_campos_novos":
         assert (v["grau"], v["tipo_ligacao"]) == ("forte", ["societaria"])
-        assert v["evidencias"] == []
+        # o combinador já grava a evidência da relação do quadro (só tipo, fonte, data e frequência)
+        assert all(set(e) <= {"tipo", "fonte", "data", "frequencia"} for e in v["evidencias"])
     else:
         assert (v["grau"], v["tipo_ligacao"]) == ("provavel", ["contato"])
         assert v["evidencias"] == [{"tipo": "email_comum", "fonte": "anatel_scm", "data": "2026-11-29", "frequencia": 2}]

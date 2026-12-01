@@ -97,3 +97,9 @@ def test_config_tem_os_parametros_do_plano():
     c = v.carregar_config()
     assert c["grupo"]["limite_fusao_provavel"] >= 2
     assert c["contato"]["max_raizes_contato"] >= 1 and "gmail.com" in c["contato"]["dominios_gratuitos"]
+
+
+def test_holding_nao_da_nome_ao_grupo():
+    arestas = [v.aresta(r(1), r(5), "societaria", "forte", EV), v.aresta(r(1), r(7), "societaria", "forte", EV)]
+    res = v.combinar([], arestas, limite_fusao_provavel=5, fora_do_id={r(1)})
+    assert set(res["grupos"]) == {"grp_00000005"}

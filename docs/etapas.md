@@ -127,7 +127,7 @@ Ordem topológica a partir das `entradas` das fontes/produtos e de `depois_de`; 
 | 119 | `cloudflare_radar` | `python -m sources.cloudflare_radar.collect --date {date}` | usar_ultima_valida | 2 | fonte cloudflare_radar | — |
 | 120 | `radar` | `python -m products.passos --passo radar --date {date}` | opcional | 1 | parcial radar | asn_indice, cloudflare_radar |
 | 121 | `vinculos_contato` | `python -m sources.vinculos_contato.enrich --date {date}` | opcional | 1 | fonte vinculos_contato | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc, peeringdb_contacts, peeringdb_networks, rdap_contatos, receita_cnpj, registro_br |
-| 122 | `socios_grupos` | `python -m sources.socios_grupos.enrich --date {date}` | opcional | 1 | fonte socios_grupos | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, receita_cnpj, receita_socios, vinculos_contato, vinculos_dominio_site |
+| 122 | `socios_grupos` | `python -m sources.socios_grupos.enrich --date {date}` | opcional | 1 | fonte socios_grupos | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, receita_cnpj, receita_socios, registro_br, vinculos_contato, vinculos_dominio_site |
 | 123 | `grupos_societarios` | `python -m products.passos --passo grupos_societarios --date {date}` | opcional | 1 | parcial grupos_societarios | socios_grupos |
 | 124 | `sici_indicadores` | `python -m products.passos --passo sici_indicadores --date {date}` | opcional | 1 | parcial sici_indicadores | asn_indice, grupos_societarios, outorgas_demais, outorgas_scm, sici |
 | 125 | `lacnic_historico` | `python -m sources.lacnic_historico.collect --tipo delegated` | opcional | 1 | fonte lacnic_historico | — |

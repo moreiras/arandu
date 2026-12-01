@@ -17,6 +17,7 @@ from tests.synth.world import T1, make_cnpj
 LTDA = make_cnpj(200)       # Provedor Sem ASN 1 Ltda
 SA_SOCIA = make_cnpj(201)   # Provedor Sem ASN 2 S.A.: sócia (22) da Ltda
 SA_SOZINHA = make_cnpj(202)  # Provedor Sem ASN 3 S.A.: só gestão em comum com a outra S.A.
+PROVEDOR_22 = make_cnpj(22)  # sócio-administrador (49) é o diretor (10) da S.A. SemASN2: gestão no quadro de S.A.
 ROTULO = "grupo não inferível pelo quadro societário (S.A.)"
 
 
@@ -40,9 +41,9 @@ def test_sa_ligada_so_por_diretores_nao_liga_e_aparece_nao_inferivel(api):
 def test_sa_socia_de_ltda_continua_ligada_pelo_quadro_da_ltda(api):
     sa = _get(api, f"/grupos/empresa/{SA_SOCIA}")
     ltda = _get(api, f"/grupos/empresa/{LTDA}")
-    assert sa["grupo_id"] == ltda["grupo_id"] and sa["grupo_societario"]["tamanho"] == 2 and not sa["grupo_id"].startswith("ind_")
+    assert sa["grupo_id"] == ltda["grupo_id"] and sa["grupo_societario"]["tamanho"] == 3 and not sa["grupo_id"].startswith("ind_")        # + a Provedor 22, por gestão (M3)
     assert sa["grupo_inferivel"] is False and "grupo_inferivel" not in ltda
-    assert [r["cnpj"] for r in sa["relacionadas_parcial"] + sa["mesmo_grupo"]] == [LTDA]
+    assert {r["cnpj"] for r in sa["relacionadas_parcial"] + sa["mesmo_grupo"]} == {LTDA, PROVEDOR_22}
     assert SA_SOZINHA not in {c["cnpj"] for c in _get(api, f"/grupos/{sa['grupo_id']}")["cnpjs"]}       # a outra S.A. não entra por diretor em comum
 
 

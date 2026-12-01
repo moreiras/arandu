@@ -139,12 +139,14 @@ def _ordem(x: dict) -> tuple:
     return (GRAUS.index(x["grau"]), TIPOS.index(x["tipo"]), x["a"], x["b"])
 
 
-def combinar(nos: Iterable[str], arestas: Iterable[dict], *, limite_fusao_provavel: int) -> dict:
+def combinar(nos: Iterable[str], arestas: Iterable[dict], *, limite_fusao_provavel: int, fora_do_id: set[str] | None = None) -> dict:
     """Monta os grupos. Devolve:
       `grupo_de` {raiz: grupo_id} (só raízes em grupo de 2 ou mais);
       `grupos` {grupo_id: {"membros": {raiz: {"grau", "tipos"}}, "ancora": [raízes do núcleo forte âncora], "arestas": [arestas internas]}};
       `fusoes_bloqueadas` [arestas prováveis que a guarda impediu]; `indicios` [arestas de grau indício, fora do grupo].
-    `tipos` de um membro: os tipos das arestas do grupo que tocam nele com grau igual ou maior que o dele."""
+    `tipos` de um membro: os tipos das arestas do grupo que tocam nele com grau igual ou maior que o dele.
+    `fora_do_id`: raízes que não dão nome ao grupo (holdings sem outorga): o id vem da menor raiz entre as demais, para não mudar
+    quando uma holding de número baixo entra no grupo."""
     arestas = sorted(arestas, key=_ordem)
     todos = set(nos) | {r for x in arestas for r in (x["a"], x["b"])}
     uf = _UF(sorted(todos))
@@ -179,7 +181,8 @@ def combinar(nos: Iterable[str], arestas: Iterable[dict], *, limite_fusao_provav
     for raiz_uf, membros in comps.items():
         if len(membros) < 2:
             continue
-        gid = f"grp_{min(membros)}"
+        nomeaveis = [m for m in membros if m not in (fora_do_id or ())]
+        gid = f"grp_{min(nomeaveis or membros)}"
         nucleos: dict[str, list[str]] = {}
         for m in membros:
             nucleos.setdefault(forte.achar(m), []).append(m)

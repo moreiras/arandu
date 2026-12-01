@@ -33,11 +33,14 @@ def test_diretor_e_presidente_em_comum_nao_formam_grupo(api, grupos):
         assert rel["grupo_id"] == f"ind_{cnpj[:8]}" and not rel["mesmo_grupo"] and not rel["relacionadas_parcial"]
 
 
-def test_grupo_id_e_o_menor_cnpj_basico_do_componente(grupos):
+def test_grupo_id_e_o_menor_cnpj_basico_do_componente(api, grupos):
+    """O id é a menor raiz do grupo, sem contar as holdings sem outorga (elas não dão nome ao grupo; `core.vinculos.combinar`)."""
     reais = [g for g in grupos if g["classificacao"] != "individual"]
     assert reais
     for g in reais:
-        assert g["grupo_id"] == "grp_" + min(c["cnpj"][:8] for c in g["cnpjs"])
+        membros = _get(api, f"/grupos/{g['grupo_id']}")["membros"]
+        nomeaveis = [m["cnpj_basico"] for m in membros if m.get("papel") != "holding"]
+        assert g["grupo_id"] == "grp_" + min(nomeaveis)
 
 
 def test_nome_do_grupo_por_regra_visivel(grupos):

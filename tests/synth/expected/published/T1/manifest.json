@@ -906,6 +906,16 @@
    "coletado_em": null,
    "frescor": "ausente",
    "hash": null,
+   "id": "vinculos_contato",
+   "origem": "ausente",
+   "versao": null
+  },
+  {
+   "as_of": null,
+   "ativa": true,
+   "coletado_em": null,
+   "frescor": "ausente",
+   "hash": null,
    "id": "vinculos_dominio_site",
    "origem": "ausente",
    "versao": null

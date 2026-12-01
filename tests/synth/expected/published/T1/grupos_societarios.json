@@ -1,5 +1,86 @@
 {
  "by_cnpj": {
+  "55500002000131": {
+   "cnpj": "55500002000131",
+   "endereco_sede": null,
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000018",
+   "holdings_externas": [],
+   "mesmo_grupo": [],
+   "papel": "holding",
+   "receita_dump_reference": "2026-09",
+   "relacionadas_parcial": [
+    {
+     "classes_qualificacao": [
+      "socio"
+     ],
+     "cnpj": "90000018000186",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "participacao_direta"
+      },
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "holding_profundidade_1"
+      }
+     ],
+     "grau": "forte",
+     "qualificacoes_em_comum": [
+      "22"
+     ],
+     "tipo_ligacao": "societaria",
+     "tipo_relacao": "controle_parcial_exercido",
+     "total_socios_da_controlada": 3
+    },
+    {
+     "classes_qualificacao": [
+      "socio",
+      "socio_administrador"
+     ],
+     "cnpj": "90000019000120",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 2,
+       "tipo": "socio_em_comum"
+      },
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "holding_profundidade_1"
+      }
+     ],
+     "grau": "forte",
+     "nomes_em_comum": [],
+     "qualificacoes_em_comum": [
+      "22",
+      "49"
+     ],
+     "socios_em_comum": 2,
+     "tipo_ligacao": "societaria",
+     "tipo_relacao": "socios_em_comum"
+    }
+   ],
+   "sem_outorga": true,
+   "socios": [
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
+    }
+   ],
+   "tamanho_grupo": 3,
+   "tipos_ligacao": [
+    "societaria"
+   ]
+  },
   "90000001000129": {
    "cnpj": "90000001000129",
    "endereco_sede": {
@@ -12,18 +93,25 @@
     "numero": "100",
     "uf": "SP"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000002000173": {
    "cnpj": "90000002000173",
@@ -37,18 +125,25 @@
     "numero": "101",
     "uf": "RJ"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000003000118": {
    "cnpj": "90000003000118",
@@ -62,18 +157,25 @@
     "numero": "102",
     "uf": "PR"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000004000162": {
    "cnpj": "90000004000162",
@@ -87,18 +189,25 @@
     "numero": "103",
     "uf": "SP"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000005000107": {
    "cnpj": "90000005000107",
@@ -112,18 +221,25 @@
     "numero": "104",
     "uf": "RS"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000007000104": {
    "cnpj": "90000007000104",
@@ -137,18 +253,25 @@
     "numero": "105",
     "uf": "PR"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000008000140": {
    "cnpj": "90000008000140",
@@ -162,18 +285,25 @@
     "numero": "106",
     "uf": "AM"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000009000195": {
    "cnpj": "90000009000195",
@@ -187,18 +317,25 @@
     "numero": "107",
     "uf": "RN"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000010000110": {
    "cnpj": "90000010000110",
@@ -212,18 +349,25 @@
     "numero": "108",
     "uf": "BA"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000011000164": {
    "cnpj": "90000011000164",
@@ -237,6 +381,7 @@
     "numero": "109",
     "uf": "RS"
    },
+   "grau_no_grupo": "forte",
    "grupo_id": "grp_90000011",
    "holdings_externas": [],
    "mesmo_grupo": [
@@ -245,14 +390,25 @@
       "socio_administrador"
      ],
      "cnpj": "90000012000109",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 2,
+       "tipo": "socio_em_comum"
+      }
+     ],
+     "grau": "forte",
      "qualificacoes_em_comum": [
       "49"
      ],
+     "tipo_ligacao": "societaria",
      "tipo_relacao": "quadro_identico"
     }
    ],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
@@ -263,7 +419,10 @@
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 2
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "societaria"
+   ]
   },
   "90000012000109": {
    "cnpj": "90000012000109",
@@ -277,6 +436,7 @@
     "numero": "110",
     "uf": "GO"
    },
+   "grau_no_grupo": "forte",
    "grupo_id": "grp_90000011",
    "holdings_externas": [],
    "mesmo_grupo": [
@@ -285,14 +445,25 @@
       "socio_administrador"
      ],
      "cnpj": "90000011000164",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 2,
+       "tipo": "socio_em_comum"
+      }
+     ],
+     "grau": "forte",
      "qualificacoes_em_comum": [
       "49"
      ],
+     "tipo_ligacao": "societaria",
      "tipo_relacao": "quadro_identico"
     }
    ],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
@@ -303,7 +474,10 @@
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 2
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "societaria"
+   ]
   },
   "90000013000153": {
    "cnpj": "90000013000153",
@@ -317,6 +491,7 @@
     "numero": "111",
     "uf": "SP"
    },
+   "grau_no_grupo": "forte",
    "grupo_id": "grp_90000013",
    "holdings_externas": [
     {
@@ -346,6 +521,15 @@
       "socio_administrador"
      ],
      "cnpj": "90000014000106",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 1,
+       "tipo": "holding_em_comum"
+      }
+     ],
+     "grau": "forte",
      "nomes_em_comum": [
       "HOLDING EXEMPLO PARTICIPACOES SA"
      ],
@@ -353,9 +537,11 @@
       "49"
      ],
      "socios_em_comum": 1,
+     "tipo_ligacao": "societaria",
      "tipo_relacao": "socios_em_comum"
     }
    ],
+   "sem_outorga": false,
    "socios": [
     {
      "documento": "55500001",
@@ -368,7 +554,10 @@
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 2
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "societaria"
+   ]
   },
   "90000014000106": {
    "cnpj": "90000014000106",
@@ -382,6 +571,7 @@
     "numero": "112",
     "uf": "RJ"
    },
+   "grau_no_grupo": "forte",
    "grupo_id": "grp_90000013",
    "holdings_externas": [
     {
@@ -411,6 +601,15 @@
       "socio_administrador"
      ],
      "cnpj": "90000013000153",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 1,
+       "tipo": "holding_em_comum"
+      }
+     ],
+     "grau": "forte",
      "nomes_em_comum": [
       "HOLDING EXEMPLO PARTICIPACOES SA"
      ],
@@ -418,9 +617,11 @@
       "49"
      ],
      "socios_em_comum": 1,
+     "tipo_ligacao": "societaria",
      "tipo_relacao": "socios_em_comum"
     }
    ],
+   "sem_outorga": false,
    "socios": [
     {
      "documento": "55500001",
@@ -433,7 +634,10 @@
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 2
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "societaria"
+   ]
   },
   "90000015000142": {
    "cnpj": "90000015000142",
@@ -447,18 +651,21 @@
     "numero": "113",
     "uf": "PR"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000016000197": {
    "cnpj": "90000016000197",
@@ -472,6 +679,7 @@
     "numero": "114",
     "uf": "SP"
    },
+   "grau_no_grupo": "forte",
    "grupo_id": "grp_90000016",
    "holdings_externas": [],
    "mesmo_grupo": [
@@ -480,21 +688,34 @@
       "socio_administrador"
      ],
      "cnpj": "90000017000131",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "participacao_direta"
+      }
+     ],
+     "grau": "forte",
      "qualificacoes_em_comum": [
       "49"
      ],
+     "tipo_ligacao": "societaria",
      "tipo_relacao": "controle_exclusivo_exercido"
     }
    ],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 2
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "societaria"
+   ]
   },
   "90000017000131": {
    "cnpj": "90000017000131",
@@ -508,6 +729,7 @@
     "numero": "115",
     "uf": "RS"
    },
+   "grau_no_grupo": "forte",
    "grupo_id": "grp_90000016",
    "holdings_externas": [],
    "mesmo_grupo": [
@@ -516,14 +738,24 @@
       "socio_administrador"
      ],
      "cnpj": "90000016000197",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "participacao_direta"
+      }
+     ],
+     "grau": "forte",
      "qualificacoes_em_comum": [
       "49"
      ],
+     "tipo_ligacao": "societaria",
      "tipo_relacao": "controle_exclusivo_recebido"
     }
    ],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "documento": "90000016",
@@ -532,7 +764,10 @@
      "tipo": "juridica"
     }
    ],
-   "tamanho_grupo": 2
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "societaria"
+   ]
   },
   "90000018000186": {
    "cnpj": "90000018000186",
@@ -546,18 +781,78 @@
     "numero": "116",
     "uf": "MG"
    },
-   "grupo_id": null,
-   "holdings_externas": [],
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000018",
+   "holdings_externas": [
+    {
+     "bairro": "",
+     "capital_social": 1000000,
+     "cep": "",
+     "cnae_fiscal_descricao": "Holdings de instituições não-financeiras",
+     "cnpj_basico": "55500002",
+     "complemento": "",
+     "data_inicio_atividade": "2010-01-01",
+     "logradouro": "",
+     "municipio": "Arandurápolis",
+     "natureza_juridica": "Sociedade Anônima Fechada",
+     "nome_fantasia": "",
+     "numero": "",
+     "porte": "DEMAIS",
+     "razao_social": "HOLDING EXEMPLO PARTICIPACOES SA",
+     "situacao_cadastral": "ATIVA",
+     "uf": "SP"
+    }
+   ],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
-   "relacionadas_parcial": [],
+   "relacionadas_parcial": [
+    {
+     "classes_qualificacao": [
+      "socio"
+     ],
+     "cnpj": "55500002000131",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "participacao_direta"
+      },
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "holding_profundidade_1"
+      }
+     ],
+     "grau": "forte",
+     "qualificacoes_em_comum": [
+      "22"
+     ],
+     "tipo_ligacao": "societaria",
+     "tipo_relacao": "controle_parcial_recebido",
+     "total_socios_da_controlada": 3
+    }
+   ],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "documento": "55500002",
+     "nome": "HOLDING LEXCOM EXEMPLO PARTICIPACOES SA",
+     "qualificacao": "22",
+     "tipo": "juridica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 3,
+   "tipos_ligacao": [
+    "societaria"
+   ]
   },
   "90000019000120": {
    "cnpj": "90000019000120",
@@ -571,18 +866,65 @@
     "numero": "117",
     "uf": "PR"
    },
-   "grupo_id": null,
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000018",
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
-   "relacionadas_parcial": [],
+   "relacionadas_parcial": [
+    {
+     "classes_qualificacao": [
+      "socio",
+      "socio_administrador"
+     ],
+     "cnpj": "55500002000131",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 2,
+       "tipo": "socio_em_comum"
+      },
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "holding_profundidade_1"
+      }
+     ],
+     "grau": "forte",
+     "nomes_em_comum": [],
+     "qualificacoes_em_comum": [
+      "22",
+      "49"
+     ],
+     "socios_em_comum": 2,
+     "tipo_ligacao": "societaria",
+     "tipo_relacao": "socios_em_comum"
+    }
+   ],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "49",
+     "tipo": "fisica"
+    },
+    {
+     "qualificacao": "49",
+     "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 3,
+   "tipos_ligacao": [
+    "societaria"
+   ]
   },
   "90000020000155": {
    "cnpj": "90000020000155",
@@ -596,18 +938,51 @@
     "numero": "118",
     "uf": "AM"
    },
-   "grupo_id": null,
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000020",
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
-   "relacionadas_parcial": [],
+   "relacionadas_parcial": [
+    {
+     "cnpj": "90000021000108",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 1,
+       "tipo": "administrador_em_comum"
+      }
+     ],
+     "grau": "forte",
+     "pessoas_em_comum": 1,
+     "qualificacoes": [
+      "05",
+      "49"
+     ],
+     "tipo_ligacao": "gestao",
+     "tipo_relacao": "gestao"
+    }
+   ],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "05",
+     "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "gestao"
+   ]
   },
   "90000021000108": {
    "cnpj": "90000021000108",
@@ -621,18 +996,51 @@
     "numero": "119",
     "uf": "RN"
    },
-   "grupo_id": null,
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000020",
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
-   "relacionadas_parcial": [],
+   "relacionadas_parcial": [
+    {
+     "cnpj": "90000020000155",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 1,
+       "tipo": "administrador_em_comum"
+      }
+     ],
+     "grau": "forte",
+     "pessoas_em_comum": 1,
+     "qualificacoes": [
+      "05",
+      "49"
+     ],
+     "tipo_ligacao": "gestao",
+     "tipo_relacao": "gestao"
+    }
+   ],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "49",
+     "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "gestao"
+   ]
   },
   "90000022000144": {
    "cnpj": "90000022000144",
@@ -646,18 +1054,51 @@
     "numero": "120",
     "uf": "BA"
    },
-   "grupo_id": null,
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000022",
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
-   "relacionadas_parcial": [],
+   "relacionadas_parcial": [
+    {
+     "cnpj": "90000201000181",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 1,
+       "tipo": "administrador_em_comum"
+      }
+     ],
+     "grau": "forte",
+     "pessoas_em_comum": 1,
+     "qualificacoes": [
+      "10",
+      "49"
+     ],
+     "tipo_ligacao": "gestao",
+     "tipo_relacao": "gestao"
+    }
+   ],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "49",
+     "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 3,
+   "tipos_ligacao": [
+    "gestao"
+   ]
   },
   "90000023000199": {
    "cnpj": "90000023000199",
@@ -671,18 +1112,25 @@
     "numero": "121",
     "uf": "RS"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000024000133": {
    "cnpj": "90000024000133",
@@ -696,18 +1144,25 @@
     "numero": "122",
     "uf": "GO"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000025000188": {
    "cnpj": "90000025000188",
@@ -721,18 +1176,25 @@
     "numero": "123",
     "uf": "SP"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000026000122": {
    "cnpj": "90000026000122",
@@ -746,18 +1208,25 @@
     "numero": "124",
     "uf": "RJ"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000027000177": {
    "cnpj": "90000027000177",
@@ -771,18 +1240,25 @@
     "numero": "125",
     "uf": "PR"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000028000111": {
    "cnpj": "90000028000111",
@@ -796,18 +1272,25 @@
     "numero": "126",
     "uf": "SP"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000029000166": {
    "cnpj": "90000029000166",
@@ -821,18 +1304,25 @@
     "numero": "127",
     "uf": "RS"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000030000190": {
    "cnpj": "90000030000190",
@@ -846,18 +1336,25 @@
     "numero": "128",
     "uf": "MG"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000031000135": {
    "cnpj": "90000031000135",
@@ -871,18 +1368,25 @@
     "numero": "129",
     "uf": "PR"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000032000180": {
    "cnpj": "90000032000180",
@@ -896,18 +1400,25 @@
     "numero": "130",
     "uf": "AM"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000100000100": {
    "cnpj": "90000100000100",
@@ -921,18 +1432,25 @@
     "numero": "131",
     "uf": "SP"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000101000155": {
    "cnpj": "90000101000155",
@@ -946,18 +1464,25 @@
     "numero": "132",
     "uf": "RJ"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
+    },
+    {
+     "qualificacao": "22",
+     "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000102000108": {
    "cnpj": "90000102000108",
@@ -971,18 +1496,21 @@
     "numero": "133",
     "uf": "PR"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000103000144": {
    "cnpj": "90000103000144",
@@ -996,18 +1524,21 @@
     "numero": "134",
     "uf": "SP"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000200000137": {
    "cnpj": "90000200000137",
@@ -1021,7 +1552,8 @@
     "numero": "135",
     "uf": "SP"
    },
-   "grupo_id": "grp_90000200",
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000022",
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
@@ -1031,13 +1563,23 @@
       "socio"
      ],
      "cnpj": "90000201000181",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "participacao_direta"
+      }
+     ],
+     "grau": "forte",
      "qualificacoes_em_comum": [
       "22"
      ],
+     "tipo_ligacao": "societaria",
      "tipo_relacao": "controle_parcial_recebido",
      "total_socios_da_controlada": 2
     }
    ],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
@@ -1050,7 +1592,10 @@
      "tipo": "juridica"
     }
    ],
-   "tamanho_grupo": 2
+   "tamanho_grupo": 3,
+   "tipos_ligacao": [
+    "societaria"
+   ]
   },
   "90000201000181": {
    "cnpj": "90000201000181",
@@ -1064,7 +1609,8 @@
     "numero": "136",
     "uf": "RS"
    },
-   "grupo_id": "grp_90000200",
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000022",
    "grupo_inferivel": false,
    "holdings_externas": [],
    "mesmo_grupo": [],
@@ -1076,13 +1622,42 @@
       "socio"
      ],
      "cnpj": "90000200000137",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "tipo": "participacao_direta"
+      }
+     ],
+     "grau": "forte",
      "qualificacoes_em_comum": [
       "22"
      ],
+     "tipo_ligacao": "societaria",
      "tipo_relacao": "controle_parcial_exercido",
      "total_socios_da_controlada": 2
+    },
+    {
+     "cnpj": "90000022000144",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 1,
+       "tipo": "administrador_em_comum"
+      }
+     ],
+     "grau": "forte",
+     "pessoas_em_comum": 1,
+     "qualificacoes": [
+      "10",
+      "49"
+     ],
+     "tipo_ligacao": "gestao",
+     "tipo_relacao": "gestao"
     }
    ],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "10",
@@ -1097,7 +1672,11 @@
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 2
+   "tamanho_grupo": 3,
+   "tipos_ligacao": [
+    "societaria",
+    "gestao"
+   ]
   },
   "90000202000126": {
    "cnpj": "90000202000126",
@@ -1111,6 +1690,7 @@
     "numero": "137",
     "uf": "MG"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "grupo_inferivel": false,
    "holdings_externas": [],
@@ -1118,6 +1698,7 @@
    "motivo": "sa_quadro_sem_acionistas",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "10",
@@ -1132,7 +1713,8 @@
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000203000170": {
    "cnpj": "90000203000170",
@@ -1146,18 +1728,21 @@
     "numero": "138",
     "uf": "PR"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000204000115": {
    "cnpj": "90000204000115",
@@ -1171,18 +1756,21 @@
     "numero": "139",
     "uf": "AM"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000205000160": {
    "cnpj": "90000205000160",
@@ -1196,18 +1784,21 @@
     "numero": "140",
     "uf": "RN"
    },
+   "grau_no_grupo": null,
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
   },
   "90000206000104": {
    "cnpj": "90000206000104",
@@ -1221,11 +1812,33 @@
     "numero": "141",
     "uf": "BA"
    },
-   "grupo_id": null,
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000206",
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
-   "relacionadas_parcial": [],
+   "relacionadas_parcial": [
+    {
+     "cnpj": "90000207000159",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 2,
+       "tipo": "administrador_em_comum"
+      }
+     ],
+     "grau": "forte",
+     "pessoas_em_comum": 2,
+     "qualificacoes": [
+      "10",
+      "16"
+     ],
+     "tipo_ligacao": "gestao",
+     "tipo_relacao": "gestao"
+    }
+   ],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
@@ -1240,7 +1853,10 @@
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "gestao"
+   ]
   },
   "90000207000159": {
    "cnpj": "90000207000159",
@@ -1254,11 +1870,33 @@
     "numero": "142",
     "uf": "RS"
    },
-   "grupo_id": null,
+   "grau_no_grupo": "forte",
+   "grupo_id": "grp_90000206",
    "holdings_externas": [],
    "mesmo_grupo": [],
    "receita_dump_reference": "2026-09",
-   "relacionadas_parcial": [],
+   "relacionadas_parcial": [
+    {
+     "cnpj": "90000206000104",
+     "evidencias": [
+      {
+       "data": "2026-09",
+       "fonte": "receita_socios",
+       "frequencia": 2,
+       "tipo": "administrador_em_comum"
+      }
+     ],
+     "grau": "forte",
+     "pessoas_em_comum": 2,
+     "qualificacoes": [
+      "10",
+      "16"
+     ],
+     "tipo_ligacao": "gestao",
+     "tipo_relacao": "gestao"
+    }
+   ],
+   "sem_outorga": false,
    "socios": [
     {
      "qualificacao": "49",
@@ -1273,27 +1911,69 @@
      "tipo": "fisica"
     }
    ],
-   "tamanho_grupo": 1
+   "tamanho_grupo": 2,
+   "tipos_ligacao": [
+    "gestao"
+   ]
   }
  },
  "efeito_da_regra": {
-  "cnpjs_basicos_em_grupo": 8,
-  "cnpjs_basicos_em_grupo_pela_regra_anterior": 11,
-  "grupos": 4,
-  "grupos_desfeitos_ou_reduzidos": 2,
+  "arestas_holding_profundidade_1": 2,
+  "arestas_no_grupo": {
+   "gestao": {
+    "forte": 3
+   },
+   "societaria": {
+    "forte": 6
+   }
+  },
+  "cnpjs_basicos_em_grupo": 16,
+  "cnpjs_basicos_em_grupo_pela_regra_anterior": 36,
+  "fusoes_bloqueadas": 0,
+  "grupos": 7,
+  "grupos_desfeitos_ou_reduzidos": 1,
   "grupos_pela_regra_anterior": 5,
+  "guarda_de_grau": {
+   "chaves_cortadas": {
+    "gestao": 0,
+    "socio_em_comum": 1,
+    "titular": 0
+   },
+   "grau_max": 25,
+   "holdings_de_uma_so_raiz_fora_do_grupo": 0
+  },
   "natureza_juridica_disponivel": true,
   "pares_ligados_so_por_cargo_sem_participacao": 2,
+  "regra_anterior_participacao_so_outorgas": {
+   "cnpjs_basicos_em_grupo": 34,
+   "cnpjs_basicos_que_entraram_em_grupo": 2,
+   "grupos": 5,
+   "grupos_ampliados": 0,
+   "grupos_fundidos": 1,
+   "grupos_iguais": 5,
+   "grupos_novos": 1,
+   "membros_sem_outorga": 1
+  },
   "sociedades_anonimas_sem_inferencia": 2
  },
  "equivalencia_grupo_id": {
+  "grp_55500002": "grp_90000018",
   "grp_90000012": "grp_90000011",
   "grp_90000014": "grp_90000013",
   "grp_90000017": "grp_90000016",
-  "grp_90000201": "grp_90000200"
+  "grp_90000019": "grp_90000018",
+  "grp_90000021": "grp_90000020",
+  "grp_90000200": "grp_90000022",
+  "grp_90000201": "grp_90000022",
+  "grp_90000207": "grp_90000206"
  },
+ "fusoes_bloqueadas": [],
  "grupos": [
   {
+   "ancora": [
+    "90000011",
+    "90000012"
+   ],
    "classificacao": "total",
    "cnpj_basicos": [
     "90000011",
@@ -1303,10 +1983,37 @@
     "90000011000164",
     "90000012000109"
    ],
+   "graus": {
+    "forte": 2,
+    "provavel": 0
+   },
    "grupo_id": "grp_90000011",
-   "tamanho": 2
+   "membros": [
+    {
+     "cnpj_basico": "90000011",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria"
+     ]
+    },
+    {
+     "cnpj_basico": "90000012",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria"
+     ]
+    }
+   ],
+   "tamanho": 2,
+   "tem_participacao": true
   },
   {
+   "ancora": [
+    "90000013",
+    "90000014"
+   ],
    "classificacao": "parcial",
    "cnpj_basicos": [
     "90000013",
@@ -1316,10 +2023,37 @@
     "90000013000153",
     "90000014000106"
    ],
+   "graus": {
+    "forte": 2,
+    "provavel": 0
+   },
    "grupo_id": "grp_90000013",
-   "tamanho": 2
+   "membros": [
+    {
+     "cnpj_basico": "90000013",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria"
+     ]
+    },
+    {
+     "cnpj_basico": "90000014",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria"
+     ]
+    }
+   ],
+   "tamanho": 2,
+   "tem_participacao": true
   },
   {
+   "ancora": [
+    "90000016",
+    "90000017"
+   ],
    "classificacao": "total",
    "cnpj_basicos": [
     "90000016",
@@ -1329,21 +2063,215 @@
     "90000016000197",
     "90000017000131"
    ],
+   "graus": {
+    "forte": 2,
+    "provavel": 0
+   },
    "grupo_id": "grp_90000016",
-   "tamanho": 2
+   "membros": [
+    {
+     "cnpj_basico": "90000016",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria"
+     ]
+    },
+    {
+     "cnpj_basico": "90000017",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria"
+     ]
+    }
+   ],
+   "tamanho": 2,
+   "tem_participacao": true
   },
   {
+   "ancora": [
+    "55500002",
+    "90000018",
+    "90000019"
+   ],
    "classificacao": "parcial",
    "cnpj_basicos": [
+    "55500002",
+    "90000018",
+    "90000019"
+   ],
+   "cnpjs": [
+    "55500002000131",
+    "90000018000186",
+    "90000019000120"
+   ],
+   "graus": {
+    "forte": 3,
+    "provavel": 0
+   },
+   "grupo_id": "grp_90000018",
+   "membros": [
+    {
+     "cnpj_basico": "55500002",
+     "grau": "forte",
+     "papel": "holding",
+     "sem_outorga": true,
+     "tipos": [
+      "societaria"
+     ]
+    },
+    {
+     "cnpj_basico": "90000018",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria"
+     ]
+    },
+    {
+     "cnpj_basico": "90000019",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria"
+     ]
+    }
+   ],
+   "tamanho": 3,
+   "tem_participacao": true
+  },
+  {
+   "ancora": [
+    "90000020",
+    "90000021"
+   ],
+   "classificacao": "parcial",
+   "cnpj_basicos": [
+    "90000020",
+    "90000021"
+   ],
+   "cnpjs": [
+    "90000020000155",
+    "90000021000108"
+   ],
+   "graus": {
+    "forte": 2,
+    "provavel": 0
+   },
+   "grupo_id": "grp_90000020",
+   "membros": [
+    {
+     "cnpj_basico": "90000020",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "gestao"
+     ]
+    },
+    {
+     "cnpj_basico": "90000021",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "gestao"
+     ]
+    }
+   ],
+   "tamanho": 2,
+   "tem_participacao": false
+  },
+  {
+   "ancora": [
+    "90000022",
+    "90000200",
+    "90000201"
+   ],
+   "classificacao": "parcial",
+   "cnpj_basicos": [
+    "90000022",
     "90000200",
     "90000201"
    ],
    "cnpjs": [
+    "90000022000144",
     "90000200000137",
     "90000201000181"
    ],
-   "grupo_id": "grp_90000200",
-   "tamanho": 2
+   "graus": {
+    "forte": 3,
+    "provavel": 0
+   },
+   "grupo_id": "grp_90000022",
+   "membros": [
+    {
+     "cnpj_basico": "90000022",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "gestao"
+     ]
+    },
+    {
+     "cnpj_basico": "90000200",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria"
+     ]
+    },
+    {
+     "cnpj_basico": "90000201",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "societaria",
+      "gestao"
+     ]
+    }
+   ],
+   "tamanho": 3,
+   "tem_participacao": true
+  },
+  {
+   "ancora": [
+    "90000206",
+    "90000207"
+   ],
+   "classificacao": "parcial",
+   "cnpj_basicos": [
+    "90000206",
+    "90000207"
+   ],
+   "cnpjs": [
+    "90000206000104",
+    "90000207000159"
+   ],
+   "graus": {
+    "forte": 2,
+    "provavel": 0
+   },
+   "grupo_id": "grp_90000206",
+   "membros": [
+    {
+     "cnpj_basico": "90000206",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "gestao"
+     ]
+    },
+    {
+     "cnpj_basico": "90000207",
+     "grau": "forte",
+     "sem_outorga": false,
+     "tipos": [
+      "gestao"
+     ]
+    }
+   ],
+   "tamanho": 2,
+   "tem_participacao": false
   }
  ],
  "grupos_curados": {
@@ -1351,7 +2279,42 @@
   "fonte": "config/curada_marcas_operadoras.yaml (grupos_curados)",
   "fora_da_base": []
  },
+ "indicios": 0,
+ "produtores": {},
  "receita_dump_reference": "2026-09",
+ "regra_agrupamento": {
+  "decisoes": "M1, M2, M3 e M5 (mantenedor, 2026-12-01)",
+  "graus_no_grupo": [
+   {
+    "grau": "forte",
+    "rotulo": "forte"
+   },
+   {
+    "grau": "provavel",
+    "rotulo": "provável"
+   }
+  ],
+  "parametros": {
+   "grau_max_profundidade_1": 25,
+   "limite_fusao_provavel": 5,
+   "titular": {
+    "max_raizes_nome": 3,
+    "similaridade_min": 0.9
+   }
+  },
+  "texto": "O grupo reúne empresas ligadas por participação societária, por gestão (a mesma pessoa na administração), por empresário individual, por vínculo curado e por contato, domínio ou site em comum. Cada ligação traz o tipo, o grau (forte ou provável) e as evidências, sem nome de pessoa, CPF nem contato. Ligação de grau indício fica fora do grupo. O grau de cada empresa é o da ligação mais fraca do melhor caminho até o núcleo forte do grupo.",
+  "tipos_de_ligacao": {
+   "contato": "contato em comum",
+   "curada": "vínculo conferido em fonte pública (tabela curada)",
+   "dominio": "mesmo domínio",
+   "gestao": "mesma administração",
+   "site": "site de uma empresa publica o CNPJ da outra",
+   "societaria": "participação societária",
+   "titular": "mesmo titular (empresário individual)"
+  },
+  "universo": "raízes das outorgas, titulares de ASN do Registro.br e holdings sócias cujo quadro foi lido",
+  "versao_config": 1
+ },
  "regra_qualificacao": {
   "a_confirmar": [
    "00",
@@ -1392,7 +2355,11 @@
      "04"
     ],
     "descricao": "Acionista, controlador, diretor ou presidente que consta como acionista",
-    "liga": true
+    "gestao_do_outro_lado": true,
+    "liga": true,
+    "liga_por": [
+     "participacao"
+    ]
    },
    "administracao": {
     "codigos": [
@@ -1407,8 +2374,12 @@
      "73",
      "77"
     ],
-    "descricao": "Cargo de gestão sem participação societária: administrador, conselheiro de administração, diretor, presidente, vice-presidente e gerente-delegado",
-    "liga": false
+    "descricao": "Cargo de gestão sem participação societária (liga por gestão, não por participação): administrador, conselheiro de administração, diretor, presidente, vice-presidente e gerente-delegado",
+    "gestao_do_outro_lado": true,
+    "liga": false,
+    "liga_por": [
+     "gestao"
+    ]
    },
    "representacao": {
     "codigos": [
@@ -1442,8 +2413,10 @@
      "75",
      "76"
     ],
-    "descricao": "Representação ou função sem participação: procurador, tutor, curador, inventariante, liquidante, interventor, síndico, secretário, tesoureiro, pai e mãe de menor, tabelião, oficial de registro, responsável, administrador judicial, diplomata, cônsul, fundador, protetor, comissário, outros",
-    "liga": false
+    "descricao": "Representação ou função sem participação (não liga por nenhum modo): procurador, tutor, curador, inventariante, liquidante, interventor, síndico, secretário, tesoureiro, pai e mãe de menor, tabelião, oficial de registro, responsável, administrador judicial, diplomata, cônsul, fundador, protetor, comissário, outros",
+    "gestao_do_outro_lado": false,
+    "liga": false,
+    "liga_por": []
    },
    "socio": {
     "codigos": [
@@ -1472,7 +2445,11 @@
      "58"
     ],
     "descricao": "Sócio ou sociedade consorciada/filiada, capitalista, comanditado/comanditário, ostensivo, participante, investidor, com ou sem capital, no país ou no exterior",
-    "liga": true
+    "gestao_do_outro_lado": true,
+    "liga": true,
+    "liga_por": [
+     "participacao"
+    ]
    },
    "socio_administrador": {
     "codigos": [
@@ -1481,7 +2458,11 @@
      "74"
     ],
     "descricao": "Sócio-gerente e sócio-administrador (têm participação e gestão)",
-    "liga": true
+    "gestao_do_outro_lado": true,
+    "liga": true,
+    "liga_por": [
+     "participacao"
+    ]
    },
    "titular": {
     "codigos": [
@@ -1496,19 +2477,29 @@
      "79"
     ],
     "descricao": "Titular de empresa individual, empresário e produtor rural (dono único)",
-    "liga": true
+    "gestao_do_outro_lado": true,
+    "liga": true,
+    "liga_por": [
+     "participacao"
+    ]
    }
   },
   "fonte": "Receita Federal, dados abertos do CNPJ, tabela de qualificação do sócio (Qualificacoes.zip, pasta 2026-11, consultada em 2026-11-25)",
+  "modos": {
+   "gestao": "a mesma pessoa com cargo de administração numa empresa e qualquer qualificação de participação ou administração na outra, inclusive no quadro de sociedade anônima: vínculo operacional de gestão (decisão M3)",
+   "participacao": "a mesma pessoa (ou a mesma holding) com qualificação de participação nas duas empresas: vínculo societário"
+  },
   "nao_classificada": {
    "codigos": [],
    "descricao": "código ausente ou fora da tabela adotada",
-   "liga": false
+   "liga": false,
+   "liga_por": []
   }
  },
  "regra_sociedade_anonima": {
-  "como_ler": "O quadro da Receita de uma sociedade anônima traz diretoria e conselho, não acionistas. O agrupamento por quadro societário não alcança esta empresa: ela pode pertencer a um grupo que esta página não mostra. A ligação que vem do quadro de outra empresa em que ela é sócia continua valendo.",
+  "como_ler": "O quadro da Receita de uma sociedade anônima traz diretoria e conselho, não acionistas. O quadro, portanto, não mostra quem controla esta empresa por participação: ela pode pertencer a um grupo que a participação societária não revela. Ela pode estar em um grupo por gestão (a mesma pessoa na administração de outra empresa), por outro vínculo ou por vínculo curado, e a ligação que vem do quadro de outra empresa em que ela é sócia continua valendo.",
   "criterio": "natureza jurídica da Receita Federal (receita_cnpj, campo `nat` por raiz de CNPJ)",
+  "efeito": "o quadro de S.A. não gera vínculo de participação; gera vínculo de gestão (decisão M3), que entra no grupo",
   "motivo": "sa_quadro_sem_acionistas",
   "naturezas": {
    "2046": "Sociedade Anônima Aberta",
@@ -1520,6 +2511,6 @@
   "rotulo": "grupo não inferível pelo quadro societário (S.A.)"
  },
  "snapshot_date": "2026-09-20",
- "total_cnpjs_em_grupo": 8,
- "total_grupos": 4
+ "total_cnpjs_em_grupo": 16,
+ "total_grupos": 7
 }

@@ -132,7 +132,7 @@ def test_publica_os_artefatos_de_mercado(pipeline):
     assert r["scm_total"] == 43 and r["scm_matched_asns"] == 35      # 35 CNPJs com ASN + 8 sem ASN
     assert r["sici_cnpjs"] == 42 and r["sici_mes_referencia"] == "2026-08"
     assert (r["smp_total"], r["stfc_total"], r["seac_total"]) == (4, 3, 6)          # 3 outorgas SMP + o registro de credenciada de rede virtual (PT-05)
-    assert r["sici_movel_cnpjs"] == 3 and r["grupos_societarios_total"] == 4
+    assert r["sici_movel_cnpjs"] == 3 and r["grupos_societarios_total"] == 7
 
 
 def test_cenario_2_outorga_scm_sem_sici_mas_com_usuarios_apnic(pipeline):
@@ -178,7 +178,83 @@ def test_cenario_4_grupos_total_e_parcial(pipeline):
     assert by[asn_cnpj[64508]]["holdings_externas"][0]["cnpj_basico"] == "55500001"
     # controle exclusivo
     assert by[asn_cnpj[65536]]["mesmo_grupo"][0]["tipo_relacao"] == "controle_exclusivo_recebido"
-    assert g["total_grupos"] == 4                                  # 3 do cenário 4 + a Ltda SemASN1 com a S.A. SemASN2 sócia (cenário 12, P8)
+    # 3 do cenário 4, SemASN7 e SemASN8 (gestão, cenário 11), SemASN1 + S.A. SemASN2 + Provedor 22 (cenário 12), as duas do cenário 13 com a holding e as do 14
+    assert g["total_grupos"] == 7
+
+
+def test_cenarios_13_14_e_16_vinculos_holding_gestao_e_guarda(pipeline):
+    from sources.socios_grupos.enrich import _matriz_cnpj
+    from tests.synth import market
+    from tests.synth.world import build_world
+
+    base, _ = pipeline
+    g = load_gz(base, T1, "grupos_societarios.json.gz")
+    by = g["by_cnpj"]
+    ops = market.operators(build_world(T1))
+    cn = lambda i: ops[i]["cnpj"]
+    grupos = {x["grupo_id"]: x for x in g["grupos"]}
+
+    def liga(i, j, tipo, grau):
+        return any(x["cnpj"] == cn(j) and x["tipo_ligacao"] == tipo and x["grau"] == grau for x in by[cn(i)]["mesmo_grupo"] + by[cn(i)]["relacionadas_parcial"])
+
+    # 13: holding fora do universo (sem outorga) liga as duas pelo quadro dela, e entra como membro rotulado
+    h = by[_matriz_cnpj(market.HOLDING_LEXCOM)]
+    assert by[cn(16)]["grupo_id"] == by[cn(17)]["grupo_id"] == h["grupo_id"] and h["sem_outorga"] is True and h["papel"] == "holding"
+    assert {m["cnpj_basico"]: m["sem_outorga"] for m in grupos[h["grupo_id"]]["membros"]}[market.HOLDING_LEXCOM] is True
+    assert liga(17, 16, "societaria", "forte") is False                                                           # nenhuma sócia em comum entre as duas: a ligação passa pela holding
+    assert any(e["tipo"] == "holding_profundidade_1" for x in by[cn(17)]["relacionadas_parcial"] + by[cn(17)]["mesmo_grupo"] for e in x["evidencias"])
+    # 14: a mesma pessoa administradora (05) numa e sócia-administradora (49) na outra
+    assert by[cn(18)]["grupo_id"] == by[cn(19)]["grupo_id"] is not None and liga(18, 19, "gestao", "forte")
+    # 16: o sócio em 26 empresas não liga nenhuma (guarda de grau)
+    assert g["efeito_da_regra"]["guarda_de_grau"]["chaves_cortadas"]["socio_em_comum"] == 1
+    fundo = [cn(i) for i in list(range(9)) + list(range(16, 33))]
+    assert max(sum(1 for c in fundo if by[c]["grupo_id"] == gid) for gid in grupos) <= 2
+    saida = json.dumps(g, ensure_ascii=False)
+    assert "Lia Exemplo" not in saida and "Gestora Exemplo" not in saida and "***121212**" not in saida
+    assert g["regra_agrupamento"]["parametros"]["grau_max_profundidade_1"] == 25 and g["indicios"] == 0 and g["fusoes_bloqueadas"] == []
+
+
+def test_cenario_15_mei_titular_sobre_o_normalizado_sintetico(pipeline, tmp_path, monkeypatch):
+    """Empresário individual (natureza 2135): o MEI com outorga publicada quebraria o esquema T3 de `scm` (a regra de pessoa natural tira o endereço), então o
+    cenário roda sobre uma cópia mutada do normalizado sintético: a 25ª operadora vira MEI com o CPF no fim da razão social e a 27ª, MEI sem CPF."""
+    import shutil
+
+    from core.common import configure_logging, read_json_gz, write_json_gz
+    from sources.socios_grupos import enrich as sg
+    from tests.synth import market
+    from tests.synth.world import build_world
+
+    base, _ = pipeline
+    ops = market.operators(build_world(T1))
+    summary = tmp_path / "normalized" / T1 / "summary"
+    summary.mkdir(parents=True)
+    for nome in ("anatel_scm", "anatel_smp", "anatel_stfc", "anatel_seac", "receita_socios", "receita_cnpj", "registro_br"):
+        shutil.copy(base / "normalized" / T1 / "summary" / f"{nome}.json.gz", summary / f"{nome}.json.gz")
+    scm = read_json_gz(summary / "anatel_scm.json.gz")
+    rc = read_json_gz(summary / "receita_cnpj.json.gz")
+    rs = read_json_gz(summary / "receita_socios.json.gz")
+    for i, razao in ((24, "Joana Exemplo Prado 52998224725"), (26, "Paulo Exemplo Nunes")):
+        for rec in scm["by_cnpj"][ops[i]["cnpj"]]:
+            rec["razao_social"] = razao
+        rc["empresa"][ops[i]["cnpj"][:8]]["nat"] = "2135"
+    rs["by_cnpj_basico"][ops[25]["cnpj"][:8]].append({"identificador_socio": "2", "nome_socio": "Joana Exemplo Prado", "cnpj_cpf_socio": "***982247**", "qualificacao_socio": "22"})
+    rs["by_cnpj_basico"][ops[27]["cnpj"][:8]].append({"identificador_socio": "2", "nome_socio": "Paulo Exemplo Nunes", "cnpj_cpf_socio": "***747474**", "qualificacao_socio": "22"})
+    for nome, doc in (("anatel_scm", scm), ("receita_cnpj", rc), ("receita_socios", rs)):
+        write_json_gz(summary / f"{nome}.json.gz", doc)
+    monkeypatch.setattr(sg, "_fetch_cartao_cnpj", lambda cnpj, client: {"razao_social": ""})
+    monkeypatch.setattr(sg, "BRASILAPI_DELAY", 0)
+    r = sg.run(T1, tmp_path, configure_logging())
+    by = r["by_cnpj"]
+    cn = lambda i: ops[i]["cnpj"]
+
+    def liga(i, j, tipo, grau):
+        return any(x["cnpj"] == cn(j) and x["tipo_ligacao"] == tipo and x["grau"] == grau for x in by[cn(i)]["relacionadas_parcial"])
+
+    assert by[cn(24)]["grupo_id"] == by[cn(25)]["grupo_id"] is not None and liga(24, 25, "titular", "forte")
+    assert by[cn(26)]["grupo_id"] == by[cn(27)]["grupo_id"] is not None and liga(26, 27, "titular", "provavel")
+    assert {by[cn(26)]["grau_no_grupo"], by[cn(27)]["grau_no_grupo"]} == {"forte", "provavel"}
+    saida = json.dumps(r, ensure_ascii=False)
+    assert "Joana Exemplo" not in saida and "52998224725" not in saida and "982247" not in saida and "Paulo Exemplo" not in saida
 
 
 def test_cenario_7_nada_de_contato_peeringdb_nos_artefatos_publicados(pipeline):

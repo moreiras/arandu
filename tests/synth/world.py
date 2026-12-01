@@ -43,8 +43,16 @@ CENARIOS = {
     10: "Vínculo ASN ↔ CNPJ (D5): AS registrado em filial de operadora sem ASN no próprio CNPJ (4200000201 na raiz de SemASN6), operadora "
         "sem ASN ligada pela marca curada DELTA (SemASN4), operadora com AS estrangeiro (SemASN5, EPSILON → 4200000100) e operadora "
         "sem ASN atendida pela rede de outra empresa, com nome curado no lugar do declarado ao SICI (SemASN3, BETA → AS de Provedor 07)",
-    12: "S.A. no agrupamento (P8): duas S.A. (SemASN2 e SemASN3, natureza 2054) com quadro só de diretoria e conselho em comum não se ligam e saem "
-        "`grupo_inferivel: false`; a S.A. SemASN2 é sócia com participação da Ltda SemASN1, e essa ligação continua",
+    11: "Diretor e presidente em comum sem participação (SemASN7 e SemASN8): não ligam por participação, ligam por gestão (M3), grupo só com vínculo `gestao`",
+    12: "S.A. no agrupamento (P8 e M3): duas S.A. (SemASN2 e SemASN3, natureza 2054) com quadro só de diretoria e conselho, sem pessoa em comum; SemASN3 fica "
+        "sozinha com `grupo_inferivel: false`; a S.A. SemASN2 é sócia com participação da Ltda SemASN1 (a ligação continua) e o diretor dela é sócio-administrador da "
+        "Provedor 22 (gestão no quadro de S.A.)",
+    13: "Holding fora do universo (caso Lexcom): a holding H (sem outorga, quadro lido) é sócia da 17ª operadora e os sócios PF dela são sócios-administradores da 18ª; "
+        "grupo com H como membro `sem_outorga` (papel `holding`) e evidência `holding_profundidade_1`",
+    14: "Gestão 05 × 49 (caso Acessanet): a mesma pessoa é administradora numa operadora e sócia-administradora na outra (19ª e 20ª), sem participação em comum",
+    15: "Empresário individual titular (cópia mutada do normalizado em `test_cenario_15_mei_titular`; o MEI com outorga publicada quebraria o esquema T3 de `scm`, que exige "
+        "endereço, e a regra de pessoa natural o remove): CPF no fim da razão social liga pelos dígitos do CPF (forte); sem CPF, só o nome idêntico liga (provável)",
+    16: "Guarda de grau: o mesmo sócio PF em 26 empresas (> 25) não liga nenhuma por sócio em comum (`efeito_da_regra.guarda_de_grau`)",
 }
 
 #: Cenário 10: o AS registrado no Registro.br com o CNPJ de uma filial (0002) da operadora "Provedor Sem ASN 6", que declara ao SICI pela
