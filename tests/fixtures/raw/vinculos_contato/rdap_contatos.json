@@ -1,0 +1,32 @@
+{
+ "contatos": {
+  "65001": {
+   "contatos": [
+    {
+     "papel": "abuse",
+     "email": "noc@epsilon.com.br",
+     "handle": "X1"
+    }
+   ],
+   "completo": true
+  },
+  "65003": {
+   "contatos": [
+    {
+     "papel": "admin",
+     "email": "noc@eta.com.br",
+     "handle": "X2"
+    }
+   ]
+  },
+  "65004": {
+   "contatos": [
+    {
+     "papel": "admin",
+     "email": "noc@beta.com.br",
+     "handle": "X3"
+    }
+   ]
+  }
+ }
+}

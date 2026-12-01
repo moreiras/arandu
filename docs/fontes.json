@@ -8074,6 +8074,81 @@
       ],
       "nao_verificado": 0,
       "uso_comercial_efetivo": "restrito"
+    },
+    {
+      "id": "vinculos_contato",
+      "nome": "Vínculos entre empresas por contato em comum",
+      "tipo": "derivada",
+      "ativa": true,
+      "modulo": "sources.vinculos_contato.enrich",
+      "publicavel": false,
+      "exposicao": "nenhuma",
+      "descricao": "Produtor de arestas `contato` e `dominio` entre raízes de CNPJ para o agrupamento (`socios_grupos`). Cruza e-mail, domínio, telefone e endereço das outorgas da Anatel e da Receita com os contatos RDAP e PeeringDB e o site da rede, descartando o que é de escritório, consultoria ou e-mail gratuito: raridade no universo (o e-mail herda a frequência do domínio), frequência na Receita inteira, coerência entre o núcleo do domínio e o nome das empresas e termos de escritório (só rebaixam). Forte exige dois tipos de contato independentes com fonte operacional, ou da Receita e da Anatel; provável, um sinal raro com reforço; o resto é indício. Grava também um arquivo interno de contatos frequentes para a revisão.",
+      "cadencia": {
+        "fonte_atualiza": "semanal",
+        "coleta": "semanal",
+        "coleta_atual": "semanal",
+        "frescor_maximo": "8d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [
+        "anatel_scm",
+        "anatel_smp",
+        "anatel_stfc",
+        "anatel_seac",
+        "receita_cnpj",
+        "rdap_contatos",
+        "registro_br",
+        "peeringdb_networks",
+        "peeringdb_contacts",
+        "anatel_sici"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [
+          "summary/vinculos_contato.json.gz",
+          "summary/contatos_frequentes.json.gz"
+        ],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [
+        "cnpj",
+        "asn"
+      ],
+      "campos": [
+        {
+          "nome": "arestas[]",
+          "tipo": "list[dict]",
+          "significado": "Aresta entre duas raízes de CNPJ: `a`, `b`, `tipo` (`contato` ou `dominio`), `grau` (`forte`, `provavel`, `indicio`), `evidencias` e `detalhe` (reforços, número de tipos de contato, se há fonte operacional).",
+          "tratamento": "Evidência só com tipo, fonte, data e frequência: nunca e-mail, telefone, endereço nem domínio de pessoa (core.vinculos.aresta rejeita outras chaves; teste de privacidade em tests/sources/test_t1_vinculos_contato.py). O contato de origem fica no normalizado das fontes, que já é restrito.",
+          "publicado_em": [],
+          "sensivel": false
+        },
+        {
+          "nome": "metricas",
+          "tipo": "dict",
+          "significado": "Arestas por tipo e grau, contatos descartados por regra (frequência no universo, frequência na Receita, domínio sem relação com o nome, termo de escritório, domínio gratuito), raízes com sinal e entradas lidas.",
+          "publicado_em": [],
+          "sensivel": false
+        },
+        {
+          "nome": "contatos_frequentes.dominios[]",
+          "tipo": "list[dict]",
+          "significado": "Domínios corporativos em mais raízes que o limite, com o número de raízes e de empresas na Receita, para a revisão mensal dos limites e dos termos (plano 5.4, regra 7).",
+          "tratamento": "Arquivo interno, não publicável. E-mails, telefones e endereços frequentes saem só como histograma de contagens, sem o valor.",
+          "publicado_em": [],
+          "sensivel": false
+        }
+      ],
+      "limites": "Contato cadastral (Receita, Anatel) costuma ser preenchido por contador ou consultoria: nunca dá grau forte sozinho. Sem `contatos_frequencia` na Receita (arquivo anterior à leitura dos contatos) a frequência fora do universo não é conferida. Coerência entre domínio e nome é lexical: marca diferente da razão social não passa.",
+      "retencao": {
+        "normalizado": "4 semanas (deriva de dado de contato)"
+      },
+      "fixture": "tests/fixtures/raw/vinculos_contato/",
+      "pendencias": [],
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "restrito"
     }
   ],
   "produtos": [
@@ -19890,7 +19965,9 @@
       "produtos": [],
       "parcial": [],
       "refresca": [],
-      "depois_de": [],
+      "depois_de": [
+        "vinculos_contato"
+      ],
       "somente_se_executou": [],
       "politica_falha": "opcional",
       "tentativas": 1,
@@ -20373,6 +20450,36 @@
       "destinos": [],
       "aceita_force": true,
       "descricao": "Rodízio diário de até 1.400 ASNs (IPv6) mais as listas de topo, os eventos de BGP e a consulta de quedas. O estado do rodízio vem do normalizado anterior; se a coleta falhar, copia o último arquivo válido para a data."
+    },
+    {
+      "id": "vinculos_contato",
+      "nome": "Vínculos por contato em comum",
+      "ordem": 47,
+      "runner": "worker",
+      "modulo": "sources.vinculos_contato.enrich",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [
+        "vinculos_contato"
+      ],
+      "produtos": [],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": false,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": false,
+      "descricao": "Produz as arestas de contato e de domínio que o agrupamento (socios_grupos) combina; roda antes dele."
     },
     {
       "id": "lacnic_historico",
