@@ -519,6 +519,15 @@ def test_produtor_externo_provavel_entra_no_grupo_rotulado_e_indicio_fica_fora(b
     assert r["produtores"]["contato"]["arestas"] == 2 and r["regra_agrupamento"]["parametros"]["limite_fusao_provavel"] == 5
 
 
+def test_aresta_de_produtor_com_empresa_fora_do_universo_nao_entra_no_grupo(base, log, date_str, monkeypatch):
+    """Os produtores enxergam todo o recorte da Receita (CNAE 61); empresa sem outorga, sem ASN e sem quadro lido não vira membro."""
+    fora = "77777777"
+    quadros = {A_: [s("2", "Dona A", "***111111**", "22")], B_: [s("2", "Dono B", "***222222**", "22")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A", B_: "B"},
+               produtores={"contato": [_prod(A_, fora, "forte"), _prod(B_, fora, "provavel")]})
+    assert r["grupos"] == [] and r["efeito_da_regra"]["arestas_de_produtor_fora_do_universo"] == 2
+
+
 def test_guarda_de_fusao_bloqueia_aresta_provavel_entre_dois_grupos_grandes(base, log, date_str, monkeypatch):
     c = lambda i: f"1000000{i}"
     quadros = {c(1): [s("2", "P1", "***111111**", "22")], c(2): [s("2", "P1", "***111111**", "22")], c(3): [s("2", "P2", "***222222**", "22")], c(4): [s("2", "P2", "***222222**", "22")]}

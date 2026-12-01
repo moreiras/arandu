@@ -515,6 +515,11 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
 
     # --- Produtores externos (contato, domínio, site): opcionais ---
     arestas_ext, produtores = ler_produtores(base, date_str, log)
+    # Só o universo do plano entra no grupo (outorgas, titulares de ASN, holdings com quadro lido). Os produtores enxergam toda empresa
+    # do recorte da Receita (CNAE 61), que serve para medir a frequência dos contatos, mas uma empresa de fora não vira membro de grupo:
+    # medido em 2026-11-29, sem este filtro 8.526 dos 11.149 grupos não tinham nenhuma operadora.
+    fora_do_universo = sum(1 for x in arestas_ext if x["a"] not in nos or x["b"] not in nos)
+    arestas_ext = [x for x in arestas_ext if x["a"] in nos and x["b"] in nos]
 
     todas = arestas_part + arestas_curadas + arestas_g + arestas_t + arestas_ext
     nos_final, todas, holdings_podadas = _podar_holdings(nos, todas, papel_de)
@@ -744,6 +749,7 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
                 "membros_sem_outorga": sum(1 for r in em_grupo if r not in outorga),
             },
             "guarda_de_grau": {"grau_max": grau_max, "chaves_cortadas": chaves_cortadas, "holdings_de_uma_so_raiz_fora_do_grupo": holdings_podadas},
+            "arestas_de_produtor_fora_do_universo": fora_do_universo,
             "arestas_no_grupo": {t: contagem_arestas[t] for t in sorted(contagem_arestas)},
             "arestas_holding_profundidade_1": sum(1 for g in grupos_comb.values() for x in g["arestas"] if any(e["tipo"] == "holding_profundidade_1" for e in x["evidencias"])),
             "fusoes_bloqueadas": len(res["fusoes_bloqueadas"]),
