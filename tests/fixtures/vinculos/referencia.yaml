@@ -1,0 +1,552 @@
+# Conjunto de referência dos vínculos entre empresas e ASNs (plano-melhoria-vinculos.md, seção 7).
+# Lido por scripts/avaliar_vinculos.py. Um item por par (empresa do grupo, ASN com o CNPJ do titular no Registro.br).
+#
+# Rótulos:
+#   vinculado           as duas empresas são do mesmo grupo econômico (o par deve sair com grau forte ou provável).
+#   provavel_relatorio  o relatório externo viu evidência forte, ainda não conferida: mede-se à parte e não entra na meta de 0,80.
+#   incerto             evidência fraca, não reproduzida ou contraditória: fica fora de revocação e de falso positivo.
+#   nao_vinculado       as duas empresas não têm relação: grau forte entre elas é falso positivo (meta: zero).
+#
+# Regras: só se aceita fonte primária (dump da Receita, Anatel, Registro.br ou documento da própria empresa); agregador de terceiros
+# não vale. `revisor` fica "pendente" até alguém conferir a evidência na fonte; o rótulo vindo do relatório não é verdade confirmada.
+# Nenhum item leva nome de pessoa física, CPF, e-mail, telefone ou endereço: `evidencia_relatorio` diz só o tipo de sinal.
+# Os itens de fonte "tabela curada" são controle positivo (vínculos de `grupos_curados` em config/curada_marcas_operadoras.yaml): sem CNPJ
+# de 14 dígitos nem ASN, usam `grupo_raiz` e `asn_raiz` (8 dígitos).
+#
+# Origem dos demais: apêndice A do relatório externo (teste de 2026-12-01), com os rótulos revistos pela conferência no dump oficial
+# (plano, seção 2.3): Silvernet não reproduzido, Unic sem evidência no dado oficial, ABCREDE e CDI com contato igual nas outorgas da
+# Anatel (revisar). Lexcom é caso de holding fora do universo.
+
+itens:
+  - grupo: "Redfox Internet"
+    grupo_cnpj: "27583479000192"
+    asn: 262807
+    asn_cnpj: "09367411000194"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "mesmo e-mail e telefone; site do ASN exibe o CNPJ do grupo"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "CLICK IP"
+    grupo_cnpj: "19402859000155"
+    asn: 264984
+    asn_cnpj: "13184931000139"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "holding comum Click Ip Participações; mesmo telefone"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "CLICK IP"
+    grupo_cnpj: "12839749000106"
+    asn: 264436
+    asn_cnpj: "39536783000168"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "1 PF e Intlink Holding em comum; mesmo e-mail"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Life Telecom"
+    grupo_cnpj: "05087744000109"
+    asn: 28634
+    asn_cnpj: "11387959000148"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "2 PF e Life Holding em comum; mesmo domínio, telefone e endereço"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "MLS Wireless"
+    grupo_cnpj: "31679022000153"
+    asn: 21571
+    asn_cnpj: "03629642000142"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "2 PF (diretores) em comum; mesmo endereço"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "MLS Wireless"
+    grupo_cnpj: "31679022000153"
+    asn: 10285
+    asn_cnpj: "03629642000142"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "2 PF (diretores) em comum; mesmo endereço"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Staynet"
+    grupo_cnpj: "32051888000188"
+    asn: 264932
+    asn_cnpj: "07379020000164"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "2 PF em comum; mesmo grupo no OBINT"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "SEEG Fibras"
+    grupo_cnpj: "25452912000125"
+    asn: 269037
+    asn_cnpj: "32288942000103"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "1 PF e Seeg Holding em comum; mesmo endereço"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Lexcom"
+    grupo_cnpj: "63864429000147"
+    asn: 268056
+    asn_cnpj: "11784724000190"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "(relatório: 2 PF em comum; oficial: holding Lexcom Participações) mesmo e-mail e telefone"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Fibercom"
+    grupo_cnpj: "45091755000187"
+    asn: 263329
+    asn_cnpj: "07533671000167"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "titular do EI = sócio da Ltda; site do grupo exibe o CNPJ do ASN"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Acessanet"
+    grupo_cnpj: "33014653000189"
+    asn: 266468
+    asn_cnpj: "23094376000108"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "1 PF em comum (05 × 49)"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Linx Telecomunicações"
+    grupo_cnpj: "07695739000104"
+    asn: 262994
+    asn_cnpj: "54517628001755"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "Linx S.A. e Linx Software Participações sócias das duas"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Nobre Internet"
+    grupo_cnpj: "54483275000152"
+    asn: 265398
+    asn_cnpj: "19605210000131"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "mesmo telefone e endereço"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Silvernet"
+    grupo_cnpj: "33102382000113"
+    asn: 268668
+    asn_cnpj: "29327810000139"
+    rotulo: incerto
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "(não reproduzido no dump oficial)"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "BLR Service"
+    grupo_cnpj: "48883477000199"
+    asn: 265346
+    asn_cnpj: "10762131000160"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "1 PF em comum (49 × 05); mesmo telefone e endereço"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Ultra Net"
+    grupo_cnpj: "57751139000194"
+    asn: 266381
+    asn_cnpj: "14296416000103"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "mesmo grupo no OBINT"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "FibraMais"
+    grupo_cnpj: "26732782000147"
+    asn: 264117
+    asn_cnpj: "17087323000167"
+    rotulo: vinculado
+    veredito_relatorio: "Confirmado"
+    evidencia_relatorio: "mesmo e-mail e telefone"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Dtel"
+    grupo_cnpj: "44401494000191"
+    asn: 263073
+    asn_cnpj: "09376370000100"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo e-mail corporativo"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Map Internet"
+    grupo_cnpj: "50469025000107"
+    asn: 52780
+    asn_cnpj: "12997155000123"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "domínio do ASN redireciona para o site da marca"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "LP Internet"
+    grupo_cnpj: "33737154000110"
+    asn: 266192
+    asn_cnpj: "24500652000153"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "domínio ligado (cintel)"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Idealnet"
+    grupo_cnpj: "55982886000108"
+    asn: 267163
+    asn_cnpj: "26197394000103"
+    rotulo: incerto
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "só fracas (sobrenome raro)"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Fornet"
+    grupo_cnpj: "10392161000121"
+    asn: 53088
+    asn_cnpj: "01365233000150"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo endereço"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Dtel"
+    grupo_cnpj: "42023055000167"
+    asn: 263073
+    asn_cnpj: "09376370000100"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo e-mail corporativo"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Delta Telecom"
+    grupo_cnpj: "45708919000172"
+    asn: 265434
+    asn_cnpj: "14744813000109"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo telefone"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Oraclon"
+    grupo_cnpj: "14002171000164"
+    asn: 268335
+    asn_cnpj: "03304409000190"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo telefone"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Jetz Internet"
+    grupo_cnpj: "44334408000175"
+    asn: 263335
+    asn_cnpj: "01857112000126"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo e-mail corporativo"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Mundivox Cloud"
+    grupo_cnpj: "27770739000139"
+    asn: 53120
+    asn_cnpj: "07228550000101"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "contatos do ASN no mesmo domínio"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Telecab"
+    grupo_cnpj: "49946359000145"
+    asn: 264564
+    asn_cnpj: "70317292000176"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo domínio de e-mail"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Fibra Unic"
+    grupo_cnpj: "50970675000131"
+    asn: 267938
+    asn_cnpj: "14016698000148"
+    rotulo: incerto
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "só fracas (não reproduzido)"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Luxtel"
+    grupo_cnpj: "11091206000190"
+    asn: 263089
+    asn_cnpj: "09022127000186"
+    rotulo: incerto
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "só fracas"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Dlcenter"
+    grupo_cnpj: "57696758000123"
+    asn: 267135
+    asn_cnpj: "18055538000169"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo telefone"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Unifique"
+    grupo_cnpj: "30626086000123"
+    asn: 28343
+    asn_cnpj: "02255187000108"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo domínio (provável parceiro/franquia, não sócio)"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "B&D Flex"
+    grupo_cnpj: "47371486000138"
+    asn: 268237
+    asn_cnpj: "11056485000151"
+    rotulo: provavel_relatorio
+    veredito_relatorio: "Provável"
+    evidencia_relatorio: "mesmo endereço"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "DUNET"
+    grupo_cnpj: "04872955000190"
+    asn: 262539
+    asn_cnpj: "04206093000166"
+    rotulo: incerto
+    veredito_relatorio: "Indício fraco"
+    evidencia_relatorio: "nada em comum"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "FAST NET"
+    grupo_cnpj: "35896958000197"
+    asn: 268168
+    asn_cnpj: "30165175000110"
+    rotulo: incerto
+    veredito_relatorio: "Indício fraco"
+    evidencia_relatorio: "nada"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "FAST NET"
+    grupo_cnpj: "35896958000197"
+    asn: 271138
+    asn_cnpj: "34878549000103"
+    rotulo: incerto
+    veredito_relatorio: "Indício fraco"
+    evidencia_relatorio: "nada"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Orla Telecom"
+    grupo_cnpj: "54559362000146"
+    asn: 262274
+    asn_cnpj: "10600665000190"
+    rotulo: incerto
+    veredito_relatorio: "Indício fraco"
+    evidencia_relatorio: "nada"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Connect"
+    grupo_cnpj: "33948509000110"
+    asn: 262813
+    asn_cnpj: "39162235000115"
+    rotulo: incerto
+    veredito_relatorio: "Indício fraco"
+    evidencia_relatorio: "nada"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Mundivox Cloud"
+    grupo_cnpj: "27770739000139"
+    asn: 17222
+    asn_cnpj: "03580510000254"
+    rotulo: incerto
+    veredito_relatorio: "Indício fraco"
+    evidencia_relatorio: "só marca"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Playfibra"
+    grupo_cnpj: "46189297000186"
+    asn: 271340
+    asn_cnpj: "27995352000180"
+    rotulo: incerto
+    veredito_relatorio: "Indício fraco"
+    evidencia_relatorio: "só nome fantasia"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Novanet"
+    grupo_cnpj: "42417996000185"
+    asn: 262376
+    asn_cnpj: "13069777000154"
+    rotulo: incerto
+    veredito_relatorio: "Indício fraco"
+    evidencia_relatorio: "nada"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Mix Network"
+    grupo_cnpj: "57587366000126"
+    asn: 263112
+    asn_cnpj: "09302311000180"
+    rotulo: incerto
+    veredito_relatorio: "Indício fraco"
+    evidencia_relatorio: "só nome fantasia"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "ABCREDE"
+    grupo_cnpj: "08448269000147"
+    asn: 28265
+    asn_cnpj: "04323568000102"
+    rotulo: incerto
+    veredito_relatorio: "Sem vínculo"
+    evidencia_relatorio: "(oficial: mesmo e-mail na Anatel → revisar)"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "WEST INTERNET"
+    grupo_cnpj: "08849616000143"
+    asn: 262367
+    asn_cnpj: "08890198000138"
+    rotulo: nao_vinculado
+    veredito_relatorio: "Sem vínculo"
+    evidencia_relatorio: "nomes iguais, sócios e contatos diferentes"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Infoteck"
+    grupo_cnpj: "30592779000142"
+    asn: 264050
+    asn_cnpj: "13154949000198"
+    rotulo: nao_vinculado
+    veredito_relatorio: "Sem vínculo"
+    evidencia_relatorio: "CNPJ do ASN baixado em 2021"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Ace-net"
+    grupo_cnpj: "42101266000170"
+    asn: 265294
+    asn_cnpj: "14753009000188"
+    rotulo: nao_vinculado
+    veredito_relatorio: "Sem vínculo"
+    evidencia_relatorio: "nada"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Goiás Online"
+    grupo_cnpj: "30521731000143"
+    asn: 275865
+    asn_cnpj: "01102038000138"
+    rotulo: nao_vinculado
+    veredito_relatorio: "Sem vínculo"
+    evidencia_relatorio: "só nome do estado"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Goiás Online"
+    grupo_cnpj: "30521731000143"
+    asn: 269580
+    asn_cnpj: "19362836000164"
+    rotulo: nao_vinculado
+    veredito_relatorio: "Sem vínculo"
+    evidencia_relatorio: "só nome do estado"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "JNET"
+    grupo_cnpj: "20430782000106"
+    asn: 268182
+    asn_cnpj: "13366503000127"
+    rotulo: nao_vinculado
+    veredito_relatorio: "Sem vínculo"
+    evidencia_relatorio: "homônimos"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "CDI Telecom"
+    grupo_cnpj: "31141548000185"
+    asn: 28636
+    asn_cnpj: "08584873000109"
+    rotulo: incerto
+    veredito_relatorio: "Sem vínculo"
+    evidencia_relatorio: "(oficial: mesmo domínio na Anatel → revisar)"
+    fonte: "relatório externo, apêndice A (2026-12-01); conferência na fonte primária pendente"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Claro"
+    grupo_raiz: "40432544"
+    asn_raiz: "66970229"
+    rotulo: vinculado
+    evidencia_relatorio: "vínculo conferido em fonte pública e registrado na tabela curada"
+    fonte: "tabela curada"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "Claro"
+    grupo_raiz: "66970229"
+    asn_raiz: "08170849"
+    rotulo: vinculado
+    evidencia_relatorio: "vínculo conferido em fonte pública e registrado na tabela curada"
+    fonte: "tabela curada"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "V.tal-Nio"
+    grupo_raiz: "02041460"
+    asn_raiz: "53420564"
+    rotulo: vinculado
+    evidencia_relatorio: "vínculo conferido em fonte pública e registrado na tabela curada"
+    fonte: "tabela curada"
+    revisor: pendente
+    data: 2026-12-01
+  - grupo: "V.tal-Nio"
+    grupo_raiz: "76535764"
+    asn_raiz: "02041460"
+    rotulo: vinculado
+    evidencia_relatorio: "vínculo conferido em fonte pública e registrado na tabela curada"
+    fonte: "tabela curada"
+    revisor: pendente
+    data: 2026-12-01
