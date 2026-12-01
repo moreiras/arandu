@@ -208,3 +208,28 @@ def test_normalizacao():
 def test_distancia_entre_municipios():
     c = enrich.ler_centroides()
     assert enrich.km(c["3550308"], c["3548708"]) < 50 < enrich.km(c["3550308"], c["3509502"])
+
+
+def _rodar(base, docs):
+    for arq, doc in docs.items():
+        write_json_gz(normalized_path(base, DATA, "summary", arq), doc)
+    enrich.run(DATA, base, LOG)
+    return {(x["a"], x["b"]): x for x in read_json_gz(normalized_path(base, DATA, "summary", "vinculos_contato.json.gz"))["arestas"]}
+
+
+def test_filial_da_receita_nao_gera_sinal(base):
+    """Agência bancária dentro de um tribunal divide o endereço do prédio: só a matriz conta."""
+    en = {"tl": "RUA", "lg": "DAS PALMEIRAS", "nu": "100", "cep": "01000000"}
+    rec = {"empresa": {"31000001": {"razao": "BANCO ALFA SA"}, "31000002": {"razao": "TRIBUNAL BETA"}},
+           "estabelecimentos": {"31000001": [{"c": "31000001000100", "m": 1}, {"c": "31000001012300", "m": 2, "en": en, "t": ["1130001000"]}],
+                                "31000002": [{"c": "31000002000100", "m": 1, "en": en, "t": ["1130001000"]}]},
+           "contatos_frequencia": {"telefone": {"1130001000": 2}, "endereco": {"01000000|DAS PALMEIRAS|100": 2}}}
+    assert _rodar(base, {"receita_cnpj.json.gz": rec}) == {}
+
+
+def test_municipio_nao_reforca_sinal_de_endereco(base):
+    """Endereço igual já implica o mesmo município: sem outro reforço, o par fica em indício."""
+    rec = lambda nome: [{"razao_social": nome, "logradouro": "Rua das Acácias", "numero": "50", "cep": "02000-000", "codigo_ibge": "3550308"}]
+    scm = {"by_cnpj": {"32000001000100": rec("ALFA COMERCIO LTDA"), "32000002000100": rec("GAMA SERVICOS LTDA")}}
+    x = _rodar(base, {"anatel_scm.json.gz": scm})[("32000001", "32000002")]
+    assert x["grau"] == "indicio" and "municipio" not in x["detalhe"].get("reforcos", [])

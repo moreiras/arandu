@@ -1918,6 +1918,7 @@
   }
  },
  "efeito_da_regra": {
+  "arestas_de_produtor_fora_do_universo": 0,
   "arestas_holding_profundidade_1": 2,
   "arestas_no_grupo": {
    "gestao": {

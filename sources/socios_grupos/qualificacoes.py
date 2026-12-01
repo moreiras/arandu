@@ -133,13 +133,25 @@ def liga_empresas(codigo: str | int | None) -> bool:
     return classe_da_qualificacao(codigo) in CLASSES_QUE_LIGAM
 
 
+#: Conselheiro de administração (08 e 71) não forma vínculo de gestão: conselheiro independente participa de vários conselhos sem controle comum
+#: (medido em 2026-11-29: conselhos de bancos e S.A. de capital aberto formavam um grupo de 44 empresas com Banco do Brasil, Caixa, B3 e Cielo).
+CONSELHEIROS = frozenset({8, 71})
+
+
+def _conselheiro(codigo: str | int | None) -> bool:
+    try:
+        return int(str(codigo).strip()) in CONSELHEIROS
+    except (TypeError, ValueError):
+        return False
+
+
 def liga_por_gestao(codigo: str | int | None) -> bool:
-    """Cargo de administração (classe `administracao`): lado administrador do vínculo de gestão."""
-    return classe_da_qualificacao(codigo) in CLASSES_DE_GESTAO
+    """Cargo de administração (classe `administracao`, sem conselheiro de administração): lado administrador do vínculo de gestão."""
+    return classe_da_qualificacao(codigo) in CLASSES_DE_GESTAO and not _conselheiro(codigo)
 
 
 def participa_ou_administra(codigo: str | int | None) -> bool:
-    """Qualquer qualificação de participação ou de administração: o outro lado do vínculo de gestão."""
+    """Qualquer qualificação de participação ou de administração (sem conselheiro): o outro lado do vínculo de gestão."""
     return liga_empresas(codigo) or liga_por_gestao(codigo)
 
 

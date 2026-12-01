@@ -191,6 +191,10 @@ def _carregar(base: Path, date_str: str, cfg: dict, log) -> _Universo:
         for raiz, ests in (rec.get("estabelecimentos") or {}).items():
             for est in ests:   # arquivo antigo não tem em, t, en: só não gera sinal
                 u.nome(raiz, est.get("n"))
+                if est.get("m", 1) != 1:
+                    # Só a matriz: filial de rede (agência bancária dentro de um tribunal, loja num shopping) divide endereço e telefone
+                    # do prédio com outra empresa sem ligação nenhuma (medido em 2026-11-29: bancos, tribunais e supermercados num grupo só).
+                    continue
                 u.email(raiz, est.get("em"), RECEITA, gratuitos)
                 for t in est.get("t") or []:
                     u.sinal(raiz, "telefone", contatos.telefone(t) or "", RECEITA)
@@ -351,8 +355,10 @@ def calcular(u: _Universo, cfg: dict, date_str: str, centroides: dict | None = N
         gratuitos = [s for s in sinais if s["tipo"] == "gratuito"]
         rebaixados = [s for s in sinais if s["escritorio"] and not s["cruzado"] and s["tipo"] != "gratuito"]
         cruzados = [s for s in sinais if s["cruzado"]]
+        # O mesmo município não reforça um sinal de endereço: endereço igual já implica o mesmo município (seria contar duas vezes).
+        so_endereco = all(s["tipo"] == "endereco" for s in sinais if s["tipo"] != "gratuito")
         reforcos = [r for r, ok in (("nome", bool(tokens.get(a, set()) & tokens.get(b, set()))),
-                                    ("municipio", _reforco_municipio(u, a, b, centroides, cfg["km_reforco_municipio"])),
+                                    ("municipio", not so_endereco and _reforco_municipio(u, a, b, centroides, cfg["km_reforco_municipio"])),
                                     ("email_gratuito", bool(gratuitos))) if ok]
         if validos or gratuitos or rebaixados:
             fams = {s["fam"] for s in validos}

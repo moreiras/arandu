@@ -252,6 +252,14 @@ def _roda_com_natureza(base, log, date_str, monkeypatch, quadros, naturezas):
     return _roda(base, log, date_str, monkeypatch, quadros)
 
 
+def test_conselheiro_de_administracao_em_comum_nao_liga(base, log, date_str, monkeypatch):
+    """Conselheiro independente participa de vários conselhos sem controle comum (08 e 71 fora da gestão)."""
+    quadros = {"A": [s("2", "Conselheira", "***111111**", "08")], "B": [s("2", "Conselheira", "***111111**", "08")],
+               "C": [s("2", "Conselheiro Ext", "***222222**", "71")], "D": [s("2", "Conselheiro Ext", "***222222**", "49")]}
+    _cn, r = _roda_com_natureza(base, log, date_str, monkeypatch, quadros, {"A": "2054", "B": "2054", "C": "2062", "D": "2062", "E": "2062", "F": "2062"})
+    assert r["grupos"] == []
+
+
 def test_sa_ligada_por_diretores_liga_por_gestao_e_continua_nao_inferivel_por_participacao(base, log, date_str, monkeypatch):
     quadros = {"A": [s("2", "Diretor Comum", "***111111**", "10"), s("2", "Conselheiro Comum", "***222222**", "08")],
                "B": [s("2", "Diretor Comum", "***111111**", "10"), s("2", "Conselheiro Comum", "***222222**", "08")],
@@ -261,7 +269,7 @@ def test_sa_ligada_por_diretores_liga_por_gestao_e_continua_nao_inferivel_por_pa
     for k in "AB":
         e = r["by_cnpj"][cn[k]]
         assert e["grupo_inferivel"] is False and e["motivo"] == "sa_quadro_sem_acionistas" and e["grupo_id"] == f"grp_{BASICOS['A']}"
-        assert [x["tipo_ligacao"] for x in e["relacionadas_parcial"]] == ["gestao"] and e["relacionadas_parcial"][0]["qualificacoes"] == ["08", "10"]
+        assert [x["tipo_ligacao"] for x in e["relacionadas_parcial"]] == ["gestao"] and e["relacionadas_parcial"][0]["qualificacoes"] == ["10"]
     for k in "CD":
         e = r["by_cnpj"][cn[k]]
         assert e["grupo_inferivel"] is False and e["grupo_id"] is None and not e["mesmo_grupo"] and not e["relacionadas_parcial"]
