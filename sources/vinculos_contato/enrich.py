@@ -297,10 +297,19 @@ def _sinais_dos_pares(u: _Universo, cfg: dict, raizes_de: dict, descartes: Count
             freq, limite, recv = len(raizes), max_contato, _freq_receita(u.freq_receita, "email", valor)
         else:
             freq, limite, recv = len(raizes), max_contato, _freq_receita(u.freq_receita, tipo, valor)
+        # Domínio da própria marca, usado só por empresas com essa marca no nome (as de um mesmo grupo): a frequência não indica
+        # terceiro, porque consultoria e contador não têm o nome do cliente no domínio. Medido em 2026-11-29: o e-mail corporativo da
+        # Redfox estava em três raízes (as duas do grupo e a dona do ASN) e o limite de duas descartava o vínculo.
+        limite_receita = max_receita
+        if tipo in ("email", "dominio"):
+            nucleo_m = nucleo_dominio(dom, genericos, cfg["tamanho_min_nucleo_dominio"])
+            todos = {r for t in (("email", valor), ("dominio", dom)) for r in raizes_de.get(t, ())} if tipo == "email" else set(raizes)
+            if nucleo_m and len(todos) <= cfg["max_raizes_marca"] and all(any(nucleo_m in n.replace(" ", "") for n in u.nomes.get(r, ())) for r in todos):
+                limite, limite_receita = max(limite, freq), max(max_receita, cfg["max_raizes_marca"])
         if freq > limite:
             descartes["frequencia_no_universo"] += 1
             continue
-        if recv is not None and recv > max_receita:
+        if recv is not None and recv > limite_receita:
             descartes["frequencia_na_receita"] += 1
             continue
         escritorio = tipo in ("email", "dominio") and _termo_escritorio(valor, termos)
@@ -416,6 +425,7 @@ def _config(caminho=None) -> dict:
     todo = vinculos.carregar_config(caminho)
     cfg = {**_PADROES, **(todo.get("contato") or {})}
     cfg["dominio_max_raizes_asn"] = (todo.get("dominio") or {}).get("max_raizes_dominio_asn", 2)
+    cfg.setdefault("max_raizes_marca", 6)
     return cfg
 
 

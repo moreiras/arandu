@@ -244,3 +244,17 @@ def test_dominio_do_asn_sozinho_so_e_provavel_com_a_marca_das_duas(base, nome_b,
             "rdap_contatos.json.gz": {"contatos": {"64512": {"status": "completo", "contatos": [{"papel": "technical", "email": "noc@kyronex.com.br"}]}}}}
     x = _rodar(base, docs)[("33000001", "33000002")]
     assert x["tipo"] == "dominio" and x["grau"] == grau
+
+
+def test_dominio_da_marca_em_tres_raizes_da_mesma_marca_continua_valendo(base):
+    """Caso Redfox: o e-mail da marca está nas duas empresas do grupo e na dona do ASN; consultoria não teria o nome delas no domínio."""
+    scm = {"by_cnpj": {f"3400000{i}000100": [{"razao_social": f"QUORVAX {n} LTDA", "email": "adm@quorvax.com.br", "telefone": "(48) 3333-1000"}]
+                       for i, n in ((1, "INTERNET"), (2, "SERVICOS"), (3, "TELECOMUNICACOES"))}}
+    ar = _rodar(base, {"anatel_scm.json.gz": scm})
+    assert ("34000001", "34000003") in ar and ar[("34000001", "34000003")]["grau"] in ("provavel", "forte")
+
+
+def test_dominio_frequente_sem_a_marca_de_todas_continua_descartado(base):
+    scm = {"by_cnpj": {f"3500000{i}000100": [{"razao_social": n, "email": "adm@quorvax.com.br"}]
+                       for i, n in ((1, "QUORVAX INTERNET LTDA"), (2, "QUORVAX SERVICOS LTDA"), (3, "OUTRA EMPRESA LTDA"), (4, "MAIS UMA LTDA"))}}
+    assert _rodar(base, {"anatel_scm.json.gz": scm}) == {}

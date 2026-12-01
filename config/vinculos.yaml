@@ -29,6 +29,8 @@ contato:
   termos_genericos_dominio: [telecomunicacoes, telecom, internet, provedor, fibra, online, digital, conect, connect, servicos, ltda,
                              wifi, rede, link, info, tele, web, net, tec, com, br]
   tamanho_min_nucleo_dominio: 3
+  # Domínio da própria marca (o núcleo está no nome de TODAS as raízes que o usam): vale até este número de raízes, acima dos limites de raridade.
+  max_raizes_marca: 6
 
 dominio:
   # Domínio de contato RDAP/PeeringDB de um ASN igual ao domínio corporativo da operadora: no máximo este número de raízes.
