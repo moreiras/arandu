@@ -6,9 +6,11 @@ ativa: true
 modulo: sources.receita_cnpj.collect
 publicavel: true
 descricao: >-
-  Lê, em fluxo e arquivo a arquivo, as partes de Estabelecimentos, Empresas e Simples do dump mensal do CNPJ e guarda só o recorte de telecom (CNPJs das outorgas SCM, SMP, STFC e SeAC e
-  do SICI, e todo estabelecimento com CNAE 61 principal ou secundário), mais as tabelas de município, natureza jurídica e CNAE. Por estabelecimento: CNPJ, matriz ou filial, situação, datas, UF,
-  município (código da Receita), CNAE principal e secundários; por empresa: natureza, capital, porte, Simples e MEI. Não guarda o dump (≈ 7,5 GB por mês), e-mail, telefone, rua nem CEP.
+  Lê, em fluxo e arquivo a arquivo, as partes de Estabelecimentos, Empresas e Simples do dump mensal do CNPJ e guarda só o recorte (CNPJs das outorgas SCM, SMP, STFC e SeAC, do SICI, dos titulares de ASN
+  do Registro.br e das holdings sócias lidas do `receita_socios`, e todo estabelecimento com CNAE 61 principal ou secundário), mais as tabelas de município, natureza jurídica e CNAE. Por estabelecimento: CNPJ, matriz ou
+  filial, situação, datas, UF, município (código da Receita), CNAE principal e secundários, e, por decisão do mantenedor (2026-12-01), e-mail, telefones e endereço completo, inclusive de pessoa natural, só no normalizado
+  (nunca em `published/`, API nem MCP), para casar empresas pelo contato. Por empresa: natureza, capital, porte, Simples e MEI. Conta também, em todas as linhas do dump (qualquer setor), quantas empresas usam cada
+  e-mail, domínio, telefone e endereço dos estabelecimentos guardados (count-min sketch, que só superestima). Não guarda o dump (≈ 7,5 GB por mês).
 origem:
   url: https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9
   formato: zip/csv (`;`, aspas, latin-1, sem cabeçalho; Estabelecimentos com 30 colunas, Empresas e Simples com 7) via WebDAV Nextcloud, uma pasta por mês (AAAA-MM)
@@ -30,9 +32,12 @@ entradas:
 - anatel_stfc
 - anatel_seac
 - anatel_sici
+- registro_br
+- receita_socios
 saidas:
   normalizado:
   - summary/receita_cnpj.json.gz
+  - summary/receita_cnpj_contatos.json.gz
 chaves:
 - cnpj
 campos:
@@ -40,7 +45,20 @@ campos:
   tipo: lista
   significado: Estabelecimentos do recorte de telecom por CNPJ básico. `c` CNPJ de 14 dígitos, `m` 1 matriz ou 2 filial, `s` situação cadastral (02 ativa, 08 baixada), `d` início da atividade, `ds` data da situação,
     `u` UF, `mu` código de município da Receita, `p` CNAE principal, `x` CNAEs secundários (até 20), `n` nome fantasia (ausente em empresário individual).
-  tratamento: 'Sem rua, número, complemento, bairro, CEP, telefone nem e-mail. O município é código da Receita (não é IBGE): a tradução é feita no produto, por nome e UF.'
+  tratamento: 'Estes campos podem ser publicados (lista branca `core.receita_cnpj.CAMPOS_PUBLICAVEIS`). O município é código da Receita (não é IBGE): a tradução é feita no produto, por nome e UF.'
+- nome: contatos[cnpj8][].em / .t / .en
+  tipo: dict
+  significado: 'Em `receita_cnpj_contatos.json.gz` (esquema 3; até o esquema 2, nos próprios estabelecimentos), com `c` e `m` do estabelecimento. Contato e endereço do estabelecimento (decisão M4, 2026-12-01): `em` e-mail em minúsculas; `t` lista de telefones DDD+número, só dígitos (colunas DDD1/TEL1 e DDD2/TEL2; fax não entra);
+    `en` endereço (`tl` tipo do logradouro, `lg` logradouro, `nu` número, `co` complemento, `ba` bairro, `cep`). Chaves ausentes quando o dado está em branco.'
+  tratamento: 'Dado pessoal quando o titular é pessoa natural (empresário individual, MEI), mantido ainda assim; finalidade: casamento de vínculos entre empresas do mesmo grupo. Só no normalizado (retenção curta); nunca em
+    `published/`, nas respostas da API nem nas do MCP. Os consumidores usam a lista branca `core.receita_cnpj.publicavel`; `tests/products/test_privacidade_contato_receita.py` reprova qualquer ocorrência no publicado.'
+  sensivel: true
+- nome: contatos_frequencia
+  tipo: dict
+  significado: 'Em `receita_cnpj_contatos.json.gz`. Para cada e-mail, domínio de e-mail, telefone e endereço (`CEP|LOGRADOURO|NUMERO`, normalizado) dos estabelecimentos guardados, o número de empresas (CNPJs básicos, de qualquer setor) que o usam em todo o dump.
+    Estimativa por count-min sketch (`core.count_min`; `config/vinculos.yaml`, seção `receita`): nunca menor que a contagem real, até o teto de 255.'
+  tratamento: 'Interno (chaves são os próprios contatos), nunca publicado. Filiais da mesma empresa separadas por outra empresa, ou em outra parte do dump, superestimam: erro na direção segura (o contato parece mais frequente e liga menos).'
+  sensivel: true
 - nome: empresa[cnpj8]
   tipo: dict
   significado: Natureza jurídica, capital social, porte (00 não informado, 01 micro, 03 pequeno, 05 demais) e razão social.
@@ -51,13 +69,14 @@ campos:
 - nome: municipios_rfb / naturezas / cnaes
   tipo: dict
   significado: Tabelas de apoio da Receita (código → nome), restritas aos CNAEs que aparecem no recorte.
-- nome: dump_reference / linhas_lidas / estabelecimentos_guardados / universo_cnpjs_basicos
+- nome: dump_reference / linhas_lidas / estabelecimentos_guardados / universo_cnpjs_basicos / universo_por_origem / esquema / contagem
   tipo: dict
-  significado: Mês (AAAA-MM) do dump, linhas lidas, estabelecimentos guardados e tamanho do universo de CNPJs das outorgas e do SICI.
-limites: 'Uma passada pelos Estabelecimentos: uma filial de CNAE diferente de 61 de uma empresa que só se revela telecom por outro estabelecimento, e que não está nas outorgas nem no SICI, não entra.
+  significado: Mês (AAAA-MM) do dump, linhas lidas, estabelecimentos guardados, tamanho do universo de CNPJs (e de cada origem, a saber outorga, sici, titular_asn e holding), versão do formato do arquivo (2 = com contato) e
+    parâmetros do sketch.
+limites: 'Uma passada pelos Estabelecimentos (e a contagem de contatos, em todas as linhas, na mesma passada): uma filial de CNAE diferente de 61 de uma empresa que só se revela telecom por outro estabelecimento, e que não está nas outorgas nem no SICI, não entra.
   O cadastro é o da data do dump (mensal), não o de hoje. Município por nome e UF: homônimos na mesma UF não existem, mas grafias diferentes entre a Receita e o IBGE podem ficar sem casamento.'
 retencao:
-  normalizado: 3 versões
+  normalizado: 2 versões (contém contato e endereço, inclusive de pessoa natural)
 fixture: tests/fixtures/raw/receita_cnpj/
 etapa:
   aceita_force: true

@@ -46,6 +46,10 @@ Resumo do que mais quebra (o completo está nas diretrizes do guia):
   nada de vermelho de alerta ou verde de melhora em número ou faixa; escala de um só tom quando a cor ordena. Texto visível em
   linguagem simples, precisa, fluida e didática, com artigos, plural pelo número (`palavra()`, nunca "(s)"), sem travessão como
   pontuação (`src/test/semTravessao.test.ts`) e sem vícios de linguagem de IA; "—" sozinho como valor ausente pode.
+- **Grupo econômico** (`sources/socios_grupos`, contrato em `docs/vinculos-contrato.md`, mantenedor 2026-12-01): o `grupo_id` reúne
+  participação societária, administração em comum, titular, contato, domínio, site e vínculos curados; cada membro e cada ligação
+  levam o tipo e o grau (`forte` ou `provavel`, que entram no grupo rotulados; `indicio` fica fora). Toda soma de grupo traz ao lado a
+  versão só com fato e forte (`somas_fortes`). Evidência pública só pelo tipo, nunca pelo valor. Parâmetros em `config/vinculos.yaml`.
 - **Política editorial:** só dados e comparações, sem juízo de valor, causa ou intenção ("sem declaração", não "omitiu"); ranking
   nominal só com dado medido ou declarado e regra visível; a revisão humana é da metodologia, não de cada resultado.
 - **Privacidade:** contatos (PeeringDB, RDAP) e dados de pessoa física **não** vão para rota pública. Pessoa natural é o
@@ -69,7 +73,9 @@ Resumo do que mais quebra (o completo está nas diretrizes do guia):
   ABNT NBR 17225 / WCAG 2.2 AA (`tests/e2e/acessibilidade.js`).
 - **Coleta:** `User-Agent` identificado, uma requisição por vez **por destino (host)**, ≥ 1 s entre requisições, `robots.txt` respeitado,
   só fontes abertas; destinos diferentes podem ser consultados em paralelo (o executor garante: lock por host em `data/ops/destinos/`);
-  bruto com dado pessoal é agregado em fluxo e não gravado; campos de terceiros por lista branca.
+  bruto com dado pessoal é agregado em fluxo e não gravado; campos de terceiros por lista branca. Exceção (mantenedor, 2026-12-01, M4):
+  contato e endereço dos Estabelecimentos da Receita (`receita_cnpj`), inclusive de pessoa natural, ficam no normalizado só para o
+  casamento de vínculos (`sources/vinculos_contato`) e nunca vão para `published/`, API ou MCP.
 - **Limites:** identidade por conta ou rede (IPv6 pelo /64), janelas de minuto, hora e dia, custo por rota (`api/limites.py`); contatos
   só com conta e com cota (`api/contatos_cota.py`). Rota nova cara: some o custo em `custo_api`. Os testes desligam os tetos em
   `tests/conftest.py`; quem testa um limite liga o dele.

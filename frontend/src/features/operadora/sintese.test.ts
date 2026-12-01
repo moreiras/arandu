@@ -21,7 +21,7 @@ describe('síntese da operadora', () => {
     expect(f.map((x) => x.id)).toEqual(['outorgas', 'acessos', 'variacao', 'municipios', 'asns'])
     expect(f.find((x) => x.id === 'acessos')!.texto).toMatch(/Em 08\/2026, .* declarou ao SICI 12\.345 acessos .*, 0,42% dos acessos declarados no país\. Isso a coloca em 31º lugar por acessos\./)
     expect(f.every((x) => x.selo === 'fato')).toBe(true)
-    expect(REGRAS_VERSAO).toBe('sintese-operadora-4')
+    expect(REGRAS_VERSAO).toBe('sintese-operadora-5')
   })
 
   it('sem indicadores nem municípios, não inventa frase', () => {
@@ -52,6 +52,19 @@ describe('síntese da operadora', () => {
     expect(por['asns-marca'].texto).toBe('Pela marca OI (tabela curada do projeto), a empresa se associa a AS14571, que é de outra empresa.')
     expect(por['asns-rede_terceiro']).toMatchObject({ selo: 'inferido', texto: 'Pela tabela curada do projeto, a empresa não tem AS próprio e é atendida pela rede de outra empresa: AS7738 e AS8167.' })
     expect(por['asns-estrangeiro'].texto).toBe('Pela marca STARLINK (tabela curada do projeto), a empresa é atendida por um AS estrangeiro: AS14593.')
+  })
+
+  it('vínculo grupo: uma frase por grau, dizendo de onde vem a ligação; o provável não se apresenta como certeza', () => {
+    const vinc = [
+      { asn: 64507, vinculo: 'grupo', selo: 'inferido', cnpj_registro: '90000012000109', grau: 'forte', tipo_ligacao: ['societaria'], evidencias: [] },
+      { asn: 64508, vinculo: 'grupo', selo: 'inferido', cnpj_registro: '90000013000153', grau: 'provavel', tipo_ligacao: ['contato', 'dominio'], evidencias: [{ tipo: 'email_comum', fonte: 'anatel_scm' }] },
+      { asn: 64509, vinculo: 'grupo', selo: 'inferido', cnpj_registro: '90000014000106', grau: 'provavel', tipo_ligacao: ['contato'], evidencias: [] },
+    ]
+    const f = sinteseOperadora('X', { ...base, data: { asns: [], asns_vinculados: vinc } as any } as OperadoraCtx)
+    const por = Object.fromEntries(f.map((x) => [x.id, x]))
+    expect(por['asns-grupo-forte']).toMatchObject({ selo: 'inferido', texto: 'O AS64507 está registrado por outra empresa do mesmo grupo econômico, ligada por participação societária. O vínculo é inferido, de grau forte.' })
+    expect(por['asns-grupo-provavel']).toMatchObject({ selo: 'inferido', texto: 'Os AS64508 e AS64509 estão registrados por outras empresas do mesmo grupo econômico, ligadas por contato em comum e mesmo domínio. O vínculo é inferido, de grau provável (evidência menor).' })
+    expect(Object.values(por).every((x) => !/[—–]/.test(x.texto))).toBe(true)
   })
 
   it('indicadores sem valor não viram KPI vazio na ficha', () => {

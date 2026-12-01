@@ -24,7 +24,8 @@ RAIZ = make_cnpj(SEM_ASN_FILIAL)                 # matriz que declara ao SICI se
 MARCA = make_cnpj(203)                           # "Provedor Sem ASN 4": marca curada DELTA com a raiz de 64499
 ESTRANGEIRO = make_cnpj(204)                     # "Provedor Sem ASN 5": EPSILON → AS 4200000100 (US)
 TERCEIRO = make_cnpj(202)                        # "Provedor Sem ASN 3 S.A.": rede de terceiro BETA → ASNs do Provedor 07, exibido como BETA
-NENHUM = make_cnpj(200)                          # "Provedor Sem ASN 1": nenhum vínculo
+NENHUM = make_cnpj(206)                          # "Provedor Sem ASN 7": em grupo por gestão com a SemASN8, mas nenhum ASN no grupo
+GRUPO = make_cnpj(200)                           # "Provedor Sem ASN 1": no grupo do Provedor 22 (cenário 12), vínculo `grupo` com o ASN dele
 DOIS_ASNS = MUNDO.ases[64500].cnpj               # cenário 3: o mesmo CNPJ com 64500 e 64501
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -91,12 +92,18 @@ def test_nome_curado_troca_o_declarado_ao_sici_e_guarda_o_original(api):
     d = _operadora(api, TERCEIRO)
     assert d["empresa"] == "BETA" and d["empresa_declarada"] == "Provedor Sem ASN 3 S.A." and d["empresa_nome_base"].startswith("sintético")
     outra = _operadora(api, NENHUM)
-    assert outra["empresa"] == "Provedor Sem ASN 1 Ltda" and "empresa_declarada" not in outra
+    assert outra["empresa"] == "Provedor Sem ASN 7 Ltda" and "empresa_declarada" not in outra
 
 
 def test_regra_nenhum(api):
     d = _operadora(api, NENHUM)
     assert d["asn_vinculo"] == "nenhum" and d["asns_vinculados"] == [] and d["rede"] is None
+
+
+def test_regra_grupo_leva_o_asn_de_outra_empresa_do_grupo_fora_das_somas_de_rede(api):
+    d = _operadora(api, GRUPO)
+    assert d["asn_vinculo"] == "grupo" and d["rede"] is None
+    assert all(v["vinculo"] == "grupo" and v["selo"] == "inferido" and v["grau"] in ("forte", "provavel") for v in d["asns_vinculados"])
 
 
 @pytest.mark.parametrize("secao", [
@@ -133,7 +140,7 @@ def test_superficie_grupo_inclui_as_da_filial(api):
     """GRUPO-E2: o grupo da empresa recebe o AS da filial; usuários e visibilidade BGP deixam de ser zero e falso."""
     g = _get(api, f"/grupos/ind_{RAIZ[:8]}")
     assert g["asns"] == [AS_FILIAL]
-    assert g["asns_vinculados"] == [{"asn": AS_FILIAL, "vinculo": "raiz", "selo": "inferido", "cnpj_registro": MUNDO.ases[AS_FILIAL].cnpj}]
+    assert g["asns_vinculados"] == [{"asn": AS_FILIAL, "vinculo": "raiz", "selo": "inferido", "grau": "forte", "cnpj_registro": MUNDO.ases[AS_FILIAL].cnpj}]
     assert g["usuarios_apnic"] == MUNDO.ases[AS_FILIAL].users and g["visibilidade_bgp"] is True
     # cenário 3: dois ASNs do mesmo CNPJ somam uma vez cada
     g3 = _get(api, f"/grupos/empresa/{DOIS_ASNS}")
@@ -192,7 +199,7 @@ def test_superficie_home_destaque_sem_asn(api):
     r = api.post("/api/v1/query/operadoras", json=corpo, params={"date": T1}, headers=ALLOWED)
     assert r.status_code == 200, r.text[:300]
     itens = {i["cnpj"]: i["asn_vinculo"] for i in r.json()["items"]}
-    assert RAIZ not in itens and MARCA not in itens and TERCEIRO not in itens
+    assert RAIZ not in itens and MARCA not in itens and TERCEIRO not in itens and GRUPO not in itens
     assert itens[ESTRANGEIRO] == "estrangeiro" and itens[NENHUM] == "nenhum"
     assert set(itens.values()) <= {"nenhum", "estrangeiro"}
 
@@ -200,7 +207,7 @@ def test_superficie_home_destaque_sem_asn(api):
 def test_superficie_listas_com_asn_seguem_o_vinculo(api):
     """`/acessos/operadoras` e `/outorgas` filtram `com_asn` pela mesma regra (fonte única)."""
     sem = {r["cnpj"] for r in _get(api, "/acessos/operadoras", com_asn="false", limit=500)["items"]}
-    assert RAIZ not in sem and MARCA not in sem and TERCEIRO not in sem and ESTRANGEIRO in sem
+    assert RAIZ not in sem and MARCA not in sem and TERCEIRO not in sem and GRUPO not in sem and ESTRANGEIRO in sem
     out = _get(api, "/outorgas", com_asn="false", limit=500)["items"]
     assert {r["cnpj"] for r in out} >= {ESTRANGEIRO, NENHUM} and RAIZ not in {r["cnpj"] for r in out}
     assert next(r for r in out if r["cnpj"] == ESTRANGEIRO)["asn_vinculo"] == "estrangeiro"

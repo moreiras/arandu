@@ -199,7 +199,7 @@ describe('/grupo/:id: D5 (PT-10)', () => {
   it('aba Relações: força da evidência e classe de qualificação por ligação, e a regra de ligação', async () => {
     const rel = {
       ...relacoes, classes: { socio: 'sócio', socio_administrador: 'sócio-administrador' }, forcas: { forte: 'quadro idêntico, participação de uma empresa na outra ou 2 ou mais sócios em comum', fraca: 'um único sócio em comum' },
-      regra_ligacao: 'Só sócio com participação societária liga empresas. Administrador, diretor e presidente sem participação não ligam.', resumo: { ligacoes: 2, fortes: 1, fracas: 1 },
+      regra_ligacao: 'Liga empresas a participação societária, a administração em comum e outros vínculos, cada um com o grau.', resumo: { ligacoes: 2, fortes: 1, fracas: 1 },
       ligacoes: [{ ...relacoes.ligacoes[0], forca: 'forte', classes_qualificacao: ['socio_administrador'] }, { ...relacoes.ligacoes[1], tipo: 'socios_em_comum', tipo_rotulo: 'Sócios em comum', socios: 1, forca: 'fraca', classes_qualificacao: ['socio'] }],
     }
     server.use(http.get('*/api/v1/grupos/g1', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('include') === 'relacoes' ? { ...comNome, relacoes: rel } : comNome)))
@@ -209,7 +209,7 @@ describe('/grupo/:id: D5 (PT-10)', () => {
     expect(within(t).getByText('fraca (1 sócio)')).toBeInTheDocument()
     expect(within(t).getByText('sócio-administrador')).toBeInTheDocument()
     expect(within(t).getByText('sócio')).toBeInTheDocument()
-    expect(screen.getByTestId('grupo-regra-ligacao')).toHaveTextContent('Administrador, diretor e presidente sem participação não ligam')
+    expect(screen.getByTestId('grupo-regra-ligacao')).toHaveTextContent('a administração em comum e outros vínculos')
     expect(screen.getByTestId('grupo-forca-resumo')).toHaveTextContent('1 de 2 ligações são fortes')
     expect(screen.getByTestId('grupo-forca-resumo')).toHaveTextContent('pode ser homonímia')
   })
@@ -227,5 +227,87 @@ describe('/grupo/:id: D5 (PT-10)', () => {
     expect(within(t).getByText(/comprou 72,83%/)).toBeInTheDocument()
     expect(within(t).getByRole('link', { name: /fonte/ })).toHaveAttribute('href', 'https://exemplo.invalid/fato')
     expect(screen.getByTestId('grupo-forca-resumo')).toHaveTextContent('1 ligação é curada')
+  })
+})
+
+describe('/grupo/:id com graus e tipos de ligação (plano de vínculos)', () => {
+  const tipo = (t: string, rotulo: string) => ({ tipo: t, rotulo })
+  const comGraus = {
+    ...grupo, tamanho: 3, empresas: 3, assinantes: 1500, usuarios_apnic: 900, asns: [64500, 64501, 64502],
+    cnpjs: [
+      { cnpj: '90000001000129', empresa: 'Provedor 01 Telecom Ltda', assinantes: 1000, asns: [64500], has_scm: true },
+      { cnpj: '90000002000129', empresa: 'Provedor 02 Ltda', assinantes: 500, asns: [64501], has_scm: true },
+      { cnpj: '90000003000129', empresa: '90000003000129', assinantes: 0, asns: [64502], has_scm: false },
+    ],
+    membros: [
+      { cnpj_basico: '90000001', cnpjs: ['90000001000129'], empresa: 'Provedor 01 Telecom Ltda', grau: 'forte', tipos: [tipo('societaria', 'participação societária')], sem_outorga: false, asns: [64500] },
+      { cnpj_basico: '90000002', cnpjs: ['90000002000129'], empresa: 'Provedor 02 Ltda', grau: 'provavel', tipos: [tipo('contato', 'contato em comum'), tipo('dominio', 'mesmo domínio')], sem_outorga: false, asns: [64501] },
+      { cnpj_basico: '90000003', cnpjs: ['90000003000129'], empresa: 'Titular do AS Ltda', grau: 'forte', tipos: [tipo('gestao', 'mesma administração')], sem_outorga: true, papel: 'titular_asn', asns: [64502] },
+    ],
+    graus: { forte: 2, provavel: 1 },
+    somas_fortes: { assinantes: 1000, usuarios_apnic: 600, asns: 2, municipios: 0, empresas: 2 },
+    asns_vinculados: [
+      { asn: 64500, vinculo: 'cnpj', selo: 'fato', grau: 'forte', cnpj_registro: '90000001000129' },
+      { asn: 64501, vinculo: 'cnpj', selo: 'fato', grau: 'provavel', cnpj_registro: '90000002000129' },
+      { asn: 64502, vinculo: 'cnpj', selo: 'fato', grau: 'forte', cnpj_registro: '90000003000129' },
+    ],
+  }
+
+  it('lista todas as empresas, inclusive a sem outorga, com o tipo de ligação em texto, o grau com selo e o ASN na linha do CNPJ que o registra', async () => {
+    server.use(http.get('*/api/v1/grupos/g1', () => HttpResponse.json(comGraus)))
+    montar('g1')
+    const tabela = await screen.findByRole('table', { name: 'Empresas do grupo' })
+    const linhas = within(tabela).getAllByRole('row').slice(1)
+    expect(linhas).toHaveLength(3)
+    const por = Object.fromEntries(linhas.map((l) => [within(l).getAllByRole('cell')[1].textContent, l]))
+    const l1 = por['90.000.001/0001-29'], l2 = por['90.000.002/0001-29'], l3 = por['90.000.003/0001-29']
+    expect(l1).toHaveTextContent('participação societária')
+    expect(l1.querySelector('[data-grau="forte"]')).not.toBeNull()
+    expect(l2).toHaveTextContent('contato em comum e mesmo domínio')
+    expect(l2.querySelector('[data-grau="provavel"]')).not.toBeNull()
+    expect(l2).toHaveTextContent('Grau: provável')
+    // a sem outorga aparece com o nome do cadastro do ASN (não o CNPJ), o papel e sem serviços nem acessos
+    expect(within(l3).getByRole('link', { name: 'Titular do AS Ltda' })).toBeInTheDocument()
+    expect(l3).toHaveTextContent('titular de ASN no Registro.br')
+    expect(l3).toHaveTextContent('sem outorga da Anatel')
+    expect(l3).toHaveTextContent('mesma administração')
+    expect(l3.querySelector('a[href="/asn/64502"]')).not.toBeNull()
+    expect(l1.querySelector('a[href="/asn/64500"]')).not.toBeNull()
+  })
+
+  it('o resumo diz quantas empresas estão por vínculo provável e quanto das somas depende delas, sem travessão', async () => {
+    server.use(http.get('*/api/v1/grupos/g1', () => HttpResponse.json(comGraus)))
+    montar('g1')
+    const r = await screen.findByTestId('grupo-resumo-graus')
+    expect(r).toHaveTextContent('1 de 3 empresas entra no grupo por vínculo provável. Dependem delas 500 de 1.500 acessos fixos, 300 de 900 usuários estimados, 1 de 3 ASNs')
+    expect(screen.getByTestId('grupo-sem-outorga')).toHaveTextContent('1 empresa está no grupo sem outorga da Anatel')
+    expect(r.textContent).not.toMatch(/[—–]|\(s\)/)
+  })
+
+  it('"Como ler" fica recolhido e explica cada tipo e cada grau', async () => {
+    server.use(http.get('*/api/v1/grupos/g1', () => HttpResponse.json(comGraus)))
+    montar('g1')
+    const como = await screen.findByTestId('como-ler')
+    expect(como.tagName).toBe('DETAILS')
+    expect(como).not.toHaveAttribute('open')
+    for (const t of ['participação societária', 'mesma administração', 'mesmo titular', 'contato em comum', 'mesmo domínio', 'site de uma empresa publica o CNPJ da outra']) expect(como).toHaveTextContent(t)
+    expect(como).toHaveTextContent('Entra no grupo e nas somas')
+    expect(como).toHaveTextContent('Nome de pessoa, e-mail, telefone, endereço e documento não são mostrados')
+  })
+
+  it('os cartões do mercado trazem ao lado de cada soma o recorte só com vínculo forte', async () => {
+    server.use(http.get('*/api/v1/grupos/g1', () => HttpResponse.json(comGraus)))
+    montar('g1')
+    expect(await screen.findByText('só com vínculo forte: 1.000')).toBeInTheDocument()
+    expect(screen.getByText('só com vínculo forte: 600')).toBeInTheDocument()
+    expect(screen.getByText('só com vínculo forte: 2', { exact: false })).toBeInTheDocument()
+  })
+
+  it('API anterior ao plano de vínculos (sem membros): a tabela segue sem as colunas de ligação e de grau', async () => {
+    montar('g1')
+    const tabela = await screen.findByRole('table', { name: 'Empresas do grupo' })
+    expect(within(tabela).queryByRole('columnheader', { name: /Ligação com o grupo/ })).toBeNull()
+    expect(within(tabela).queryByRole('columnheader', { name: /Grau/ })).toBeNull()
+    expect(screen.queryByTestId('grupo-resumo-graus')).toBeNull()
   })
 })

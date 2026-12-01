@@ -751,6 +751,16 @@
    "versao": null
   },
   {
+   "as_of": null,
+   "ativa": true,
+   "coletado_em": null,
+   "frescor": "ausente",
+   "hash": null,
+   "id": "rdap_dominios",
+   "origem": "ausente",
+   "versao": null
+  },
+  {
    "as_of": "2026-09-20",
    "coletado_em": null,
    "frescor": "desconhecido",
@@ -841,6 +851,16 @@
    "versao": null
   },
   {
+   "as_of": null,
+   "ativa": true,
+   "coletado_em": null,
+   "frescor": "ausente",
+   "hash": null,
+   "id": "sites_cnpj",
+   "origem": "ausente",
+   "versao": null
+  },
+  {
    "as_of": "2026-09-20",
    "coletado_em": null,
    "frescor": "desconhecido",
@@ -878,6 +898,26 @@
    "id": "telegeography_cables",
    "legado": true,
    "origem": "legado",
+   "versao": null
+  },
+  {
+   "as_of": null,
+   "ativa": true,
+   "coletado_em": null,
+   "frescor": "ausente",
+   "hash": null,
+   "id": "vinculos_contato",
+   "origem": "ausente",
+   "versao": null
+  },
+  {
+   "as_of": null,
+   "ativa": true,
+   "coletado_em": null,
+   "frescor": "ausente",
+   "hash": null,
+   "id": "vinculos_dominio_site",
+   "origem": "ausente",
    "versao": null
   }
  ],

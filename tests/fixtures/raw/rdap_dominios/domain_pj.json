@@ -1,0 +1,25 @@
+{
+  "objectClassName": "domain",
+  "handle": "exemplo.com.br",
+  "ldhName": "exemplo.com.br",
+  "nameservers": [{"objectClassName": "nameserver", "ldhName": "ns1.exemplo.example"}],
+  "status": ["active"],
+  "entities": [
+    {
+      "objectClassName": "entity",
+      "handle": "11111111000191",
+      "roles": ["registrant"],
+      "publicIds": [{"type": "cnpj", "identifier": "11.111.111/0001-91"}],
+      "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["kind", {}, "text", "org"], ["fn", {}, "text", "Empresa Ficticia Ltda"]]],
+      "legalRepresentative": "Representante Ficticio",
+      "entities": [
+        {"objectClassName": "entity", "handle": "FAN", "roles": ["administrative"],
+         "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["kind", {}, "text", "individual"], ["fn", {}, "text", "Contato Ficticio"], ["email", {}, "text", "contato@exemplo.example"]]]}
+      ]
+    },
+    {"objectClassName": "entity", "handle": "FAN", "roles": ["technical"],
+     "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["kind", {}, "text", "individual"], ["fn", {}, "text", "Tecnico Ficticio"], ["email", {}, "text", "tecnico@exemplo.example"]]]}
+  ],
+  "events": [{"eventAction": "registration", "eventDate": "2020-01-01T00:00:00Z"}],
+  "rdapConformance": ["rdap_level_0", "nicbr_level_0"]
+}

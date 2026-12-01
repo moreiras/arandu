@@ -654,15 +654,25 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `contatos[asn].em / tentou_em / status / incompletas` | dict | Data da última leitura VÁLIDA (`em`; nula se só houve respostas incompletas), data da última tentativa, situação (`completo`, `parcial_confirmado`, `nao_encontrado`, `incompleto`) e quantas respostas incompletas em ritmo saudável o ASN acumulou. | Incompleta não conta como leitura válida: a leitura anterior continua valendo com a data dela. `parcial_confirmado` = faltou e-mail em duas consultas com a fonte respondendo bem (ausência real, não degradação). | asn_docs → /api/v1/asns/{asn}/contacts |
 | `cobertura` | dict | ASNs no universo (Registro.br), com leitura válida, completos, parcial confirmado, não encontrados, só incompletos, datas da leitura mais antiga e mais recente. | Declarada ("N de M ASNs com contato lido; leitura mais antiga em AAAA-MM-DD"); ASN sem leitura não é ASN sem contato. | asn_docs → /api/v1/asns/{asn}/contacts |
 
+### [rdap_dominios](fontes/rdap_dominios.md) — Titular dos domínios .br corporativos no RDAP do Registro.br (CNPJ)
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `dominios[dominio].documento` ⚠️ dado pessoal/contato | str | CNPJ de 14 dígitos do titular do domínio no Registro.br (dígito verificador conferido); nulo se o titular não tem CNPJ. | Titular pessoa física (CPF) fica sem documento: nada é gravado. Só alimenta a aresta `titular_dominio` do vínculo entre empresas; nunca sai por API, MCP ou published/. | — |
+| `dominios[dominio].em / tentou_em / status` | dict | Data da última leitura VÁLIDA (`em`; nula se só houve respostas incompletas), data da última tentativa e situação (`ok`, `titular_sem_cnpj`, `nao_encontrado`, `incompleto`). | Incompleta não conta como leitura: a anterior continua valendo com a data dela. Lido há menos de 60 dias não volta ao rodízio. | — |
+| `cobertura` | dict | Domínios no universo, com leitura válida, com CNPJ, titular sem CNPJ, não encontrados e datas da leitura mais antiga e mais recente. | Declarada ("N de M domínios lidos"); domínio sem leitura não é domínio sem titular. | — |
+
 ### [receita_cnpj](fontes/receita_cnpj.md) — Cadastro das empresas de telecom (dados abertos do CNPJ — Receita Federal)
 
 | Campo | Tipo | Significado | Tratamento | Publicado em |
 |---|---|---|---|---|
-| `estabelecimentos[cnpj8][]` | lista | Estabelecimentos do recorte de telecom por CNPJ básico. `c` CNPJ de 14 dígitos, `m` 1 matriz ou 2 filial, `s` situação cadastral (02 ativa, 08 baixada), `d` início da atividade, `ds` data da situação, `u` UF, `mu` código de município da Receita, `p` CNAE principal, `x` CNAEs secundários (até 20), `n` nome fantasia (ausente em empresário individual). | Sem rua, número, complemento, bairro, CEP, telefone nem e-mail. O município é código da Receita (não é IBGE): a tradução é feita no produto, por nome e UF. | — |
+| `estabelecimentos[cnpj8][]` | lista | Estabelecimentos do recorte de telecom por CNPJ básico. `c` CNPJ de 14 dígitos, `m` 1 matriz ou 2 filial, `s` situação cadastral (02 ativa, 08 baixada), `d` início da atividade, `ds` data da situação, `u` UF, `mu` código de município da Receita, `p` CNAE principal, `x` CNAEs secundários (até 20), `n` nome fantasia (ausente em empresário individual). | Estes campos podem ser publicados (lista branca `core.receita_cnpj.CAMPOS_PUBLICAVEIS`). O município é código da Receita (não é IBGE): a tradução é feita no produto, por nome e UF. | — |
+| `contatos[cnpj8][].em / .t / .en` ⚠️ dado pessoal/contato | dict | Em `receita_cnpj_contatos.json.gz` (esquema 3; até o esquema 2, nos próprios estabelecimentos), com `c` e `m` do estabelecimento. Contato e endereço do estabelecimento (decisão M4, 2026-12-01): `em` e-mail em minúsculas; `t` lista de telefones DDD+número, só dígitos (colunas DDD1/TEL1 e DDD2/TEL2; fax não entra); `en` endereço (`tl` tipo do logradouro, `lg` logradouro, `nu` número, `co` complemento, `ba` bairro, `cep`). Chaves ausentes quando o dado está em branco. | Dado pessoal quando o titular é pessoa natural (empresário individual, MEI), mantido ainda assim; finalidade: casamento de vínculos entre empresas do mesmo grupo. Só no normalizado (retenção curta); nunca em `published/`, nas respostas da API nem nas do MCP. Os consumidores usam a lista branca `core.receita_cnpj.publicavel`; `tests/products/test_privacidade_contato_receita.py` reprova qualquer ocorrência no publicado. | — |
+| `contatos_frequencia` ⚠️ dado pessoal/contato | dict | Em `receita_cnpj_contatos.json.gz`. Para cada e-mail, domínio de e-mail, telefone e endereço (`CEP\|LOGRADOURO\|NUMERO`, normalizado) dos estabelecimentos guardados, o número de empresas (CNPJs básicos, de qualquer setor) que o usam em todo o dump. Estimativa por count-min sketch (`core.count_min`; `config/vinculos.yaml`, seção `receita`): nunca menor que a contagem real, até o teto de 255. | Interno (chaves são os próprios contatos), nunca publicado. Filiais da mesma empresa separadas por outra empresa, ou em outra parte do dump, superestimam: erro na direção segura (o contato parece mais frequente e liga menos). | — |
 | `empresa[cnpj8]` | dict | Natureza jurídica, capital social, porte (00 não informado, 01 micro, 03 pequeno, 05 demais) e razão social. | Empresário individual (natureza 2135) não leva razão social. | — |
 | `simples[cnpj8]` | dict | Opção pelo Simples Nacional e pelo MEI, com as datas de opção e de exclusão. | — | — |
 | `municipios_rfb / naturezas / cnaes` | dict | Tabelas de apoio da Receita (código → nome), restritas aos CNAEs que aparecem no recorte. | — | — |
-| `dump_reference / linhas_lidas / estabelecimentos_guardados / universo_cnpjs_basicos` | dict | Mês (AAAA-MM) do dump, linhas lidas, estabelecimentos guardados e tamanho do universo de CNPJs das outorgas e do SICI. | — | — |
+| `dump_reference / linhas_lidas / estabelecimentos_guardados / universo_cnpjs_basicos / universo_por_origem / esquema / contagem` | dict | Mês (AAAA-MM) do dump, linhas lidas, estabelecimentos guardados, tamanho do universo de CNPJs (e de cada origem, a saber outorga, sici, titular_asn e holding), versão do formato do arquivo (2 = com contato) e parâmetros do sketch. | — | — |
 
 ### [receita_socios](fontes/receita_socios.md) — Quadro societário (dados abertos do CNPJ — Receita Federal)
 
@@ -675,6 +685,8 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `by_cnpj_basico[cnpj8][].data_entrada_sociedade` | str | Data de entrada do sócio na sociedade. | — | — |
 | `by_cnpj_basico[cnpj8][].faixa_etaria` ⚠️ dado pessoal/contato | str | Código da faixa etária do sócio PF (1=0–12 … 9=80+; 0=não se aplica). | — | — |
 | `dump_reference` | str | Mês de referência (AAAA-MM) do dump da Receita usado. | — | — |
+| `alvo_por_origem` | dict | Tamanho (CNPJs básicos) de cada origem do alvo: `outorga`, `sici`, `titular_asn` (Registro.br) e `holding` (sócios PJ fora do alvo, da segunda passada). As origens podem se sobrepor. | — | — |
+| `holdings_segunda_passada / holdings` | dict | Quantas holdings foram buscadas na segunda passada (`candidatas`), quantas tinham quadro (`com_quadro`) e a lista dos CNPJs básicos (`holdings`). Profundidade 1, ou seja, sócias das holdings não entram. | — | — |
 
 ### [registro_br](fontes/registro_br.md) — Blocos e ASNs do Registro.br (nicbr-asn-blk)
 
@@ -737,6 +749,15 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `uasg[codigo]` | dict | Unidade de compra ativa (UASG) com nome, UF, município (nome e IBGE) e CNPJ do órgão. | Tabela renovada a cada 30 dias (45 páginas); dá o município do órgão comprador para todo item, sem GET por contratação. | contratos → contratos/municipios.json.gz#municipios |
 | `faixas / ultima_execucao` | dict | Faixa (A, B ou C) de cada raiz do universo e a medição da última rodada (fornecedores lidos, requisições, segundos, motivo da parada, raízes sem leitura). | — | contratos → contratos/operadoras.json.gz#cobertura |
 
+### [sites_cnpj](fontes/sites_cnpj.md) — CNPJ publicado na página inicial dos sites das empresas e redirecionamento de domínio
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `dominios[dominio].cnpjs` | list[str] | CNPJs de 14 dígitos, com dígito verificador válido, encontrados na página inicial do domínio. | Só o número; nada do texto em volta. Sem pontuação, só conta depois da palavra "CNPJ". Uma página com CNPJ de 3 raízes ou mais pode ser lista de parceiros: o vínculo sai provável, nunca forte. | — |
+| `dominios[dominio].host_final / dominio_final` | str | Host em que a página inicial terminou depois dos redirecionamentos, e o domínio registrável dele. | Só o host, nunca a URL completa. Base da aresta `redirecionamento_dominio`. | — |
+| `dominios[dominio].em / tentou_em / status` | dict | Data da leitura, data da tentativa e situação (`ok`, `robots_proibe`, `robots_indisponivel`, `sem_resposta`, `http_erro`, `nao_texto`, `redirecionamentos_demais`). | Lido há menos de 30 dias não volta ao rodízio. | — |
+| `cobertura` | dict | Domínios no universo, lidos, contagem por situação, com CNPJ e datas da leitura mais antiga e mais recente. | — | — |
+
 ### [smp_geo](fontes/smp_geo.md) — Geolocalização das outorgas SMP (Nominatim)
 
 | Campo | Tipo | Significado | Tratamento | Publicado em |
@@ -746,17 +767,21 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `geo_source` | str | Origem da coordenada (nominatim ou cache). | — | outorgas → maps/smps.geojson |
 | `geolocated / cached / unknown` | int | Contagens do lote: geocodificados, vindos do cache e sem resultado. | — | — |
 
-### [socios_grupos](fontes/socios_grupos.md) — Grupos societários entre operadoras (cruzamento do QSA)
+### [socios_grupos](fontes/socios_grupos.md) — Grupos econômicos entre empresas (combinador de vínculos societários e operacionais)
 
 | Campo | Tipo | Significado | Tratamento | Publicado em |
 |---|---|---|---|---|
-| `grupos[].grupo_id` | str | Identificador do grupo (determinístico a partir dos CNPJs básicos ordenados). | — | grupos_societarios → grupos_societarios.json.gz#grupos |
-| `grupos[].classificacao` | str | Rótulo do tipo de relação que formou o grupo. | Inferido; transitividade não é aplicada dentro do grupo. | grupos_societarios → grupos_societarios.json.gz#grupos |
-| `by_cnpj[cnpj].mesmo_grupo` | list | CNPJs com quadro de sócios idêntico ou controlador exclusivo. | Relação TOTAL, não inferida por transitividade. | grupos_societarios → grupos_societarios.json.gz#by_cnpj |
-| `by_cnpj[cnpj].relacionadas_parcial` | list[dict] | CNPJs com sócios em comum, com a contagem e os nomes dos sócios PJ em comum (pessoa física só conta). | PARCIAL: pode haver falso positivo por colisão de nome + CPF mascarado. | grupos_societarios → grupos_societarios.json.gz#by_cnpj |
-| `by_cnpj[cnpj].grupo_inferivel / motivo` | bool / str | `false` com `motivo` = `sa_quadro_sem_acionistas` nas sociedades anônimas (natureza jurídica 2046 e 2054 da Receita, `receita_cnpj`): o quadro da Receita de S.A. traz diretoria e conselho, não acionistas, e não gera ligação. Ausente nas demais empresas. | Decisão P8: grupo não inferido pelo quadro de S.A.; a ligação que vem do quadro de outra empresa em que a S.A. é sócia com participação continua. Comandita por ações (2097) fica como pendência, sem caso no universo. Sem nomes. | grupos_societarios → grupos_societarios.json.gz#by_cnpj |
+| `grupos[].grupo_id` | str | Identificador do grupo (`grp_` + o menor CNPJ básico do componente, inclusive de membro sem outorga). Desde a decisão M1 o grupo reúne vínculos societários e operacionais; os snapshots anteriores guardam o significado antigo (só participação). | — | grupos_societarios → grupos_societarios.json.gz#grupos |
+| `grupos[].classificacao` | str | Rótulo do tipo de relação de participação que formou o grupo (total, parcial ou misto, calculado só sobre as arestas de participação). Grupo sem nenhuma aresta de participação (só gestão, titular, contato...) sai `parcial` com `tem_participacao: false`. | Inferido; transitividade não é aplicada dentro do grupo. | grupos_societarios → grupos_societarios.json.gz#grupos |
+| `grupos[].membros / graus / ancora` | list[dict] / dict / list[str] | Cada membro: `cnpj_basico`, `grau` (forte ou provável: o do elo mais fraco do melhor caminho até a âncora), `tipos` (tipos das ligações do grupo que tocam nele), `sem_outorga` e, se for o caso, `papel` (`titular_asn` ou `holding`). `graus` conta os membros por grau; `ancora` lista as raízes do maior núcleo forte. `cnpj_basicos`, `cnpjs` e `by_cnpj` incluem os membros sem outorga (para titular de ASN, os CNPJs do Registro.br; para holding, a matriz). | Holding que liga menos de duas outras raízes não entra no grupo. Nenhum nome de pessoa, CPF ou contato. | grupos_societarios → grupos_societarios.json.gz#grupos |
+| `by_cnpj[cnpj].grau_no_grupo / tipos_ligacao / sem_outorga / papel` | str / list[str] / bool / str | Grau da empresa no grupo, tipos das ligações dela e se não tem outorga (nesse caso, o papel). | — | grupos_societarios → grupos_societarios.json.gz#by_cnpj |
+| `regra_agrupamento / produtores / fusoes_bloqueadas / indicios` | dict / dict / list / int | A regra e os parâmetros publicados (limite de fusão provável, guarda de grau, titular), o cabeçalho de cada produtor externo lido, os pares de raízes cuja fusão por aresta provável a guarda impediu e a contagem de arestas de grau indício (fora do grupo). | — | grupos_societarios → grupos_societarios.json.gz |
+| `by_cnpj[cnpj].mesmo_grupo` | list | CNPJs com quadro de sócios idêntico ou controlador exclusivo, cada um com `grau`, `tipo_ligacao` e `evidencias` (só o tipo, a fonte e a data; nunca o valor). | Relação TOTAL, não inferida por transitividade. | grupos_societarios → grupos_societarios.json.gz#by_cnpj |
+| `by_cnpj[cnpj].relacionadas_parcial` | list[dict] | CNPJs com sócios em comum (a contagem e os nomes dos sócios PJ; pessoa física só conta) e as demais ligações do grupo (`tipo_relacao` = gestao, titular, contato, dominio, site, vinculo_curado), cada uma com `grau`, `tipo_ligacao`, `evidencias` e, na gestão, `pessoas_em_comum` e `qualificacoes` (códigos). | PARCIAL: pode haver falso positivo por colisão de nome + CPF mascarado. Sócio em comum e gestão não ligam por chave de pessoa presente em mais de `societario.grau_max_profundidade_1` raízes (fundos, grandes grupos). | grupos_societarios → grupos_societarios.json.gz#by_cnpj |
+| `by_cnpj[cnpj].grupo_inferivel / motivo` | bool / str | `false` com `motivo` = `sa_quadro_sem_acionistas` nas sociedades anônimas (natureza jurídica 2046 e 2054 da Receita, `receita_cnpj`): o quadro da Receita de S.A. traz diretoria e conselho, não acionistas, e não gera ligação por participação. Ausente nas demais empresas. Não diz que a S.A. está fora de grupo: ela pode estar em um por gestão, por outro vínculo ou por vínculo curado. | Decisão P8 (participação) e M3 (gestão): o quadro de S.A. não gera vínculo de participação, mas gera de gestão; a ligação que vem do quadro de outra empresa em que a S.A. é sócia com participação continua. Comandita por ações (2097) fica como pendência, sem caso no universo. Sem nomes. | grupos_societarios → grupos_societarios.json.gz#by_cnpj |
 | `grupos[].curado / grupos_curados` | dict | Grupo unido por vínculo curado (`grupos_curados` em `config/curada_marcas_operadoras.yaml`): `curado` traz o nome curado e os vínculos aplicados; `grupos_curados` no topo lista os vínculos aplicados e os que ficaram fora (raiz fora da base). Cada vínculo aparece em `by_cnpj[cnpj].relacionadas_parcial` com `tipo_relacao` = `vinculo_curado`, `base`, `fonte` e `grupo_curado`. | Decisão do mantenedor (2026-11-30): controle ou participação entre S.A., que o quadro da Receita não mostra (P8), conferidos em fonte pública (fato relevante, notícia, declaração ao SICI). Une os grupos, mas não entra na classificação total/parcial, que continua dizendo só o que a Receita mostra. O nome curado vale antes da marca curada (`core.nome_grupo`). | grupos_societarios → grupos_societarios.json.gz#grupos |
-| `efeito_da_regra.sociedades_anonimas_sem_inferencia` | int | Quantas raízes de CNPJ do universo são S.A. e ficam sem inferência pelo quadro (P8). | — | grupos_societarios → grupos_societarios.json.gz#efeito_da_regra |
+| `efeito_da_regra` | dict | Compara a regra nova com a anterior (só participação, só outorgas, sem guarda): `regra_anterior_participacao_so_outorgas` (grupos, grupos novos, fundidos, ampliados, CNPJs que entraram, membros sem outorga), `guarda_de_grau` (chaves cortadas por tipo, holdings de uma só raiz fora do grupo), `arestas_no_grupo` por tipo e grau, `arestas_holding_profundidade_1` e `fusoes_bloqueadas`. Mantém os campos da decisão D5 (`pares_ligados_so_por_cargo_sem_participacao`, `grupos_pela_regra_anterior`...). | — | grupos_societarios → grupos_societarios.json.gz#efeito_da_regra |
+| `efeito_da_regra.sociedades_anonimas_sem_inferencia` | int | Quantas raízes de CNPJ do universo de outorgas são S.A. e ficam sem inferência de participação pelo quadro (P8). | — | grupos_societarios → grupos_societarios.json.gz#efeito_da_regra |
 | `by_cnpj[cnpj].holdings_externas` | list[dict] | Cadastro completo (BrasilAPI) das controladoras fora do universo de outorgas. | — | grupos_societarios → grupos_societarios.json.gz#by_cnpj |
 | `by_cnpj[cnpj].socios` ⚠️ dado pessoal/contato | list[dict] | Quadro de sócios do CNPJ; nome e CNPJ básico só de sócio PJ. | LGPD: sócio pessoa física ou estrangeiro sai só com tipo e qualificação, sem nome nem CPF (core.cpf.sem_socios_pessoa_fisica). | grupos_societarios → grupos_societarios.json.gz#by_cnpj |
 
@@ -777,6 +802,20 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `cables[].length / owners / rfs_year / is_planned` | str\|int\|bool | Extensão, proprietários, ano de entrada em serviço e se é planejado. | — | mapas_infraestrutura → maps/submarine_cables.geojson |
 | `cables[].landing_countries` | list[str] | Países de aterragem. | — | mapas_infraestrutura → maps/submarine_cables.geojson |
 | `landing_points[]` | dict | Pontos de aterragem (nome, id, geometria). | — | mapas_infraestrutura → maps/submarine_landing_points.geojson |
+
+### [vinculos_contato](fontes/vinculos_contato.md) — Vínculos entre empresas por contato em comum
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `arestas[]` | list[dict] | Aresta entre duas raízes de CNPJ: `a`, `b`, `tipo` (`contato` ou `dominio`), `grau` (`forte`, `provavel`, `indicio`), `evidencias` e `detalhe` (reforços, número de tipos de contato, se há fonte operacional). | Evidência só com tipo, fonte, data e frequência: nunca e-mail, telefone, endereço nem domínio de pessoa (core.vinculos.aresta rejeita outras chaves; teste de privacidade em tests/sources/test_t1_vinculos_contato.py). O contato de origem fica no normalizado das fontes, que já é restrito. | — |
+| `metricas` | dict | Arestas por tipo e grau, contatos descartados por regra (frequência no universo, frequência na Receita, domínio sem relação com o nome, termo de escritório, domínio gratuito), raízes com sinal e entradas lidas. | — | — |
+| `contatos_frequentes.dominios[]` | list[dict] | Domínios corporativos em mais raízes que o limite, com o número de raízes e de empresas na Receita, para a revisão mensal dos limites e dos termos (plano 5.4, regra 7). | Arquivo interno, não publicável. E-mails, telefones e endereços frequentes saem só como histograma de contagens, sem o valor. | — |
+
+### [vinculos_dominio_site](fontes/vinculos_dominio_site.md) — Vínculos entre empresas por titular de domínio e por CNPJ no site (produtor do grupo econômico)
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `arestas[]` | list[dict] | Aresta do contrato de vínculo (docs/vinculos-contrato.md, seção 1): raízes `a` e `b` (8 dígitos), `tipo` (`dominio` ou `site`), `grau` (`forte` ou `provavel`) e `evidencias[]` com `tipo` (`titular_dominio`, `site_publica_cnpj`, `redirecionamento_dominio`), `fonte` e `data`. | Inferido; rotulado forte ou provável. Sem nome de pessoa, e-mail, telefone, domínio nem URL. | — |
 
 ## Produtos
 

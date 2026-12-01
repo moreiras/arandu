@@ -597,6 +597,8 @@ export interface ASNDocument {
   has_seac?: boolean
   /** Outros ASNs do Registro.br com o mesmo CNPJ */
   same_cnpj_asns?: Array<{ asn: number; name: string }>
+  /** ASNs registrados por outra empresa do mesmo grupo econômico (vínculo `grupo`, inferido), com o grau e o tipo da ligação. */
+  same_grupo_asns?: Array<{ asn: number; name: string; cnpj: string; vinculo: 'grupo'; selo: 'inferido'; grau: GrauNoGrupo; tipo_ligacao: TipoLigacao[]; evidencias: EvidenciaVinculo[] }>
   /** Nomes alternativos com origem */
   alt_names?: Array<{ name: string; source: string }>
   /** Contagens de contatos disponíveis (sem valores) — valores em /asns/{asn}/contacts */
@@ -1225,9 +1227,18 @@ export interface SiciStats {
 }
 
 /** Vínculo ASN ↔ CNPJ (decisão D5), do mais forte ao mais fraco: `cnpj` = mesmo CNPJ (fato); `raiz` = outro CNPJ da mesma raiz de 8
- *  dígitos, matriz ou filial (inferido); `marca` = raiz de outra empresa da mesma marca na tabela curada (inferido); `rede_terceiro` = AS de
+ *  dígitos, matriz ou filial (inferido); `grupo` = raiz de outra empresa do mesmo grupo econômico, com grau e tipo de ligação (inferido); `marca` = raiz de outra empresa da mesma marca na tabela curada (inferido); `rede_terceiro` = AS de
  *  outra empresa cuja rede atende a operadora, pela tabela curada (inferido); `estrangeiro` = AS de fora do Brasil ligado pela marca (inferido). */
-export type AsnVinculo = 'cnpj' | 'raiz' | 'marca' | 'rede_terceiro' | 'estrangeiro'
+export type AsnVinculo = 'cnpj' | 'raiz' | 'grupo' | 'marca' | 'rede_terceiro' | 'estrangeiro'
+
+/** Grau de uma empresa ou de um ASN no grupo econômico: `forte` e `provavel` entram no grupo e nas somas, sempre rotulados; `fato` (mesmo CNPJ ou mesma raiz) não é grau de ligação entre empresas. */
+export type GrauNoGrupo = 'forte' | 'provavel'
+
+/** Tipo de ligação entre duas empresas do grupo (contrato de vínculos). */
+export type TipoLigacao = 'societaria' | 'gestao' | 'titular' | 'curada' | 'contato' | 'dominio' | 'site'
+
+/** Evidência de uma ligação: só o tipo e a origem, nunca o valor (contato, nome, documento). */
+export interface EvidenciaVinculo { tipo: string; fonte: string; data?: string; frequencia?: number }
 
 export interface AsnVinculado {
   asn: number
@@ -1235,6 +1246,11 @@ export interface AsnVinculado {
   selo: 'fato' | 'inferido'
   /** CNPJ do ASN no Registro.br; nulo no `estrangeiro`. */
   cnpj_registro: string | null
+  /** Só no vínculo `grupo` (e, no grupo, em todos os ASNs): o grau da ligação ou da empresa que registra o ASN. */
+  grau?: GrauNoGrupo
+  /** Só no vínculo `grupo`: os tipos da ligação e as evidências da ligação direta entre as duas empresas (só tipo, fonte e data). */
+  tipo_ligacao?: TipoLigacao[]
+  evidencias?: EvidenciaVinculo[]
   marca?: string
   base?: string
   data?: string
@@ -1352,6 +1368,12 @@ export type TipoRelacaoSocietaria =
   | 'socios_em_comum'
   | 'controle_parcial_exercido'
   | 'controle_parcial_recebido'
+  | 'vinculo_curado'
+  | 'gestao'
+  | 'titular'
+  | 'contato'
+  | 'dominio'
+  | 'site'
 
 export interface GrupoSocietarioMunicipio {
   ibge: string
@@ -1386,8 +1408,26 @@ export interface GrupoNaoInferivel {
   como_ler?: string
 }
 
+/** Empresa (raiz de CNPJ) do grupo, com o grau e o tipo da ligação; `sem_outorga` é a que está no grupo sem outorga da Anatel (titular de ASN, holding). */
+export interface GrupoMembro {
+  cnpj_basico: string
+  cnpjs: string[]
+  empresa: string | null
+  grau: GrauNoGrupo
+  tipos: Array<{ tipo: TipoLigacao; rotulo: string }>
+  sem_outorga: boolean
+  papel?: 'titular_asn' | 'holding'
+  asns: number[]
+}
+
+/** Empresas por grau e as somas só com as de grau forte (decisão M2): a diferença para a soma do grupo é o que depende de vínculo provável. */
+export interface GrupoGraus { forte: number; provavel: number }
+export interface GrupoSomasFortes { assinantes: number; usuarios_apnic: number; asns: number; municipios: number; empresas: number }
+
 export interface GrupoSocietarioRow extends GrupoNaoInferivel {
   grupo_id: string
+  graus?: GrupoGraus
+  somas_fortes?: GrupoSomasFortes
   /** Quantas empresas (raízes) do grupo são S.A. */
   sociedades_anonimas?: number
   /** Nome de exibição do grupo e a regra visível que o escolheu; é rótulo de navegação do conjunto inferido, não "o grupo econômico" da marca. */
@@ -1435,9 +1475,13 @@ export interface GrupoDetalhe extends GrupoNaoInferivel {
   usuarios_apnic: number
   visibilidade_bgp: boolean
   cnpjs: GrupoSocietarioCnpj[]
+  /** Uma entrada por empresa (raiz); vazio na empresa individual. Ausente em API anterior ao plano de vínculos. */
+  membros?: GrupoMembro[]
+  graus?: GrupoGraus
+  somas_fortes?: GrupoSomasFortes
   /** ASNs do grupo: mesmo CNPJ de uma das empresas (fato) e mesma raiz de 8 dígitos (inferido), cada um uma vez. */
   asns: number[]
-  asns_vinculados?: Array<Omit<AsnVinculado, 'marca' | 'base' | 'data'>>
+  asns_vinculados?: Array<Omit<AsnVinculado, 'marca' | 'base' | 'data' | 'tipo_ligacao' | 'evidencias'>>
   regra_vinculo?: string
   municipios: GrupoSocietarioMunicipio[]
   credito_publico: { empresas_com_registro: number; operacoes: number; contratado: number; desembolsado: number; natureza: string }
@@ -1451,6 +1495,10 @@ export interface EmpresaRelacionada {
   cnpj: string
   empresa: string
   tipo_relacao: TipoRelacaoSocietaria
+  /** Grau da ligação direta (plano de vínculos): `forte` ou `provavel`; ausente em snapshots anteriores. */
+  grau?: GrauNoGrupo
+  tipo_ligacao?: TipoLigacao
+  evidencias?: EvidenciaVinculo[]
   asns: number[]
   socios_em_comum?: number
   nomes_em_comum?: string[]
@@ -3186,10 +3234,10 @@ export interface GrupoTecnico {
 export interface GrupoRelacoes {
   grupo_id: string; classificacao: string | null; empresas: number; referencia_receita: string | null
   tipos: Record<string, string>
-  ligacoes: { tipo: string; tipo_rotulo: string; de: string; para: string; de_nome: string; para_nome: string; socios: number | null; forca?: 'forte' | 'fraca' | 'curada'; classes_qualificacao?: string[]; base?: string; fonte?: string }[]
+  ligacoes: { tipo: string; tipo_rotulo: string; de: string; para: string; de_nome: string; para_nome: string; socios: number | null; forca?: 'forte' | 'fraca' | 'curada' | 'provavel'; grau?: GrauNoGrupo; grau_rotulo?: string; evidencias?: EvidenciaVinculo[]; classes_qualificacao?: string[]; base?: string; fonte?: string }[]
   /** Rótulos das classes de qualificação e da força da evidência, a regra de ligação e o resumo (só em snapshots novos). */
   classes?: Record<string, string>; forcas?: Record<string, string>; regra_ligacao?: string
-  resumo?: { ligacoes: number; fortes: number; fracas: number; curadas?: number }
+  resumo?: { ligacoes: number; fortes: number; fracas: number; curadas?: number; provaveis?: number }
   fora_do_grupo: { total: number; itens: { cnpj: string; empresa: string; tipo: string; tipo_rotulo: string; socios_em_comum: number | null; liga_a: string[] }[] }
   controladoras_externas: { cnpj_basico: string; razao_social: string | null; situacao_cadastral: string | null; natureza_juridica: string | null; controla: string[] }[]
   natureza: string; limites: string

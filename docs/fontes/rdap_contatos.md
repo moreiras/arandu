@@ -51,6 +51,10 @@ Cobertura em rodízio (dias até cobrir o universo dependem do ritmo). Contatos 
 
 - **normalizado:** 2 versões (dado de contato; o estado do rodízio vive no mais recente)
 
+## Quem usa
+
+- **Fontes derivadas:** `rdap_dominios`, `sites_cnpj`, `vinculos_contato`, `vinculos_dominio_site`
+
 ## Pendências (nao_verificado)
 
 - Termos de uso do RDAP do Registro.br não lidos (licenca/uso_comercial/termos nao_verificado). Aprovar o recorte mínimo (handle fica ou sai) e a retenção do dado de contato.

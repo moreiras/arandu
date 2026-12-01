@@ -256,10 +256,12 @@ export interface paths {
          *     (parcela da operadora em %, nula sem o índice do município), `municipio_operadores` (declarantes) e `municipio_hhi` (HHI local por CNPJ, método do projeto).
          *
          *     `asns` são os registrados com o mesmo CNPJ (fato). `asns_vinculados` traz todos os ASNs ligados ao CNPJ, cada um com `vinculo`
-         *     (`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `marca` = tabela curada, `rede_terceiro` = AS de outra empresa cuja rede atende a
-         *     operadora, pela tabela curada, `estrangeiro` = AS de fora ligado pela marca) e
-         *     `selo` (fato só no `cnpj`); `asn_vinculo` é o mais forte (ou `nenhum`). `rede` soma os ASNs de `cnpj` e `raiz` (a mesma pessoa
-         *     jurídica) e marca o `vinculo` de cada um; os de `marca`, `rede_terceiro` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.
+         *     (`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `grupo` = ASN de outra empresa do mesmo grupo econômico, `marca` = tabela curada,
+         *     `rede_terceiro` = AS de outra empresa cuja rede atende a operadora, pela tabela curada, `estrangeiro` = AS de fora ligado pela marca) e
+         *     `selo` (fato só no `cnpj`); `asn_vinculo` é o mais forte (ou `nenhum`). O vínculo `grupo` traz ainda `grau` (`forte` ou `provavel`, o da ligação
+         *     entre as duas empresas), `tipo_ligacao` (lista: `societaria`, `gestao`, `titular`, `curada`, `contato`, `dominio`, `site`) e `evidencias` (só o tipo, a
+         *     fonte e a data de cada evidência da ligação direta; nunca o contato, o nome nem o documento). `rede` soma os ASNs de `cnpj` e `raiz` (a mesma pessoa
+         *     jurídica) e marca o `vinculo` de cada um; os de `grupo`, `marca`, `rede_terceiro` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.
          */
         get: operations["acessos_operadora_api_v1_acessos_operadora__cnpj__get"];
         put?: never;
@@ -1182,7 +1184,7 @@ export interface paths {
         /**
          * Destaques da home: o total de cada pergunta pronta e os ASes novos da janela atual
          * @description Os números fixos dos destaques da página inicial, numa chamada aberta: `destaques` traz o `total` de cada pergunta pronta (operadoras com mais de 5 mil acessos sem ASN
-         *     próprio, ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado
+         *     brasileiro ligado pelo CNPJ, pela raiz, pelo grupo econômico, pela marca ou pela rede de terceiro (os vínculos que não são o mesmo CNPJ são inferidos), ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado
          *     pelos acessos SCM) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é
          *     o da lista de destino do destaque. As consultas são fixas; a consulta genérica (`/query`) segue medida.
          */
@@ -1983,7 +1985,9 @@ export interface paths {
          *     traz os ASNs registrados com o mesmo CNPJ (`asns`) e as flags de outorga Anatel.
          *     O grupo traz `asns`: os do mesmo CNPJ de uma das empresas mais os de outro CNPJ
          *     da mesma raiz de 8 dígitos (filial que não declara; vínculo `raiz`, inferido,
-         *     listados à parte em `asns_raiz`). `usuarios_apnic` soma cada ASN uma vez;
+         *     listados à parte em `asns_raiz`). `graus` conta as empresas por grau no grupo (`forte`, `provavel`) e `somas_fortes` repete as somas
+         *     (`assinantes`, `usuarios_apnic`, `asns`, `municipios`, `empresas`) só com as empresas de grau forte: a diferença é o que depende de vínculo provável.
+         *     `usuarios_apnic` soma cada ASN uma vez;
          *     `visibilidade_bgp` = algum desses ASes origina ao menos um bloco IPv6/IPv4 na
          *     tabela BGP global.
          *
@@ -2032,13 +2036,17 @@ export interface paths {
         };
         /**
          * Um grupo societário consolidado (composição, mercado, rede, crédito, sanções e contratos)
-         * @description Página de grupo: composição (CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,
+         * @description Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,
          *     municípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (PNCP) **das empresas do grupo**.
          *
          *     **Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero
          *     (o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`
-         *     (`ind_<cnpj básico>` para empresa individual). Só sócio com participação societária liga empresas (administrador, diretor e presidente sem participação não ligam).
-         *     Sociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas, e não liga empresas; a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo). A ligação que vem do quadro de outra empresa em que a S.A. é sócia com participação continua.
+         *     (`ind_<cnpj básico>` para empresa individual).
+         *     O grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):
+         *     a ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas
+         *     são prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Empresa `sem_outorga` é a que está no grupo sem
+         *     outorga da Anatel (titular de ASN no Registro.br, holding). A evidência sai só pelo tipo; contato, nome de pessoa e documento não saem.
+         *     Sociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas; em snapshots anteriores ao plano de vínculos ela não liga empresas e a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo).
          *     Um `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.
          */
         get: operations["get_grupo_api_v1_grupos__grupo_id__get"];
@@ -5258,6 +5266,13 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
             /**
+             * Same Grupo Asns
+             * @description ASNs registrados por outra empresa do mesmo grupo econômico: [{asn, name, cnpj, vinculo, selo, grau, tipo_ligacao, evidencias}]; vínculo `grupo`, inferido. `grau` é `forte` ou `provavel`; `tipo_ligacao` lista os tipos (societaria, gestao, titular, curada, contato, dominio, site); `evidencias` traz só tipo, fonte e data, nunca contato, nome ou documento
+             */
+            same_grupo_asns?: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
              * Same Raiz Asns
              * @description ASNs do Registro.br com outro CNPJ da mesma raiz de 8 dígitos (matriz ou filial): [{asn, name, cnpj, vinculo, selo}]; vínculo `raiz` da decisão D5, inferido
              */
@@ -6585,7 +6600,7 @@ export interface operations {
                 uf?: string | null;
                 /** @description Busca por empresa, razão social ou CNPJ. */
                 q?: string | null;
-                /** @description Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, marca curada ou rede de terceiro curada; ver `asn_vinculo`). */
+                /** @description Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, mesmo grupo econômico, marca curada ou rede de terceiro curada; ver `asn_vinculo`). */
                 com_asn?: boolean | null;
                 /** @description true = só quem declara acesso no mês; false = só quem não declara. Omitido: `fixa` = true (a lista do SICI fixo); `movel` = todas (outorgadas e credenciadas do SMP, com e sem declaração). */
                 ativo?: boolean | null;
@@ -11643,7 +11658,7 @@ export interface operations {
                 municipio?: string | null;
                 /** @description Razão social, nome fantasia ou CNPJ. */
                 q?: string | null;
-                /** @description true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`); false = os demais. */
+                /** @description true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, mesmo grupo econômico, marca curada ou rede de terceiro; ver `asn_vinculo`); false = os demais. */
                 com_asn?: boolean | null;
                 /** @description true = só quem declara acessos ao SICI; false = só quem não declara. Com `servico=SCM` sozinho vale "em operação" (inferido): acesso fixo declarado ao SICI ou ASN de mesma raiz de CNPJ com usuários medidos pelo APNIC (`em_operacao_scm` e `operacao_scm`); com `servico=SMP` sozinho, só o acesso móvel; nos demais casos, fixo ou móvel. */
                 ativo?: boolean | null;

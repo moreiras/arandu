@@ -156,7 +156,7 @@ services:
       - /tmp
     # 5g: com todas as tools sobre o snapshot de 2026-11-13 o MCP chegou a 4,4 GiB numa data e a 6 GiB em duas (medido num ambiente de teste em 2026-11-18). Com
     # MCP_DATAS_EXTRAS=0 só a data mais recente fica; a antiga é servida e expurgada ao fim da tool.
-    memswap_limit: ${MCP_MEM_LIMIT:-5g}
+    memswap_limit: ${MCP_MEMSWAP_LIMIT:-${MCP_MEM_LIMIT:-5g}}   # swap além do teto: só num host de teste com swapfile (ver .env.example)
     deploy:
       resources:
         limits:
@@ -219,7 +219,7 @@ services:
       - FOWNER
     # Teto do worker (coleta e pipeline): `docker compose run` só vale se o host tiver folga ao lado da API; sem swap além do teto,
     # o worker que estoura morre sozinho em vez de derrubar o host. Padrão 3g; cargas maiores: WORKER_MEM_LIMIT (ver .env.example).
-    memswap_limit: ${WORKER_MEM_LIMIT:-3g}
+    memswap_limit: ${WORKER_MEMSWAP_LIMIT:-${WORKER_MEM_LIMIT:-3g}}
     deploy:
       resources:
         limits:

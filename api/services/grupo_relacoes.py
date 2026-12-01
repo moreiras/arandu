@@ -12,12 +12,35 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from core import vinculos
+
+#: Campos de uma evidência que a API pode mostrar: só o tipo e a origem, nunca o valor (contato, nome, documento).
+CHAVES_EVIDENCIA = ("tipo", "fonte", "data", "frequencia")
+
+
+def evidencias_publicas(lista) -> list[dict]:
+    """Evidências de uma ligação só com os campos públicos (`CHAVES_EVIDENCIA`), sem repetição. Qualquer outro campo do documento fica de fora."""
+    out: list[dict] = []
+    for ev in lista or []:
+        limpa = {k: ev[k] for k in CHAVES_EVIDENCIA if isinstance(ev, dict) and ev.get(k) is not None}
+        if limpa.get("tipo") and limpa not in out:
+            out.append(limpa)
+    return out
+
+
 TIPOS = {
     "quadro_identico": "Quadro de sócios idêntico",
     "controle_parcial": "Uma empresa controla parte da outra (sócio pessoa jurídica)",
     "socios_em_comum": "Sócios em comum",
     "vinculo_curado": "Vínculo curado: controle ou participação conferidos em fonte pública, fora do quadro da Receita",
+    # ligações do plano de vínculos que não vêm do quadro de sócios (`tipo_ligacao` da relação)
+    "gestao": vinculos.ROTULO_TIPO["gestao"].capitalize(),
+    "titular": vinculos.ROTULO_TIPO["titular"].capitalize(),
+    "contato": vinculos.ROTULO_TIPO["contato"].capitalize(),
+    "dominio": vinculos.ROTULO_TIPO["dominio"].capitalize(),
+    "site": vinculos.ROTULO_TIPO["site"].capitalize(),
 }
+TIPOS_DE_LIGACAO = ("gestao", "titular", "contato", "dominio", "site")
 ORDEM = list(TIPOS)
 CLASSES = {
     "socio": "sócio", "socio_administrador": "sócio-administrador", "acionista": "acionista", "titular": "titular de empresa individual",
@@ -26,6 +49,7 @@ FORCAS = {
     "forte": "quadro de sócios idêntico, participação de uma empresa na outra, ou 2 ou mais sócios em comum",
     "fraca": "um único sócio em comum: pode ser homonímia, porque a Receita mascara parte do CPF",
     "curada": "vínculo conferido em fonte pública (fato relevante, notícia, declaração ao SICI), com a base e a fonte na ligação; o quadro da Receita de S.A. não traz acionistas",
+    "provavel": "ligação de grau provável (administração em comum, contato, domínio ou site com evidência menor): entra no grupo e nas somas, rotulada",
 }
 LIMITE_FORA = 25
 
@@ -35,6 +59,8 @@ def _forca(p: dict) -> str:
     CNPJ básico) ou 2+ sócios em comum; fraca com um sócio só."""
     if p["tipo"] == "vinculo_curado":
         return "curada"
+    if p["tipo"] in TIPOS_DE_LIGACAO:
+        return "forte" if p.get("grau", "forte") == "forte" else "provavel"
     if p["tipo"] in ("quadro_identico", "controle_parcial"):
         return "forte"
     return "forte" if (p["socios"] or 0) >= 2 else "fraca"
@@ -62,8 +88,10 @@ def relacoes_do_grupo(g: dict, socios: Optional[dict], nome: Callable[[str], str
                                                    "natureza_juridica": h.get("natureza_juridica"), "controla": []})["controla"].append(cnpj)
         for lista in ("mesmo_grupo", "relacionadas_parcial"):
             for e in row.get(lista) or []:
-                outro, t = e["cnpj"], e["tipo_relacao"]
+                outro, t = e["cnpj"], e.get("tipo_relacao") or e.get("tipo_ligacao") or ""
                 tipo = "controle_parcial" if t.startswith("controle_parcial") else t
+                if e.get("tipo_ligacao") in TIPOS_DE_LIGACAO:          # gestão, titular, contato, domínio e site: o tipo é o da ligação, não o do quadro de sócios
+                    tipo = e["tipo_ligacao"]
                 if tipo not in TIPOS:
                     continue
                 if outro not in dentro:
@@ -80,7 +108,10 @@ def relacoes_do_grupo(g: dict, socios: Optional[dict], nome: Callable[[str], str
                 else:
                     de, para = sorted((a, b))                              # ligação simétrica: uma linha por par
                 chave = (tipo, de, para)
-                p = pares.setdefault(chave, {"tipo": tipo, "de": de, "para": para, "socios": None, "classes": set()})
+                p = pares.setdefault(chave, {"tipo": tipo, "de": de, "para": para, "socios": None, "classes": set(), "grau": "forte", "evidencias": []})
+                if e.get("grau") == "provavel":
+                    p["grau"] = "provavel"
+                p["evidencias"] = evidencias_publicas(p["evidencias"] + (e.get("evidencias") or []))
                 if tipo == "vinculo_curado":
                     p.update({k: e[k] for k in ("base", "fonte") if e.get(k)})
                 p["classes"].update(e.get("classes_qualificacao") or [])
@@ -88,7 +119,8 @@ def relacoes_do_grupo(g: dict, socios: Optional[dict], nome: Callable[[str], str
                 if n is not None:
                     p["socios"] = n if p["socios"] is None else max(p["socios"], n)
     ligacoes = [{**{k: v for k, v in p.items() if k != "classes"}, "forca": _forca(p), "classes_qualificacao": sorted(p["classes"]),
-                 "tipo_rotulo": TIPOS[p["tipo"]], "de_nome": nome(p["de"]), "para_nome": nome(p["para"])} for p in pares.values()]
+                 "tipo_rotulo": TIPOS[p["tipo"]], "grau_rotulo": vinculos.ROTULO_GRAU[p["grau"]], "de_nome": nome(p["de"]), "para_nome": nome(p["para"])}
+                for p in pares.values()]
     ligacoes.sort(key=lambda x: (ORDEM.index(x["tipo"]), x["de_nome"].lower(), x["para_nome"].lower()))
     fora_lista = sorted(({**f, "empresa": nome(f["cnpj"]), "tipo_rotulo": TIPOS[f["tipo"]], "liga_a": sorted(set(f["liga_a"]))} for f in fora.values()), key=lambda f: f["empresa"].lower())
     return {
@@ -97,8 +129,8 @@ def relacoes_do_grupo(g: dict, socios: Optional[dict], nome: Callable[[str], str
         "referencia_receita": socios.get("receita_dump_reference"),
         "ligacoes": ligacoes, "tipos": TIPOS, "classes": CLASSES, "forcas": FORCAS,
         "resumo": {"ligacoes": len(ligacoes), "fortes": sum(1 for x in ligacoes if x["forca"] == "forte"), "fracas": sum(1 for x in ligacoes if x["forca"] == "fraca"),
-                   "curadas": sum(1 for x in ligacoes if x["forca"] == "curada")},
-        "regra_ligacao": "Só sócio com participação societária liga empresas. Administrador, diretor e presidente sem participação (qualificações 05, 10, 16 e equivalentes da tabela da Receita) não ligam.",
+                   "curadas": sum(1 for x in ligacoes if x["forca"] == "curada"), "provaveis": sum(1 for x in ligacoes if x["grau"] == "provavel")},
+        "regra_ligacao": "Liga empresas a participação societária (sócio em comum, quadro idêntico, participação de uma na outra), a administração em comum, o titular (empresário individual), o contato, o domínio e o site em comum e o vínculo curado. Cada ligação tem o grau (`forte` ou `provavel`) e a evidência só pelo tipo.",
         "fora_do_grupo": {"total": len(fora_lista), "itens": fora_lista[:LIMITE_FORA]},
         "controladoras_externas": sorted(({**h, "controla": sorted(set(h["controla"]))} for h in holdings.values()), key=lambda h: (h["razao_social"] or "").lower()),
         "natureza": "inferido do quadro societário da Receita Federal: relações diretas entre pares; o grupo reúne as empresas ligadas por cadeia de relações"

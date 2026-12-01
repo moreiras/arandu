@@ -13,6 +13,34 @@ from core.common import normalized_path, read_json_gz
 OUTORGAS = ("anatel_scm.json.gz", "anatel_smp.json.gz", "anatel_stfc.json.gz", "anatel_seac.json.gz")
 
 
+def origens_do_alvo(base: Path, date_str: str, log=None) -> dict[str, set[str]]:
+    """CNPJs básicos (8 dígitos) por origem: `outorga` (SCM, SMP, STFC, SeAC), `sici` e `titular_asn` (Registro.br, `asns[].cnpj`).
+
+    Fonte ausente ou ilegível vira aviso no log e conjunto vazio: a falta de uma não derruba quem chama (decida pelo conjunto todo)."""
+    out: dict[str, set[str]] = {"outorga": set(), "sici": set(), "titular_asn": set()}
+    for nome in OUTORGAS:
+        p = normalized_path(base, date_str, "summary", nome)
+        if p.exists():
+            out["outorga"].update(c[:8] for c in ((read_json_gz(p) or {}).get("by_cnpj") or {}) if len(c) == 14)
+        elif log:
+            log.warning("fonte de outorga ausente no alvo", fonte=nome, data=date_str)
+    p = normalized_path(base, date_str, "summary", "sici_acessos.json.gz")
+    if p.exists():
+        cn = (read_json_gz(p) or {}).get("cnpjs") or {}
+        out["sici"].update(c[:8] for c in (cn.keys() if isinstance(cn, dict) else cn) if isinstance(c, str) and len(c) == 14)
+    elif log:
+        log.warning("sici_acessos ausente no alvo", data=date_str)
+    p = normalized_path(base, date_str, "summary", "registro_br.json.gz")
+    if p.exists():
+        for r in (read_json_gz(p) or {}).get("asns") or []:
+            c = "".join(ch for ch in str((r or {}).get("cnpj") or "") if ch.isdigit())
+            if len(c) == 14:
+                out["titular_asn"].add(c[:8])
+    elif log:
+        log.warning("registro_br ausente no alvo", data=date_str)
+    return out
+
+
 def basicos(base: Path, date_str: str, log=None, com_receita: bool = True) -> set[str]:
     """CNPJs básicos das outorgas, do SICI e, se já coletado, dos estabelecimentos de telecom da Receita (CNAE 61, principal ou secundário: ~585 mil raízes em 2026-11-06).
 

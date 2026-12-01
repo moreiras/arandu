@@ -19,7 +19,7 @@ DESCRICOES: dict[str, str] = {
     ),
     'asn_detalhe': (
         'Perfil completo de UM AS: nome, CNPJ, UF, PTTs diretos e como originador, prefixos (Registro.br × tabela global), '
-        'RPKI, usuários APNIC, IXPs externos, relações inferidas. Não use para vários AS (asn_lote) nem para achar o número '
+        'RPKI, usuários APNIC, IXPs externos, relações inferidas (raiz, grupo, grau). Não use para vários AS (asn_lote) nem para achar o número '
         'pelo nome (asn_lista). Sem contatos (asn_contatos). Args: asn.'
     ),
     'asn_exposicao': (
@@ -74,7 +74,7 @@ DESCRICOES: dict[str, str] = {
         'Coordenadas de um AS (endereço da organização) e/ou dos PIX de um PTT. Args: asn, ixp.'
     ),
     'grupo_perfil': (
-        'Perfil de um grupo econômico (grupo_id grp_… ou ind_…): composição e blocos mercado, regulatorio, tecnico, relacoes.'
+        'Perfil de um grupo econômico (grupo_id grp_… ou ind_…): composição (grau, somas_fortes) e blocos mercado, regulatorio, tecnico, relacoes.'
         ' Args: grupo_id, blocos.'
     ),
     'historico_acessos': (
@@ -169,7 +169,7 @@ DESCRICOES: dict[str, str] = {
         '`resultado="sem_leitura"` = ainda não lida (não quer dizer sem contratos). Args: cnpj.'
     ),
     'operadora_detalhe': (
-        'Perfil de UMA operadora pelo CNPJ (14 dígitos): outorgas SCM/SMP/STFC/SeAC, assinantes SICI, ASNs, rede. Sem CNPJ: '
+        'Perfil de UMA operadora pelo CNPJ (14 dígitos): outorgas SCM/SMP/STFC/SeAC, assinantes SICI, ASNs (vínculo, grau), rede. Sem CNPJ: '
         'ache com outorga_lista(q=nome). Args: cnpj, blocos.'
     ),
     'operadora_divergencia': (
@@ -181,14 +181,14 @@ DESCRICOES: dict[str, str] = {
         '`resultado="sem_registro"` = não consta neste recorte. Args: cnpj.'
     ),
     'operadora_grupo': (
-        'Grupo econômico de uma empresa (cnpj) ou de um grupo_id: CNPJs membros (cnpjs_total), assinantes somados, empresas '
-        'ligadas por sócios (só a contagem de sócios em comum). Inferido do quadro societário; S.A.: `grupo_inferivel`=false. '
+        'Grupo econômico de uma empresa (cnpj) ou de um grupo_id: CNPJs membros (cnpjs_total), empresas por grau forte ou provável '
+        '(membros), assinantes somados e somas_fortes. Inferido. '
         'Args: cnpj, grupo_id, limit.'
     ),
     'operadora_ranking': (
         'Ranking das operadoras por acessos (ou capacidade, municípios): nacional, por UF da sede ou dentro de um município '
-        '(ibge); com_asn=false para quem não tem AS brasileiro vinculado (CNPJ, raiz, marca ou rede de terceiro). servico="movel" para móvel. '
-        'Cada item traz cnpj, empresa, asns (mesmo CNPJ) e asn_vinculo (cnpj, raiz, marca, rede_terceiro, estrangeiro, nenhum). Args: '
+        '(ibge); com_asn=false para quem não tem AS brasileiro vinculado (CNPJ, raiz, grupo, marca, rede). servico="movel" para móvel. '
+        'Cada item traz cnpj, empresa, asns (mesmo CNPJ) e asn_vinculo (cnpj, raiz, grupo, marca, rede_terceiro, estrangeiro, nenhum). Args: '
         'uf, ibge, com_asn, min_acessos, metric, limit, servico.'
     ),
     'operadora_resolver': (

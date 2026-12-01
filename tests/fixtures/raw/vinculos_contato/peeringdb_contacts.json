@@ -1,0 +1,11 @@
+{
+ "contacts": {
+  "65002": [
+   {
+    "role": "NOC",
+    "email": "ti@exemplo-sem-relacao.org",
+    "visible": "Public"
+   }
+  ]
+ }
+}

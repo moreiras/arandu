@@ -237,9 +237,11 @@ def test_compose_poe_teto_de_memoria_no_worker_e_na_api_sem_swap_extra():
         assert "memory" in s["deploy"]["resources"]["limits"], nome
         assert "memswap_limit" in s, f"{nome}: sem memswap_limit, o teto vale só para a RAM e o excedente vai para o swap do host"
     assert "WORKER_MEM_LIMIT" in c["worker"]["deploy"]["resources"]["limits"]["memory"]
-    # swap igual ao teto em todos (o excedente não vai para o swap do host); o da API pode ser trocado à parte, e segue o teto por padrão
+    # swap igual ao teto em todos (o excedente não vai para o swap do host); o da API, do MCP e do worker pode ser trocado à parte (host
+    # de teste com swapfile), e segue o teto por padrão
     assert c["api"]["memswap_limit"] == "${API_MEMSWAP_LIMIT:-${API_MEM_LIMIT:-6g}}"
-    assert c["mcp"]["memswap_limit"] == "${MCP_MEM_LIMIT:-5g}" and c["frontend"]["memswap_limit"] == "512m"
+    assert c["mcp"]["memswap_limit"] == "${MCP_MEMSWAP_LIMIT:-${MCP_MEM_LIMIT:-5g}}" and c["frontend"]["memswap_limit"] == "512m"
+    assert c["worker"]["memswap_limit"] == "${WORKER_MEMSWAP_LIMIT:-${WORKER_MEM_LIMIT:-3g}}"
     assert c["rpki"]["memswap_limit"] == c["rpki"]["deploy"]["resources"]["limits"]["memory"] == "${ROUTINATOR_MEM_LIMIT:-3g}"
 
 

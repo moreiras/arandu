@@ -546,6 +546,11 @@ class ASNDocumentResponse(BaseModel):
         None, description="ASNs do Registro.br com outro CNPJ da mesma raiz de 8 dígitos (matriz ou filial): [{asn, name, cnpj, vinculo, selo}]; "
                           "vínculo `raiz` da decisão D5, inferido",
     )
+    same_grupo_asns: Optional[list[dict]] = Field(
+        None, description="ASNs registrados por outra empresa do mesmo grupo econômico: [{asn, name, cnpj, vinculo, selo, grau, tipo_ligacao, evidencias}]; "
+                          "vínculo `grupo`, inferido. `grau` é `forte` ou `provavel`; `tipo_ligacao` lista os tipos (societaria, gestao, titular, curada, contato, "
+                          "dominio, site); `evidencias` traz só tipo, fonte e data, nunca contato, nome ou documento",
+    )
     alt_names: Optional[list[dict]] = Field(
         None, description="Nomes alternativos com origem: [{name, source}]",
     )

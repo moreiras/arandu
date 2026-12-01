@@ -82,7 +82,8 @@ def calcular(rfb: dict, fixo: Optional[dict], movel: Optional[dict], operadoras:
     sem_ibge = 0
     docs: dict[str, dict] = {}
     for basico, ests in (rfb.get("estabelecimentos") or {}).items():
-        emp = (rfb.get("empresa") or {}).get(basico) or {}
+        ests = [rc.publicavel(e) for e in ests]       # lista branca: e-mail, telefone e endereço (só no normalizado, decisão M4) nunca passam daqui
+        emp =(rfb.get("empresa") or {}).get(basico) or {}
         sim = (rfb.get("simples") or {}).get(basico) or {}
         matriz = next((e for e in ests if e.get("m") == 1), None)
         telecom = bool(matriz) and (matriz.get("p") or "").startswith(rc.TELECOM)

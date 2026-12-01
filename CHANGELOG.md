@@ -1,5 +1,29 @@
 # Notas de versão
 
+## v2.2.89 (vínculos operacionais no grupo econômico, 2026-12-01)
+
+- **Grupo econômico com vínculos operacionais** (plano em `plano-melhoria-vinculos.md`, decisões M1 a M6 do mantenedor, 2026-12-01). O
+  `grupo_id` passa a reunir, além da participação societária, a administração em comum (gestão), o titular de ASN, os vínculos curados e
+  dois produtores novos: `vinculos_contato` (e-mail, domínio, telefone e endereço em comum, de Anatel, Receita, RDAP e PeeringDB) e
+  `vinculos_dominio_site` (titular do domínio no RDAP e CNPJ no rodapé do site). Cada ligação e cada membro levam o tipo e o grau
+  (`forte` ou `provavel`, que entram no grupo rotulados; `indicio` fica fora). Prováveis unem com guarda de fusão (`config/vinculos.yaml`).
+  O id é a menor raiz do grupo sem contar as holdings, e links antigos redirecionam. Contrato em `docs/vinculos-contrato.md`.
+- **Contatos de escritório e de terceiros:** raridade no universo e na Receita inteira (count-min sketch sobre todos os estabelecimentos),
+  e-mail gratuito só como reforço, domínio só com o nome no nome de uma das empresas, termos de escritório rebaixam, só a matriz da Receita
+  gera sinal, município não reforça endereço, conselheiro (qualificações 08 e 71) não forma gestão. Telefone casa por DDD e 8 últimos
+  dígitos (o nono dígito não conta; sem DDD válido, como 0800, é descartado).
+- **Universo do quadro de sócios ampliado (M5):** outorgas, SICI, titulares de ASN e holdings em profundidade 1.
+- **Receita (M4):** contato e endereço dos estabelecimentos, inclusive de pessoa natural, gravados só no normalizado, em
+  `receita_cnpj_contatos.json.gz` (lido só por `vinculos_contato`); nunca em `published/`, API ou MCP. O `receita_cnpj.json.gz` vai ao
+  esquema 3, só com campos publicáveis. Coleta com recorte compacto: pico de 1,5 GiB medido com o dump de 2026-11.
+- **ASN pelo grupo:** `asns_vinculados` ganha o vínculo `grupo` (grau do elo mais fraco), que conta em `com_asn`; `/grupos/{id}` traz
+  `graus`, membros com `grau` e `tipos`, e `somas_fortes` ao lado de cada soma (só fato e forte). MCP e interface mostram o grau com selo
+  e o tipo de ligação em empresas relacionadas.
+- **Fontes novas em coleta contínua:** `rdap_dominios` e `sites_cnpj` (rodízio diário), produtor `vinculos_dominio_site` (semanal).
+- **Avaliação:** `scripts/avaliar_vinculos.py` e conjunto de referência em `tests/fixtures/vinculos/referencia.yaml`. Medido com dado
+  real de 2026-11-29: CNPJs com 5 mil acessos ou mais sem ASN, de 118 para 39; acessos em raízes sem ASN, −33%; zero vínculo forte com
+  empresa sabidamente sem vínculo. A precisão dos prováveis ainda depende de revisão humana da amostra.
+
 ## v2.2.88 (grupos curados e filtro de ASN em /grupos, 2026-12-01)
 
 - **Grupos curados** (seção `grupos_curados` da tabela curada): o quadro da Receita de uma S.A. traz a diretoria, não os acionistas, e

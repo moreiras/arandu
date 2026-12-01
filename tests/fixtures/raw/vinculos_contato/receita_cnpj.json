@@ -1,0 +1,59 @@
+{
+ "snapshot_date": "2026-12-01",
+ "empresa": {
+  "61000001": {
+   "razao": "THETA LINK LTDA"
+  },
+  "61000002": {
+   "razao": "THETA CONECT LTDA"
+  },
+  "80000001": {
+   "razao": "DELTA INTERNET LTDA"
+  },
+  "80000002": {
+   "razao": "DELTA FIBRA LTDA"
+  }
+ },
+ "estabelecimentos": {
+  "61000001": [
+   {
+    "c": "61000001000100",
+    "m": 1,
+    "t": [
+     "1144445555"
+    ]
+   }
+  ],
+  "61000002": [
+   {
+    "c": "61000002000100",
+    "m": 1,
+    "t": [
+     "01144445555"
+    ]
+   }
+  ],
+  "80000001": [
+   {
+    "c": "80000001000100",
+    "m": 1
+   }
+  ],
+  "80000002": [
+   {
+    "c": "80000002000100",
+    "m": 1
+   }
+  ]
+ },
+ "contatos_frequencia": {
+  "email": {
+   "oi@delta.com.br": 9
+  },
+  "dominio": {
+   "delta.com.br": 9
+  },
+  "telefone": {},
+  "endereco": {}
+ }
+}

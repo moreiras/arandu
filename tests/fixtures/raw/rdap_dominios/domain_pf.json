@@ -1,0 +1,16 @@
+{
+  "objectClassName": "domain",
+  "handle": "exemplo-pessoa.com.br",
+  "ldhName": "exemplo-pessoa.com.br",
+  "status": ["active"],
+  "entities": [
+    {
+      "objectClassName": "entity",
+      "handle": "11144477735",
+      "roles": ["registrant"],
+      "publicIds": [{"type": "cpf", "identifier": "111.444.777-35"}],
+      "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["kind", {}, "text", "individual"], ["fn", {}, "text", "Pessoa Ficticia"]]]
+    }
+  ],
+  "rdapConformance": ["rdap_level_0", "nicbr_level_0"]
+}

@@ -62,55 +62,55 @@ Ordem topológica a partir das `entradas` das fontes/produtos e de `depois_de`; 
 | 54 | `aneel_sigel_transmission` | `python -m sources.aneel_sigel_transmission.collect --date {date}` | usar_ultima_valida | 1 | fonte aneel_sigel_transmission | — |
 | 55 | `anatel_stfc` | `python -m sources.anatel_stfc.collect --date {date}` | opcional | 1 | fonte anatel_stfc | anatel_outorgas |
 | 56 | `anatel_seac` | `python -m sources.anatel_seac.collect --date {date}` | opcional | 1 | fonte anatel_seac | anatel_outorgas |
-| 57 | `receita_cnpj` | `python -m sources.receita_cnpj.collect --date {date}` | opcional | 2 | fonte receita_cnpj | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc |
-| 58 | `siasg_contratos` | `python -m sources.siasg_contratos.collect --date {date}` | opcional | 1 | fonte siasg_contratos | anatel_scm, anatel_seac, anatel_sici, anatel_sici_movel, anatel_smp, anatel_stfc, receita_cnpj |
-| 59 | `cgu_ceis_cnep` | `python -m sources.cgu_ceis_cnep.collect --date {date}` | opcional | 3 | fonte cgu_ceis_cnep | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc |
-| 60 | `bndes_operacoes` | `python -m sources.bndes_operacoes.collect --date {date}` | opcional | 2 | fonte bndes_operacoes | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc |
-| 61 | `consumidor` | `python -m products.passos --passo consumidor --date {date}` | opcional | 1 | parcial consumidor | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, consumidor_gov, ibge_censo_pnad |
-| 62 | `ibge_bc250_rodovias` | `python -m sources.ibge_bc250_rodovias.collect --date {date}` | opcional | 1 | fonte ibge_bc250_rodovias | — |
-| 63 | `mapas_infraestrutura` | `python -m products.passos --passo mapas_infraestrutura --date {date}` | opcional | 1 | parcial mapas_infraestrutura | aneel_sigel_transmission, ibge_bc250_rodovias, itu_transmission, telegeography_cables |
-| 64 | `asn_names` | `python -m sources.asn_names.collect --date {date}` | critica | 3 | fonte asn_names | — |
-| 65 | `apnic_pop` | `python -m sources.apnic_pop.collect --date {date}` | opcional | 1 | fonte apnic_pop | — |
-| 66 | `rdap` | `python -m sources.rdap.enrich --date {date}` | opcional | 1 | fonte rdap | registro_br |
-| 67 | `shodan_exposicao` | `python -m sources.shodan_exposicao.collect --date {date}` | usar_ultima_valida | 1 | fonte shodan_exposicao | rdap |
-| 68 | `rdap_contatos` | `python -m sources.rdap_contatos.collect --date {date}` | opcional | 1 | fonte rdap_contatos | rdap |
-| 69 | `peeringdb_intl_geo` | `python -m sources.peeringdb_intl_geo.enrich --date {date}` | opcional | 1 | fonte peeringdb_intl_geo | ixbr_api, peeringdb_networks |
-| 70 | `prefix_geo` | `python -m sources.prefix_geo.enrich --date {date}` | opcional | 1 | fonte prefix_geo | registro_br |
-| 71 | `cnpj_geo` | `python -m sources.cnpj_geo.enrich --date {date}` | opcional | 1 | fonte cnpj_geo | anatel_sici, prefix_geo, rdap, registro_br |
-| 72 | `scm_geo` | `python -m sources.scm_geo.enrich --date {date}` | opcional | 1 | fonte scm_geo | anatel_scm |
-| 73 | `smp_geo` | `python -m sources.smp_geo.enrich --date {date}` | opcional | 1 | fonte smp_geo | anatel_smp |
-| 74 | `stfc_geo` | `python -m sources.stfc_geo.enrich --date {date}` | opcional | 1 | fonte stfc_geo | anatel_stfc |
-| 75 | `seac_geo` | `python -m sources.seac_geo.enrich --date {date}` | opcional | 1 | fonte seac_geo | anatel_seac |
-| 76 | `bgp_ixp` | `python -m products.bgp_routes.build --date {date}` | critica | 1 | produto bgp_ixp_normalizado | lg_ixbr |
-| 77 | `metricas_ixp_asn` | `python -m products.ixp_metrics.build --date {date}` | critica | 1 | produto asn_docs, produto ixp_docs | anatel_sici, apnic_pop, asn_names, bgp_ixp, cnpj_geo, fulltable_routeviews, ixbr_api, ixbr_trafego, lacnic_delegated, peeringdb_intl_geo, peeringdb_ixps, peeringdb_networks, prefix_geo, rdap, registro_br |
-| 78 | `asn_nomes` | `python -m products.passos --passo asn_nomes --date {date}` | critica | 1 | parcial asn_docs | anatel_sici, apnic_pop, asn_names, bgp_ixp, cnpj_geo, fulltable_routeviews, lacnic_delegated, metricas_ixp_asn, peeringdb_intl_geo, peeringdb_ixps, peeringdb_networks, prefix_geo, rdap, registro_br |
-| 79 | `asn_ixp_paths` | `python -m products.passos --passo asn_ixp_paths --date {date}` | critica | 1 | parcial asn_docs | anatel_sici, apnic_pop, asn_names, bgp_ixp, cnpj_geo, fulltable_routeviews, lacnic_delegated, metricas_ixp_asn, peeringdb_intl_geo, peeringdb_ixps, peeringdb_networks, prefix_geo, rdap, registro_br |
-| 80 | `sici` | `python -m products.passos --passo sici --date {date}` | opcional | 1 | parcial sici | anatel_sici, anatel_sici_movel, apnic_pop, asn_ixp_paths, registro_br |
-| 81 | `financiamento_sancoes` | `python -m products.passos --passo financiamento_sancoes --date {date}` | opcional | 1 | parcial financiamento_sancoes | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, bndes_operacoes, cgu_ceis_cnep, sici |
-| 82 | `penetracao` | `python -m products.passos --passo penetracao --date {date}` | opcional | 1 | parcial penetracao | ibge_censo_pnad, sici |
-| 83 | `demanda_oferta` | `python -m products.passos --passo demanda_oferta --date {date}` | opcional | 1 | parcial demanda_oferta | cetic, penetracao |
-| 84 | `sici_movel` | `python -m products.passos --passo sici_movel --date {date}` | opcional | 1 | parcial sici | anatel_sici, anatel_sici_movel, apnic_pop, registro_br, sici |
-| 85 | `cadastro_empresas` | `python -m products.passos --passo cadastro_empresas --date {date}` | opcional | 1 | parcial cadastro_empresas | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, receita_cnpj, sici, sici_movel |
+| 57 | `cgu_ceis_cnep` | `python -m sources.cgu_ceis_cnep.collect --date {date}` | opcional | 3 | fonte cgu_ceis_cnep | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc |
+| 58 | `bndes_operacoes` | `python -m sources.bndes_operacoes.collect --date {date}` | opcional | 2 | fonte bndes_operacoes | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc |
+| 59 | `consumidor` | `python -m products.passos --passo consumidor --date {date}` | opcional | 1 | parcial consumidor | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, consumidor_gov, ibge_censo_pnad |
+| 60 | `ibge_bc250_rodovias` | `python -m sources.ibge_bc250_rodovias.collect --date {date}` | opcional | 1 | fonte ibge_bc250_rodovias | — |
+| 61 | `mapas_infraestrutura` | `python -m products.passos --passo mapas_infraestrutura --date {date}` | opcional | 1 | parcial mapas_infraestrutura | aneel_sigel_transmission, ibge_bc250_rodovias, itu_transmission, telegeography_cables |
+| 62 | `asn_names` | `python -m sources.asn_names.collect --date {date}` | critica | 3 | fonte asn_names | — |
+| 63 | `apnic_pop` | `python -m sources.apnic_pop.collect --date {date}` | opcional | 1 | fonte apnic_pop | — |
+| 64 | `rdap` | `python -m sources.rdap.enrich --date {date}` | opcional | 1 | fonte rdap | registro_br |
+| 65 | `shodan_exposicao` | `python -m sources.shodan_exposicao.collect --date {date}` | usar_ultima_valida | 1 | fonte shodan_exposicao | rdap |
+| 66 | `rdap_contatos` | `python -m sources.rdap_contatos.collect --date {date}` | opcional | 1 | fonte rdap_contatos | rdap |
+| 67 | `sites_cnpj` | `python -m sources.sites_cnpj.collect --date {date}` | opcional | 1 | fonte sites_cnpj | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, peeringdb_networks, rdap_contatos |
+| 68 | `rdap_dominios` | `python -m sources.rdap_dominios.collect --date {date}` | opcional | 1 | fonte rdap_dominios | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, peeringdb_networks, rdap_contatos |
+| 69 | `vinculos_dominio_site` | `python -m sources.vinculos_dominio_site.enrich --date {date}` | opcional | 1 | fonte vinculos_dominio_site | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, peeringdb_networks, rdap_contatos, rdap_dominios, registro_br, sites_cnpj |
+| 70 | `peeringdb_intl_geo` | `python -m sources.peeringdb_intl_geo.enrich --date {date}` | opcional | 1 | fonte peeringdb_intl_geo | ixbr_api, peeringdb_networks |
+| 71 | `prefix_geo` | `python -m sources.prefix_geo.enrich --date {date}` | opcional | 1 | fonte prefix_geo | registro_br |
+| 72 | `cnpj_geo` | `python -m sources.cnpj_geo.enrich --date {date}` | opcional | 1 | fonte cnpj_geo | anatel_sici, prefix_geo, rdap, registro_br |
+| 73 | `scm_geo` | `python -m sources.scm_geo.enrich --date {date}` | opcional | 1 | fonte scm_geo | anatel_scm |
+| 74 | `smp_geo` | `python -m sources.smp_geo.enrich --date {date}` | opcional | 1 | fonte smp_geo | anatel_smp |
+| 75 | `stfc_geo` | `python -m sources.stfc_geo.enrich --date {date}` | opcional | 1 | fonte stfc_geo | anatel_stfc |
+| 76 | `seac_geo` | `python -m sources.seac_geo.enrich --date {date}` | opcional | 1 | fonte seac_geo | anatel_seac |
+| 77 | `bgp_ixp` | `python -m products.bgp_routes.build --date {date}` | critica | 1 | produto bgp_ixp_normalizado | lg_ixbr |
+| 78 | `metricas_ixp_asn` | `python -m products.ixp_metrics.build --date {date}` | critica | 1 | produto asn_docs, produto ixp_docs | anatel_sici, apnic_pop, asn_names, bgp_ixp, cnpj_geo, fulltable_routeviews, ixbr_api, ixbr_trafego, lacnic_delegated, peeringdb_intl_geo, peeringdb_ixps, peeringdb_networks, prefix_geo, rdap, registro_br |
+| 79 | `asn_nomes` | `python -m products.passos --passo asn_nomes --date {date}` | critica | 1 | parcial asn_docs | anatel_sici, apnic_pop, asn_names, bgp_ixp, cnpj_geo, fulltable_routeviews, lacnic_delegated, metricas_ixp_asn, peeringdb_intl_geo, peeringdb_ixps, peeringdb_networks, prefix_geo, rdap, registro_br |
+| 80 | `asn_ixp_paths` | `python -m products.passos --passo asn_ixp_paths --date {date}` | critica | 1 | parcial asn_docs | anatel_sici, apnic_pop, asn_names, bgp_ixp, cnpj_geo, fulltable_routeviews, lacnic_delegated, metricas_ixp_asn, peeringdb_intl_geo, peeringdb_ixps, peeringdb_networks, prefix_geo, rdap, registro_br |
+| 81 | `sici` | `python -m products.passos --passo sici --date {date}` | opcional | 1 | parcial sici | anatel_sici, anatel_sici_movel, apnic_pop, asn_ixp_paths, registro_br |
+| 82 | `financiamento_sancoes` | `python -m products.passos --passo financiamento_sancoes --date {date}` | opcional | 1 | parcial financiamento_sancoes | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, bndes_operacoes, cgu_ceis_cnep, sici |
+| 83 | `penetracao` | `python -m products.passos --passo penetracao --date {date}` | opcional | 1 | parcial penetracao | ibge_censo_pnad, sici |
+| 84 | `demanda_oferta` | `python -m products.passos --passo demanda_oferta --date {date}` | opcional | 1 | parcial demanda_oferta | cetic, penetracao |
+| 85 | `sici_movel` | `python -m products.passos --passo sici_movel --date {date}` | opcional | 1 | parcial sici | anatel_sici, anatel_sici_movel, apnic_pop, registro_br, sici |
 | 86 | `outorgas_scm` | `python -m products.passos --passo outorgas_scm --date {date}` | opcional | 1 | parcial outorgas | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc, registro_br, scm_geo, seac_geo, sici, smp_geo, stfc_geo |
 | 87 | `outorgas_demais` | `python -m products.passos --passo outorgas_demais --date {date}` | opcional | 1 | parcial outorgas | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc, outorgas_scm, registro_br, scm_geo, seac_geo, smp_geo, stfc_geo |
 | 88 | `qualidade` | `python -m products.passos --passo qualidade --date {date}` | opcional | 1 | parcial qualidade | anatel_reclamacoes, anatel_rqual, ibge_censo_pnad, outorgas_demais, outorgas_scm, sici, sici_movel |
 | 89 | `erbs` | `python -m products.passos --passo erbs --date {date}` | opcional | 1 | parcial erbs | anatel_erbs, ibge_censo_pnad, outorgas_demais, sici_movel |
 | 90 | `ixp_indice` | `python -m products.passos --passo ixp_indice --date {date}` | critica | 1 | parcial ixp_docs | bgp_ixp, fulltable_routeviews, ixbr_api, ixbr_trafego, lacnic_delegated, metricas_ixp_asn, peeringdb_ixps, registro_br |
 | 91 | `global_prefix_geo` | `python -m sources.global_prefix_geo.enrich --date {date}` | opcional | 1 | fonte global_prefix_geo | bgp_ixp, prefix_geo |
-| 92 | `receita_socios` | `python -m sources.receita_socios.collect --date {date}` | usar_ultima_valida | 1 | fonte receita_socios | — |
-| 93 | `socios_grupos` | `python -m sources.socios_grupos.enrich --date {date}` | opcional | 1 | fonte socios_grupos | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, receita_cnpj, receita_socios |
-| 94 | `grupos_societarios` | `python -m products.passos --passo grupos_societarios --date {date}` | opcional | 1 | parcial grupos_societarios | socios_grupos |
-| 95 | `rpki_collector` | `python -m sources.rpki_collector.collect --date {date}` | opcional | 1 | fonte rpki_collector, produto rpki | — |
-| 96 | `asn_indice` | `python -m products.passos --passo asn_indice --date {date}` | critica | 1 | parcial asn_docs | anatel_sici, apnic_pop, asn_names, bgp_ixp, cnpj_geo, fulltable_routeviews, lacnic_delegated, metricas_ixp_asn, peeringdb_intl_geo, peeringdb_ixps, peeringdb_networks, prefix_geo, rdap, registro_br, rpki_collector |
-| 97 | `exposicao` | `python -m products.passos --passo exposicao --date {date}` | opcional | 1 | parcial exposicao | asn_indice, shodan_exposicao |
-| 98 | `instalacoes` | `python -m products.passos --passo instalacoes --date {date}` | opcional | 1 | parcial instalacoes | asn_indice, peeringdb_fac |
-| 99 | `abuso_agregado` | `python -m products.passos --passo abuso_agregado --date {date}` | opcional | 1 | parcial abuso_agregado | abusech, asn_indice |
-| 100 | `as2org` | `python -m products.passos --passo as2org --date {date}` | opcional | 1 | parcial as2org | asn_indice, caida_as2org |
-| 101 | `bloqueios` | `python -m products.passos --passo bloqueios --date {date}` | opcional | 1 | parcial bloqueios | asn_indice, ooni_bloqueios |
-| 102 | `contratos` | `python -m products.passos --passo contratos --date {date}` | opcional | 1 | parcial contratos | asn_indice, siasg_contratos |
-| 103 | `prefixos_ptt` | `python -m products.passos --passo prefixos_ptt --date {date}` | opcional | 1 | parcial prefixos_ptt | asn_indice, bgp_ixp, fulltable_routeviews, rs_policy |
-| 104 | `seguranca_asn` | `python -m products.passos --passo seguranca_asn --date {date}` | opcional | 1 | parcial seguranca_asn | apnic_dnssec, apnic_irov, asn_indice, bogons, caida_asrank, sici |
-| 105 | `sici_indicadores` | `python -m products.passos --passo sici_indicadores --date {date}` | opcional | 1 | parcial sici_indicadores | asn_indice, grupos_societarios, outorgas_demais, outorgas_scm, sici |
+| 92 | `receita_socios` | `python -m sources.receita_socios.collect --date {date}` | usar_ultima_valida | 1 | fonte receita_socios | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc, registro_br |
+| 93 | `receita_cnpj` | `python -m sources.receita_cnpj.collect --date {date}` | opcional | 2 | fonte receita_cnpj | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc, receita_socios, registro_br |
+| 94 | `siasg_contratos` | `python -m sources.siasg_contratos.collect --date {date}` | opcional | 1 | fonte siasg_contratos | anatel_scm, anatel_seac, anatel_sici, anatel_sici_movel, anatel_smp, anatel_stfc, receita_cnpj |
+| 95 | `cadastro_empresas` | `python -m products.passos --passo cadastro_empresas --date {date}` | opcional | 1 | parcial cadastro_empresas | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, receita_cnpj, sici, sici_movel |
+| 96 | `rpki_collector` | `python -m sources.rpki_collector.collect --date {date}` | opcional | 1 | fonte rpki_collector, produto rpki | — |
+| 97 | `asn_indice` | `python -m products.passos --passo asn_indice --date {date}` | critica | 1 | parcial asn_docs | anatel_sici, apnic_pop, asn_names, bgp_ixp, cnpj_geo, fulltable_routeviews, lacnic_delegated, metricas_ixp_asn, peeringdb_intl_geo, peeringdb_ixps, peeringdb_networks, prefix_geo, rdap, registro_br, rpki_collector |
+| 98 | `exposicao` | `python -m products.passos --passo exposicao --date {date}` | opcional | 1 | parcial exposicao | asn_indice, shodan_exposicao |
+| 99 | `instalacoes` | `python -m products.passos --passo instalacoes --date {date}` | opcional | 1 | parcial instalacoes | asn_indice, peeringdb_fac |
+| 100 | `abuso_agregado` | `python -m products.passos --passo abuso_agregado --date {date}` | opcional | 1 | parcial abuso_agregado | abusech, asn_indice |
+| 101 | `as2org` | `python -m products.passos --passo as2org --date {date}` | opcional | 1 | parcial as2org | asn_indice, caida_as2org |
+| 102 | `bloqueios` | `python -m products.passos --passo bloqueios --date {date}` | opcional | 1 | parcial bloqueios | asn_indice, ooni_bloqueios |
+| 103 | `contratos` | `python -m products.passos --passo contratos --date {date}` | opcional | 1 | parcial contratos | asn_indice, siasg_contratos |
+| 104 | `prefixos_ptt` | `python -m products.passos --passo prefixos_ptt --date {date}` | opcional | 1 | parcial prefixos_ptt | asn_indice, bgp_ixp, fulltable_routeviews, rs_policy |
+| 105 | `seguranca_asn` | `python -m products.passos --passo seguranca_asn --date {date}` | opcional | 1 | parcial seguranca_asn | apnic_dnssec, apnic_irov, asn_indice, bogons, caida_asrank, sici |
 | 106 | `mapas_geo` | `python -m products.passos --passo mapas_geo --date {date}` | critica | 1 | parcial mapas_prefixos | asn_indice, bgp_ixp, cnpj_geo, fulltable_routeviews, global_prefix_geo, peeringdb_intl_geo, prefix_geo, registro_br |
 | 107 | `ixp_externos` | `python -m products.passos --passo ixp_externos --date {date}` | opcional | 1 | parcial ixp_docs | asn_indice, bgp_ixp, fulltable_routeviews, ixbr_api, lacnic_delegated, peeringdb_ixps, registro_br |
 | 108 | `cdns` | `python -m products.passos --passo cdns --date {date}` | opcional | 1 | parcial cdns | ixp_externos, ixp_indice, metricas_ixp_asn |
@@ -126,21 +126,25 @@ Ordem topológica a partir das `entradas` das fontes/produtos e de `depois_de`; 
 | 118 | `bgp_stability_deep_publicacao` | `python -m products.bgp_stability.deep --date {date}` | opcional | 1 | produto bgp_stability | asn_names, bgp_stability_deep_coleta, bgp_updates_routeviews |
 | 119 | `cloudflare_radar` | `python -m sources.cloudflare_radar.collect --date {date}` | usar_ultima_valida | 2 | fonte cloudflare_radar | — |
 | 120 | `radar` | `python -m products.passos --passo radar --date {date}` | opcional | 1 | parcial radar | asn_indice, cloudflare_radar |
-| 121 | `lacnic_historico` | `python -m sources.lacnic_historico.collect --tipo delegated` | opcional | 1 | fonte lacnic_historico | — |
-| 122 | `ipv4_delegated` | `python -m sources.ipv4_delegated.enrich --date {date}` | opcional | 2 | fonte ipv4_delegated | lacnic_delegated, lacnic_historico |
-| 123 | `ipv4` | `python -m products.passos --passo ipv4 --date {date}` | opcional | 1 | parcial ipv4 | asn_indice, ipv4_delegated, ipv4_listas |
-| 124 | `ipv4_uso` | `python -m products.passos --passo ipv4_uso --date {date}` | opcional | 1 | parcial ipv4_uso | ipv4 |
-| 125 | `ipv4_subasig` | `python -m products.passos --passo ipv4_subasig --date {date}` | opcional | 1 | parcial ipv4_subasig | ipv4_uso |
-| 126 | `as_relationships` | `python -m products.as_relationships.build --date {date}` | opcional | 1 | produto as_relationships, parcial asn_docs | asn_ixp_paths, bgp_ixp, caida_as2org, caida_asrel, fulltable_routeviews, lg_ixbr, metricas_ixp_asn, registro_br, rpki_collector, rs_policy, sici |
-| 127 | `regiao` | `python -m products.regiao.build --date {date}` | opcional | 1 | produto regiao_municipios | anatel_sici, anatel_sici_movel, as_relationships, cnpj_geo, metricas_ixp_asn, prefix_geo, registro_br, sici, sici_movel |
-| 128 | `rede_territorio` | `python -m products.rede_territorio.build --date {date}` | opcional | 1 | produto rede_territorio | anatel_sici, apnic_irov, apnic_pop, asn_indice, caida_asrel, regiao, seguranca_asn, sici |
-| 129 | `saude_asn` | `python -m publish.snapshot_builder --date {date} --asn-health-only` | opcional | 1 | produto asn_saude, refresca asn_docs, refresca snapshot | anatel_sici, as_relationships, asn_indice, asn_ixp_paths, asn_nomes, cdns, grupos_societarios, ixp_externos, ixp_indice, mapas_geo, mapas_hilbert, mapas_infraestrutura, metricas_ixp_asn, outorgas_demais, outorgas_scm, rpki_collector, sici, sici_movel, snapshot_completo, snapshot_resumo |
-| 130 | `prontidao` | `python -m products.prontidao.build --date {date}` | opcional | 1 | produto prontidao | apnic_irov, bogons, caida_spoofer, irr_route_objects, saude_asn, seguranca_asn |
-| 131 | `manrs` | `python -m products.manrs.build --date {date}` | opcional | 1 | produto manrs_agregado | manrs_participantes, prontidao |
-| 132 | `manifesto` | `python -m publish.manifesto --date {date}` | critica | 1 | produto snapshot | abuso_agregado, area_influencia_ptt, as2org, asn_indice, asn_ixp_paths, asn_nomes, bgp_stability, bgp_stability_deep_publicacao, bloqueios, cadastro_empresas, cdns, cetic, consumidor, contratos, demanda_oferta, erbs, exposicao, financiamento_sancoes, fulltable_routeviews, grupos_societarios, instalacoes, ipv4, ipv4_subasig, ipv4_uso, ixp_externos, ixp_indice, lacnic_listas, manrs, mapas_geo, mapas_hilbert, mapas_infraestrutura, metricas_ixp_asn, outorgas_demais, outorgas_scm, penetracao, prefixos_ptt, prontidao, qualidade, radar, rede_territorio, regiao, registro_br, registrobr_listas, regulatorio, route_servers, routing_analysis, rs_policy, saude_asn, seguranca_asn, sici, sici_indicadores, sici_movel, snapshot_resumo |
-| 133 | `host_warmup` | `docker compose exec -T api python -c <POST /api/v1/warmup>` (host) | opcional | 1 | — | saude_asn |
-| 134 | `host_basemap_build` | `bash scripts/build-basemap-tiles.sh --date {date}` (host) | opcional | 1 | — | host_warmup |
-| 135 | `host_basemap_validate` | `bash scripts/validate-basemap-tiles.sh --date {date}` (host) | opcional | 1 | — | host_basemap_build |
-| 136 | `host_disk_report` | `bash scripts/disk-report.sh --date {date}` (host) | opcional | 1 | — | host_basemap_validate |
-| 137 | `history` | `python -m products.history.build --date {date}` | opcional | 1 | produto history | as_relationships, metricas_ixp_asn, saude_asn |
-| 138 | `transito` | `python -m products.transito.build --date {date}` | opcional | 1 | produto transito | as_relationships, caida_as2org, metricas_ixp_asn, registro_br |
+| 121 | `vinculos_contato` | `python -m sources.vinculos_contato.enrich --date {date}` | opcional | 1 | fonte vinculos_contato | anatel_scm, anatel_seac, anatel_sici, anatel_smp, anatel_stfc, peeringdb_contacts, peeringdb_networks, rdap_contatos, receita_cnpj, registro_br |
+| 122 | `socios_grupos` | `python -m sources.socios_grupos.enrich --date {date}` | opcional | 1 | fonte socios_grupos | anatel_scm, anatel_seac, anatel_smp, anatel_stfc, receita_cnpj, receita_socios, registro_br, vinculos_contato, vinculos_dominio_site |
+| 123 | `grupos_societarios` | `python -m products.passos --passo grupos_societarios --date {date}` | opcional | 1 | parcial grupos_societarios | socios_grupos |
+| 124 | `sici_indicadores` | `python -m products.passos --passo sici_indicadores --date {date}` | opcional | 1 | parcial sici_indicadores | asn_indice, grupos_societarios, outorgas_demais, outorgas_scm, sici |
+| 125 | `lacnic_historico` | `python -m sources.lacnic_historico.collect --tipo delegated` | opcional | 1 | fonte lacnic_historico | — |
+| 126 | `ipv4_delegated` | `python -m sources.ipv4_delegated.enrich --date {date}` | opcional | 2 | fonte ipv4_delegated | lacnic_delegated, lacnic_historico |
+| 127 | `ipv4` | `python -m products.passos --passo ipv4 --date {date}` | opcional | 1 | parcial ipv4 | asn_indice, ipv4_delegated, ipv4_listas |
+| 128 | `ipv4_uso` | `python -m products.passos --passo ipv4_uso --date {date}` | opcional | 1 | parcial ipv4_uso | ipv4 |
+| 129 | `ipv4_subasig` | `python -m products.passos --passo ipv4_subasig --date {date}` | opcional | 1 | parcial ipv4_subasig | ipv4_uso |
+| 130 | `as_relationships` | `python -m products.as_relationships.build --date {date}` | opcional | 1 | produto as_relationships, parcial asn_docs | asn_ixp_paths, bgp_ixp, caida_as2org, caida_asrel, fulltable_routeviews, lg_ixbr, metricas_ixp_asn, registro_br, rpki_collector, rs_policy, sici |
+| 131 | `regiao` | `python -m products.regiao.build --date {date}` | opcional | 1 | produto regiao_municipios | anatel_sici, anatel_sici_movel, as_relationships, cnpj_geo, metricas_ixp_asn, prefix_geo, registro_br, sici, sici_movel |
+| 132 | `rede_territorio` | `python -m products.rede_territorio.build --date {date}` | opcional | 1 | produto rede_territorio | anatel_sici, apnic_irov, apnic_pop, asn_indice, caida_asrel, regiao, seguranca_asn, sici |
+| 133 | `saude_asn` | `python -m publish.snapshot_builder --date {date} --asn-health-only` | opcional | 1 | produto asn_saude, refresca asn_docs, refresca snapshot | anatel_sici, as_relationships, asn_indice, asn_ixp_paths, asn_nomes, cdns, grupos_societarios, ixp_externos, ixp_indice, mapas_geo, mapas_hilbert, mapas_infraestrutura, metricas_ixp_asn, outorgas_demais, outorgas_scm, rpki_collector, sici, sici_movel, snapshot_completo, snapshot_resumo |
+| 134 | `prontidao` | `python -m products.prontidao.build --date {date}` | opcional | 1 | produto prontidao | apnic_irov, bogons, caida_spoofer, irr_route_objects, saude_asn, seguranca_asn |
+| 135 | `manrs` | `python -m products.manrs.build --date {date}` | opcional | 1 | produto manrs_agregado | manrs_participantes, prontidao |
+| 136 | `manifesto` | `python -m publish.manifesto --date {date}` | critica | 1 | produto snapshot | abuso_agregado, area_influencia_ptt, as2org, asn_indice, asn_ixp_paths, asn_nomes, bgp_stability, bgp_stability_deep_publicacao, bloqueios, cadastro_empresas, cdns, cetic, consumidor, contratos, demanda_oferta, erbs, exposicao, financiamento_sancoes, fulltable_routeviews, grupos_societarios, instalacoes, ipv4, ipv4_subasig, ipv4_uso, ixp_externos, ixp_indice, lacnic_listas, manrs, mapas_geo, mapas_hilbert, mapas_infraestrutura, metricas_ixp_asn, outorgas_demais, outorgas_scm, penetracao, prefixos_ptt, prontidao, qualidade, radar, rede_territorio, regiao, registro_br, registrobr_listas, regulatorio, route_servers, routing_analysis, rs_policy, saude_asn, seguranca_asn, sici, sici_indicadores, sici_movel, snapshot_resumo |
+| 137 | `host_warmup` | `docker compose exec -T api python -c <POST /api/v1/warmup>` (host) | opcional | 1 | — | saude_asn |
+| 138 | `host_basemap_build` | `bash scripts/build-basemap-tiles.sh --date {date}` (host) | opcional | 1 | — | host_warmup |
+| 139 | `host_basemap_validate` | `bash scripts/validate-basemap-tiles.sh --date {date}` (host) | opcional | 1 | — | host_basemap_build |
+| 140 | `host_disk_report` | `bash scripts/disk-report.sh --date {date}` (host) | opcional | 1 | — | host_basemap_validate |
+| 141 | `history` | `python -m products.history.build --date {date}` | opcional | 1 | produto history | as_relationships, metricas_ixp_asn, saude_asn |
+| 142 | `transito` | `python -m products.transito.build --date {date}` | opcional | 1 | produto transito | as_relationships, caida_as2org, metricas_ixp_asn, registro_br |

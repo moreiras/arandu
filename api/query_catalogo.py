@@ -294,17 +294,18 @@ SCHEMA: dict[str, dict] = {
             _f("meio", "string", "Meio de acesso predominante",
                enum=["Fibra", "Cabo Coaxial", "Rádio", "Satélite", "Cabo Metálico"]),
             _f("asns", "array[int]",
-               "ASNs do Registro.br com o mesmo CNPJ (fato). Os ligados pela raiz ou pela marca estão em asns_vinculados. Use contains/ncontains.",
+               "ASNs do Registro.br com o mesmo CNPJ (fato). Os ligados pela raiz, pelo grupo ou pela marca estão em asns_vinculados. Use contains/ncontains.",
                example=[265394]),
             _f("asn_vinculo", "string",
                "Vínculo mais forte do CNPJ com algum ASN (decisão D5): cnpj = ASN registrado no Registro.br com o mesmo CNPJ (fato); "
-               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); marca = com a raiz de outra empresa da "
-               "mesma marca na tabela curada (inferido); rede_terceiro = AS de outra empresa cuja rede atende a operadora, pela tabela "
+               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); grupo = com a raiz de outra empresa do mesmo "
+               "grupo econômico, com grau forte ou provável (inferido; o grau, o tipo da ligação e as evidências estão em asns_vinculados da operadora); "
+               "marca = com a raiz de outra empresa da mesma marca na tabela curada (inferido); rede_terceiro = AS de outra empresa cuja rede atende a operadora, pela tabela "
                "curada (inferido, ex.: Nio pela rede da V.tal); estrangeiro = AS de fora do Brasil ligado pela marca (inferido, ex.: Starlink); "
-               "nenhum.", enum=["cnpj", "raiz", "marca", "rede_terceiro", "estrangeiro", "nenhum"]),
+               "nenhum.", enum=["cnpj", "raiz", "grupo", "marca", "rede_terceiro", "estrangeiro", "nenhum"]),
             _f("asns_vinculados", "array[int]",
                "Todos os ASNs ligados ao CNPJ por qualquer vínculo de asn_vinculo (inclui os de `asns`). Use contains/ncontains."),
-            _f("com_asn", "bool", "Tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz, marca ou rede_terceiro (estrangeiro e nenhum = falso)"),
+            _f("com_asn", "bool", "Tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz, grupo, marca ou rede_terceiro (estrangeiro e nenhum = falso)"),
             _f("acessos_compartilhados", "bool",
                "CNPJ com mais de um ASN: o total é atribuído integralmente a CADA um. "
                "NUNCA some ASes do mesmo CNPJ — conta o mesmo assinante várias vezes."),
@@ -332,13 +333,14 @@ SCHEMA: dict[str, dict] = {
             _f("asns", "array[int]", "ASNs da operadora. Use contains/ncontains."),
             _f("asn_vinculo", "string",
                "Vínculo mais forte do CNPJ com algum ASN (decisão D5): cnpj = ASN registrado no Registro.br com o mesmo CNPJ (fato); "
-               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); marca = com a raiz de outra empresa da "
-               "mesma marca na tabela curada (inferido); rede_terceiro = AS de outra empresa cuja rede atende a operadora, pela tabela "
+               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); grupo = com a raiz de outra empresa do mesmo "
+               "grupo econômico, com grau forte ou provável (inferido; o grau, o tipo da ligação e as evidências estão em asns_vinculados da operadora); "
+               "marca = com a raiz de outra empresa da mesma marca na tabela curada (inferido); rede_terceiro = AS de outra empresa cuja rede atende a operadora, pela tabela "
                "curada (inferido, ex.: Nio pela rede da V.tal); estrangeiro = AS de fora do Brasil ligado pela marca (inferido, ex.: Starlink); "
-               "nenhum.", enum=["cnpj", "raiz", "marca", "rede_terceiro", "estrangeiro", "nenhum"]),
+               "nenhum.", enum=["cnpj", "raiz", "grupo", "marca", "rede_terceiro", "estrangeiro", "nenhum"]),
             _f("asns_vinculados", "array[int]",
                "Todos os ASNs ligados ao CNPJ por qualquer vínculo de asn_vinculo (inclui os de `asns`). Use contains/ncontains."),
-            _f("com_asn", "bool", "A operadora tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz, marca ou rede_terceiro"),
+            _f("com_asn", "bool", "A operadora tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz, grupo, marca ou rede_terceiro"),
             _f("mes_referencia", "string", "Mês da declaração ao SICI (AAAA-MM) de que vêm os acessos", example="2026-09"),
             _f("municipio_acessos", "int", "Total de acessos do município (todas)"),
             _f("municipio_operadores", "int", "Quantas operadoras atendem o município"),
@@ -403,13 +405,14 @@ SCHEMA: dict[str, dict] = {
                example=[27699]),
             _f("asn_vinculo", "string",
                "Vínculo mais forte do CNPJ com algum ASN (decisão D5): cnpj = ASN registrado no Registro.br com o mesmo CNPJ (fato); "
-               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); marca = com a raiz de outra empresa da "
-               "mesma marca na tabela curada (inferido); rede_terceiro = AS de outra empresa cuja rede atende a operadora, pela tabela "
+               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); grupo = com a raiz de outra empresa do mesmo "
+               "grupo econômico, com grau forte ou provável (inferido; o grau, o tipo da ligação e as evidências estão em asns_vinculados da operadora); "
+               "marca = com a raiz de outra empresa da mesma marca na tabela curada (inferido); rede_terceiro = AS de outra empresa cuja rede atende a operadora, pela tabela "
                "curada (inferido, ex.: Nio pela rede da V.tal); estrangeiro = AS de fora do Brasil ligado pela marca (inferido, ex.: Starlink); "
-               "nenhum.", enum=["cnpj", "raiz", "marca", "rede_terceiro", "estrangeiro", "nenhum"]),
+               "nenhum.", enum=["cnpj", "raiz", "grupo", "marca", "rede_terceiro", "estrangeiro", "nenhum"]),
             _f("asns_vinculados", "array[int]",
                "Todos os ASNs ligados ao CNPJ por qualquer vínculo de asn_vinculo (inclui os de `asns`). Use contains/ncontains."),
-            _f("com_asn", "bool", "Tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz, marca ou rede_terceiro (estrangeiro e nenhum = falso)"),
+            _f("com_asn", "bool", "Tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz, grupo, marca ou rede_terceiro (estrangeiro e nenhum = falso)"),
             _f("acessos_compartilhados", "bool",
                "CNPJ com mais de um ASN: o total é atribuído integralmente a CADA um. "
                "NUNCA some ASes do mesmo CNPJ."),
@@ -436,13 +439,14 @@ SCHEMA: dict[str, dict] = {
             _f("asns", "array[int]", "ASNs da operadora. Use contains/ncontains."),
             _f("asn_vinculo", "string",
                "Vínculo mais forte do CNPJ com algum ASN (decisão D5): cnpj = ASN registrado no Registro.br com o mesmo CNPJ (fato); "
-               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); marca = com a raiz de outra empresa da "
-               "mesma marca na tabela curada (inferido); rede_terceiro = AS de outra empresa cuja rede atende a operadora, pela tabela "
+               "raiz = com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial (inferido); grupo = com a raiz de outra empresa do mesmo "
+               "grupo econômico, com grau forte ou provável (inferido; o grau, o tipo da ligação e as evidências estão em asns_vinculados da operadora); "
+               "marca = com a raiz de outra empresa da mesma marca na tabela curada (inferido); rede_terceiro = AS de outra empresa cuja rede atende a operadora, pela tabela "
                "curada (inferido, ex.: Nio pela rede da V.tal); estrangeiro = AS de fora do Brasil ligado pela marca (inferido, ex.: Starlink); "
-               "nenhum.", enum=["cnpj", "raiz", "marca", "rede_terceiro", "estrangeiro", "nenhum"]),
+               "nenhum.", enum=["cnpj", "raiz", "grupo", "marca", "rede_terceiro", "estrangeiro", "nenhum"]),
             _f("asns_vinculados", "array[int]",
                "Todos os ASNs ligados ao CNPJ por qualquer vínculo de asn_vinculo (inclui os de `asns`). Use contains/ncontains."),
-            _f("com_asn", "bool", "A operadora tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz, marca ou rede_terceiro"),
+            _f("com_asn", "bool", "A operadora tem ASN brasileiro vinculado: asn_vinculo é cnpj, raiz, grupo, marca ou rede_terceiro"),
             _f("municipio_acessos", "int", "Total de acessos móveis do município (todas)"),
             _f("municipio_operadores", "int", "Quantas operadoras atendem o município"),
             _f("municipio_hhi", "int", "Concentração do município (HHI)."),
@@ -455,10 +459,10 @@ SCHEMA: dict[str, dict] = {
             "a partir do arquivo de Sócios dos dados abertos de CNPJ da Receita "
             "Federal. Uma linha por CNPJ que tem ALGUMA relação societária "
             "detectada com outra operadora da base — CNPJs sem sócio em comum ou "
-            "propriedade cruzada não aparecem aqui. SÓ sócio com participação "
-            "societária liga empresas: administrador, diretor e presidente sem "
-            "participação (qualificações 05, 10, 16 e equivalentes) não ligam; cada "
-            "relação traz `classes_qualificacao` (sem nomes). NÃO inclui percentual de "
+            "propriedade cruzada não aparecem aqui. O grupo reúne participação societária, "
+            "administração em comum, titular (empresário individual), contato, domínio, site e vínculos curados; "
+            "cada relação traz `classes_qualificacao` (sem nomes) e, quando o snapshot tem o plano de vínculos, "
+            "`grau` (forte ou provavel), `tipo_ligacao` e `evidencias` (só o tipo, a fonte e a data; nunca contato, nome ou documento). NÃO inclui percentual de "
             "participação societária (a Receita não divulga isso publicamente): "
             "toda relação é binária (é sócio ou não é), nunca proporcional. "
             "O CPF de sócio pessoa física vem parcialmente mascarado pela Receita "
@@ -476,6 +480,10 @@ SCHEMA: dict[str, dict] = {
                "transitivamente). Mesmo grupo_id = conectados por alguma "
                "cadeia de relações, não necessariamente quadro idêntico entre "
                "todos os membros — para isso, ver `mesmo_grupo`."),
+            _f("grau_no_grupo", "string", "Grau da empresa no grupo: `forte` (ligada ao núcleo do grupo só por ligações fortes) ou `provavel`; ausente em snapshot anterior ao plano de vínculos (tudo conta como forte)",
+               enum=["forte", "provavel"]),
+            _f("tipos_ligacao", "array[string]", "Tipos de ligação desta empresa com o grupo: societaria, gestao, titular, curada, contato, dominio, site. Use contains/ncontains."),
+            _f("sem_outorga", "bool", "Empresa do grupo sem outorga da Anatel (titular de ASN no Registro.br, holding)"),
             _f("tamanho_grupo", "int", "Quantas empresas (raízes de CNPJ de 8 dígitos) fazem parte do grupo_id; matriz e filiais contam uma vez"),
             _f("grupo_inferivel", "bool",
                "`false` só nas sociedades anônimas (natureza jurídica 2046 e 2054 da Receita): o quadro da S.A. traz diretoria e conselho, não acionistas, e por isso não gera ligação "
