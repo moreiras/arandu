@@ -40,7 +40,7 @@ describe('cabeçalho da operadora: grupo no SICI e grupo societário', () => {
   it('empresa sozinha no quadro societário: diz isso e leva ao grupo de uma empresa só', () => {
     montar({ grupoSocietario: resumo({ grupo_id: 'ind_76535764', classificacao: 'individual', tamanho: 1, nome: 'OI S.A.', integrantes: [], integrantes_total: 0 }) })
     const soc = screen.getByTestId('grupo-societario')
-    expect(soc).toHaveTextContent('só este CNPJ, sem ligação societária com outra operadora')
+    expect(soc).toHaveTextContent('só este CNPJ, sem ligação com outra empresa')
     expect(within(soc).getByRole('link', { name: 'ver o grupo' })).toHaveAttribute('href', '/grupo/ind_76535764')
     expect(within(screen.getByTestId('grupo-sici')).getByRole('link', { name: 'CLIENT CO' })).toBeInTheDocument()       // as duas origens divergem (Oi)
   })
@@ -71,7 +71,7 @@ describe('cabeçalho da operadora: grupo no SICI e grupo societário', () => {
     const soc = screen.getByTestId('grupo-societario')
     expect(within(soc).getByTestId('rotulo-sa')).toHaveTextContent('grupo não inferível pelo quadro societário (S.A.)')
     expect(soc).toHaveTextContent('grupo declarado ao SICI: OI')
-    expect(soc).not.toHaveTextContent('só este CNPJ, sem ligação societária')
+    expect(soc).not.toHaveTextContent('só este CNPJ, sem ligação com outra empresa')
     expect(within(soc).getByRole('link', { name: 'ver o grupo' })).toHaveAttribute('href', '/grupo/ind_76535764')
     expect(screen.getByTestId('como-ler')).toHaveTextContent('diretoria e conselho, não acionistas')
     expect(within(screen.getByTestId('grupo-sici')).getByRole('link', { name: 'CLIENT CO' })).toBeInTheDocument()

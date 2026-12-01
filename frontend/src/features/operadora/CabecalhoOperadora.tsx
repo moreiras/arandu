@@ -118,7 +118,7 @@ export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc
                   </>
                 ) : grupoSocietario.tamanho <= 1 ? (
                   <>
-                    <span>só este CNPJ, sem ligação societária com outra operadora</span>
+                    <span>só este CNPJ, sem ligação com outra empresa</span>
                     <Link to={`/grupo/${encodeURIComponent(grupoSocietario.grupo_id)}`} className="text-primario-600 hover:underline font-medium">ver o grupo</Link>
                   </>
                 ) : (

@@ -1368,6 +1368,12 @@ export type TipoRelacaoSocietaria =
   | 'socios_em_comum'
   | 'controle_parcial_exercido'
   | 'controle_parcial_recebido'
+  | 'vinculo_curado'
+  | 'gestao'
+  | 'titular'
+  | 'contato'
+  | 'dominio'
+  | 'site'
 
 export interface GrupoSocietarioMunicipio {
   ibge: string
@@ -1489,6 +1495,10 @@ export interface EmpresaRelacionada {
   cnpj: string
   empresa: string
   tipo_relacao: TipoRelacaoSocietaria
+  /** Grau da ligação direta (plano de vínculos): `forte` ou `provavel`; ausente em snapshots anteriores. */
+  grau?: GrauNoGrupo
+  tipo_ligacao?: TipoLigacao
+  evidencias?: EvidenciaVinculo[]
   asns: number[]
   socios_em_comum?: number
   nomes_em_comum?: string[]

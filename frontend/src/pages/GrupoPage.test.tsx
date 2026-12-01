@@ -199,7 +199,7 @@ describe('/grupo/:id: D5 (PT-10)', () => {
   it('aba Relações: força da evidência e classe de qualificação por ligação, e a regra de ligação', async () => {
     const rel = {
       ...relacoes, classes: { socio: 'sócio', socio_administrador: 'sócio-administrador' }, forcas: { forte: 'quadro idêntico, participação de uma empresa na outra ou 2 ou mais sócios em comum', fraca: 'um único sócio em comum' },
-      regra_ligacao: 'Só sócio com participação societária liga empresas. Administrador, diretor e presidente sem participação não ligam.', resumo: { ligacoes: 2, fortes: 1, fracas: 1 },
+      regra_ligacao: 'Liga empresas a participação societária, a administração em comum e outros vínculos, cada um com o grau.', resumo: { ligacoes: 2, fortes: 1, fracas: 1 },
       ligacoes: [{ ...relacoes.ligacoes[0], forca: 'forte', classes_qualificacao: ['socio_administrador'] }, { ...relacoes.ligacoes[1], tipo: 'socios_em_comum', tipo_rotulo: 'Sócios em comum', socios: 1, forca: 'fraca', classes_qualificacao: ['socio'] }],
     }
     server.use(http.get('*/api/v1/grupos/g1', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('include') === 'relacoes' ? { ...comNome, relacoes: rel } : comNome)))
@@ -209,7 +209,7 @@ describe('/grupo/:id: D5 (PT-10)', () => {
     expect(within(t).getByText('fraca (1 sócio)')).toBeInTheDocument()
     expect(within(t).getByText('sócio-administrador')).toBeInTheDocument()
     expect(within(t).getByText('sócio')).toBeInTheDocument()
-    expect(screen.getByTestId('grupo-regra-ligacao')).toHaveTextContent('Administrador, diretor e presidente sem participação não ligam')
+    expect(screen.getByTestId('grupo-regra-ligacao')).toHaveTextContent('a administração em comum e outros vínculos')
     expect(screen.getByTestId('grupo-forca-resumo')).toHaveTextContent('1 de 2 ligações são fortes')
     expect(screen.getByTestId('grupo-forca-resumo')).toHaveTextContent('pode ser homonímia')
   })

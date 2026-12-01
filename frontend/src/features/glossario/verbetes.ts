@@ -342,7 +342,7 @@ export const VERBETES: Verbete[] = [
     veja: ['acesso', 'cone-de-clientes', 'grupo-economico'] },
   { id: 'grupo-economico', termo: 'Grupo econômico', categoria: 'mercado',
     definicao: 'Conjunto de empresas sob controle ou propriedade comum.',
-    noSite: 'O grupo é inferido do quadro societário da Receita Federal: só sócio com participação liga empresas, e o grupo reúne as empresas ligadas em cadeia. Grupo parcial não prova controle. O campo de grupo do SICI é outra fonte, com poucos valores.',
+    noSite: 'O grupo é inferido e reúne as empresas ligadas em cadeia por participação societária e administração em comum (quadro de sócios da Receita Federal), titular de empresa individual, contato, domínio e site em comum e vínculos conferidos em fonte pública. Cada ligação tem um grau, forte ou provável, e as duas entram no grupo, sempre rotuladas. Grupo inferido não prova controle. O campo de grupo do SICI é outra fonte, com poucos valores.',
     link: { to: '/grupos', rotulo: 'Grupos econômicos' },
     veja: ['cnpj', 'hhi', 'sem-declaracao-sici'] },
   { id: 'usuarios-estimados', termo: 'Usuários estimados (APNIC)', categoria: 'mercado',

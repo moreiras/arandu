@@ -372,15 +372,16 @@ export function GruposPage() {
       <div className="mb-4">
         <h1 className="text-titulo-1 text-gray-900">Grupos de Empresas</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Cruzamento de quadro societário entre operadoras (SCM/SMP/STFC/SeAC), a partir
-          dos dados abertos de CNPJ da Receita Federal. {fmt(data.total_grupos ?? data.total)} grupos
+          Grupos de empresas ligadas pelo quadro societário (dados abertos de CNPJ da Receita Federal), por contato, domínio e site
+          em comum e por vínculos conferidos em fonte pública. {fmt(data.total_grupos ?? data.total)} grupos
           identificados neste snapshot ({date}), além de {fmt(data.total_individuais ?? 0)} empresas
-          individuais (sem ligação societária com nenhuma outra operadora), listadas como grupos de
+          individuais (sem ligação com nenhuma outra empresa), listadas como grupos de
           uma empresa só. Nenhum grupo traz percentual de participação, porque a Receita não o divulga publicamente.
         </p>
         <p className="text-xs text-gray-500 mt-1" data-testid="grupos-regras">
-          Só sócio com participação societária liga empresas: administrador, diretor e presidente sem participação não ligam (em sociedade anônima o quadro traz a diretoria, não os
-          acionistas). O grupo é inferido e reúne as empresas ligadas em cadeia; a força de cada ligação está na página do grupo. O nome do grupo vem da marca curada, se houver, e
+          Ligam empresas a participação societária, a administração em comum (inclusive a diretoria de sociedade anônima), o titular de empresa individual, o contato, o
+          domínio e o site em comum e os vínculos conferidos em fonte pública. Cada ligação tem um grau, forte ou provável, e as duas entram no grupo; a página do grupo mostra o
+          tipo e o grau de cada empresa. O grupo é inferido e reúne as empresas ligadas em cadeia. O nome do grupo vem da marca curada, se houver, e
           senão do nome do CNPJ com mais acessos fixos declarados ao SICI: é um rótulo de navegação, não afirma controle de uma empresa sobre outra. O identificador do grupo é o menor CNPJ básico do
           conjunto; links com identificadores antigos são redirecionados.
         </p>
