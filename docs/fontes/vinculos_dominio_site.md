@@ -13,9 +13,9 @@ Produtor `dominio_site` do vínculo entre empresas (plano-melhoria-vinculos.md, 
 | Módulo / arquivo | `sources.vinculos_dominio_site.enrich` |
 | Publicável | não (exposição: nenhuma) |
 | Política de falha | opcional |
-| Cadência (origem atualiza) | continua |
-| Coleta hoje → alvo | diaria → diaria |
-| Frescor máximo | 30d |
+| Cadência (origem atualiza) | semanal |
+| Coleta hoje → alvo | semanal → semanal |
+| Frescor máximo | 8d |
 | Chaves | `cnpj` |
 | Entradas | `rdap_dominios`, `sites_cnpj`, `anatel_scm`, `anatel_smp`, `anatel_stfc`, `anatel_seac`, `rdap_contatos`, `peeringdb_networks`, `registro_br` |
 | Amostra de teste | `tests/fixtures/raw/rdap_dominios/` |

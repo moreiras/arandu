@@ -11,10 +11,10 @@ descricao: 'Produtor `dominio_site` do vínculo entre empresas (plano-melhoria-v
   publica também o CNPJ da outra empresa ou só uma outra raiz, provável com 3 raízes ou mais) e `redirecionamento_dominio` (tipo `dominio`, provável). Domínio usado por mais de 3 raízes é de terceiro e não liga. A aresta leva
   só as raízes, o tipo, o grau e a evidência {tipo, fonte, data}: nunca domínio, URL, e-mail nem conteúdo de página. Lido pelo agrupamento (`socios_grupos`), que o combina às demais arestas.'
 cadencia:
-  fonte_atualiza: continua
-  coleta: diaria
-  coleta_atual: diaria
-  frescor_maximo: 30d
+  fonte_atualiza: semanal
+  coleta: semanal
+  coleta_atual: semanal
+  frescor_maximo: 8d
 politica_falha: opcional
 entradas:
 - rdap_dominios
