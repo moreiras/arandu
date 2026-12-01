@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Qualificação do sócio (tabela da Receita Federal) e a regra de quem liga empresas no agrupamento societário (decisão D5).
+"""Qualificação do sócio (tabela da Receita Federal) e a regra de quem liga empresas no agrupamento (decisões D5, M1 e M3).
 
 Fonte e conferência: tabela "Qualificações" dos dados abertos do CNPJ da Receita Federal, arquivo `Qualificacoes.zip` da pasta 2026-11 do compartilhamento
 público (`collection.receita_federal.compartilhamento_url` em config/settings.yaml; coletor em `sources/receita_socios`), consultado em 2026-11-25 em
@@ -12,13 +12,16 @@ O arquivo tem 68 códigos (00 e 05 a 79, com lacunas) e as descrições estão e
   * os 67 códigos do arquivo além do 00 estão classificados abaixo, e a descrição de cada um é a oficial (`OFICIAL`); o 00 ("Não informada") e o 69 não ligam;
   * 12 códigos que esta tabela usava vindos de uma reprodução de terceiros (turicas/socios-brasil) **não existem no arquivo oficial** de 2026-11: 1 a 4 (acionistas), 6, 7, 27, 36, 44, 45, 76 e 77.
     Ficam por serem códigos históricos que quadros antigos podem ter; estão em `FORA_DO_ARQUIVO_OFICIAL`;
-  * a classe de ligação (liga ou não liga) é decisão do projeto, **a confirmar pelo mantenedor**, para os códigos de `A_CONFIRMAR`: onde a descrição oficial não diz se há participação
+  * a classe de ligação é decisão do projeto, **a confirmar pelo mantenedor**, para os códigos de `A_CONFIRMAR`: onde a descrição oficial não diz se há participação
     (titular, empresário, produtor rural, fundador, sociedades consorciada e filiada, cotas em tesouraria, beneficiário final, não informada) e os que só existiam fora do arquivo oficial.
 
-Regra adotada: só quem tem **participação societária** gera aresta. Administrador, conselheiro, diretor, presidente e vice-presidente (cargos de
-gestão), assim como procurador, tutor, inventariante e demais representantes, não ligam empresas: uma pessoa em comum na diretoria não prova
-propriedade comum. Código ausente ou fora da tabela fica em `nao_classificada` e também não liga (a ausência de evidência não vira ligação).
-Sócio-administrador (28, 49, 74) tem participação e liga.
+Regra adotada, em dois modos de ligação entre empresas (a pessoa é a mesma: nome normalizado e dígitos visíveis do CPF):
+  * **participação** (vínculo societário): quem tem participação societária (classes `socio`, `socio_administrador`, `acionista`, `titular`) em duas empresas liga as duas.
+    Sócio-administrador (28, 49, 74) tem participação e liga;
+  * **gestão** (vínculo operacional, decisão M3 de 2026-12-01): quem exerce cargo de administração (classe `administracao`: administrador, conselheiro de administração,
+    diretor, presidente, vice-presidente) numa empresa e tem participação ou também administração em outra liga as duas, inclusive no quadro de sociedade anônima.
+    Procurador, tutor, inventariante, liquidante e demais representantes (classe `representacao`) **não** ligam por nenhum dos modos: costumam ser advogados e contadores
+    de várias empresas, e a ausência de evidência não vira ligação. Código ausente ou fora da tabela (`nao_classificada`) também não liga.
 """
 from __future__ import annotations
 
@@ -29,9 +32,9 @@ CLASSES: dict[str, tuple[bool, str, tuple[int, ...]]] = {
     "socio_administrador": (True, "Sócio-gerente e sócio-administrador (têm participação e gestão)", (28, 49, 74)),
     "acionista": (True, "Acionista, controlador, diretor ou presidente que consta como acionista", (1, 2, 3, 4)),
     "titular": (True, "Titular de empresa individual, empresário e produtor rural (dono único)", (34, 50, 59, 65, 66, 67, 68, 78, 79)),
-    "administracao": (False, "Cargo de gestão sem participação societária: administrador, conselheiro de administração, diretor, presidente, vice-presidente e gerente-delegado",
+    "administracao": (False, "Cargo de gestão sem participação societária (liga por gestão, não por participação): administrador, conselheiro de administração, diretor, presidente, vice-presidente e gerente-delegado",
                       (5, 8, 10, 16, 36, 70, 71, 72, 73, 77)),
-    "representacao": (False, "Representação ou função sem participação: procurador, tutor, curador, inventariante, liquidante, interventor, síndico, secretário, tesoureiro, "
+    "representacao": (False, "Representação ou função sem participação (não liga por nenhum modo): procurador, tutor, curador, inventariante, liquidante, interventor, síndico, secretário, tesoureiro, "
                       "pai e mãe de menor, tabelião, oficial de registro, responsável, administrador judicial, diplomata, cônsul, fundador, protetor, comissário, outros",
                       (6, 7, 9, 11, 12, 13, 14, 15, 17, 18, 19, 32, 33, 35, 39, 40, 41, 42, 43, 46, 51, 54, 60, 61, 62, 63, 64, 75, 76)),
 }
@@ -114,7 +117,8 @@ FORA_DO_ARQUIVO_OFICIAL = frozenset({1, 2, 3, 4, 6, 7, 27, 36, 44, 45, 76, 77})
 A_CONFIRMAR = frozenset({0, 20, 21, 34, 50, 54, 59, 63, 65, 66, 67, 68, 69, 75, 78, 79}) | FORA_DO_ARQUIVO_OFICIAL
 
 _POR_CODIGO = {cod: classe for classe, (_liga, _d, cods) in CLASSES.items() for cod in cods}
-CLASSES_QUE_LIGAM = frozenset(c for c, (liga, _d, _c) in CLASSES.items() if liga)
+CLASSES_QUE_LIGAM = frozenset(c for c, (liga, _d, _c) in CLASSES.items() if liga)       # por participação societária
+CLASSES_DE_GESTAO = frozenset({"administracao"})                                          # cargo de administração, sem participação
 
 
 def classe_da_qualificacao(codigo: str | int | None) -> str:
@@ -129,9 +133,24 @@ def liga_empresas(codigo: str | int | None) -> bool:
     return classe_da_qualificacao(codigo) in CLASSES_QUE_LIGAM
 
 
+def liga_por_gestao(codigo: str | int | None) -> bool:
+    """Cargo de administração (classe `administracao`): lado administrador do vínculo de gestão."""
+    return classe_da_qualificacao(codigo) in CLASSES_DE_GESTAO
+
+
+def participa_ou_administra(codigo: str | int | None) -> bool:
+    """Qualquer qualificação de participação ou de administração: o outro lado do vínculo de gestão."""
+    return liga_empresas(codigo) or liga_por_gestao(codigo)
+
+
 def regra_publicada() -> dict:
     """A regra em forma publicável (sem nomes): classes, se ligam, e os códigos."""
     return {"fonte": "Receita Federal, dados abertos do CNPJ, tabela de qualificação do sócio (Qualificacoes.zip, pasta 2026-11, consultada em 2026-11-25)",
             "a_confirmar": [f"{c:02d}" for c in sorted(A_CONFIRMAR)],
-            "classes": {c: {"liga": liga, "descricao": d, "codigos": [f"{x:02d}" for x in cods]} for c, (liga, d, cods) in CLASSES.items()},
-            "nao_classificada": {"liga": False, "descricao": "código ausente ou fora da tabela adotada", "codigos": []}}
+            "modos": {"participacao": "a mesma pessoa (ou a mesma holding) com qualificação de participação nas duas empresas: vínculo societário",
+                      "gestao": "a mesma pessoa com cargo de administração numa empresa e qualquer qualificação de participação ou administração na outra, "
+                                "inclusive no quadro de sociedade anônima: vínculo operacional de gestão (decisão M3)"},
+            "classes": {c: {"liga": liga, "liga_por": (["participacao"] if liga else []) + (["gestao"] if c in CLASSES_DE_GESTAO else []),
+                            "gestao_do_outro_lado": liga or c in CLASSES_DE_GESTAO, "descricao": d, "codigos": [f"{x:02d}" for x in cods]}
+                        for c, (liga, d, cods) in CLASSES.items()},
+            "nao_classificada": {"liga": False, "liga_por": [], "descricao": "código ausente ou fora da tabela adotada", "codigos": []}}
