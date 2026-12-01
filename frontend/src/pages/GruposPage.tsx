@@ -578,7 +578,7 @@ export function GruposPage() {
                       </button>
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap"><ClassificacaoBadge c={g.classificacao} /></td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{g.tamanho}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{g.tamanho}{g.graus && g.graus.provavel > 0 && <span className="block text-xs font-normal text-gray-500" data-testid="grupo-provaveis">{g.graus.provavel} por vínculo provável</span>}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{fmt(g.assinantes)}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{fmt(g.usuarios_apnic)}</td>
                     <td className="px-4 py-2.5"><SimNao v={g.visibilidade_bgp} /></td>

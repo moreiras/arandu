@@ -26,7 +26,7 @@ export const CARTOES = (dados as unknown as { cartoes: Cartao[] }).cartoes
 
 /** Rótulo de tela para valores codificados de um campo usado como complemento da linha (o vínculo ASN ↔ CNPJ da decisão D5). */
 const ROTULOS_CAMPO: Record<string, Record<string, string>> = {
-  asn_vinculo: { cnpj: 'ASN no mesmo CNPJ', raiz: 'ASN pela raiz do CNPJ (inferido)', marca: 'ASN pela marca (inferido)', rede_terceiro: 'ASN da rede de outra empresa (inferido)', estrangeiro: 'AS estrangeiro (inferido)', nenhum: 'sem AS vinculado' },
+  asn_vinculo: { cnpj: 'ASN no mesmo CNPJ', raiz: 'ASN pela raiz do CNPJ (inferido)', grupo: 'ASN de outra empresa do grupo (inferido)', marca: 'ASN pela marca (inferido)', rede_terceiro: 'ASN da rede de outra empresa (inferido)', estrangeiro: 'AS estrangeiro (inferido)', nenhum: 'sem AS vinculado' },
 }
 
 /** Texto do complemento: o rótulo do valor quando o campo tem um, senão o próprio valor. */
