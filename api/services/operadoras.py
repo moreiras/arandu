@@ -16,7 +16,8 @@ import threading
 from typing import Optional
 
 from api.store import _log, _strip_scm_contacts
-from core import marcas
+from core import marcas, vinculos
+from api.services.grupo_relacoes import evidencias_publicas
 from core.cpf import sem_socios_pessoa_fisica
 from core.nome_grupo import nome_do_grupo
 from core.outorgas import eh_outorga
@@ -24,19 +25,39 @@ from core.sociedade_anonima import marca_do_cnpj
 
 
 #: Vínculo ASN ↔ CNPJ (decisão D5), do mais forte ao mais fraco. `cnpj`: o ASN está registrado no Registro.br com o mesmo CNPJ de 14 dígitos (fato);
-#: `raiz`: com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial da mesma pessoa jurídica (inferido); `marca`: com a raiz de outra empresa da mesma marca na
-#: tabela curada `config/curada_marcas_operadoras.yaml` (inferido); `rede_terceiro`: AS de OUTRA empresa cuja rede atende a operadora, pela seção
+#: `raiz`: com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial da mesma pessoa jurídica (inferido); `grupo`: com a raiz de OUTRA empresa do mesmo
+#: grupo econômico (`grupo_id`), seja a ligação participação societária, administração em comum, titular, contato, domínio, site ou vínculo curado
+#: (inferido, com o `grau` da ligação, forte ou provável, e o tipo; decisões M1 e M2 do plano de vínculos); `marca`: com a raiz de outra empresa da mesma
+#: marca na tabela curada `config/curada_marcas_operadoras.yaml` (inferido); `rede_terceiro`: AS de OUTRA empresa cuja rede atende a operadora, pela seção
 #: `redes_de_terceiro` da mesma tabela (inferido; a Nio, sem ASN próprio, pela rede da V.tal); `estrangeiro`: AS de fora do Brasil ligado à marca pela
 #: seção `asns_estrangeiros` (inferido, rótulo próprio). `nenhum`: nada disso.
-VINCULOS_ASN = ("cnpj", "raiz", "marca", "rede_terceiro", "estrangeiro")
-SELO_VINCULO = {"cnpj": "fato", "raiz": "inferido", "marca": "inferido", "rede_terceiro": "inferido", "estrangeiro": "inferido"}
+VINCULOS_ASN = ("cnpj", "raiz", "grupo", "marca", "rede_terceiro", "estrangeiro")
+SELO_VINCULO = {"cnpj": "fato", "raiz": "inferido", "grupo": "inferido", "marca": "inferido", "rede_terceiro": "inferido", "estrangeiro": "inferido"}
+#: vínculos que contam como "tem ASN brasileiro" (`com_asn`): todos menos o estrangeiro
+VINCULOS_COM_ASN = ("cnpj", "raiz", "grupo", "marca", "rede_terceiro")
 REGRA_VINCULO = ("Vínculo ASN ↔ CNPJ: `cnpj` = ASN registrado no Registro.br com o mesmo CNPJ (fato); `raiz` = com outro CNPJ da mesma raiz de 8 dígitos, matriz "
-                 "ou filial (inferido); `marca` = com a raiz de outra empresa da mesma marca na tabela curada do projeto (inferido); `rede_terceiro` = AS de outra "
+                 "ou filial (inferido); `grupo` = com a raiz de outra empresa do mesmo grupo econômico, ligada por participação societária, administração em "
+                 "comum, titular, contato, domínio, site ou vínculo curado, com o `grau` da ligação (`forte` ou `provavel`) e o tipo em `tipo_ligacao` (inferido); "
+                 "`marca` = com a raiz de outra empresa da mesma marca na tabela curada do projeto (inferido); `rede_terceiro` = AS de outra "
                  "empresa cuja rede atende a operadora, pela tabela curada (inferido); `estrangeiro` = AS de fora do "
                  "Brasil ligado pela marca (inferido); `nenhum` = nenhum desses. Somas de rede usam só `cnpj` e `raiz` (a mesma pessoa jurídica).")
 
+#: Tipo de ligação da relação do quadro de sócios quando o documento de grupos ainda não traz `tipo_ligacao` (snapshots anteriores ao plano de vínculos).
+TIPO_DA_RELACAO = {"vinculo_curado": "curada"}
+
 
 LIMITE_INTEGRANTES_CABECALHO = 12     # integrantes do grupo societário listados no cabeçalho da operadora; o resto vai no link para o grupo
+
+
+def _so_evidencia_publica(doc: Optional[dict]) -> Optional[dict]:
+    """Deixa em cada relação do documento de grupos só o tipo, a fonte, a data e a frequência das evidências (`CHAVES_EVIDENCIA`): o que vier a mais
+    (valor de contato, nome, documento) não chega a nenhuma resposta, mesmo que um produtor o grave por engano. No próprio objeto."""
+    for r in ((doc or {}).get("by_cnpj") or {}).values():
+        for lista in ("mesmo_grupo", "relacionadas_parcial"):
+            for e in r.get(lista) or []:
+                if "evidencias" in e:
+                    e["evidencias"] = evidencias_publicas(e["evidencias"])
+    return doc
 
 
 class OperadorasService:
@@ -234,7 +255,7 @@ class OperadorasService:
             else:
                 try:
                     with gzip.open(path, "rt", encoding="utf-8") as f:
-                        self._socios_grupos_cache[date_str] = sem_socios_pessoa_fisica(json.load(f))      # snapshots antigos ainda trazem sócio pessoa física
+                        self._socios_grupos_cache[date_str] = _so_evidencia_publica(sem_socios_pessoa_fisica(json.load(f)))      # snapshots antigos ainda trazem sócio pessoa física
                 except Exception:
                     _log.warning("failed to load grupos_societarios.json.gz for %s", date_str)
                     self._socios_grupos_cache[date_str] = None
@@ -308,6 +329,7 @@ class OperadorasService:
                 "tamanho": g.get("tamanho", len(g.get("cnpjs", []))),
                 "cnpjs": g.get("cnpjs", []),
                 **({"curado": g["curado"]} if g.get("curado") else {}),
+                **({"membros": g["membros"]} if g.get("membros") else {}),
             }
             for g in socios_data.get("grupos", [])
         ]
@@ -339,6 +361,73 @@ class OperadorasService:
                     por_basico[c[:8]] = g["grupo_id"]
             atual = self._query_tables[chave] = (por_id, por_basico)
         return atual
+
+    def _grupo_info(self, date_str: str, g: dict) -> dict:
+        """Composição de um grupo por empresa (raiz de 8 dígitos), cacheada por data: `membros` {raiz: {cnpj_basico, cnpjs, grau, tipos, sem_outorga,
+        papel?}} e `pares` {(raiz, raiz): [evidência]} com as evidências das ligações diretas (só tipo, fonte, data e frequência).
+
+        Com `membros` no documento de grupos (contrato de vínculos §3) vale o que ele traz. Sem ele (snapshots anteriores ao plano de vínculos) todo
+        membro conta como `forte` e os `tipos` vêm da relação direta do quadro de sócios (`societaria`; `curada` para o vínculo curado).
+        Empresa individual (`ind_…`) não tem ligação: `membros` vazio."""
+        cache = self._query_tables.setdefault(f"{date_str}/grupo_info", {})
+        atual = cache.get(g["grupo_id"])
+        if atual is not None:
+            return atual
+        membros: dict[str, dict] = {}
+        pares: dict[tuple[str, str], list[dict]] = {}
+        if not g["grupo_id"].startswith("ind_"):
+            by = (self._load_socios_grupos(date_str) or {}).get("by_cnpj") or {}
+            cnpjs_por_raiz: dict[str, list[str]] = {}
+            for c in g["cnpjs"]:
+                cnpjs_por_raiz.setdefault(c[:8], []).append(c)
+            doc = {m["cnpj_basico"]: m for m in g.get("membros") or [] if m.get("cnpj_basico")}
+            tipos_da_relacao: dict[str, set[str]] = {r: set() for r in cnpjs_por_raiz}
+            for c in g["cnpjs"]:
+                for lista in ("mesmo_grupo", "relacionadas_parcial"):
+                    for e in (by.get(c) or {}).get(lista) or []:
+                        outra = (e.get("cnpj") or "")[:8]
+                        if outra == c[:8] or outra not in cnpjs_por_raiz:
+                            continue
+                        tipos_da_relacao[c[:8]].add(e.get("tipo_ligacao") or TIPO_DA_RELACAO.get(e.get("tipo_relacao"), "societaria"))
+                        evs = pares.setdefault(tuple(sorted((c[:8], outra))), [])
+                        evs[:] = evidencias_publicas(evs + (e.get("evidencias") or []))
+            ordem_tipos = {t: i for i, t in enumerate(vinculos.TIPOS)}
+            for raiz in sorted(cnpjs_por_raiz):
+                m = doc.get(raiz) or {}
+                tipos = m["tipos"] if "tipos" in m else sorted(tipos_da_relacao[raiz], key=lambda t: ordem_tipos.get(t, 99))
+                membros[raiz] = {
+                    "cnpj_basico": raiz, "cnpjs": sorted(cnpjs_por_raiz[raiz]),
+                    "grau": m.get("grau") if m.get("grau") in vinculos.GRAUS_NO_GRUPO else "forte",
+                    "tipos": list(tipos or []),
+                    "sem_outorga": bool(m["sem_outorga"]) if "sem_outorga" in m else self._sem_outorga(date_str, cnpjs_por_raiz[raiz]),
+                    **({"papel": m["papel"]} if m.get("papel") else {}),
+                }
+        atual = cache[g["grupo_id"]] = {"membros": membros, "pares": pares}
+        return atual
+
+    def _nome_do_membro(self, date_str: str, cnpjs: list[str]) -> Optional[str]:
+        """Nome de uma empresa do grupo: o nome comercial de um dos CNPJs (o de mais acessos primeiro) ou, sem outorga, a razão social do cadastro do ASN que ela
+        registra; None se nenhuma fonte tem nome (quem exibe não mostra o CNPJ como nome). A regra de pessoa natural (EI e MEI) age na saída, pelo `cnpj_basico`."""
+        for c in sorted(cnpjs, key=lambda c: (-((self.sici_for_cnpj(date_str, c) or {}).get("acessos", 0)), c)):
+            nome = self.nome_comercial_do_cnpj(date_str, c)
+            if nome:
+                return nome
+        geo = self._load_geo_orgs(date_str) or {}
+        for c in cnpjs:
+            for asn in self.cnpj_asns_index(date_str).get(c, []):
+                nome = ((geo.get(str(asn)) or {}).get("razao_social") or "").strip()
+                if nome:
+                    return nome
+        return None
+
+    def _sem_outorga(self, date_str: str, cnpjs: list[str]) -> bool:
+        return not any(any(self.outorgas_flags_for_cnpj(date_str, c).values()) for c in cnpjs)
+
+    def grupo_do_cnpj(self, date_str: str, cnpj: str) -> Optional[dict]:
+        """O grupo (de `_grupos_e_individuais`) que contém a raiz do CNPJ, ou None."""
+        por_id, por_basico = self._grupos_indice(date_str)
+        gid = por_basico.get(cnpj[:8])
+        return por_id.get(gid) if gid else None
 
     def grupo_equivalente(self, date_str: str, grupo_id: str) -> Optional[str]:
         """Id atual do grupo para um `grupo_id` antigo (GRUPO-E14): o id de snapshots anteriores era a raiz da union-find (`grp_` + um CNPJ básico
@@ -385,15 +474,22 @@ class OperadorasService:
         for g in self._grupos_e_individuais(date_str):
             cnpjs = g["cnpjs"]
             raizes_sa = {c[:8] for c in cnpjs if sa_por_cnpj.get(c)}
+            info = self._grupo_info(date_str, g)
+            fortes = {r for r, m in info["membros"].items() if m["grau"] == "forte"} if info["membros"] else {c[:8] for c in cnpjs}
             assinantes = 0
+            assinantes_fortes = 0
             assinantes_por_cnpj: dict[str, int] = {}
             municipios: dict[str, dict] = {}
+            municipios_fortes: set[str] = set()
             for cnpj in cnpjs:
                 agg = self.sici_for_cnpj(date_str, cnpj)
                 if agg:
                     acessos_cnpj = agg.get("acessos", 0)
                     assinantes += acessos_cnpj
                     assinantes_por_cnpj[cnpj] = acessos_cnpj
+                    if cnpj[:8] in fortes:
+                        assinantes_fortes += acessos_cnpj
+                        municipios_fortes.update(agg.get("por_municipio", {}))
                     for ibge, mun in agg.get("por_municipio", {}).items():
                         entry = municipios.setdefault(ibge, {
                             "ibge": ibge, "nome": mun.get("nome", ""), "uf": mun.get("uf", ""),
@@ -406,6 +502,7 @@ class OperadorasService:
             # a soma é sobre o conjunto de ASNs, então um ASN com dois CNPJs do grupo não conta duas vezes
             vinculados = self.asns_do_grupo(date_str, cnpjs)
             asns_do_grupo = {v["asn"] for v in vinculados}
+            asns_fortes = {v["asn"] for v in vinculados if v["grau"] == "forte"}
 
             usuarios_apnic = sum(
                 (asn_map.get(asn, {}).get("apnic_users") or 0) for asn in asns_do_grupo
@@ -432,6 +529,16 @@ class OperadorasService:
                 key=lambda c: -c["assinantes"],
             )
 
+            membros_out = [
+                {**{k: v for k, v in m.items() if k != "tipos"},
+                 "empresa": self._nome_do_membro(date_str, m["cnpjs"]),
+                 "tipos": [{"tipo": t, "rotulo": vinculos.ROTULO_TIPO.get(t, t)} for t in m["tipos"]],
+                 "asns": sorted({a for c in m["cnpjs"] for a in cnpj_asns.get(c, [])} | {v["asn"] for v in vinculados if v["cnpj_registro"][:8] == m["cnpj_basico"]})}
+                for m in info["membros"].values()
+            ]
+            graus = {gr: sum(1 for m in info["membros"].values() if m["grau"] == gr) for gr in vinculos.GRAUS_NO_GRUPO} if info["membros"] \
+                else {"forte": len({c[:8] for c in cnpjs}), "provavel": 0}
+
             rows.append({
                 "grupo_id": g["grupo_id"],
                 **nome_do_grupo(cnpjs, assinantes_por_cnpj, lambda c: self._display_name_for_cnpj(date_str, c), curada_marcas, g.get("curado")),
@@ -444,6 +551,16 @@ class OperadorasService:
                 "visibilidade_bgp": visibilidade_bgp,
                 "asns": sorted(asns_do_grupo),                                       # vínculos `cnpj` e `raiz` (D5)
                 "asns_raiz": [v["asn"] for v in vinculados if v["vinculo"] == "raiz"],    # os que entram só pela raiz (filial que não está no grupo)
+                "membros": membros_out,        # uma entrada por empresa (raiz); `[]` na empresa individual
+                "graus": graus,                # empresas por grau no grupo: o que depende de vínculo provável aparece aqui
+                # as mesmas somas só com as empresas de grau forte (e fato), para quem quiser o recorte mais seguro (decisão M2)
+                "somas_fortes": {
+                    "assinantes": assinantes_fortes,
+                    "usuarios_apnic": sum((asn_map.get(a, {}).get("apnic_users") or 0) for a in asns_fortes),
+                    "asns": len(asns_fortes),
+                    "municipios": len(municipios_fortes),
+                    "empresas": graus["forte"],
+                },
                 "cnpjs": cnpjs_out,
                 "municipios": sorted(municipios.values(), key=lambda m: -m["acessos"]),
             })
@@ -653,7 +770,8 @@ class OperadorasService:
 
     def asns_vinculados(self, date_str: str, cnpj: str) -> list[dict]:
         """ASNs ligados a um CNPJ, um por ASN com o vínculo mais forte (`VINCULOS_ASN`): `{asn, vinculo, selo, cnpj_registro, marca?, base?, data?}`,
-        em ordem de vínculo e ASN. `cnpj_registro` é o CNPJ do ASN no Registro.br (nulo no `estrangeiro`)."""
+        em ordem de vínculo e ASN. `cnpj_registro` é o CNPJ do ASN no Registro.br (nulo no `estrangeiro`). O vínculo `grupo` traz `grau` (`forte` ou
+        `provavel`), `tipo_ligacao` (lista de tipos de `core.vinculos.TIPOS`) e `evidencias` (só tipo, fonte, data e frequência da ligação direta, se houver)."""
         cnpj = "".join(c for c in (cnpj or "") if c.isdigit())
         if len(cnpj) != 14:
             return []
@@ -674,6 +792,17 @@ class OperadorasService:
                 por(asn, "cnpj", cnpj_registro=reg)
         for asn, reg in registrados:
             por(asn, "raiz", cnpj_registro=reg)
+        g = self.grupo_do_cnpj(date_str, cnpj)
+        if g and g["grupo_id"].startswith("grp_"):
+            info = self._grupo_info(date_str, g)
+            eu = info["membros"].get(raiz) or {}
+            for outra, m in info["membros"].items():
+                if outra == raiz:
+                    continue
+                # a ligação vale o que vale o seu elo mais fraco: duas empresas só são "forte" entre si se as duas são fortes no grupo
+                grau = "forte" if m["grau"] == "forte" and eu.get("grau", "forte") == "forte" else "provavel"
+                for asn, reg in idx["por_raiz"].get(outra, ()):
+                    por(asn, "grupo", grau=grau, tipo_ligacao=list(m["tipos"]), evidencias=list(info["pares"].get(tuple(sorted((raiz, outra)))) or []), cnpj_registro=reg)
         for m in idx["marcas_por_raiz"].get(raiz, ()):
             for outra in m["raizes"]:
                 if outra != raiz:
@@ -692,7 +821,7 @@ class OperadorasService:
         return out
 
     def asn_vinculo(self, date_str: str, cnpj: str) -> str:
-        """O vínculo mais forte do CNPJ com algum ASN (`cnpj`, `raiz`, `marca`, `rede_terceiro`, `estrangeiro`) ou `nenhum`."""
+        """O vínculo mais forte do CNPJ com algum ASN (`cnpj`, `raiz`, `grupo`, `marca`, `rede_terceiro`, `estrangeiro`) ou `nenhum`."""
         v = self.asns_vinculados(date_str, cnpj)
         return v[0]["vinculo"] if v else "nenhum"
 
@@ -702,28 +831,32 @@ class OperadorasService:
 
     def vinculo_resumo(self, date_str: str, cnpj: str) -> dict:
         """Campos do vínculo numa linha de collection: `asn_vinculo`, `asns_vinculados` (todos os vínculos) e `com_asn` (algum ASN brasileiro
-        ligado: `cnpj`, `raiz`, `marca` ou `rede_terceiro`; o `estrangeiro` não conta)."""
+        ligado: `cnpj`, `raiz`, `grupo`, `marca` ou `rede_terceiro`; o `estrangeiro` não conta)."""
         v = self.asns_vinculados(date_str, cnpj)
         vinculo = v[0]["vinculo"] if v else "nenhum"
-        return {"asn_vinculo": vinculo, "asns_vinculados": [x["asn"] for x in v], "com_asn": vinculo in ("cnpj", "raiz", "marca", "rede_terceiro")}
+        return {"asn_vinculo": vinculo, "asns_vinculados": [x["asn"] for x in v], "com_asn": vinculo in VINCULOS_COM_ASN}
 
     def _marcar_vinculo(self, date_str: str, row: dict) -> None:
-        # `asns` segue sendo o do mesmo CNPJ (fato); o vínculo pela raiz, pela marca, pela rede de terceiro e o estrangeiro vêm em `asns_vinculados`
+        # `asns` segue sendo o do mesmo CNPJ (fato); o vínculo pela raiz, pelo grupo, pela marca, pela rede de terceiro e o estrangeiro vêm em `asns_vinculados`
         row.update(self.vinculo_resumo(date_str, row.get("cnpj", "")))
 
     def asns_do_grupo(self, date_str: str, cnpjs: list[str]) -> list[dict]:
-        """ASNs de um conjunto de CNPJs (grupo societário) pelos vínculos da mesma pessoa jurídica: `cnpj` quando o ASN está registrado num
-        dos CNPJs do conjunto, `raiz` quando está noutro CNPJ de uma das raízes (filial que não declara). Um ASN aparece uma vez. Marca não
+        """ASNs de um conjunto de CNPJs (grupo econômico) pelos vínculos da mesma pessoa jurídica: `cnpj` quando o ASN está registrado num
+        dos CNPJs do conjunto, `raiz` quando está noutro CNPJ de uma das raízes (filial que não declara). Cada ASN traz o `grau` da empresa que o
+        registra no grupo (`forte` ou `provavel`; `forte` quando o documento de grupos não traz graus). Um ASN aparece uma vez. Marca não
         entra: liga empresas que podem estar em outro grupo, e um ASN não pode somar em dois grupos."""
         idx = self.vinculo_asn_index(date_str)
         membros = set(cnpjs)
         vistos: dict[int, dict] = {}
+        g = self.grupo_do_cnpj(date_str, cnpjs[0]) if cnpjs else None
+        graus = {r: m["grau"] for r, m in self._grupo_info(date_str, g)["membros"].items()} if g else {}
         for raiz in sorted({c[:8] for c in cnpjs}):
+            grau = graus.get(raiz, "forte")
             for asn, reg in idx["por_raiz"].get(raiz, ()):
                 vinculo = "cnpj" if reg in membros else "raiz"
                 atual = vistos.get(asn)
                 if atual is None or (atual["vinculo"] == "raiz" and vinculo == "cnpj"):
-                    vistos[asn] = {"asn": asn, "vinculo": vinculo, "selo": SELO_VINCULO[vinculo], "cnpj_registro": reg}
+                    vistos[asn] = {"asn": asn, "vinculo": vinculo, "selo": SELO_VINCULO[vinculo], "grau": grau, "cnpj_registro": reg}
         return sorted(vistos.values(), key=lambda x: (x["vinculo"] != "cnpj", x["asn"]))
 
     # -------------------------------------------------------------------------

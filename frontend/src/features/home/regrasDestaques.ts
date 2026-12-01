@@ -34,7 +34,7 @@ const LISTA_V6_MAIORIA = `/explorar?${paraUrl({
 })}`
 
 export const DESTAQUES: Destaque[] = [
-  { id: 'grandes-sem-asn', cartaoId: 'grandes-sem-asn', unidade: 'operadoras', frase: 'com mais de 5 mil assinantes não têm ASN brasileiro ligado pelo CNPJ, pela raiz do CNPJ ou pela marca (os dois últimos vínculos são inferidos)', to: '/operadoras?servico=scm', rotulo: 'Ver as operadoras' },
+  { id: 'grandes-sem-asn', cartaoId: 'grandes-sem-asn', unidade: 'operadoras', frase: 'com mais de 5 mil assinantes não têm ASN brasileiro ligado pelo CNPJ, pela raiz do CNPJ, pelo grupo econômico ou pela marca (os três últimos vínculos são inferidos)', to: '/operadoras?servico=scm', rotulo: 'Ver as operadoras' },
   { id: 'ases-v6-maioria', cartaoId: 'ases-v6-maioria', unidade: 'ASes brasileiros', frase: 'com mais de 50% dos usuários com IPv6, pela estimativa do APNIC Labs (todo AS com usuários medidos, sem mínimo)', to: LISTA_V6_MAIORIA, rotulo: 'Ver a lista', selo: 'estimado' },
   { id: 'monopolio-local', cartaoId: 'monopolio-local', unidade: 'municípios', frase: 'com mil acessos ou mais têm uma única operadora com 80% ou mais da banda larga fixa declarada (a contagem inclui municípios com declaração atípica, mais de um acesso por domicílio)', to: '/municipios?ordem=hhi', rotulo: 'Ver os municípios por concentração' },
   // mesma consulta e mesma regra da lista de destino (`/acessos/divergencias/scm` com os parâmetros padrão do panorama): o número do

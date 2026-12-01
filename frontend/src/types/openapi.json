@@ -577,6 +577,22 @@
       "description": "Outros ASNs do Registro.br com o mesmo CNPJ: [{asn, name}]",
       "title": "Same Cnpj Asns"
      },
+     "same_grupo_asns": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ASNs registrados por outra empresa do mesmo grupo econômico: [{asn, name, cnpj, vinculo, selo, grau, tipo_ligacao, evidencias}]; vínculo `grupo`, inferido. `grau` é `forte` ou `provavel`; `tipo_ligacao` lista os tipos (societaria, gestao, titular, curada, contato, dominio, site); `evidencias` traz só tipo, fonte e data, nunca contato, nome ou documento",
+      "title": "Same Grupo Asns"
+     },
      "same_raiz_asns": {
       "anyOf": [
        {
@@ -2515,7 +2531,7 @@
    "url": "http://localhost/fontes"
   },
   "title": "Arandurapé",
-  "version": "2.2.86"
+  "version": "2.2.88"
  },
  "openapi": "3.1.0",
  "paths": {
@@ -3555,7 +3571,7 @@
   },
   "/api/v1/acessos/operadora/{cnpj}": {
    "get": {
-    "description": "Unifica, por CNPJ: outorga(s) SCM, ASNs do Registro.br com agregação de rede\n(usuários, blocos IPv4/v6, IX.br, RPKI/ASPA, alertas) e, quando a operadora\ndeclara ao SICI, os acessos de banda larga fixa. Existe se **qualquer** desses\ntrês existir — o bloco `sici` vem ausente quando não há declaração.\n\n`municipios_detalhe` traz, por município, os acessos da operadora e, do total declarado no município (mês `mes_referencia` do SICI): `municipio_acessos`, `share`\n(parcela da operadora em %, nula sem o índice do município), `municipio_operadores` (declarantes) e `municipio_hhi` (HHI local por CNPJ, método do projeto).\n\n`asns` são os registrados com o mesmo CNPJ (fato). `asns_vinculados` traz todos os ASNs ligados ao CNPJ, cada um com `vinculo`\n(`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `marca` = tabela curada, `rede_terceiro` = AS de outra empresa cuja rede atende a\noperadora, pela tabela curada, `estrangeiro` = AS de fora ligado pela marca) e\n`selo` (fato só no `cnpj`); `asn_vinculo` é o mais forte (ou `nenhum`). `rede` soma os ASNs de `cnpj` e `raiz` (a mesma pessoa\njurídica) e marca o `vinculo` de cada um; os de `marca`, `rede_terceiro` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.",
+    "description": "Unifica, por CNPJ: outorga(s) SCM, ASNs do Registro.br com agregação de rede\n(usuários, blocos IPv4/v6, IX.br, RPKI/ASPA, alertas) e, quando a operadora\ndeclara ao SICI, os acessos de banda larga fixa. Existe se **qualquer** desses\ntrês existir — o bloco `sici` vem ausente quando não há declaração.\n\n`municipios_detalhe` traz, por município, os acessos da operadora e, do total declarado no município (mês `mes_referencia` do SICI): `municipio_acessos`, `share`\n(parcela da operadora em %, nula sem o índice do município), `municipio_operadores` (declarantes) e `municipio_hhi` (HHI local por CNPJ, método do projeto).\n\n`asns` são os registrados com o mesmo CNPJ (fato). `asns_vinculados` traz todos os ASNs ligados ao CNPJ, cada um com `vinculo`\n(`cnpj`, `raiz` = outro CNPJ da mesma raiz de 8 dígitos, `grupo` = ASN de outra empresa do mesmo grupo econômico, `marca` = tabela curada,\n`rede_terceiro` = AS de outra empresa cuja rede atende a operadora, pela tabela curada, `estrangeiro` = AS de fora ligado pela marca) e\n`selo` (fato só no `cnpj`); `asn_vinculo` é o mais forte (ou `nenhum`). O vínculo `grupo` traz ainda `grau` (`forte` ou `provavel`, o da ligação\nentre as duas empresas), `tipo_ligacao` (lista: `societaria`, `gestao`, `titular`, `curada`, `contato`, `dominio`, `site`) e `evidencias` (só o tipo, a\nfonte e a data de cada evidência da ligação direta; nunca o contato, o nome nem o documento). `rede` soma os ASNs de `cnpj` e `raiz` (a mesma pessoa\njurídica) e marca o `vinculo` de cada um; os de `grupo`, `marca`, `rede_terceiro` e `estrangeiro` não entram na soma. Regra em `regra_vinculo`.",
     "operationId": "acessos_operadora_api_v1_acessos_operadora__cnpj__get",
     "parameters": [
      {
@@ -3784,7 +3800,7 @@
       }
      },
      {
-      "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, marca curada ou rede de terceiro curada; ver `asn_vinculo`).",
+      "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, mesmo grupo econômico, marca curada ou rede de terceiro curada; ver `asn_vinculo`).",
       "in": "query",
       "name": "com_asn",
       "required": false,
@@ -3797,7 +3813,7 @@
          "type": "null"
         }
        ],
-       "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, marca curada ou rede de terceiro curada; ver `asn_vinculo`).",
+       "description": "Filtra por ter/não ter ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, mesmo grupo econômico, marca curada ou rede de terceiro curada; ver `asn_vinculo`).",
        "title": "Com Asn"
       }
      },
@@ -6457,7 +6473,7 @@
   },
   "/api/v1/brasil/destaques": {
    "get": {
-    "description": "Os números fixos dos destaques da página inicial, numa chamada aberta: `destaques` traz o `total` de cada pergunta pronta (operadoras com mais de 5 mil acessos sem ASN\npróprio, ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado\npelos acessos SCM) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é\no da lista de destino do destaque. As consultas são fixas; a consulta genérica (`/query`) segue medida.",
+    "description": "Os números fixos dos destaques da página inicial, numa chamada aberta: `destaques` traz o `total` de cada pergunta pronta (operadoras com mais de 5 mil acessos sem ASN\nbrasileiro ligado pelo CNPJ, pela raiz, pelo grupo econômico, pela marca ou pela rede de terceiro (os vínculos que não são o mesmo CNPJ são inferidos), ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado\npelos acessos SCM) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é\no da lista de destino do destaque. As consultas são fixas; a consulta genérica (`/query`) segue medida.",
     "operationId": "brasil_destaques_api_v1_brasil_destaques_get",
     "parameters": [
      {
@@ -9339,7 +9355,7 @@
   },
   "/api/v1/grupos": {
    "get": {
-    "description": "Uma linha por grupo societário (`grupo_id`, estável: `grp_` + o menor CNPJ básico do conjunto): `nome` do grupo com a regra que o escolheu\n(`nome_regra`: marca curada, senão o CNPJ com mais acessos fixos declarados ao SICI), CNPJs membros, classificação\n(`total` — toda relação interna é quadro idêntico/controle exclusivo;\n`parcial` — toda relação é sócio em comum/controle não exclusivo; `misto` —\ntem as duas; `individual` — empresa sem relação societária com nenhuma outra\nda base, listada como \"grupo de uma empresa só\", `grupo_id` = `ind_{cnpj básico}`),\ntotal de assinantes (acessos fixos declarados ao SICI/SCM — não\ninclui móvel) e a distribuição municipal agregada desses acessos. Cada CNPJ\ntraz os ASNs registrados com o mesmo CNPJ (`asns`) e as flags de outorga Anatel.\nO grupo traz `asns`: os do mesmo CNPJ de uma das empresas mais os de outro CNPJ\nda mesma raiz de 8 dígitos (filial que não declara; vínculo `raiz`, inferido,\nlistados à parte em `asns_raiz`). `usuarios_apnic` soma cada ASN uma vez;\n`visibilidade_bgp` = algum desses ASes origina ao menos um bloco IPv6/IPv4 na\ntabela BGP global.\n\nAlimenta a página \"Grupos de Empresas\" (scatter + mapa + tabela) num único\npayload — evita round-trip por interação do usuário.",
+    "description": "Uma linha por grupo societário (`grupo_id`, estável: `grp_` + o menor CNPJ básico do conjunto): `nome` do grupo com a regra que o escolheu\n(`nome_regra`: marca curada, senão o CNPJ com mais acessos fixos declarados ao SICI), CNPJs membros, classificação\n(`total` — toda relação interna é quadro idêntico/controle exclusivo;\n`parcial` — toda relação é sócio em comum/controle não exclusivo; `misto` —\ntem as duas; `individual` — empresa sem relação societária com nenhuma outra\nda base, listada como \"grupo de uma empresa só\", `grupo_id` = `ind_{cnpj básico}`),\ntotal de assinantes (acessos fixos declarados ao SICI/SCM — não\ninclui móvel) e a distribuição municipal agregada desses acessos. Cada CNPJ\ntraz os ASNs registrados com o mesmo CNPJ (`asns`) e as flags de outorga Anatel.\nO grupo traz `asns`: os do mesmo CNPJ de uma das empresas mais os de outro CNPJ\nda mesma raiz de 8 dígitos (filial que não declara; vínculo `raiz`, inferido,\nlistados à parte em `asns_raiz`). `graus` conta as empresas por grau no grupo (`forte`, `provavel`) e `somas_fortes` repete as somas\n(`assinantes`, `usuarios_apnic`, `asns`, `municipios`, `empresas`) só com as empresas de grau forte: a diferença é o que depende de vínculo provável.\n`usuarios_apnic` soma cada ASN uma vez;\n`visibilidade_bgp` = algum desses ASes origina ao menos um bloco IPv6/IPv4 na\ntabela BGP global.\n\nAlimenta a página \"Grupos de Empresas\" (scatter + mapa + tabela) num único\npayload — evita round-trip por interação do usuário.",
     "operationId": "list_grupos_api_v1_grupos_get",
     "parameters": [
      {
@@ -9456,7 +9472,7 @@
   },
   "/api/v1/grupos/{grupo_id}": {
    "get": {
-    "description": "Página de grupo: composição (CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,\nmunicípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (PNCP) **das empresas do grupo**.\n\n**Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero\n(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`\n(`ind_<cnpj básico>` para empresa individual). Só sócio com participação societária liga empresas (administrador, diretor e presidente sem participação não ligam).\nSociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas, e não liga empresas; a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo). A ligação que vem do quadro de outra empresa em que a S.A. é sócia com participação continua.\nUm `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.",
+    "description": "Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,\nmunicípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (PNCP) **das empresas do grupo**.\n\n**Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero\n(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`\n(`ind_<cnpj básico>` para empresa individual).\nO grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):\na ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas\nsão prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Empresa `sem_outorga` é a que está no grupo sem\noutorga da Anatel (titular de ASN no Registro.br, holding). A evidência sai só pelo tipo; contato, nome de pessoa e documento não saem.\nSociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas; em snapshots anteriores ao plano de vínculos ela não liga empresas e a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo).\nUm `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.",
     "operationId": "get_grupo_api_v1_grupos__grupo_id__get",
     "parameters": [
      {
@@ -14950,7 +14966,7 @@
       }
      },
      {
-      "description": "true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`); false = os demais.",
+      "description": "true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, mesmo grupo econômico, marca curada ou rede de terceiro; ver `asn_vinculo`); false = os demais.",
       "in": "query",
       "name": "com_asn",
       "required": false,
@@ -14963,7 +14979,7 @@
          "type": "null"
         }
        ],
-       "description": "true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`); false = os demais.",
+       "description": "true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, mesmo grupo econômico, marca curada ou rede de terceiro; ver `asn_vinculo`); false = os demais.",
        "title": "Com Asn"
       }
      },

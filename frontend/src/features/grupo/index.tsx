@@ -16,6 +16,10 @@ import type { GrupoCtx } from './contexto'
 import { SeloSA } from './SemInferenciaSA'
 import { useOrdenacao } from '../../lib/ordenacao'
 import { ThOrdenavel } from '../../components/ui/ThOrdenavel'
+import { ComoLer } from '../../components/ui/ComoLer'
+import { palavra } from '../../lib/sintese'
+import { DESCRICAO_GRAU, listaDeTipos, resumoDoGrau, ROTULO_TIPO_LIGACAO } from './graus'
+import { SeloGrau } from './SeloGrau'
 
 const n = (v: number) => v.toLocaleString('pt-BR')
 const reais = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
@@ -28,41 +32,91 @@ const CLASSES: Record<string, string> = {
   individual: 'Empresa individual: sem relação societária com outra empresa da base (grupo de uma empresa só).',
 }
 
+/** Quando cada tipo de ligação liga duas empresas, em uma frase. */
+const DESCRICAO_TIPO: Record<keyof typeof ROTULO_TIPO_LIGACAO, string> = {
+  societaria: 'sócio com participação em comum, quadro de sócios idêntico ou participação de uma empresa na outra, pelo quadro da Receita Federal.',
+  gestao: 'a mesma pessoa administra as duas empresas (qualquer qualificação de administração, inclusive a diretoria e o conselho de sociedade anônima).',
+  titular: 'a mesma pessoa é titular de empresário individual ou de MEI e de outra empresa, pelo documento mascarado da Receita.',
+  curada: 'vínculo de controle ou participação conferido em fonte pública (fato relevante, notícia, declaração), registrado com a base e a data.',
+  contato: 'e-mail, telefone ou endereço que poucas empresas usam aparece nas duas; é indício e por isso costuma ser provável.',
+  dominio: 'o mesmo domínio na rede (RDAP ou PeeringDB) ou o mesmo titular do domínio.',
+  site: 'o site de uma empresa publica o CNPJ da outra.',
+}
+
+const PAPEL: Record<string, string> = { titular_asn: 'titular de ASN no Registro.br', holding: 'holding sócia' }
+
 function Composicao({ dados }: BlocoProps<GrupoCtx>) {
   const g = dados.grupo
-  const { ordenados, props } = useOrdenacao(g.cnpjs, {
-    empresa: (c) => c.empresa || fmtCnpj(c.cnpj), cnpj: { valor: (c) => c.cnpj, primeiro: 'asc' }, assinantes: (c) => c.assinantes, asns: (c) => c.asns?.length || null,
+  const membros = new Map((g.membros ?? []).map((m) => [m.cnpj_basico, m]))
+  const comGrau = membros.size > 0
+  const linhas = g.cnpjs.map((c) => ({ ...c, membro: membros.get(c.cnpj.slice(0, 8)) }))
+  const { ordenados, props } = useOrdenacao(linhas, {
+    empresa: (c) => c.empresa || c.membro?.empresa || fmtCnpj(c.cnpj), cnpj: { valor: (c) => c.cnpj, primeiro: 'asc' }, assinantes: (c) => c.assinantes, asns: (c) => c.asns?.length || null,
+    ligacao: (c) => (c.membro ? listaDeTipos(c.membro.tipos.map((t) => t.tipo)) : ''), grau: (c) => (c.membro ? (c.membro.grau === 'forte' ? 0 : 1) : null),
   })
+  const resumo = resumoDoGrau(g)
+  const semOutorga = (g.membros ?? []).filter((m) => m.sem_outorga).length
   return (
     <div className="space-y-3">
-      <p className="text-sm text-gray-600">{CLASSES[g.classificacao]} A composição é inferida do quadro societário da Receita Federal: cada ligação entre duas empresas tem evidência direta (sócio com participação em comum ou participação de uma na outra; administrador, diretor e presidente sem participação não ligam), e o grupo reúne as empresas ligadas em cadeia, então duas empresas podem estar no mesmo grupo sem ligação direta entre si; <strong>só a estrutura entre empresas é mostrada</strong>.</p>
+      <p className="text-sm text-gray-600">{CLASSES[g.classificacao]} O grupo reúne empresas ligadas por participação societária (quadro da Receita Federal), administração em comum, titular, contato, domínio, site ou vínculo curado, e cada empresa mostra o tipo da ligação e o grau (forte ou provável). Cada ligação entre duas empresas é direta, e o grupo reúne as empresas ligadas em cadeia, então duas empresas podem estar nele sem ligação direta entre si; <strong>só a estrutura entre empresas é mostrada</strong>.</p>
+      {resumo && <p className="text-sm text-gray-800" data-testid="grupo-resumo-graus">{resumo}</p>}
+      {semOutorga > 0 && <p className="text-xs text-gray-600" data-testid="grupo-sem-outorga">{n(semOutorga)} {palavra(semOutorga, 'empresa está', 'empresas estão')} no grupo sem outorga da Anatel (titular de ASN no Registro.br ou holding), por isso sem acessos declarados.</p>}
       <table className="w-full text-sm" aria-label="Empresas do grupo">
-        <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200"><ThOrdenavel {...props('empresa')} className="py-1 pr-3">Empresa</ThOrdenavel><ThOrdenavel {...props('cnpj')} className="pr-3">CNPJ</ThOrdenavel><th scope="col" className="pr-3">Serviços</th><ThOrdenavel {...props('assinantes')} alinhar="right" className="pr-3 text-right">Acessos fixos</ThOrdenavel><ThOrdenavel {...props('asns')}>ASNs</ThOrdenavel></tr></thead>
+        <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200">
+          <ThOrdenavel {...props('empresa')} className="py-1 pr-3">Empresa</ThOrdenavel>
+          <ThOrdenavel {...props('cnpj')} className="pr-3">CNPJ</ThOrdenavel>
+          {comGrau && <ThOrdenavel {...props('ligacao')} className="pr-3">Ligação com o grupo</ThOrdenavel>}
+          {comGrau && <ThOrdenavel {...props('grau')} className="pr-3">Grau</ThOrdenavel>}
+          <th scope="col" className="pr-3">Serviços</th>
+          <ThOrdenavel {...props('assinantes')} alinhar="right" className="pr-3 text-right">Acessos fixos</ThOrdenavel>
+          <ThOrdenavel {...props('asns')}>ASNs</ThOrdenavel>
+        </tr></thead>
         <tbody>
-          {ordenados.map((c) => (
-            <tr key={c.cnpj} className="border-b border-gray-100 align-top">
-              <td className="py-1 pr-3"><Link to={`/operadora/${c.cnpj}`} className="text-primario-600 hover:underline">{c.empresa || fmtCnpj(c.cnpj)}</Link>{c.grupo_inferivel === false && <SeloSA className="ml-2" />}</td>
-              <td className="pr-3 font-mono text-xs text-gray-500">{fmtCnpj(c.cnpj)}</td>
-              <td className="pr-3"><OutorgaBadges flags={c} /></td>
-              <td className="pr-3 text-right tabular-nums">{n(c.assinantes)}</td>
-              <td><AsnBadge asns={c.asns} /></td>
-            </tr>
-          ))}
+          {ordenados.map((c) => {
+            const m = c.membro
+            const nome = c.empresa && c.empresa !== c.cnpj ? c.empresa : m?.empresa || fmtCnpj(c.cnpj)
+            return (
+              <tr key={c.cnpj} className="border-b border-gray-100 align-top" data-sem-outorga={m?.sem_outorga || undefined}>
+                <td className="py-1 pr-3"><Link to={`/operadora/${c.cnpj}`} className="text-primario-600 hover:underline">{nome}</Link>{c.grupo_inferivel === false && <SeloSA className="ml-2" />}</td>
+                <td className="pr-3 font-mono text-xs text-gray-500">{fmtCnpj(c.cnpj)}</td>
+                {comGrau && <td className="pr-3 text-gray-700">{m ? listaDeTipos(m.tipos.map((t) => t.tipo)) : <span className="text-gray-500">—</span>}{m?.papel && <span className="block text-xs text-gray-500">{PAPEL[m.papel] ?? m.papel}</span>}</td>}
+                {comGrau && <td className="pr-3">{m ? <SeloGrau grau={m.grau} /> : <span className="text-gray-500">—</span>}</td>}
+                <td className="pr-3">{m?.sem_outorga ? <span className="text-xs text-gray-500">sem outorga da Anatel</span> : <OutorgaBadges flags={c} />}</td>
+                <td className="pr-3 text-right tabular-nums">{m?.sem_outorga ? <span className="text-gray-500">—</span> : n(c.assinantes)}</td>
+                <td><AsnBadge asns={c.asns} /></td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
+      {comGrau && (
+        <ComoLer>
+          <p>Cada empresa do grupo mostra o tipo da ligação e o grau. O grau da empresa vale o da sua ligação mais fraca no melhor caminho até o núcleo do grupo: quem só se liga por vínculo provável é provável, mesmo que a ligação seguinte seja societária.</p>
+          <dl className="space-y-1">
+            {(Object.keys(ROTULO_TIPO_LIGACAO) as Array<keyof typeof ROTULO_TIPO_LIGACAO>).map((t) => <div key={t}><dt className="inline font-medium">{ROTULO_TIPO_LIGACAO[t]}: </dt><dd className="inline">{DESCRICAO_TIPO[t]}</dd></div>)}
+          </dl>
+          <ul className="space-y-1">
+            {(['forte', 'provavel'] as const).map((gr) => <li key={gr} className="flex items-start gap-2"><SeloGrau grau={gr} className="mt-0.5" /><span>{DESCRICAO_GRAU[gr]}</span></li>)}
+          </ul>
+          <p>O que aparece aqui é só o tipo da evidência. Nome de pessoa, e-mail, telefone, endereço e documento não são mostrados.</p>
+        </ComoLer>
+      )}
     </div>
   )
 }
 
 function Mercado({ dados }: BlocoProps<GrupoCtx>) {
   const g = dados.grupo
+  // com empresas por vínculo provável, cada soma traz ao lado o recorte só com as de vínculo forte
+  const f = g.graus && g.graus.provavel > 0 ? g.somas_fortes : undefined
+  const so = (v: number | undefined) => (f && v != null ? `só com vínculo forte: ${n(v)}` : undefined)
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi rotulo="Acessos fixos declarados (SICI)" valor={n(g.assinantes)} selo="inferido" fonte="Anatel (SICI), soma das empresas do grupo" dataRef={dados.grupo.snapshot_date} />
-        <Kpi rotulo="Usuários estimados (APNIC)" valor={n(g.usuarios_apnic)} selo="estimado" fonte="APNIC Labs, soma dos ASNs do grupo" dataRef={dados.grupo.snapshot_date} />
-        <Kpi rotulo="Municípios com acessos" valor={n(g.municipios.length)} selo="inferido" fonte="Anatel (SICI), soma das empresas do grupo" dataRef={dados.grupo.snapshot_date} />
-        <Kpi rotulo="Empresas no grupo" valor={n(g.empresas)} selo="inferido" fonte="Receita Federal (quadro societário)" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Acessos fixos declarados (SICI)" valor={n(g.assinantes)} referencia={so(f?.assinantes)} selo="inferido" fonte="Anatel (SICI), soma das empresas do grupo" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Usuários estimados (APNIC)" valor={n(g.usuarios_apnic)} referencia={so(f?.usuarios_apnic)} selo="estimado" fonte="APNIC Labs, soma dos ASNs do grupo" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Municípios com acessos" valor={n(g.municipios.length)} referencia={so(f?.municipios)} selo="inferido" fonte="Anatel (SICI), soma das empresas do grupo" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Empresas no grupo" valor={n(g.empresas)} referencia={so(f?.empresas)} selo="inferido" fonte="Receita Federal e outros vínculos (grupo inferido)" dataRef={dados.grupo.snapshot_date} />
       </div>
       {g.municipios.length > 0 && <AccessMunicipioMap municipios={g.municipios.map((m) => ({ ...m }))} height={380} />}
       <p className="text-xs text-gray-500">Soma dos acessos declarados por todas as empresas do grupo inferido (cada acesso é fato declarado; o agrupamento é inferência); não inclui móvel. Uma empresa pode declarar em mais de um CNPJ: os acessos são por CNPJ, sem dupla contagem entre empresas do grupo.</p>
@@ -73,15 +127,17 @@ function Mercado({ dados }: BlocoProps<GrupoCtx>) {
 function Rede({ dados }: BlocoProps<GrupoCtx>) {
   const g = dados.grupo
   const porRaiz = new Set((g.asns_vinculados ?? []).filter((v) => v.vinculo === 'raiz').map((v) => v.asn))
+  const provaveis = new Set((g.asns_vinculados ?? []).filter((v) => v.grau === 'provavel').map((v) => v.asn))
   return (
     <div className="space-y-2 text-sm">
       {g.asns.length ? (
         <>
           <p className="text-gray-600">{n(g.asns.length)} {g.asns.length === 1 ? 'ASN' : 'ASNs'} das empresas do grupo; {g.visibilidade_bgp ? 'ao menos um origina blocos na tabela BGP global.' : 'nenhum origina blocos na tabela BGP global neste snapshot.'}</p>
           <div className="flex flex-wrap gap-2">
-            {g.asns.map((a) => <Link key={a} to={`/asn/${a}`} className="px-2.5 py-1 rounded border border-primario-200 bg-primario-50 text-primario-700 text-xs hover:bg-primario-100">AS{a}{porRaiz.has(a) && <span className="text-gray-500"> (mesma raiz, inferido)</span>}</Link>)}
+            {g.asns.map((a) => <Link key={a} to={`/asn/${a}`} className="px-2.5 py-1 rounded border border-primario-200 bg-primario-50 text-primario-700 text-xs hover:bg-primario-100">AS{a}{porRaiz.has(a) && <span className="text-gray-500"> (mesma raiz, inferido)</span>}{provaveis.has(a) && <span className="text-gray-500"> (empresa de vínculo provável)</span>}</Link>)}
           </div>
           {porRaiz.size > 0 && <p className="text-xs text-gray-500">{n(porRaiz.size)} {porRaiz.size === 1 ? 'ASN está registrado' : 'ASNs estão registrados'} em outro CNPJ da mesma raiz de uma empresa do grupo (filial que não está na lista): vínculo inferido. Usuários e visibilidade contam cada ASN uma vez.</p>}
+          {provaveis.size > 0 && <p className="text-xs text-gray-500">{n(provaveis.size)} {palavra(provaveis.size, 'ASN é registrado', 'ASNs são registrados')} por {palavra(provaveis.size, 'uma empresa que entra', 'empresas que entram')} no grupo por vínculo provável.</p>}
         </>
       ) : <p className="text-gray-600">Nenhuma empresa do grupo tem ASN no Registro.br, nem pelo CNPJ nem pela raiz do CNPJ.</p>}
     </div>
@@ -141,7 +197,7 @@ registrarAbas('grupo', [
 
 const def = (b: Omit<BlocoDef<GrupoCtx>, 'entidade'>) => registrarBloco<GrupoCtx>({ entidade: 'grupo', ...b })
 def({ id: 'composicao', aba: 'geral', titulo: 'Composição do grupo', ordem: 10, depende: ['useGrupoDetalhe'], fontes: ['receita_socios', 'socios_grupos', 'registro_br', 'anatel_outorgas'], selo: 'inferido',
-  nota: 'a composição é inferida do quadro societário (evidência direta); sócios pessoas físicas não são mostrados', Componente: Composicao })
+  nota: 'a composição é inferida (societário, gestão, titular, contato, domínio, site e vínculos curados), com o grau de cada empresa; só o tipo da evidência é mostrado, nunca nome, contato ou documento', Componente: Composicao })
 def({ id: 'mercado', aba: 'geral', titulo: 'Mercado consolidado', ordem: 20, depende: ['useGrupoDetalhe'], fontes: ['anatel_sici', 'apnic_pop'], selo: 'inferido',
   nota: 'acessos declarados à Anatel (fato) somados por um agrupamento inferido do quadro societário; usuários APNIC são estimativa', Componente: Mercado })
 def({ id: 'rede', aba: 'tecnico', titulo: 'Rede consolidada', ordem: 30, depende: ['useGrupoDetalhe'], fontes: ['registro_br', 'fulltable_routeviews'], selo: 'fato', Componente: Rede })

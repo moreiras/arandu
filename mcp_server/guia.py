@@ -36,7 +36,7 @@ TAREFAS: list[tuple[str, tuple[str, ...], str]] = [
     ("Prefixos, roteamento e RPKI", ("rota_prefixos", "rota_prefixo", "rota_analise", "rota_estabilidade", "rota_rpki"),
      "`rota_prefixo(ip=)` acha o prefixo mais específico; `rota_analise` sem argumento dá o índice."),
     ("Interconexão de um AS (origina sem ser direto, route servers, rejeições)", ("asn_interconexao",), "só fatos observados; peering bilateral não é visível."),
-    ("Grupo econômico com mercado, regulatório e técnico", ("grupo_perfil",), "grupo inferido; `blocos=[mercado,regulatorio,tecnico]`; sem ranking por multa."),
+    ("Grupo econômico com mercado, regulatório e técnico", ("grupo_perfil",), "grupo inferido, `grau` por empresa e `somas_fortes`; `blocos=[mercado,regulatorio,tecnico]`; sem ranking por multa."),
     ("Crédito público e sanções de uma operadora", ("operadora_financiamento", "operadora_sancoes"), ""),
     ("Contratos públicos de uma operadora (PNCP)", ("operadora_contratos",), ""),
     ("Bloqueios medidos (OONI)", ("asn_bloqueios",), ""),

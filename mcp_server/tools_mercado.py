@@ -292,7 +292,7 @@ def top_operators(
         uf: UF da SEDE da operadora (cadastro SCM) — não é onde estão os clientes.
         ibge: Código IBGE — ranking dentro de um município específico.
         com_asn: True/False para filtrar por ter ASN brasileiro vinculado: mesmo CNPJ (fato), mesma raiz de 8 dígitos ou marca da
-            tabela curada ou rede de terceiro curada (inferidos). Cada item traz `asn_vinculo` (cnpj, raiz, marca, rede_terceiro,
+            tabela curada, grupo econômico ou rede de terceiro curada (inferidos). Cada item traz `asn_vinculo` (cnpj, raiz, grupo, marca, rede_terceiro,
             estrangeiro ou nenhum) e `asns_vinculados`.
         min_acessos: Mínimo de acessos declarados.
         metric: acessos | capacidade (só fixa) | municipios.
@@ -514,7 +514,7 @@ def list_outorgas(
         uf: UF da sede.
         municipio: Município da sede (substring).
         q: Razão social, nome fantasia ou CNPJ.
-        com_asn: True = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo` de cada linha); False = os demais.
+        com_asn: True = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, mesmo grupo econômico, marca curada ou rede de terceiro; ver `asn_vinculo` de cada linha); False = os demais.
         ativo: True = só quem declara acessos ao SICI; com `servico` só SMP conta o móvel, senão fixo ou móvel. Com `servico` só SCM vale "em operação" (inferido): acesso fixo no SICI OU ASN de mesma raiz de CNPJ com usuários medidos pelo APNIC (`em_operacao_scm`, `operacao_scm`).
         porte: Porte declarado ao SICI (ex.: "Pequeno Porte", "Grande Porte").
         min_acessos: Mínimo de acessos declarados.
@@ -560,13 +560,16 @@ def economic_group(
 ) -> dict:
     """Grupo econômico (societário) de uma empresa ou pelo id do grupo: CNPJs membros, assinantes, usuários APNIC e relações diretas.
 
-    Cruza o quadro de sócios da Receita Federal; só sócio com participação societária liga empresas (administrador, diretor e presidente sem
-    participação não ligam) e `nome` do grupo vem da marca curada ou do CNPJ com mais acessos no SICI (`nome_regra`). Com `cnpj` devolve o grupo da empresa (`individual` = sem relação societária com outra
+    O grupo reúne as empresas ligadas por participação societária (quadro de sócios da Receita), administração em comum, titular (empresário
+    individual), contato, domínio, site ou vínculo curado. A ligação forte e a provável entram, rotuladas: `membros` traz, por empresa, o `grau`
+    (`forte` ou `provavel`), os `tipos` de ligação com rótulo, `sem_outorga` e os `asns` que ela registra; `graus` conta as empresas por grau e
+    `somas_fortes` repete as somas (assinantes, usuarios_apnic, asns, municipios, empresas) só com as de grau forte, para ver quanto depende de
+    vínculo provável. A evidência sai só pelo tipo (nunca contato, nome de pessoa ou documento). O `nome` do grupo vem da marca curada ou do CNPJ com mais acessos no SICI (`nome_regra`). Com `cnpj` devolve o grupo da empresa (`individual` = sem relação societária com outra
     da base, `grupo_id` = `ind_{cnpj básico}`) e, em `relacionadas`, as empresas com relação DIRETA (nunca por transitividade):
     `mesmo_grupo` (quadro de sócios idêntico ou controle exclusivo) e `relacionadas_parcial` (sócio em comum, com a contagem, ou controle
     não exclusivo — CPF de PF vem parcialmente mascarado, não é certeza). `assinantes` são os acessos FIXOS declarados ao SICI (não
     inclui móvel). `asns` do grupo: os registrados com o CNPJ de uma das empresas e, pela raiz de 8 dígitos (vínculo inferido), os de filiais
-    que não estão no grupo, listados também em `asns_raiz`; `usuarios_apnic` soma cada ASN uma vez. `visibilidade_bgp` = algum desses AS
+    que não estão no grupo, listados também em `asns_raiz`; cada um em `asns_vinculados` leva o `grau` da empresa que o registra; `usuarios_apnic` soma cada ASN uma vez. `visibilidade_bgp` = algum desses AS
     origina bloco na tabela global. S.A.: o quadro da Receita não traz acionistas e vem `grupo_inferivel` = false (`grupo_inferivel_rotulo`, `como_ler`); a ligação pelo quadro de uma Ltda sócia vale. Para filtrar/cruzar grupos em lote use
     `query(collection="socios")`.
 
@@ -593,8 +596,9 @@ def economic_group(
         raise ValueError(f"Grupo não encontrado no snapshot {d}: {grupo_id or limpo}.")
     out = {
         "snapshot_date": d,
-        **{k: v for k, v in grupo.items() if k not in ("cnpjs", "municipios")},
+        **{k: v for k, v in grupo.items() if k not in ("cnpjs", "municipios", "membros")},
         "cnpjs_total": len(grupo["cnpjs"]), "cnpjs": grupo["cnpjs"][:limit],
+        "membros_total": len(grupo["membros"]), "membros": grupo["membros"][:limit],
         "municipios_total": len(grupo["municipios"]), "municipios": grupo["municipios"][:limit],
     }
     if limpo:

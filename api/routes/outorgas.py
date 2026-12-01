@@ -150,7 +150,7 @@ def listar_outorgas(
     uf: Optional[str] = Query(None, description="UF da sede."),
     municipio: Optional[str] = Query(None, description="Município da sede (substring)."),
     q: Optional[str] = Query(None, description="Razão social, nome fantasia ou CNPJ."),
-    com_asn: Optional[bool] = Query(None, description="true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz ou marca curada; ver `asn_vinculo`); false = os demais."),
+    com_asn: Optional[bool] = Query(None, description="true = só com ASN brasileiro vinculado (mesmo CNPJ, mesma raiz, mesmo grupo econômico, marca curada ou rede de terceiro; ver `asn_vinculo`); false = os demais."),
     ativo: Optional[bool] = Query(None, description="true = só quem declara acessos ao SICI; false = só quem não declara. "
                                   "Com `servico=SCM` sozinho vale \"em operação\" (inferido): acesso fixo declarado ao SICI ou ASN de mesma raiz de CNPJ com usuários "
                                   "medidos pelo APNIC (`em_operacao_scm` e `operacao_scm`); com `servico=SMP` sozinho, só o acesso móvel; "

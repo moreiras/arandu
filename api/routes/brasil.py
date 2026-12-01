@@ -247,7 +247,7 @@ def destaques_home(store: Store, date_str: str) -> dict:
     summary="Destaques da home: o total de cada pergunta pronta e os ASes novos da janela atual",
     description="""
 Os números fixos dos destaques da página inicial, numa chamada aberta: `destaques` traz o `total` de cada pergunta pronta (operadoras com mais de 5 mil acessos sem ASN
-próprio, ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado
+brasileiro ligado pelo CNPJ, pela raiz, pelo grupo econômico, pela marca ou pela rede de terceiro (os vínculos que não são o mesmo CNPJ são inferidos), ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado
 pelos acessos SCM) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é
 o da lista de destino do destaque. As consultas são fixas; a consulta genérica (`/query`) segue medida.
 """,

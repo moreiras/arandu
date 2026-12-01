@@ -45,7 +45,7 @@
   {
    "id": "grandes-sem-asn",
    "titulo": "Grandes operadoras sem ASN brasileiro vinculado",
-   "pergunta": "Que operadoras com mais de 5 mil assinantes não têm ASN brasileiro ligado pelo CNPJ, pela raiz do CNPJ ou pela marca (vínculo inferido, exceto pelo CNPJ)?",
+   "pergunta": "Que operadoras com mais de 5 mil assinantes não têm ASN brasileiro ligado pelo CNPJ, pela raiz do CNPJ, pelo grupo econômico ou pela marca (vínculo inferido, exceto pelo CNPJ)?",
    "consulta": {
     "tipo": "query",
     "colecao": "operadoras",

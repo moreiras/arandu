@@ -14,10 +14,11 @@ import type { AsnVinculado, GrupoCnpjEntry, GrupoSocietarioResumo } from '../../
 import { fmtCnpj } from './ui'
 import { ROTULO_SA_NAO_INFERIVEL, COMO_LER_SA } from '../grupo/SemInferenciaSA'
 import { ComoLer } from '../../components/ui/ComoLer'
+import { listaDeTipos, ROTULO_GRAU } from '../grupo/graus'
 import type { ServicoOperadora } from './servicos'
 
 /** Rótulo curto do vínculo ASN ↔ CNPJ (D5) na tela. */
-const ROTULO_VINCULO: Record<string, string> = { cnpj: 'mesmo CNPJ', raiz: 'mesma raiz do CNPJ', marca: 'mesma marca', rede_terceiro: 'rede de outra empresa', estrangeiro: 'AS estrangeiro' }
+const ROTULO_VINCULO: Record<string, string> = { cnpj: 'mesmo CNPJ', raiz: 'mesma raiz do CNPJ', grupo: 'ASN de outra empresa do mesmo grupo', marca: 'mesma marca', rede_terceiro: 'rede de outra empresa', estrangeiro: 'AS estrangeiro' }
 
 /** Cabeçalho da página de operadora: nome com selos de outorga, grupo, porte, razão social/CNPJ/sede, outros CNPJs do grupo, contatos e ASNs. */
 export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc, hasSeac, credenciadaSmp, razaoSocial, cnpjFinal, municipio, uf, grupoCnpjs, grupoSocietario, grupoSocietarioCarregando, contactsAvailable, fetchContacts, asns, nomeDeclarado, nomeBase, vinculados = [], snapshot }: {
@@ -154,9 +155,9 @@ export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc
             </span>
           )}
           {vinculados.filter(v => v.vinculo !== 'cnpj').map(v => (
-            <Link key={v.asn} to={`/asn/${v.asn}`} title={ROTULO_VINCULO[v.vinculo] + (v.marca ? `: ${v.marca}` : '')}
+            <Link key={v.asn} to={`/asn/${v.asn}`} title={ROTULO_VINCULO[v.vinculo] + (v.marca ? `: ${v.marca}` : '') + (v.vinculo === 'grupo' ? `: ${listaDeTipos(v.tipo_ligacao)}` : '')}
                   className="px-2.5 py-1 rounded border border-dashed border-gray-300 bg-white text-gray-700 text-xs hover:bg-gray-50">
-              AS{v.asn} <span className="text-gray-500">({ROTULO_VINCULO[v.vinculo]}, inferido)</span>
+              AS{v.asn} <span className="text-gray-500">({ROTULO_VINCULO[v.vinculo]}{v.vinculo === 'grupo' && v.grau ? `, grau ${ROTULO_GRAU[v.grau]}` : ''}, inferido)</span>
             </Link>
           ))}
         </div>

@@ -42,6 +42,7 @@ export function RelacoesGrupoBloco({ dados }: BlocoProps<GrupoCtx>) {
       {r.resumo && r.resumo.ligacoes > 0 && (
         <p className="text-sm text-gray-700" data-testid="grupo-forca-resumo">
           {n(r.resumo.fortes)} de {n(r.resumo.ligacoes)} {r.resumo.ligacoes === 1 ? 'ligação é forte' : 'ligações são fortes'} ({r.forcas?.forte ?? 'quadro idêntico, participação de uma empresa na outra ou 2 ou mais sócios em comum'}); {n(r.resumo.fracas)} {r.resumo.fracas === 1 ? 'tem' : 'têm'} um único sócio em comum, que pode ser homonímia.
+          {(r.resumo.provaveis ?? 0) > 0 && <> {n(r.resumo.provaveis ?? 0)} {r.resumo.provaveis === 1 ? 'ligação é provável' : 'ligações são prováveis'}: {r.forcas?.provavel ?? 'evidência menor, como contato, domínio ou site em comum'}.</>}
           {(r.resumo.curadas ?? 0) > 0 && <> {n(r.resumo.curadas)} {r.resumo.curadas === 1 ? 'ligação é curada' : 'ligações são curadas'}: {r.forcas?.curada ?? 'vínculo conferido em fonte pública, fora do quadro da Receita'}.</>}
           {' '}O grupo reúne as empresas ligadas em cadeia: duas podem estar nele sem ligação direta entre si.
         </p>
@@ -62,7 +63,7 @@ export function RelacoesGrupoBloco({ dados }: BlocoProps<GrupoCtx>) {
               <td className="pr-3"><Empresa cnpj={l.de} nome={l.de_nome} />{l.tipo === 'controle_parcial' && <span className="block text-xs text-gray-500">controla parte de</span>}</td>
               <td className="pr-3"><Empresa cnpj={l.para} nome={l.para_nome} /></td>
               <td className="pr-3 text-right tabular-nums">{n(l.socios)}</td>
-              <td className="pr-3">{l.forca === 'forte' ? 'forte' : l.forca === 'fraca' ? 'fraca (1 sócio)' : l.forca === 'curada' ? 'curada' : '—'}</td>
+              <td className="pr-3">{l.forca === 'forte' ? 'forte' : l.forca === 'fraca' ? 'fraca (1 sócio)' : l.forca === 'curada' ? 'curada' : l.forca === 'provavel' ? 'provável' : '—'}{l.evidencias && l.evidencias.length > 0 && <span className="block text-xs text-gray-500">evidência: {l.evidencias.map((e) => e.tipo.replace(/_/g, ' ')).join(', ')}</span>}</td>
               <td>{l.classes_qualificacao?.length ? l.classes_qualificacao.map((c) => r.classes?.[c] ?? c).join(', ') : '—'}</td>
             </tr>))}</tbody></table></div>
       )}

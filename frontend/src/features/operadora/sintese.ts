@@ -8,12 +8,13 @@ import type { OperadoraCtx } from './contexto'
 import type { AsnVinculado } from '../../types/api'
 import { formatarReferencia } from '../../components/entidade/proveniencia'
 import { credenciamentoSmp, siglasComOutorga } from './servicos'
+import { ROTULO_TIPO_LIGACAO } from '../grupo/graus'
 
 /**
  * Frase-síntese da operadora: regras fixas, sem modelo de linguagem, como a do AS (`features/asn/sintese.ts`). Cada frase sai de campos do snapshot, leva o selo e
  * a versão das regras. Regra sem dado não gera frase. **Nunca** diz que uma empresa "tem problema": só o que a fonte declara ou mede.
  */
-export const REGRAS_VERSAO = 'sintese-operadora-4'
+export const REGRAS_VERSAO = 'sintese-operadora-5'
 
 export interface Frase { id: string; texto: string; selo: Selo }
 /** Frase com a fonte e a data de referência, que o resumo em texto manda para o bloco recolhido (PT-30). */
@@ -61,8 +62,17 @@ export function sinteseOperadora(nome: string, c: OperadoraCtx): FraseComFonte[]
   const vinc = d?.asns_vinculados ?? c.dataMovel?.asns_vinculados ?? []
   const as_ = (xs: AsnVinculado[]) => lista(xs.map((x) => `AS${x.asn}`))
   const raiz = vinc.filter((x) => x.vinculo === 'raiz')
+  const grupo = vinc.filter((x) => x.vinculo === 'grupo')
   const vinculo = { selo: 'inferido' as const, fonte: 'Registro.br e tabela de marcas curada pelo projeto', dataRef: snap }
   if (raiz.length) f.push({ id: 'asns-raiz', ...vinculo, texto: `${raiz.length === 1 ? 'O' : 'Os'} ${as_(raiz)} ${raiz.length === 1 ? 'está registrado' : 'estão registrados'} em outro CNPJ da mesma raiz (matriz ou filial da mesma empresa).` })
+  // vínculo `grupo`: uma frase por grau, dizendo de onde vem (o tipo da ligação, só pelo nome) e com que grau; o provável não se apresenta como certeza
+  for (const grau of ['forte', 'provavel'] as const) {
+    const xs = grupo.filter((x) => (x.grau ?? 'forte') === grau)
+    if (!xs.length) continue
+    const tipos = lista(Array.from(new Set(xs.flatMap((x) => (x.tipo_ligacao ?? []).map((t) => ROTULO_TIPO_LIGACAO[t] ?? t)))))
+    const origem = tipos ? `, ${xs.length === 1 ? 'ligada' : 'ligadas'} por ${tipos}` : ''
+    f.push({ id: `asns-grupo-${grau}`, ...vinculo, texto: `${xs.length === 1 ? 'O' : 'Os'} ${as_(xs)} ${xs.length === 1 ? 'está registrado' : 'estão registrados'} por ${xs.length === 1 ? 'outra empresa' : 'outras empresas'} do mesmo grupo econômico${origem}. O vínculo é inferido, de grau ${grau === 'forte' ? 'forte' : 'provável (evidência menor)'}.` })
+  }
   for (const tipo of ['marca', 'rede_terceiro', 'estrangeiro'] as const) {
     const xs = vinc.filter((x) => x.vinculo === tipo)
     if (!xs.length) continue

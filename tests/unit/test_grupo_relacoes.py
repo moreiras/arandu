@@ -55,7 +55,7 @@ def test_forca_da_ligacao_e_classe_de_qualificacao_sem_nome():
     por_par = {(x["de"], x["para"]): x for x in r["ligacoes"]}
     assert por_par[("A", "B")]["forca"] == "fraca" and por_par[("A", "B")]["classes_qualificacao"] == ["socio"]
     assert por_par[("A", "C")]["forca"] == "forte" and por_par[("A", "C")]["classes_qualificacao"] == ["socio", "socio_administrador"]
-    assert r["resumo"] == {"ligacoes": 2, "fortes": 1, "fracas": 1, "curadas": 0} and "Administrador" in r["regra_ligacao"]
+    assert r["resumo"] == {"ligacoes": 2, "fortes": 1, "fracas": 1, "curadas": 0, "provaveis": 0} and "administração em comum" in r["regra_ligacao"]
     assert "qualificacoes_em_comum" not in json.dumps(r)
 
 

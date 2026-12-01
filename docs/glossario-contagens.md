@@ -245,13 +245,16 @@ mesma página são defeito.
 - **Nome na tela:** "com ASN no mesmo CNPJ" (fato) e "com ASN brasileiro vinculado" (inclui vínculo inferido); "AS estrangeiro"
   para o caso da marca atendida por AS de fora. Nunca "ASN próprio" para o vínculo pela raiz ou pela marca.
 - **Definição (decisão D5):** `asn_vinculo` é o vínculo mais forte entre o CNPJ e algum ASN: `cnpj` (ASN registrado no Registro.br
-  com o mesmo CNPJ de 14 dígitos, fato), `raiz` (com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial, inferido), `marca`
-  (com a raiz de outra empresa da mesma marca em `config/curada_marcas_operadoras.yaml`, inferido), `estrangeiro` (AS de fora do
+  com o mesmo CNPJ de 14 dígitos, fato), `raiz` (com outro CNPJ da mesma raiz de 8 dígitos, matriz ou filial, inferido), `grupo`
+  (com a raiz de outra empresa do mesmo grupo econômico, inferido, com `grau` forte ou provável, `tipo_ligacao` e `evidencias` só pelo
+  tipo), `marca` (com a raiz de outra empresa da mesma marca em `config/curada_marcas_operadoras.yaml`, inferido), `estrangeiro` (AS de fora do
   Brasil ligado à marca pela seção `asns_estrangeiros` da mesma tabela, inferido) ou `nenhum`. Entre `marca` e `estrangeiro` fica
   `rede_terceiro` (operadora sem ASN atendida pela rede de outra empresa, pela seção `redes_de_terceiro`, inferido: a Nio pela rede
-  da V.tal). `com_asn` é verdadeiro para `cnpj`, `raiz`, `marca` e `rede_terceiro`. `asns` continua sendo o do mesmo CNPJ; `asns_vinculados` traz todos.
-- **Somas:** rede de operadora e de grupo somam só `cnpj` e `raiz` (a mesma pessoa jurídica), cada ASN uma vez; `marca`,
-  `rede_terceiro` e `estrangeiro` são listados à parte. O grupo societário não usa `marca` (um ASN não pode somar em dois grupos).
+  da V.tal). `com_asn` é verdadeiro para `cnpj`, `raiz`, `grupo`, `marca` e `rede_terceiro`. `asns` continua sendo o do mesmo CNPJ; `asns_vinculados` traz todos.
+- **Somas:** rede de operadora e de grupo somam só `cnpj` e `raiz` (a mesma pessoa jurídica), cada ASN uma vez; `grupo`, `marca`,
+  `rede_terceiro` e `estrangeiro` são listados à parte na operadora. A soma do grupo usa os ASNs das empresas que o compõem (cada ASN
+  uma vez), com o `grau` da empresa que o registra, e `somas_fortes` repete as somas só com as empresas de grau forte. O grupo não usa `marca`
+  (um ASN não pode somar em dois grupos).
 - **Origem:** `api/services/operadoras.py` (`vinculo_asn_index`, `asns_vinculados`, `asns_do_grupo`), sobre
   `normalized/{data}/summary/geo_orgs.json.gz` e a tabela curada.
 - **Valor:** não medido nesta versão. Antes da regra, o destaque "sem ASN próprio" da home contava 125 operadoras com mais de 5 mil
