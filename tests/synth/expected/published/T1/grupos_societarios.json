@@ -97,6 +97,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 01 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -129,6 +130,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 02 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -161,6 +163,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 03 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -193,6 +196,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 04 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -225,6 +229,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 05 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -257,6 +262,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 07 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -289,6 +295,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 08 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -321,6 +328,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 09 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -353,6 +361,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 10 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -406,6 +415,7 @@
      "tipo_relacao": "quadro_identico"
     }
    ],
+   "razao_social": "Provedor 11 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -461,6 +471,7 @@
      "tipo_relacao": "quadro_identico"
     }
    ],
+   "razao_social": "Provedor 12 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -514,6 +525,7 @@
     }
    ],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 13 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -594,6 +606,7 @@
     }
    ],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 14 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -655,6 +668,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 15 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -703,6 +717,7 @@
      "tipo_relacao": "controle_exclusivo_exercido"
     }
    ],
+   "razao_social": "Provedor 16 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -753,6 +768,7 @@
      "tipo_relacao": "controle_exclusivo_recebido"
     }
    ],
+   "razao_social": "Provedor 17 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -804,6 +820,7 @@
     }
    ],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 18 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -870,6 +887,7 @@
    "grupo_id": "grp_90000018",
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 19 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -942,6 +960,7 @@
    "grupo_id": "grp_90000020",
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 20 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -1000,6 +1019,7 @@
    "grupo_id": "grp_90000020",
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 21 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -1058,6 +1078,7 @@
    "grupo_id": "grp_90000022",
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 22 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -1116,6 +1137,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 23 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1148,6 +1170,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 24 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1180,6 +1203,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 25 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1212,6 +1236,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 26 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1244,6 +1269,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 27 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1276,6 +1302,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 28 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1308,6 +1335,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 29 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1340,6 +1368,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 30 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1372,6 +1401,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 31 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1404,6 +1434,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor 32 Telecom Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1436,6 +1467,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Trânsito Nacional 1 S.A.",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1468,6 +1500,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Trânsito Nacional 2 S.A.",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1500,6 +1533,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Trânsito Nacional 3 S.A.",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1528,6 +1562,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Trânsito Nacional 4 S.A.",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1556,6 +1591,7 @@
    "grupo_id": "grp_90000022",
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor Sem ASN 1 Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -1615,6 +1651,7 @@
    "holdings_externas": [],
    "mesmo_grupo": [],
    "motivo": "sa_quadro_sem_acionistas",
+   "razao_social": "Provedor Sem ASN 2 S.A.",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -1696,6 +1733,7 @@
    "holdings_externas": [],
    "mesmo_grupo": [],
    "motivo": "sa_quadro_sem_acionistas",
+   "razao_social": "Provedor Sem ASN 3 S.A.",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1732,6 +1770,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor Sem ASN 4 Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1760,6 +1799,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor Sem ASN 5 Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1788,6 +1828,7 @@
    "grupo_id": null,
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor Sem ASN 6 Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [],
    "sem_outorga": false,
@@ -1816,6 +1857,7 @@
    "grupo_id": "grp_90000206",
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor Sem ASN 7 Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {
@@ -1874,6 +1916,7 @@
    "grupo_id": "grp_90000206",
    "holdings_externas": [],
    "mesmo_grupo": [],
+   "razao_social": "Provedor Sem ASN 8 Ltda",
    "receita_dump_reference": "2026-09",
    "relacionadas_parcial": [
     {

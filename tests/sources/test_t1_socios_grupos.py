@@ -564,3 +564,15 @@ def test_regra_publicada_descreve_participacao_e_gestao():
     assert cl["administracao"]["liga"] is False and cl["administracao"]["liga_por"] == ["gestao"]
     assert cl["socio_administrador"]["liga_por"] == ["participacao"] and cl["representacao"]["liga_por"] == [] and cl["representacao"]["gestao_do_outro_lado"] is False
     assert set(regra["modos"]) == {"participacao", "gestao"}
+
+
+def test_razao_social_da_receita_vai_na_empresa_e_empresario_individual_fica_sem(base, log, date_str, monkeypatch):
+    """Quem não tem nome em outorga nem no SICI (holding, titular de ASN) aparecia com o CNPJ no lugar do nome: o grupo leva a razão social da
+    Receita. Empresário individual (213-5) não leva, mesmo que o arquivo a traga: a razão social é o nome da pessoa."""
+    write_gz(base / "normalized" / date_str / "summary" / "receita_cnpj.json.gz", {"empresa": {
+        BASICOS["A"]: {"nat": "2062", "razao": "FIBRA EXEMPLO LTDA"}, BASICOS["B"]: {"nat": "2135", "razao": "FULANA DE TAL"}}})
+    quadros = {"A": [s("2", "Dona", "***000001**", "49")], "B": [s("2", "Dona", "***000001**", "49")]}
+    cn, r = _roda(base, log, date_str, monkeypatch, quadros)
+    assert r["by_cnpj"][cn["A"]]["razao_social"] == "FIBRA EXEMPLO LTDA"
+    assert "razao_social" not in r["by_cnpj"][cn["B"]]
+    assert "razao_social" not in r["by_cnpj"][cn["C"]]

@@ -651,10 +651,15 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
             for basico, basicos in external_holdings.items()
             if cnpj_basico in basicos
         ]
+        # Nome de quem não tem outorga nem SICI (holding, titular de ASN): sem ele a página do grupo mostrava o CNPJ no lugar do nome.
+        # Empresário individual fica sem: a razão social é o nome da pessoa (o coletor já não a guarda; aqui é a segunda trava).
+        emp = empresas.get(cnpj_basico) or {}
+        razao = (emp.get("razao") or "").strip() if emp.get("nat") != NATUREZA_EI else ""
 
         entry = {
             **({"grupo_inferivel": False, "motivo": sa.MOTIVO} if cnpj_basico in sa_basicos else {}),
             "grupo_id": grupo_id,
+            **({"razao_social": razao} if razao else {}),
             "tamanho_grupo": len(grupo_por_id[grupo_id]["cnpj_basicos"]) if grupo_id else 1,
             "grau_no_grupo": info["grau"] if info else None,
             "tipos_ligacao": info["tipos"] if info else [],
