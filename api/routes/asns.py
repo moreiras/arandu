@@ -530,7 +530,7 @@ def documento_asn(store: Store, date_str: str, asn: int) -> Optional[dict]:
             seen_names.add(n.lower())
 
     _add_name(geo_org.get("razao_social"), "Receita (CNPJ)")
-    _add_name(geo_org.get("nome_fantasia"), "nome fantasia (CNPJ)")
+    _add_name(geo_org.get("nome_fantasia"), "Receita (CNPJ, fantasia)")
     for rec in scm_data:
         _add_name(rec.get("razao_social"), "Anatel (SCM)")
         _add_name(rec.get("nome_fantasia"), "Anatel (SCM, fantasia)")

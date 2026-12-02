@@ -1,5 +1,14 @@
 # Notas de versão
 
+## v2.2.90 (nomes e contagem do grupo econômico, 2026-12-02)
+
+- **Nome de empresa sem outorga:** holdings e titulares de ASN sem outorga nem SICI apareciam com o CNPJ no lugar do nome na página do
+  grupo e nas empresas relacionadas. O `grupos_societarios.json.gz` passa a levar `razao_social` da Receita em `by_cnpj` (nunca de
+  empresário individual) e a API a usa depois do SICI e das outorgas. Campo aditivo; requer recalcular `socios_grupos`.
+- **Perfil do AS:** "Grupo econômico (N empresas)" passa a contar o tamanho do grupo, não as ligações diretas de quadro idêntico do CNPJ.
+- **Empresas relacionadas:** uma linha por CNPJ, com os rótulos de todas as ligações e o grau mais alto (antes a mesma empresa se repetia
+  uma vez por tipo de ligação). Nome fantasia do cadastro do CNPJ rotulado "Receita (CNPJ, fantasia)".
+
 ## v2.2.89 (vínculos operacionais no grupo econômico, 2026-12-01)
 
 - **Grupo econômico com vínculos operacionais** (plano em `plano-melhoria-vinculos.md`, decisões M1 a M6 do mantenedor, 2026-12-01). O

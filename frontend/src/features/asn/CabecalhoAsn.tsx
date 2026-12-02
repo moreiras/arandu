@@ -23,7 +23,8 @@ function LinkGrupo({ cnpj }: { cnpj: string }) {
   const q = useQuery({ queryKey: ['empresas-relacionadas', cnpj, date], queryFn: () => fetchEmpresasRelacionadas(cnpj, date ?? undefined), retry: false })
   const id = q.data?.grupo_id
   if (!id) return null
-  const n = (q.data?.mesmo_grupo?.length ?? 0) + 1
+  // o tamanho do grupo (empresas = raízes de CNPJ), não as ligações diretas deste CNPJ: contar `mesmo_grupo` dava "2 empresas" num grupo de 13
+  const n = q.data?.grupo_societario?.tamanho ?? (q.data?.mesmo_grupo?.length ?? 0) + 1
   return (
     <div className="text-sm">
       <Link to={`/grupo/${encodeURIComponent(id)}`} className="font-medium text-primario-700 hover:underline">Grupo econômico{n > 1 ? ` (${n} empresas)` : ''} →</Link>

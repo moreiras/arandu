@@ -31,6 +31,36 @@ function rotulo(r: EmpresaRelacionada): string {
   return TIPO_LABEL[r.tipo_relacao] ?? r.tipo_relacao
 }
 
+/** Uma empresa com todas as ligações que a API devolve para ela (uma linha por tipo). */
+type Relacao = EmpresaRelacionada & { rotulos: string[]; total: boolean }
+
+/**
+ * A API devolve uma linha por (CNPJ, tipo de ligação): a mesma empresa voltava duas ou três vezes (quadro idêntico e mesma administração, por
+ * exemplo). Junta por CNPJ, na ordem de chegada, com os rótulos de todas as ligações e o grau mais alto; `total` marca a que veio de `mesmo_grupo`.
+ */
+function porEmpresa(mesmoGrupo: EmpresaRelacionada[], parcial: EmpresaRelacionada[]): Relacao[] {
+  const por = new Map<string, Relacao>()
+  for (const [lista, total] of [[mesmoGrupo, true], [parcial, false]] as const) {
+    for (const r of lista) {
+      const atual = por.get(r.cnpj)
+      if (!atual) {
+        por.set(r.cnpj, { ...r, rotulos: [rotulo(r)], total })
+        continue
+      }
+      if (!atual.rotulos.includes(rotulo(r))) atual.rotulos.push(rotulo(r))
+      if (r.grau === 'forte') atual.grau = 'forte'
+      if (typeof r.socios_em_comum === 'number' && atual.socios_em_comum === undefined) {
+        atual.socios_em_comum = r.socios_em_comum
+        atual.nomes_em_comum = r.nomes_em_comum
+      }
+      if (typeof r.total_socios_da_controlada === 'number' && atual.total_socios_da_controlada === undefined) {
+        atual.total_socios_da_controlada = r.total_socios_da_controlada
+      }
+    }
+  }
+  return [...por.values()]
+}
+
 /**
  * Cruzamento de quadro societário (Receita Federal): sócios em comum e
  * propriedade cruzada entre operadoras. Usa `enrich.socios_grupos` via
@@ -54,12 +84,12 @@ export function EmpresasRelacionadasSection({
     retry: false,
   })
 
-  const mesmoGrupo = query.data?.mesmo_grupo ?? []
-  const parcial = query.data?.relacionadas_parcial ?? []
-  if (!query.isLoading && mesmoGrupo.length === 0 && parcial.length === 0) return null
+  const todas = porEmpresa(query.data?.mesmo_grupo ?? [], query.data?.relacionadas_parcial ?? [])
+  const mesmoGrupo = todas.filter(r => r.total)
+  const parcial = todas.filter(r => !r.total)
+  if (!query.isLoading && todas.length === 0) return null
 
   if (compact) {
-    const todas = [...mesmoGrupo, ...parcial]
     if (todas.length === 0) return null
     return (
       <div className="text-xs text-gray-500">
@@ -68,7 +98,7 @@ export function EmpresasRelacionadasSection({
           <span key={r.cnpj}>
             {i > 0 && ', '}
             <Link to={`/operadora/${r.cnpj}`} className="text-primario-600 underline underline-offset-2"
-                  title={`${rotulo(r)}${r.grau ? ` (vínculo ${r.grau === 'provavel' ? 'provável' : 'forte'})` : ''}: ${fmtCnpj(r.cnpj)}`}>
+                  title={`${r.rotulos.join('; ')}${r.grau ? ` (vínculo ${r.grau === 'provavel' ? 'provável' : 'forte'})` : ''}: ${fmtCnpj(r.cnpj)}`}>
               {r.empresa || fmtCnpj(r.cnpj)}
             </Link>{' '}
             <OutorgaBadges flags={r} />
@@ -123,7 +153,7 @@ export function EmpresasRelacionadasSection({
   )
 }
 
-function RelacaoItem({ r }: { r: EmpresaRelacionada }) {
+function RelacaoItem({ r }: { r: Relacao }) {
   return (
     <li className="flex items-center gap-2 text-sm flex-wrap">
       <Link to={`/operadora/${r.cnpj}`} className="text-primario-600 underline underline-offset-2 font-medium">
@@ -141,11 +171,11 @@ function RelacaoItem({ r }: { r: EmpresaRelacionada }) {
           ))}
         </span>
       )}
-      <span className="text-xs bg-gray-100 text-gray-600 rounded px-1.5 py-0.5">
-        {rotulo(r)}
-      </span>
+      {r.rotulos.map(t => (
+        <span key={t} className="text-xs bg-gray-100 text-gray-600 rounded px-1.5 py-0.5">{t}</span>
+      ))}
       {r.grau && <SeloGrau grau={r.grau} />}
-      {typeof r.socios_em_comum === 'number' && r.tipo_relacao === 'socios_em_comum' && (
+      {typeof r.socios_em_comum === 'number' && r.rotulos.includes(TIPO_LABEL.socios_em_comum) && (
         <span className="text-xs text-gray-400" title={r.nomes_em_comum?.join(', ')}>
           {r.socios_em_comum} sócio{r.socios_em_comum !== 1 ? 's' : ''} em comum
         </span>
