@@ -15,7 +15,7 @@
 #   data/published/<date>/
 #   data/build/<date>/           (fragmentos do compose)
 #
-# Não remove caches, o armazém de versões de fonte (data/sources/) nem a série de data/history/.
+# Não remove caches, o armazém de versões de fonte (data/sources/) nem a série de published/_historico/.
 #
 # Requer ao menos 2 snapshots disponíveis; não apaga o único snapshot. Recusa rodar com o pipeline em andamento
 # (mesmo lock do cron e de scripts/arandu-exclusivo.sh: ARANDU_LOCK, padrão /tmp/arandurape-run.lock).

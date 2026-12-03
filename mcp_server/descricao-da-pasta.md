@@ -32,7 +32,7 @@ login; com a chave da conta (`Authorization: Bearer <esquema>_mcp_…`), o níve
 | `tools_consulta.py` | `describe_schema`, `query`, consultas em lote, resolvedores (operadora, lugar) e analíticos de PTT. |
 | `tools_mercado.py` | Perfis consolidados de operadora, município e UF; acessos do SICI. |
 | `tools_grupo.py` | Grupo econômico (mercado, regulatório e técnico). |
-| `tools_historico.py` | Evolução no tempo e o que mudou entre snapshots (`data/history/`). |
+| `tools_historico.py` | Evolução no tempo e o que mudou entre snapshots (`published/_historico/`). |
 | `tools_bgp.py` | Análise de roteamento, estabilidade BGP e RPKI. |
 | `tools_politica.py` | Política de roteamento nos route servers do IX.br: rejeições e communities. |
 | `tools_interconexao.py` | O que os dados públicos mostram sobre a interconexão de um AS. |

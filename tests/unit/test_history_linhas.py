@@ -9,6 +9,7 @@ import json
 
 from products.history import build
 from products.history.linhas import hash_conjunto, linha_asn
+from core.common import historico_path
 
 
 def _doc(**kw):
@@ -68,7 +69,7 @@ def test_construir_e_deterministico_e_idempotente(tmp_path):
     _publicar(tmp_path, "2026-09-20", [_doc(asn=64501), _doc(asn=64500)],
               {"coleta": "parcial", "coleta_ok": False, "ixps_collected": ["sp"], "ixps_failed": ["zc"], "rules_version": "rX"})
     e1 = build.construir(tmp_path, "2026-09-20", _Log())
-    arq = tmp_path / "history" / "weekly" / "2026-09-20" / "asn.jsonl.gz"
+    arq = historico_path(tmp_path) / "weekly" / "2026-09-20" / "asn.jsonl.gz"
     bytes1 = arq.read_bytes()
     linhas = [json.loads(x) for x in gzip.decompress(bytes1).decode().splitlines()]
     assert [x["asn"] for x in linhas] == [64500, 64501]                        # ordem numérica
@@ -76,9 +77,9 @@ def test_construir_e_deterministico_e_idempotente(tmp_path):
     assert build.construir(tmp_path, "2026-09-20", _Log())["pulado"] is True    # sem --force não refaz
     build.construir(tmp_path, "2026-09-20", _Log(), force=True)
     assert arq.read_bytes() == bytes1                                           # mesmos bytes
-    idx = json.loads((tmp_path / "history" / "index.json").read_text(encoding="utf-8"))
+    idx = json.loads((historico_path(tmp_path) / "index.json").read_text(encoding="utf-8"))
     assert [s["date"] for s in idx["snapshots"]] == ["2026-09-20"]
-    assert not list((tmp_path / "history").rglob("*.tmp"))
+    assert not list((historico_path(tmp_path)).rglob("*.tmp"))
 
 
 def test_snapshot_inexistente_falha_alto(tmp_path):
@@ -132,7 +133,7 @@ def test_construir_grava_as_series_e_a_media_acumula_entre_datas(tmp_path):
         (tmp_path / "published" / d / "ixps").mkdir()
         (tmp_path / "published" / d / "ixps" / "index.json").write_text(json.dumps([{"code": "sp", "status": "ok"}]), encoding="utf-8")
         build.construir(tmp_path, d, _Log())
-    ops = build.ler_jsonl_gz(tmp_path / "history" / "weekly" / "2026-09-20" / "operadora.jsonl.gz")
+    ops = build.ler_jsonl_gz(historico_path(tmp_path) / "weekly" / "2026-09-20" / "operadora.jsonl.gz")
     assert ops[0]["cnpj"] == "11" and ops[0]["users"] == 300 and ops[0]["users_ma4"] == 200.0 and ops[0]["n_ma4"] == 2
-    assert build.ler_jsonl_gz(tmp_path / "history" / "weekly" / "2026-09-20" / "uf.jsonl.gz")[0]["uf"] == "SP"
-    assert build.ler_jsonl_gz(tmp_path / "history" / "weekly" / "2026-09-20" / "ixp.jsonl.gz")[0]["ixp"] == "sp"
+    assert build.ler_jsonl_gz(historico_path(tmp_path) / "weekly" / "2026-09-20" / "uf.jsonl.gz")[0]["uf"] == "SP"
+    assert build.ler_jsonl_gz(historico_path(tmp_path) / "weekly" / "2026-09-20" / "ixp.jsonl.gz")[0]["ixp"] == "sp"

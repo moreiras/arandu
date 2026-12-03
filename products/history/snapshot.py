@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Optional
 
 from core import layout
-from core.common import published_path, read_json_gz
+from core.common import historico_path, published_path, read_json_gz
 
 SERVICOS = ("scm", "smp", "stfc", "seac")
 
@@ -43,7 +43,7 @@ class Snap:
     @cached_property
     def linhas(self) -> dict[int, dict]:
         """{asn: linha} do histórico deste snapshot (weekly/{date}/asn.jsonl.gz)."""
-        p = self.base / "history" / "weekly" / self.date / "asn.jsonl.gz"
+        p = historico_path(self.base, "weekly", self.date, "asn.jsonl.gz")
         if not p.exists():
             return {}
         with gzip.open(p, "rt", encoding="utf-8") as f:
@@ -52,7 +52,7 @@ class Snap:
     @cached_property
     def ptts_ok(self) -> set[str]:
         """PTTs coletados por inteiro (status ok) neste snapshot."""
-        p = self.base / "history" / "weekly" / self.date / "ixp.jsonl.gz"
+        p = historico_path(self.base, "weekly", self.date, "ixp.jsonl.gz")
         if not p.exists():
             return set()
         with gzip.open(p, "rt", encoding="utf-8") as f:

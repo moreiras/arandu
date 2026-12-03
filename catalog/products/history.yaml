@@ -1,7 +1,7 @@
 # Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
 id: history
 nome: Histórico por snapshot
-descricao: Camada derivada e reconstruível (data/history/) com uma linha por ASN e snapshot, séries agregadas e um log
+descricao: Camada derivada (published/_historico/) com uma linha por ASN e snapshot, séries agregadas e um log
   de eventos confirmados por janela. Lê só o publicado (asns/, manifest.json) e nunca o altera; a base de
   tendências, de "o que mudou" e dos alertas, expostos pela API, pelo MCP e pela interface.
 modulo: products.history.build
@@ -11,7 +11,7 @@ entradas:
 chaves_de_juncao:
 - asn
 saidas:
-  publicado: []     # nada em published/: a saída vive em data/history/ (weekly/{date}/asn.jsonl.gz e index.json)
+  publicado: []     # nada em published/<data>/: a saída vive em published/_historico/ (weekly/{date}/asn.jsonl.gz e index.json)
 campos:
 - nome: asn / is_br
   tipo: int / bool

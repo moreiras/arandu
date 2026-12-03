@@ -302,7 +302,7 @@ def test_repair_conhece_todas_as_etapas_de_worker(cat, tmp_path):
     sem_saida = [s.id for s in cat.steps.values() if s.runner == "worker" and not s.so_com_only and not repair.saidas_primarias(cat, s)]
     # etapas sem saída própria declarada: só as que refrescam/são parciais (ex.: bgp_stability, saude_asn é produtos asn_saude)
     from products import passos
-    assert set(sem_saida) <= {"bgp_stability", "saude_asn", "snapshot_completo", "history", "ipv4_vigia", "ioda_outages", *passos.ORDEM}, sem_saida     # sem produto próprio: passos do build e fechamento; history grava em data/history/, fora de data/<camada>/<data>
+    assert set(sem_saida) <= {"bgp_stability", "saude_asn", "snapshot_completo", "history", "ipv4_vigia", "ioda_outages", *passos.ORDEM}, sem_saida     # sem produto próprio: passos do build e fechamento; history grava em published/_historico/, fora de data/<camada>/<data>
     assert set(repair.etapas_faltantes(cat, tmp_path, "2026-10-11")) == {s.id for s in cat.steps.values()
                                                                         if s.runner == "worker" and not s.so_com_only and s.id not in sem_saida}
 

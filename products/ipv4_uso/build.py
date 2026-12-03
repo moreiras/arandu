@@ -25,7 +25,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Iterable, Optional
 
-from core.common import normalized_path, now_iso, published_path
+from core.common import historico_path, normalized_path, now_iso, published_path
 from core.ipv4_listas import faixa_para_cidrs, mascarar_nome
 from core.jsonio import carregar_json, carregar_json_gz, gravar_json_gz
 from products.ipv4.build import _documentos_asn, casar
@@ -243,7 +243,7 @@ def resumo(linhas: list[dict], uf_por_asn: dict[int, str]) -> dict:
 
 
 def _carregar_mudancas(base: Path, ate: str) -> list[dict]:
-    pasta = base / "history" / "events"
+    pasta = historico_path(base, "events")
     out = []
     if pasta.exists():
         for f in sorted(pasta.glob("*.jsonl.gz")):

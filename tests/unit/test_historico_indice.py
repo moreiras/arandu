@@ -14,6 +14,7 @@ from pathlib import Path
 
 from api.repos.historico import HistoricoRepo
 from api.services import historico as svc
+from core.common import historico_path
 
 DATAS = ["2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22"]
 TIPOS = ["asn_novo", "asn_sumido", "ixp_entrada", "ixp_saida", "ixp_entrada_observada", "mudanca_origem", "roa_ganho", "alerta_rpki",
@@ -29,7 +30,7 @@ def _gz(p: Path, linhas: list[dict]) -> None:
 
 def _historico(base: Path, semente: int = 7) -> None:
     rnd = random.Random(semente)
-    raiz = base / "history"
+    raiz = historico_path(base)
     raiz.mkdir(parents=True)
     (raiz / "index.json").write_text(json.dumps({"snapshots": [{"date": d, "asn_sha256": f"h{d}"} for d in DATAS]}))
     for d in DATAS:
@@ -96,7 +97,7 @@ def test_eventos_montados_uma_vez_e_refeitos_quando_o_arquivo_muda(tmp_path, mon
     primeira = repo.todos_eventos()
     assert repo.todos_eventos() is primeira                                          # nada de juntar e ordenar de novo
     assert repo.eventos_de("asn", 64503) == [e for e in primeira if e.get("asn") == 64503]
-    arq = tmp_path / "history" / "events" / f"{DATAS[-1]}.jsonl.gz"
+    arq = historico_path(tmp_path) / "events" / f"{DATAS[-1]}.jsonl.gz"
     _gz(arq, [{"data": DATAS[-1], "tipo": "asn_novo", "entidade": "asn:64999", "chave": "k", "estado": "confirmado", "asn": 64999}])
     os.utime(arq, (time.time() + 5, time.time() + 5))                                # o pendente decidido regrava o arquivo
     depois = repo.todos_eventos()
@@ -149,3 +150,15 @@ def test_diag_leve_nao_percorre_as_arenas(monkeypatch):
     vazio = type("StoreVazio", (), {})()
     assert diag.collect(vazio, None, deep=False)["pymalloc"] is None and chamadas == []
     assert diag.collect(vazio, None, deep=True)["pymalloc"] == {"bytes_em_blocos_vivos": 1}
+
+
+def test_migrar_historico_move_a_pasta_antiga_uma_vez(tmp_path):
+    from core.common import migrar_historico
+
+    antiga = tmp_path / "history" / "weekly" / "2026-11-29"
+    antiga.mkdir(parents=True)
+    (antiga / "asn.jsonl.gz").write_bytes(b"x")
+    assert migrar_historico(tmp_path) is True
+    assert (historico_path(tmp_path) / "weekly" / "2026-11-29" / "asn.jsonl.gz").read_bytes() == b"x"
+    assert not (tmp_path / "history").exists()
+    assert migrar_historico(tmp_path) is False                       # idempotente

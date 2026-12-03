@@ -4,7 +4,7 @@
 
 `history` · produto
 
-Camada derivada e reconstruível (data/history/) com uma linha por ASN e snapshot, séries agregadas e um log de eventos confirmados por janela. Lê só o publicado (asns/, manifest.json) e nunca o altera; a base de tendências, de "o que mudou" e dos alertas, expostos pela API, pelo MCP e pela interface.
+Camada derivada (published/_historico/) com uma linha por ASN e snapshot, séries agregadas e um log de eventos confirmados por janela. Lê só o publicado (asns/, manifest.json) e nunca o altera; a base de tendências, de "o que mudou" e dos alertas, expostos pela API, pelo MCP e pela interface.
 
 ## Resumo
 

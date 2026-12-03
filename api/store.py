@@ -347,7 +347,7 @@ class Store:
             return list(cache[1])
         datas, pendentes = [], []
         for d in pub.iterdir():
-            if d.is_dir():
+            if d.is_dir() and not d.name.startswith("_"):              # `_shared/`, `_historico/`: não são datas
                 (datas if (d / "manifest.json").exists() else pendentes).append(d.name)
         datas.sort()
         self._snapshots_cache = (assinatura, tuple(datas), tuple(pendentes))

@@ -17,6 +17,7 @@ import pytest
 
 from api.privacidade import e_chave_de_contato
 from tests.products.api_contract import ALLOWED, ANON, discover, request_for
+from core.common import historico_path
 
 CONTRACT = Path(__file__).resolve().parents[1] / "contracts" / "api_contract.json"
 PII_KEYS = {"email", "telefone", "phone"}                       # nunca em resposta pública
@@ -782,10 +783,10 @@ def test_bloco_historico_do_anonimo_so_tem_as_datas_atuais(tmp_path):
     from api.services import historico as h
 
     for d, users in (("2026-09-01", 1), ("2026-09-08", 2), ("2026-09-15", 3)):
-        pasta = tmp_path / "history" / "weekly" / d
+        pasta = historico_path(tmp_path) / "weekly" / d
         pasta.mkdir(parents=True)
         (pasta / "asn.jsonl.gz").write_bytes(gzip.compress(('{"asn":7,"is_br":true,"users":%d}\n' % users).encode()))
-    (tmp_path / "history" / "index.json").write_text('{"snapshots":[{"date":"2026-09-01"},{"date":"2026-09-08"},{"date":"2026-09-15"}]}')
+    (historico_path(tmp_path) / "index.json").write_text('{"snapshots":[{"date":"2026-09-01"},{"date":"2026-09-08"},{"date":"2026-09-15"}]}')
     repo = HistoricoRepo(tmp_path)
     assert [p["users"] for p in h.perfil(repo, "asn", "7", True, ["2026-09-08", "2026-09-15"])["serie"]] == [1, 2, 3]
     anon = h.perfil(repo, "asn", "7", False, ["2026-09-08", "2026-09-15"])

@@ -277,16 +277,19 @@ def secao_historico(data: Path) -> dict:
     """Camada de histórico: snapshots com histórico (meta: 100% dos que o backfill pediu), eventos por tipo e estado, tamanho em disco."""
     import gzip
 
-    idx = _json(data / "history" / "index.json")
+    from core.common import historico_path
+
+    h = historico_path(data)
+    idx = _json(h / "index.json")
     if not idx or not idx.get("snapshots"):
-        return {"estado": "indisponivel", "motivo": "rode python -m products.history.build --date AAAA-MM-DD (data/history vazio)"}
+        return {"estado": "indisponivel", "motivo": "rode python -m products.history.build --date AAAA-MM-DD (published/_historico vazio)"}
     snaps = []
     por_tipo: dict[str, dict[str, int]] = {}
     for s in idx["snapshots"]:
         d = s["date"]
-        tam = sum(f.stat().st_size for f in [*(data / "history" / "weekly" / d).glob("*.jsonl.gz"), data / "history" / "events" / f"{d}.jsonl.gz"] if f.exists())
+        tam = sum(f.stat().st_size for f in [*(h / "weekly" / d).glob("*.jsonl.gz"), h / "events" / f"{d}.jsonl.gz"] if f.exists())
         snaps.append({"data": d, "coleta": s.get("coleta"), "asns": s.get("asn_linhas"), "eventos": s.get("eventos_n", 0), "kb": round(tam / 1024)})
-        arq = data / "history" / "events" / f"{d}.jsonl.gz"
+        arq = h / "events" / f"{d}.jsonl.gz"
         if arq.exists():
             with gzip.open(arq, "rt", encoding="utf-8") as f:
                 for ln in f:

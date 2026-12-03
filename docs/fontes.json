@@ -11194,7 +11194,7 @@
     {
       "id": "history",
       "nome": "Histórico por snapshot",
-      "descricao": "Camada derivada e reconstruível (data/history/) com uma linha por ASN e snapshot, séries agregadas e um log de eventos confirmados por janela. Lê só o publicado (asns/, manifest.json) e nunca o altera; a base de tendências, de \"o que mudou\" e dos alertas, expostos pela API, pelo MCP e pela interface.",
+      "descricao": "Camada derivada (published/_historico/) com uma linha por ASN e snapshot, séries agregadas e um log de eventos confirmados por janela. Lê só o publicado (asns/, manifest.json) e nunca o altera; a base de tendências, de \"o que mudou\" e dos alertas, expostos pela API, pelo MCP e pela interface.",
       "modulo": "products.history.build",
       "entradas": [
         {
@@ -21001,7 +21001,7 @@
       "continua": false,
       "destinos": [],
       "aceita_force": true,
-      "descricao": "Séries por ASN (e agregadas por PTT, operadora e UF) e log de eventos derivados do snapshot publicado. Camada derivada em data/history/, fora de published/. Não fatal, pois o snapshot já está publicado."
+      "descricao": "Séries por ASN (e agregadas por PTT, operadora e UF) e log de eventos derivados do snapshot publicado. Camada derivada em published/_historico/, fora das pastas de data. Não fatal, pois o snapshot já está publicado."
     },
     {
       "id": "transito",

@@ -8,6 +8,7 @@ import json
 from datetime import date
 
 from scripts import scorecard as sc
+from core.common import historico_path
 
 
 def _w(p, text):
@@ -87,7 +88,7 @@ def test_historico_indisponivel_sem_dados_e_resume_eventos_por_tipo(tmp_path):
     import gzip
 
     assert sc.secao_historico(tmp_path)["estado"] == "indisponivel"
-    h = tmp_path / "history"
+    h = historico_path(tmp_path)
     _w(h / "index.json", {"schema_version": 1, "snapshots": [{"date": "2026-10-30", "coleta": "completa", "asn_linhas": 2, "eventos_n": 2}]})
     (h / "weekly/2026-10-30").mkdir(parents=True)
     (h / "weekly/2026-10-30/asn.jsonl.gz").write_bytes(gzip.compress(b"{}\n"))
