@@ -28,6 +28,7 @@ num campo de nome sem identificador ao lado (`asns/names.json`, listas de vizinh
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import re
 import threading
@@ -129,6 +130,7 @@ class Indice:
         self.nomes: dict[str, str] = {}                 # chave do nome civil → raiz
         self.civis: dict[str, set] = {}                 # raiz → chaves dos nomes civis (para validar o nome fantasia)
         self.cnpjs: dict[str, str] = {}                 # raiz → CNPJ de 14 dígitos conhecido (para o rótulo)
+        self._hash = False                              # índice lido de `interno/`: as chaves de nome civil são hash (`chave_hash`)
 
     def __bool__(self) -> bool:
         return bool(self.raizes or self.asn_cnpj)
@@ -151,7 +153,7 @@ class Indice:
 
     def nome_civil(self, raiz: str, nome: Any) -> None:
         ks, _ = _chaves_do_nome(nome)
-        for k in ks:
+        for k in (self._k(x) for x in ks):
             self.nomes.setdefault(k, raiz)
             self.civis.setdefault(raiz, set()).add(k)
 
@@ -187,7 +189,7 @@ class Indice:
         f = self.raizes.get(raiz)
         if f:
             k = chave_de_nome(f)
-            if k is None or k not in self.civis.get(raiz, ()):
+            if k is None or self._k(k) not in self.civis.get(raiz, ()):
                 return f
         return rotulo(asn, cnpj or self.cnpjs.get(raiz) or raiz)
 
@@ -197,9 +199,42 @@ class Indice:
             return None
         ks, sufixo = _chaves_do_nome(nome)
         for k in ks:
+            k = self._k(k)
             if k in self.nomes:
                 return self.nomes[k], sufixo
         return None
+
+    def _k(self, k: str) -> str:
+        return chave_hash(k) if self._hash else k
+
+    # ── gravação em `published/<data>/interno/` (core.autocontido) ──
+    def para_dict(self) -> dict:
+        """Forma gravada no snapshot: os nomes civis só como hash da chave de comparação; a consulta é por igualdade e não precisa do texto."""
+        h = (lambda k: k) if self._hash else chave_hash
+        return {"versao": VERSAO, "chaves_de_nome": "sha256",
+                "raizes": dict(sorted(self.raizes.items())),
+                "asn_cnpj": {str(a): c for a, c in sorted(self.asn_cnpj.items())},
+                "cnpjs": dict(sorted(self.cnpjs.items())),
+                "nomes": dict(sorted((h(k), r) for k, r in self.nomes.items())),
+                "civis": {r: sorted(h(k) for k in ks) for r, ks in sorted(self.civis.items())}}
+
+    @classmethod
+    def de_dict(cls, d: Any) -> "Indice":
+        idx = cls()
+        if not isinstance(d, dict):
+            return idx
+        idx.raizes = dict(d.get("raizes") or {})
+        idx.asn_cnpj = {int(a): c for a, c in (d.get("asn_cnpj") or {}).items()}
+        idx.cnpjs = dict(d.get("cnpjs") or {})
+        idx.nomes = dict(d.get("nomes") or {})
+        idx.civis = {r: set(ks) for r, ks in (d.get("civis") or {}).items()}
+        idx._hash = d.get("chaves_de_nome") == "sha256"
+        return idx
+
+
+def chave_hash(chave: str) -> str:
+    """Hash da chave de comparação do nome civil (`chave_de_nome`): o índice gravado no snapshot não guarda o nome."""
+    return hashlib.sha256(chave.encode("utf-8")).hexdigest()[:32]
 
 
 # ── montagem a partir do snapshot ────────────────────────────────────────────────────────────

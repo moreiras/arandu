@@ -227,8 +227,11 @@ def run(date_str: str, base: Path, log) -> dict:
     ext_ixps_count, cdn_count = r["ixp_externos"]["external_ixps"], r["cdns"]["cdn_count"]
     ixp_paths_enriched, asn_names_count = r["asn_ixp_paths"]["ixp_paths_enriched"], r["asn_nomes"]["asn_names"]
 
-    # PeeringDB contacts: NÃO copiado para published/ (AUP PeeringDB).
-    # A Store lê direto de normalized/{date}/summary/peeringdb_contacts.json.gz.
+    # Snapshot autocontido: o que a API e o MCP leem vai para published/<data>/interno/ (passo `interno`), contatos inclusive, servidos só
+    # pelas rotas e tools de contato; do PeeringDB, só os POCs `Public` (AUP do PeeringDB)
+    from publish import autocontido
+
+    autocontido.gravar(base, date_str, log)
     pdb_contacts_count = 0
 
     manifesto_final = manifesto.fechar(base, date_str, log, all_ixps)

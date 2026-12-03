@@ -21,7 +21,7 @@ O repositório guarda o **gerador** (`world.py`, `market.py`, `infra.py`, `gener
 | 4 | Grupos: `quadro_identico`, holding externa em comum, controle exclusivo | `grupos_societarios.json.gz` |
 | 5 | PTT com coleta v6 falha (`zc`): status `partial`, sem eventos negativos | `ixps/index.json`, summary |
 | 6 | Prefixo que muda de origem (198.18.24.0/21: 64502 → 64503) e vira RPKI inválido | `asns/64502`, `asns/64503` T0×T1 |
-| 7 | Contatos PeeringDB nunca em `published/` (o telefone de outorga é checado na API, no T4) | varredura de `published/` |
+| 7 | Contatos PeeringDB só em `published/<data>/interno/contatos/`, e só os POCs `Public` (o telefone de outorga é checado na API, no T4) | varredura de `published/` |
 | 8 | Município sem PTT a < 100 km (Tabajara do Norte) fica fora do raio de todos os PTTs | `Store.ixp_nearby_breakdown` |
 | 9 | Membro estrangeiro só com IPv6 no `za`: originadores = união IPv6 ∪ IPv4 > max (IXP-E3) | `ixps/index.json`, `tests/products/test_t2_originadores_uniao.py` |
 | 10 | Vínculo ASN ↔ CNPJ (D5): AS 4200000201 registrado em filial (0002) da operadora `SemASN6`, que declara pela matriz sem ASN próprio (`raiz`); `SemASN4` ligada pela marca curada DELTA aos ASNs de 64499 (`marca`); `SemASN5` com AS estrangeiro (EPSILON → 4200000100); `SemASN3` atendida pela rede do Provedor 07 (`rede_terceiro`) e exibida como BETA, nome curado no lugar do declarado ao SICI | `geo_orgs`, `curada_marcas_sintetica.yaml`, `tests/products/test_t4_vinculo_asn.py` |

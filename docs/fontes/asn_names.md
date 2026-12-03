@@ -51,7 +51,7 @@ Nome é texto livre do whois; pode estar desatualizado ou ser genérico. Em 2026
 
 ## Quem usa
 
-- **Produtos:** `asn_docs`, `bgp_stability`, `routing_analysis`
+- **Produtos:** `asn_docs`, `bgp_stability`, `interno`, `routing_analysis`
 
 ## Pendências (nao_verificado)
 

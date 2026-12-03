@@ -26,6 +26,8 @@ import zipfile
 from pathlib import Path
 from typing import Any, Optional
 
+from core.autocontido import SEM_NOMES
+
 CAMPOS_DE_NOME = frozenset({"razao_social", "nome_fantasia", "nome", "name", "empresa", "nome_empresarial", "prestadora", "titular", "operadora",
                             "razao", "nome_empresa", "marca"})        # casos conhecidos; o critério é `e_campo_de_nome`
 _TERMO_DE_NOME = re.compile(r"razao|nome|name|empresa|titular|prestadora|operadora|owner|holder|organizacao|organization|fantasia|marca|"
@@ -228,7 +230,9 @@ def mascarar_snapshot(diretorio: Path, *, gravar: bool = True, copia_em: Optiona
     for caminho in sorted(diretorio.rglob("*")):
         if not caminho.is_file() or caminho.name in _NAO_TOCAR or caminho.name.endswith((".tmp", ".tmp-cpf")):
             continue
-        rel = str(caminho.relative_to(diretorio))
+        rel = caminho.relative_to(diretorio).as_posix()
+        if rel.startswith(SEM_NOMES):                   # `interno/` só com prefixos, ASNs e coordenadas (core/autocontido.py)
+            continue
         nome = caminho.name
         novo = None
         if nome.endswith((".json", ".geojson")):

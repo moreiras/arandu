@@ -1,0 +1,68 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Cadastro por ASN, mascarado e sem contato",
+ "description": "Contrato T3 de published/<data>/interno/ (produto interno, snapshot autocontido): insumo de leitura da API e do MCP, não contrato público. Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Arquivo: interno/orgs/geo_orgs.json.gz.",
+ "type": "object",
+ "required": [
+  "snapshot_date",
+  "orgs"
+ ],
+ "properties": {
+  "snapshot_date": {
+   "type": "string"
+  },
+  "orgs": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "email"
+       ]
+      },
+      {
+       "required": [
+        "ddd_telefone_1"
+       ]
+      },
+      {
+       "required": [
+        "ddd_telefone_2"
+       ]
+      }
+     ]
+    },
+    "properties": {
+     "cnpj": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "lat": {
+      "type": [
+       "number",
+       "string",
+       "null"
+      ]
+     },
+     "lon": {
+      "type": [
+       "number",
+       "string",
+       "null"
+      ]
+     },
+     "uf": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

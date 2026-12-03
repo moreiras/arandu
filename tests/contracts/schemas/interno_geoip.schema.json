@@ -1,0 +1,51 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Base de geolocalização por IP do snapshot",
+ "description": "Contrato T3 de published/<data>/interno/ (produto interno, snapshot autocontido): insumo de leitura da API e do MCP, não contrato público. Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Arquivo: interno/geoip/base.json.",
+ "type": "object",
+ "required": [
+  "snapshot_date",
+  "arquivo",
+  "sha256",
+  "bytes",
+  "citada",
+  "fornecedor",
+  "mes",
+  "aproximacao"
+ ],
+ "properties": {
+  "snapshot_date": {
+   "type": "string"
+  },
+  "arquivo": {
+   "type": "string",
+   "pattern": "^[^/]+\\.mmdb$"
+  },
+  "sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "bytes": {
+   "type": "integer"
+  },
+  "citada": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "fornecedor": {
+   "enum": [
+    "dbip-lite",
+    "geolite2"
+   ]
+  },
+  "mes": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}$"
+  },
+  "aproximacao": {
+   "type": "boolean"
+  }
+ }
+}

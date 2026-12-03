@@ -55,7 +55,7 @@ IP→local é estatístico: o provedor pode estar longe do cliente e o prefixo p
 ## Quem usa
 
 - **Fontes derivadas:** `cnpj_geo`, `global_prefix_geo`
-- **Produtos:** `asn_docs`, `mapas_prefixos`, `regiao_municipios`
+- **Produtos:** `asn_docs`, `interno`, `mapas_prefixos`, `regiao_municipios`
 
 ## Pendências (nao_verificado)
 

@@ -1,0 +1,17 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: interno
+nome: Insumos de leitura da API e do MCP (snapshot autocontido)
+ordem: -100
+modulo: publish.autocontido
+args:
+- --date
+- '{date}'
+produtos:
+- interno
+depois_de:
+- snapshot_resumo
+politica_falha: critica
+replay: true
+descricao: 'Grava published/<data>/interno/ com tudo o que a API e o MCP leem em tempo de execução (rotas enxutas e índices dos PTTs,
+  tabela global, membros do IX.br, cadastro por ASN mascarado, índice de pessoa natural, contatos, eventos de IPv4 e a base de
+  geolocalização por IP), para que o snapshot dependa só da própria pasta. Roda antes do manifesto: os arquivos entram nos checksums.'

@@ -1,0 +1,67 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Índice de pessoa natural (EI e MEI)",
+ "description": "Contrato T3 de published/<data>/interno/ (produto interno, snapshot autocontido): insumo de leitura da API e do MCP, não contrato público. Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Arquivo: interno/privacidade/pessoa_natural.json.gz.",
+ "type": "object",
+ "required": [
+  "snapshot_date",
+  "versao",
+  "chaves_de_nome",
+  "raizes",
+  "asn_cnpj",
+  "cnpjs",
+  "nomes",
+  "civis"
+ ],
+ "properties": {
+  "snapshot_date": {
+   "type": "string"
+  },
+  "versao": {
+   "type": "integer"
+  },
+  "chaves_de_nome": {
+   "const": "sha256"
+  },
+  "raizes": {
+   "type": "object",
+   "additionalProperties": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "asn_cnpj": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "cnpjs": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "nomes": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^[0-9a-f]{32}$"
+   },
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "civis": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{32}$"
+    }
+   }
+  }
+ }
+}

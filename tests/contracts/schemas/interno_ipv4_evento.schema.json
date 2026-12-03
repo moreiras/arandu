@@ -1,0 +1,30 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Evento do delegated com o Brasil (uma linha)",
+ "description": "Contrato T3 de published/<data>/interno/ (produto interno, snapshot autocontido): insumo de leitura da API e do MCP, não contrato público. Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Arquivo: interno/ipv4/eventos_br.jsonl.gz.",
+ "type": "object",
+ "required": [
+  "id",
+  "data",
+  "tipo",
+  "inicio",
+  "quantidade"
+ ],
+ "properties": {
+  "id": {
+   "type": "string"
+  },
+  "data": {
+   "type": "string"
+  },
+  "tipo": {
+   "type": "string"
+  },
+  "inicio": {
+   "type": "string"
+  },
+  "quantidade": {
+   "type": "integer"
+  }
+ }
+}
