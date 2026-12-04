@@ -71,14 +71,15 @@ def test_api_serve_o_publicado_sem_mascarar_na_leitura(tmp_path):
     assert Store(tmp_path).asn_detail("2026-11-13", 65000)["name"] == "FULANO ***456789**"
 
 
-def test_razao_social_lida_de_normalized_sai_mascarada(tmp_path):
-    """`normalized/` não passa pela máscara da publicação; o `geo_orgs.json.gz` leva a razão social para o perfil do AS (`alt_names`)."""
+def test_razao_social_de_interno_gravado_sem_mascara_sai_mascarada(tmp_path):
+    """`interno/orgs/geo_orgs.json.gz` sai da publicação já mascarado; a leitura mascara de novo, para um arquivo gravado sem a máscara não levar o CPF
+    ao perfil do AS (`alt_names`)."""
     from api.store import Store
     (tmp_path / "published" / "2026-11-13").mkdir(parents=True)
     (tmp_path / "published" / "2026-11-13" / "manifest.json").write_text("{}")
-    norm = tmp_path / "normalized" / "2026-11-13" / "summary"
-    norm.mkdir(parents=True)
-    with gzip.open(norm / "geo_orgs.json.gz", "wt") as f:
+    orgs = tmp_path / "published" / "2026-11-13" / "interno" / "orgs"
+    orgs.mkdir(parents=True)
+    with gzip.open(orgs / "geo_orgs.json.gz", "wt") as f:
         json.dump({"orgs": {"65000": {"razao_social": f"FULANO {CPF}", "cnpj": "12345678000199"}}}, f)
     assert Store(tmp_path)._load_geo_orgs("2026-11-13")[65000]["razao_social"] == "FULANO ***456789**"
 

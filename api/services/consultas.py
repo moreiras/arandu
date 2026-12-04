@@ -20,7 +20,7 @@ from cachetools import LRUCache
 
 from api.privacidade import CAMPOS_DA_SEDE, RAIO_MINIMO_SEDE_KM, sem_endereco
 from api.services import decix_rs as _decix_rs
-from core import pessoa_natural
+from core import autocontido, pessoa_natural
 from core.cpf import mascarar_cpf_em
 
 
@@ -55,7 +55,7 @@ class ConsultasService:
         self._colunares_lock = threading.Lock()
         # Cache: date_str → {int asn: {uf, city, cnpj, lat, lon}} de geo_orgs.json.gz
         self._geo_orgs_cache: dict[str, dict[int, dict]] = {}
-        # Titulares de pessoa natural (EI/MEI) por data (D1, PT-11): `core.pessoa_natural.Indice`, montado de `normalized/`
+        # Titulares de pessoa natural (EI/MEI) por data (D1, PT-11): `core.pessoa_natural.Indice`, gravado em `interno/privacidade/`
         self._pessoa_natural: dict[str, pessoa_natural.Indice] = {}
         self._pessoa_natural_lock = threading.Lock()
         # Resultados de `query` por (data, collection, corpo): snapshot publicado é imutável, então o resultado nunca envelhece. A home faz 5
@@ -72,8 +72,9 @@ class ConsultasService:
         return getattr(self._s, nome)
 
     def pessoa_natural_indice(self, date_str: Optional[str] = None) -> pessoa_natural.Indice:
-        """Titulares EI/MEI do snapshot (`core.pessoa_natural.indice_do_snapshot`), cacheado por data. A data pedida sem `normalized/` (retenção)
-        usa a mais recente que o tenha: quem é empresário individual não muda de uma semana para outra. Vazio sem nenhuma fonte."""
+        """Titulares EI/MEI do snapshot (`interno/privacidade/pessoa_natural.json.gz`, gravado na publicação), cacheado por data. Data com o
+        índice vazio (sem as fontes) usa o de outra data publicada que o tenha, a mais recente: quem é empresário individual não muda de uma
+        semana para outra. Vazio sem nenhuma fonte."""
         datas = self.list_snapshots()
         d = date_str or (datas[-1] if datas else None)
         if d is None:
@@ -81,30 +82,33 @@ class ConsultasService:
         if d not in self._pessoa_natural:
             with self._pessoa_natural_lock:
                 if d not in self._pessoa_natural:
-                    idx = pessoa_natural.indice_do_snapshot(self.base, d)
+                    idx = self._indice_gravado(d)
                     for outra in reversed(datas):
                         if idx or outra == d:
                             continue
-                        idx = pessoa_natural.indice_do_snapshot(self.base, outra)
+                        idx = self._indice_gravado(outra)
                     while len(self._pessoa_natural) >= 4:
                         self._pessoa_natural.pop(next(iter(self._pessoa_natural)))
                     self._pessoa_natural[d] = idx
         return self._pessoa_natural[d]
 
+    def _indice_gravado(self, date_str: str) -> pessoa_natural.Indice:
+        return pessoa_natural.Indice.de_dict(autocontido.ler(autocontido.caminho(self.base, date_str, autocontido.PESSOA_NATURAL)))
+
     def _load_geo_orgs(self, date_str: str) -> dict[int, dict]:
-        """{int asn: {...campos do CNPJ + geo}} de geo_orgs.json.gz. Cacheado.
+        """{int asn: {...campos do CNPJ + geo}} do cadastro por ASN do snapshot (`interno/orgs/geo_orgs.json.gz`). Cacheado.
 
         Inclui classificação (cnae/porte/natureza), identidade (razão social/nome
         fantasia/cnpj_root), contatos (email/telefone/endereço) e coordenadas.
         """
         if date_str in self._geo_orgs_cache:
             return self._geo_orgs_cache[date_str]
-        path = self.base / "normalized" / date_str / "summary" / "geo_orgs.json.gz"
-        # normalized/ não passa pela máscara da publicação (core.cpf.mascarar_snapshot): a razão social de EI/MEI traz o CPF inteiro e vai
-        # para a resposta (nome alternativo do AS, perfis). Um arquivo por data, guardado em memória.
-        data = mascarar_cpf_em(self._read_json_gz(path) or {})
-        # EI/MEI (D1): nome fantasia ou rótulo no lugar do nome civil, posição no centróide do município e sem endereço (`normalized/` é cru)
+        # `interno/orgs/` já sai da publicação com a máscara de CPF e a regra de pessoa natural (D1); aplicá-las de novo não muda nada e
+        # protege contra um arquivo gravado sem elas. E-mail e telefone moram em `interno/contatos/` e voltam ao registro só aqui, para a
+        # rota de contato; a saída pública os tira (`api.privacidade`). Um arquivo por data, guardado em memória.
+        data = mascarar_cpf_em(self._read_json_gz(autocontido.caminho(self.base, date_str, autocontido.GEO_ORGS)) or {})
         data = pessoa_natural.aplicar(data, self.pessoa_natural_indice(date_str))
+        contatos = (self._read_json_gz(autocontido.caminho(self.base, date_str, autocontido.CONTATOS_CADASTRO)) or {}).get("contatos") or {}
         orgs = data.get("orgs", {}) if isinstance(data, dict) else {}
         out: dict[int, dict] = {}
         for key, org in orgs.items():
@@ -114,7 +118,8 @@ class ConsultasService:
                 continue
             lat, lon = org.get("lat"), org.get("lon")
             cnpj = org.get("cnpj") or ""
-            phone = org.get("ddd_telefone_1") or org.get("ddd_telefone_2") or None
+            contato = contatos.get(key) or {}
+            phone = contato.get("ddd_telefone_1") or contato.get("ddd_telefone_2") or None
             # Endereço legível a partir dos componentes do CNPJ.
             parts = [
                 org.get("descricao_tipo_de_logradouro"), org.get("logradouro"),
@@ -135,7 +140,7 @@ class ConsultasService:
                 "cnae_code": org.get("cnae_fiscal"),
                 "porte": org.get("porte"),
                 "natureza_juridica": org.get("natureza_juridica"),
-                "email": (org.get("email") or "").strip() or None,
+                "email": (contato.get("email") or "").strip() or None,
                 "phone": phone,
                 "address": address,
                 "bairro": org.get("bairro") or None,
@@ -300,7 +305,7 @@ class ConsultasService:
             rows = _lr(self.ipv4_recuperacao_doc(date_str))
         elif collection == "eventos_bloco":
             from api.services.ipv4 import linhas_eventos as _le
-            rows = _le(self.ipv4_eventos_br(), date_str)
+            rows = _le(self.ipv4_eventos_br(date_str), date_str)
         elif collection == "erbs_municipio":
             from api.services.erbs import linhas as _linhas_erbs
             rows = _linhas_erbs(self.erbs_doc(date_str))

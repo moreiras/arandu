@@ -11,7 +11,8 @@ exato da sede são plantados em todas as fontes que os carregam: cadastro por AS
 do PTT. O pipeline roda duas vezes:
 
 - `publicado`: com a regra de publicação (`core.cpf.mascarar_snapshot` com o índice de pessoa natural): os arquivos publicados já saem sem o nome nem o ponto;
-- `legado`: sem ela, como um snapshot publicado antes da regra: o arquivo tem o nome e o ponto, e a leitura (REST, MCP e motor de `query`) é que não os serve.
+- `legado`: sem ela, como um snapshot publicado antes da regra e antes de `interno/` (retropreenchido depois): o arquivo tem o nome e o ponto, e a
+  leitura (REST, MCP e motor de `query`) é que não os serve.
 
 O teste varre os arquivos publicados, todas as tools e resources do MCP e todas as rotas GET da API (anônimo e allowlist, no contexto do A, do B e no padrão),
 o `query` de todas as coleções (REST e MCP) e a busca, e falha se o nome civil, o CPF ou o ponto exato aparecerem. O CSV da tela é montado no navegador a partir
@@ -176,6 +177,13 @@ def _publicar(base: Path, com_regra: bool) -> None:
             mp.setattr(pessoa_natural, "indice_do_snapshot", lambda b, d: pessoa_natural.Indice())
         for d in (T0, T1):
             run_pipeline(base, d, mp)
+    if not com_regra:
+        # snapshot anterior também ao `interno/` (snapshot autocontido): ganha a pasta pelo retropreenchimento, que monta o índice do normalizado
+        from publish import autocontido
+
+        for d in (T0, T1):
+            shutil.rmtree(base / "published" / d / "interno")
+            autocontido.gravar(base, d, configure_logging(), retro=True)
     for d in (T0, T1):
         historico.construir(base, d, configure_logging())
 

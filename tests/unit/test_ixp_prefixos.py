@@ -17,6 +17,7 @@ import structlog
 from api import store as store_mod
 from core import ixp_geo
 from products.mapas_prefixos import ixp_prefixos
+from publish import autocontido
 
 D = "2026-11-15"
 _CIDADES = {"203": ("Cidade A", 10.0, 20.0), "198": ("Cidade B", 11.0, 21.0)}
@@ -50,6 +51,11 @@ def _dados(tmp_path):
     (tmp_path / "published" / D).mkdir(parents=True)
     (tmp_path / "raw" / "dbip").mkdir(parents=True)
     (tmp_path / "raw" / "dbip" / "dbip-city-lite-2026-11.mmdb").write_bytes(b"")
+    resumo = tmp_path / "normalized" / D / "summary"
+    resumo.mkdir(parents=True)
+    with gzip.open(resumo / "geo_prefixes.json.gz", "wt") as f:
+        json.dump({"geo_source": "dbip-lite-2026-11"}, f)
+    autocontido.gravar(tmp_path, D, structlog.get_logger())           # a API lê rotas e base de IP de published/<data>/interno/
 
 
 def _maxmind(monkeypatch, reader):
@@ -88,7 +94,6 @@ def test_api_le_o_arquivo_sem_consultar_a_base(tmp_path, monkeypatch):
 def test_summary_do_normalized_nao_e_ptt(tmp_path, monkeypatch):
     _dados(tmp_path)
     resumo = tmp_path / "normalized" / D / "summary"
-    resumo.mkdir()
     (resumo / "routes-v4.json.gz").write_bytes((tmp_path / "normalized" / D / "xx" / "routes-v4.json.gz").read_bytes())
     _maxmind(monkeypatch, _Reader())
     assert ixp_prefixos.publicar(tmp_path, D, structlog.get_logger()) == 2

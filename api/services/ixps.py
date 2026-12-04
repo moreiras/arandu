@@ -28,9 +28,9 @@ class IxpsService:
         return getattr(self._s, nome)
 
     def ixp_peers_stats(self, date_str: str, code: str, afi: str) -> Optional[dict]:
-        """Calcula estatísticas por peer direto a partir das rotas normalizadas.
+        """Estatísticas por peer direto (`peers-{afi}.json.gz` do PTT ou, sem ele, calculadas das rotas).
 
-        Memoizado por (date, code, afi): parsear o routes-{afi}.json.gz é caro e o
+        Memoizado por (date, code, afi): parsear as rotas do PTT é caro e o
         mesmo IXP é consultado por muitas páginas de ASN.
         """
         key = f"{date_str}/{code}/{afi}"
@@ -41,12 +41,11 @@ class IxpsService:
 
         # `bgp_ixp` grava `peers-{afi}.json.gz` ao lado das rotas (1.4.2.1): ler isto é milissegundos; reler as rotas do PTT
         # inteiro leva segundos por PTT e AFI. Snapshot sem o arquivo recalcula com a mesma função (core/ixp_peers.py).
-        norm = self._norm_dir(date_str, code)
-        pronto = self._read_json_gz(norm / f"peers-{afi}.json.gz")
+        pronto = self._read_json_gz(self._ptt_dir(date_str, code) / f"peers-{afi}.json.gz")
         if isinstance(pronto, dict):
             self._ixp_peers_cache[key] = pronto
             return pronto
-        data = self._read_json_gz(norm / f"routes-{afi}.json.gz")
+        data = self.ptt_rotas(date_str, code, afi)
         if not data:
             self._ixp_peers_cache[key] = None
             return None
@@ -94,7 +93,7 @@ class IxpsService:
         # Peer direto → ASNs presentes nos AS-paths que ele anuncia, por AFI
         cones: dict[str, dict[int, set[int]]] = {}
         for afi in ("v4", "v6"):
-            data = self._read_json_gz(self._norm_dir(date_str, code) / f"routes-{afi}.json.gz") or {}
+            data = self.ptt_rotas(date_str, code, afi) or {}
             cone: dict[int, set[int]] = {}
             for route in data.get("routes", []):
                 aspath = route.get("aspath") or []
@@ -156,15 +155,14 @@ class IxpsService:
     def ixp_hilbert_v4(self, date_str: str, code: str, peer: Optional[int] = None) -> Optional[dict]:
         """Densidade Hilbert /16 para o IXP (total ou filtrado por peer direto)."""
         if peer is None:
-            path = self._norm_dir(date_str, code) / "prefix-set-v4.json.gz"
+            path = self._ptt_dir(date_str, code) / "prefix-set-v4.json.gz"
             data = self._read_json_gz(path)
             if data is None:
                 return None
             prefixes = data if isinstance(data, list) else []
             return {"all": self._prefixes_to_density16(prefixes)}
 
-        path = self._norm_dir(date_str, code) / "routes-v4.json.gz"
-        data = self._read_json_gz(path)
+        data = self.ptt_rotas(date_str, code, "v4")
         if not data:
             return None
 
@@ -220,15 +218,14 @@ class IxpsService:
             return {k: sorted(v) for k, v in result.items()}
 
         if peer is None:
-            path = self._norm_dir(date_str, code) / "prefix-set-v4.json.gz"
+            path = self._ptt_dir(date_str, code) / "prefix-set-v4.json.gz"
             data = self._read_json_gz(path)
             if data is None:
                 return None
             prefixes = data if isinstance(data, list) else []
             return {"all": extract_24s(prefixes)}
 
-        path = self._norm_dir(date_str, code) / "routes-v4.json.gz"
-        data = self._read_json_gz(path)
+        data = self.ptt_rotas(date_str, code, "v4")
         if not data:
             return None
 
@@ -251,15 +248,14 @@ class IxpsService:
     def ixp_hilbert_v6(self, date_str: str, code: str, peer: Optional[int] = None) -> Optional[dict]:
         """Índices esparsos /32 IPv6 para o IXP (total ou filtrado por peer direto)."""
         if peer is None:
-            path = self._norm_dir(date_str, code) / "prefix-set-v6.json.gz"
+            path = self._ptt_dir(date_str, code) / "prefix-set-v6.json.gz"
             data = self._read_json_gz(path)
             if data is None:
                 return None
             prefixes = data if isinstance(data, list) else []
             return {"all": _v6_to_sparse(prefixes)}
 
-        path = self._norm_dir(date_str, code) / "routes-v6.json.gz"
-        data = self._read_json_gz(path)
+        data = self.ptt_rotas(date_str, code, "v6")
         if not data:
             return None
 
