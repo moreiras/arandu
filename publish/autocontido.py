@@ -8,8 +8,9 @@
 Dois usos:
 
     python -m publish.autocontido --date AAAA-MM-DD                 # passo `interno` do pipeline, antes do manifesto
-    python -m publish.autocontido --retropreencher --todas          # snapshots já publicados (aditivo), e move data/history/
+    python -m publish.autocontido --retropreencher --todas          # snapshots já publicados (aditivo)
     python -m publish.autocontido --retropreencher --date AAAA-MM-DD [--force]
+    python -m publish.autocontido --migrar-historico                # move data/history/ para published/_historico/ (logo antes de reiniciar a API)
     python -m publish.autocontido --conferir                        # datas publicadas sem `interno/autocontido.json` (código 1 se houver)
 
 No pipeline o passo roda antes do manifesto, então os arquivos entram nos checksums e na máscara de pessoa natural do fechamento, e o manifesto
@@ -341,20 +342,23 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Snapshot autocontido: grava published/<data>/interno/")
     p.add_argument("--date", action="append", help="data do snapshot (repetível)")
     p.add_argument("--retropreencher", action="store_true", help="completa snapshots já publicados (aditivo; não toca no manifesto)")
-    p.add_argument("--todas", action="store_true", help="com --retropreencher: todas as datas publicadas, e move data/history/")
+    p.add_argument("--todas", action="store_true", help="com --retropreencher: todas as datas publicadas")
+    p.add_argument("--migrar-historico", action="store_true",
+                   help="move data/history/ para published/_historico/; a API antiga lê a pasta antiga e a nova lê a nova: rode logo antes de reiniciar")
     p.add_argument("--force", action="store_true", help="com --retropreencher: regrava o que já existe em interno/")
     p.add_argument("--conferir", action="store_true", help="lista as datas publicadas sem interno/ (código 1 se houver)")
     a = p.parse_args(argv)
     log = configure_logging()
     base = data_dir()
+    if a.migrar_historico:
+        log.info("histórico", movido=migrar_historico(base))
+        return 0
     if a.conferir:
         faltam = sem_interno(base)
         print(json.dumps({"sem_interno": faltam}, ensure_ascii=False))
         return 1 if faltam else 0
     if a.retropreencher:
         if a.todas:
-            if migrar_historico(base):
-                log.info("histórico movido para published/_historico/")
             datas = datas_publicadas(base)
         else:
             datas = a.date or []

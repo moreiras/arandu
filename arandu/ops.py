@@ -65,7 +65,7 @@ def diagnostico(cat: Catalog, data_dir: Path, repo: Path, em: str) -> list[dict]
         f"{len(faltam)} data(s) publicada(s) sem interno/: {', '.join(faltam[:8])}{'…' if len(faltam) > 8 else ''}; rode "
         "python -m publish.autocontido --retropreencher --todas" if faltam else "toda data publicada tem interno/")
     if (data_dir / "history").is_dir() and not (data_dir / "published" / HISTORICO).is_dir():
-        add("historico", "erro", "data/history/ ainda não foi movido para published/_historico/ (o retropreenchimento com --todas move)")
+        add("historico", "erro", "data/history/ ainda não foi movido para published/_historico/ (python -m publish.autocontido --migrar-historico, logo antes de reiniciar a API)")
     erros = validate(cat)
     add("catalogo", "erro" if erros else "ok", f"{len(cat.sources)} fontes, {len(cat.products)} produtos, {len(cat.steps)} etapas; {len(erros)} erro(s)")
     try:
