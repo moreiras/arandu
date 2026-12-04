@@ -57,7 +57,7 @@ Cadastro do CNPJ pode divergir do endereço operacional; empresa de grupo pode t
 
 ## Quem usa
 
-- **Produtos:** `asn_docs`, `mapas_prefixos`, `regiao_municipios`
+- **Produtos:** `asn_docs`, `interno`, `mapas_prefixos`, `regiao_municipios`
 
 ## Pendências (nao_verificado)
 

@@ -1,0 +1,71 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "O que o passo gravou em interno/",
+ "description": "Contrato T3 de published/<data>/interno/ (produto interno, snapshot autocontido): insumo de leitura da API e do MCP, não contrato público. Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Arquivo: interno/autocontido.json.",
+ "type": "object",
+ "required": [
+  "versao",
+  "snapshot_date",
+  "generated_at",
+  "modo",
+  "arquivos",
+  "lacunas",
+  "mantidos"
+ ],
+ "properties": {
+  "versao": {
+   "type": "integer"
+  },
+  "snapshot_date": {
+   "type": "string"
+  },
+  "generated_at": {
+   "type": "string"
+  },
+  "modo": {
+   "enum": [
+    "publicacao",
+    "retropreenchimento"
+   ]
+  },
+  "arquivos": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "sha256",
+     "bytes",
+     "origem"
+    ],
+    "properties": {
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "bytes": {
+      "type": "integer"
+     },
+     "origem": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "lacunas": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "item",
+     "motivo"
+    ]
+   }
+  },
+  "mantidos": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ }
+}

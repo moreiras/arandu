@@ -11,4 +11,4 @@ depois_de:
 - as_relationships
 politica_falha: opcional
 descricao: Séries por ASN (e agregadas por PTT, operadora e UF) e log de eventos derivados do snapshot
-  publicado. Camada derivada em data/history/, fora de published/. Não fatal, pois o snapshot já está publicado.
+  publicado. Camada derivada em published/_historico/, fora das pastas de data. Não fatal, pois o snapshot já está publicado.

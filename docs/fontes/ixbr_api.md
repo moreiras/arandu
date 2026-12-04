@@ -53,7 +53,7 @@ Cadastro autodeclarado/administrativo: membro cadastrado não implica sessão BG
 ## Quem usa
 
 - **Fontes derivadas:** `peeringdb_intl_geo`
-- **Produtos:** `ixp_docs`, `route_servers`
+- **Produtos:** `interno`, `ixp_docs`, `route_servers`
 
 ## Pendências (nao_verificado)
 

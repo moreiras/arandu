@@ -96,7 +96,7 @@ def ipv4_ciclo_de_vida(prefix: str, request: Request, date: Optional[str] = Quer
     store = _store(request)
     d = _data(request, date)
     try:
-        return s.ciclo_de_vida(prefix, store.ipv4_transferencias_doc(d), store.ipv4_recuperacao_doc(d), store.ipv4_blocos_br_doc(d), store.ipv4_eventos_br(), d, store.ipv4_espaco_doc(d), store.ipv4_uso_doc(d))
+        return s.ciclo_de_vida(prefix, store.ipv4_transferencias_doc(d), store.ipv4_recuperacao_doc(d), store.ipv4_blocos_br_doc(d), store.ipv4_eventos_br(d), d, store.ipv4_espaco_doc(d), store.ipv4_uso_doc(d))
     except s.Ipv4Erro as e:
         raise HTTPException(e.status, e.mensagem)
 

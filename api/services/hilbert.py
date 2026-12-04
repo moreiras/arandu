@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Mapas de Hilbert (densidade /16 e detalhe /24), leitura dos JSONs normalizados e origem/membros por IXP.
+"""Mapas de Hilbert (densidade /16 e detalhe /24), leitura dos insumos de `published/<data>/interno/` e origem/membros por IXP.
 
 Serviço sobre o `Store`: guarda os caches e a lógica deste assunto; o que lê de outros artefatos pede ao `Store` por
 `__getattr__`, então o `Store` segue sendo a fachada e delega aqui os métodos públicos.
@@ -16,14 +16,13 @@ from ipaddress import ip_network
 from pathlib import Path
 from typing import Optional
 
-from core import layout
-from core.common import codigo_valido
+from core import autocontido, layout
 
 
 class HilbertService:
     def __init__(self, store):
         self._s = store
-        # Cache: date_str → {asn: [ixp_code, ...]} from raw ixbr_members.json
+        # Cache: date_str → {asn: [ixp_code, ...]} do cadastro de membros (interno/ptt/membros.json.gz)
         self._member_index: dict[str, dict[int, list[str]]] = {}
 
     def __getattr__(self, nome):
@@ -69,23 +68,23 @@ class HilbertService:
                     pass
             return {k: sorted(v) for k, v in result.items()}
 
-        norm = self.base / "normalized" / date_str / "summary"
+        tg = autocontido.caminho(self.base, date_str, "tabela_global")       # índices da tabela global do snapshot
 
         if layer == "global_all":
-            data = self._read_json_gz(norm / "prefix-set-v4.json.gz")
+            data = self._read_json_gz(tg / "prefix-set-v4.json.gz")
             if data is None:
                 return None
             return extract_24s(data if isinstance(data, list) else [])
 
         if layer == "global_br":
-            data = self._read_json_gz(norm / "origin-prefixes-v4.json.gz")
+            data = self._read_json_gz(tg / "origin-prefixes-v4.json.gz")
             if data is None:
                 return None
             prefixes = [p for ps in (data if isinstance(data, dict) else {}).values() for p in ps]
             return extract_24s(prefixes)
 
         if layer in ("rir_br", "rir_br_visible"):
-            reg = self._read_json_gz(norm / "registro_br.json.gz")
+            reg = self._read_json_gz(autocontido.caminho(self.base, date_str, autocontido.REGISTRO_BR))
             if reg is None:
                 return None
             rir_prefixes = [
@@ -95,7 +94,7 @@ class HilbertService:
             ]
             if layer == "rir_br":
                 return extract_24s(rir_prefixes)
-            global_data = self._read_json_gz(norm / "prefix-set-v4.json.gz")
+            global_data = self._read_json_gz(tg / "prefix-set-v4.json.gz")
             if global_data is None:
                 return extract_24s(rir_prefixes)
             global_24s = extract_24s(global_data if isinstance(global_data, list) else [])
@@ -111,25 +110,19 @@ class HilbertService:
         if layer == "ixp_all":
             seen: set[str] = set()
             all_prefixes: list[str] = []
-            norm_date = self.base / "normalized" / date_str
-            if norm_date.exists():
-                for ixp_dir in norm_date.iterdir():
-                    if not ixp_dir.is_dir() or ixp_dir.name == "summary":
-                        continue
-                    pf = ixp_dir / "prefix-set-v4.json.gz"
-                    if pf.exists():
-                        data = self._read_json_gz(pf)
-                        if isinstance(data, list):
-                            for p in data:
-                                if p not in seen:
-                                    seen.add(p)
-                                    all_prefixes.append(p)
+            for code in autocontido.ptts(self.base, date_str):
+                data = self._read_json_gz(self._ptt_dir(date_str, code) / "prefix-set-v4.json.gz")
+                if isinstance(data, list):
+                    for p in data:
+                        if p not in seen:
+                            seen.add(p)
+                            all_prefixes.append(p)
             return extract_24s(all_prefixes)
 
         return None
 
     # -------------------------------------------------------------------------
-    # IXP: dados por peer (on-demand, lê arquivos normalizados)
+    # IXP: dados por peer (sob demanda, lê interno/ptt/<ptt>/)
     # -------------------------------------------------------------------------
 
     def _read_json_gz(self, path: Path) -> Optional[dict | list]:
@@ -203,10 +196,14 @@ class HilbertService:
                 pass
         return density
 
-    def _norm_dir(self, date_str: str, code: str) -> Path:
-        if not codigo_valido(code):                                  # o código vira nome de pasta
-            return self.base / "normalized" / "_codigo_invalido"      # caminho que não existe
-        return self.base / "normalized" / date_str / code
+    def _ptt_dir(self, date_str: str, code: str) -> Path:
+        """`published/<data>/interno/ptt/<ptt>/`: rotas enxutas e índices do `bgp_ixp` do PTT."""
+        pasta = autocontido.pasta_ptt(self.base, date_str, code)       # o código vira nome de pasta
+        return pasta if pasta is not None else autocontido.caminho(self.base, date_str, "ptt", "_codigo_invalido")   # caminho que não existe
+
+    def ptt_rotas(self, date_str: str, code: str, afi: str) -> Optional[dict]:
+        """`{"routes": [{"prefix", "aspath"}…]}` do PTT e família (`interno/ptt/<ptt>/rotas-{afi}.json.gz`), na ordem da coleta; None se não há."""
+        return autocontido.expandir_rotas(self._read_json_gz(self._ptt_dir(date_str, code) / autocontido.ROTAS.format(afi=afi)))
 
     def ixp_origin_paths(self, date_str: str, code: str, afi: str) -> dict[int, list[tuple]]:
         """
@@ -220,8 +217,7 @@ class HilbertService:
         except KeyError:
             pass
 
-        path = self._norm_dir(date_str, code) / f"routes-{afi}.json.gz"
-        data = self._read_json_gz(path)
+        data = self.ptt_rotas(date_str, code, afi)
         index: dict[int, dict[tuple, int]] = {}
 
         if data:
@@ -254,22 +250,9 @@ class HilbertService:
         """IXP codes where this ASN is a registered IX.br member. Cached per date."""
         if date_str not in self._member_index:
             index: dict[int, list[str]] = {}
-            raw_date = self.base / "raw" / date_str
-            if raw_date.exists():
-                for ixp_dir in raw_date.iterdir():
-                    if not ixp_dir.is_dir():
-                        continue
-                    members_file = ixp_dir / "ixbr_members.json"
-                    if not members_file.exists():
-                        continue
-                    try:
-                        data = json.loads(members_file.read_bytes())
-                        code = ixp_dir.name
-                        for m in data.get("members", []):
-                            member_asn = m.get("asn")
-                            if member_asn:
-                                index.setdefault(member_asn, []).append(code)
-                    except Exception:
-                        pass
+            doc = self._read_json_gz(autocontido.caminho(self.base, date_str, autocontido.MEMBROS)) or {}
+            for code, asns in sorted((doc.get("membros") or {}).items()):
+                for member_asn in asns:
+                    index.setdefault(member_asn, []).append(code)
             self._member_index[date_str] = index
         return self._member_index[date_str].get(asn, [])

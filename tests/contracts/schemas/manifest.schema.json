@@ -98,6 +98,11 @@
   },
   "registro_br_prefixes_v6": {
    "type": "integer"
+  },
+  "autocontido": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "Versão do conjunto de published/<data>/interno/ (snapshot autocontido); ausente nos snapshots anteriores."
   }
  }
 }

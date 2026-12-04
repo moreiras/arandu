@@ -1,0 +1,42 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Rotas enxutas de um PTT",
+ "description": "Contrato T3 de published/<data>/interno/ (produto interno, snapshot autocontido): insumo de leitura da API e do MCP, não contrato público. Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Arquivo: interno/ptt/{ixp}/rotas-{afi}.json.gz.",
+ "type": "object",
+ "required": [
+  "formato",
+  "caminhos",
+  "rotas"
+ ],
+ "properties": {
+  "formato": {
+   "const": "rotas-enxutas-1"
+  },
+  "caminhos": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "integer"
+    }
+   }
+  },
+  "rotas": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "prefixItems": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer",
+      "minimum": 0
+     }
+    ],
+    "minItems": 2,
+    "maxItems": 2
+   }
+  }
+ }
+}

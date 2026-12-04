@@ -16,7 +16,7 @@ import threading
 from typing import Optional
 
 from api.store import _log, _strip_scm_contacts
-from core import marcas, vinculos
+from core import autocontido, marcas, vinculos
 from api.services.grupo_relacoes import evidencias_publicas
 from core.cpf import sem_socios_pessoa_fisica
 from core.nome_grupo import nome_do_grupo
@@ -865,18 +865,14 @@ class OperadorasService:
     # -------------------------------------------------------------------------
 
     def _load_pdb_contacts(self, date_str: str) -> Optional[dict]:
-        """Carrega peeringdb_contacts.json.gz. None se não disponível.
+        """Contatos do PeeringDB do snapshot (`interno/contatos/peeringdb.json.gz`). None se não disponível.
 
-        Lê de normalized/ (artefato interno) — não de published/ — para que o arquivo
-        não precise ser copiado para a superfície pública do snapshot.
+        Snapshot autocontido (decisão do mantenedor, 2026-12-03): o arquivo fica em `published/<data>/interno/`, que não é exposto; só as rotas e
+        tools de contato o leem, com conta e cota. Pela AUP do PeeringDB, a publicação grava só os POCs `Public` e a leitura filtra de novo.
         """
         if date_str not in self._pdb_contacts_cache:
-            # normalized/ primeiro (contatos não vão para published/, pela AUP do PeeringDB);
-            # published/ como alternativa para snapshot que os tenha publicado.
-            norm_path = self.base / "normalized" / date_str / "summary" / "peeringdb_contacts.json.gz"
-            pub_path = self._pub(date_str) / "peeringdb_contacts.json.gz"
-            path = norm_path if norm_path.exists() else pub_path if pub_path.exists() else None
-            if path is None:
+            path = autocontido.caminho(self.base, date_str, autocontido.CONTATOS_PEERINGDB)
+            if not path.is_file():
                 self._pdb_contacts_cache[date_str] = None
             else:
                 try:
@@ -902,17 +898,10 @@ class OperadorasService:
     # -------------------------------------------------------------------------
 
     def _load_rdap_contatos(self, date_str: str) -> Optional[dict]:
-        """`rdap_contatos.json.gz` mais recente até `date_str`, lido de normalized/ (NUNCA de published/: é dado de contato). None se não houver."""
-        raiz = self.base / "normalized"
-        if not raiz.is_dir():
-            return None
-        arq = None
-        for d in sorted((p.name for p in raiz.iterdir() if p.is_dir() and p.name <= date_str), reverse=True):
-            cand = raiz / d / "summary" / "rdap_contatos.json.gz"
-            if cand.is_file():
-                arq = cand
-                break
-        if arq is None:
+        """Contatos do RDAP do snapshot (`interno/contatos/rdap.json.gz`: a leitura mais recente até a data, escolhida na publicação). Dado de
+        contato: só as rotas e tools de contato o leem. None se não houver."""
+        arq = autocontido.caminho(self.base, date_str, autocontido.CONTATOS_RDAP)
+        if not arq.is_file():
             return None
         mtime = arq.stat().st_mtime
         cache = self._rdap_contatos_cache.get(date_str)

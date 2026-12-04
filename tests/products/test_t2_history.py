@@ -20,6 +20,7 @@ from jsonschema import Draft202012Validator
 from core.common import configure_logging
 from products.history import build
 from tests.synth.world import T0, T1
+from core.common import historico_path
 
 SCHEMAS = Path(__file__).resolve().parents[1] / "contracts" / "schemas"
 
@@ -30,14 +31,14 @@ def hist(pipeline, tmp_path_factory):
     base = tmp_path_factory.mktemp("hist") / "data"
     shutil.copytree(base0, base)                                       # o publicado do pipeline é compartilhado: escreve numa cópia
     log = configure_logging()
-    shutil.rmtree(base / "history")                                    # o pipeline já a construiu; aqui se refaz do zero
+    shutil.rmtree(historico_path(base))                                    # o pipeline já a construiu; aqui se refaz do zero
     for d in (T0, T1):
         build.construir(base, d, log)
     return base
 
 
 def _eventos(base, d):
-    return build.ler_jsonl_gz(base / "history" / "events" / f"{d}.jsonl.gz")
+    return build.ler_jsonl_gz(historico_path(base) / "events" / f"{d}.jsonl.gz")
 
 
 def _achar(eventos, tipo, **campos):
@@ -66,14 +67,14 @@ def test_cenario6_origem_do_prefixo_muda_e_vira_rpki_invalido(hist):
 
 
 def test_cenario5_ptt_com_coleta_parcial_nao_gera_evento_observado(hist):
-    ixp = {ln["ixp"]: ln for ln in build.ler_jsonl_gz(hist / "history" / "weekly" / T1 / "ixp.jsonl.gz")}
+    ixp = {ln["ixp"]: ln for ln in build.ler_jsonl_gz(historico_path(hist) / "weekly" / T1 / "ixp.jsonl.gz")}
     assert ixp["zc"]["status"] == "partial"
     assert not [e for e in _eventos(hist, T1) if e["tipo"].endswith("_observada") and e["chave"] == "zc"]
 
 
 def test_cenario3_um_cnpj_dois_asns_somam_uma_operadora(hist):
-    ops = {o["cnpj"]: o for o in build.ler_jsonl_gz(hist / "history" / "weekly" / T1 / "operadora.jsonl.gz")}
-    asns = {a["asn"]: a for a in build.ler_jsonl_gz(hist / "history" / "weekly" / T1 / "asn.jsonl.gz")}
+    ops = {o["cnpj"]: o for o in build.ler_jsonl_gz(historico_path(hist) / "weekly" / T1 / "operadora.jsonl.gz")}
+    asns = {a["asn"]: a for a in build.ler_jsonl_gz(historico_path(hist) / "weekly" / T1 / "asn.jsonl.gz")}
     cnpj = asns[64500]["cnpj"]
     assert cnpj == asns[64501]["cnpj"]
     assert ops[cnpj]["n_asns"] >= 2 and ops[cnpj]["users"] >= asns[64500].get("users", 0) + asns[64501].get("users", 0)
@@ -81,15 +82,15 @@ def test_cenario3_um_cnpj_dois_asns_somam_uma_operadora(hist):
 
 
 def test_reconstruir_da_os_mesmos_bytes(hist):
-    antes = {p.name: p.read_bytes() for p in (hist / "history" / "weekly" / T1).iterdir()}
+    antes = {p.name: p.read_bytes() for p in (historico_path(hist) / "weekly" / T1).iterdir()}
     build.construir(hist, T1, configure_logging(), force=True)
-    assert {p.name: p.read_bytes() for p in (hist / "history" / "weekly" / T1).iterdir()} == antes
+    assert {p.name: p.read_bytes() for p in (historico_path(hist) / "weekly" / T1).iterdir()} == antes
 
 
 def test_historico_nao_tem_contato_nem_dado_de_pessoa(hist):
     """Privacidade: nada de e-mail, telefone, nome de sócio ou documento de pessoa física na camada de histórico."""
     proibido = re.compile(r"@|telefone|ddd_|\bsocios?\b|\*\*\*|\bcpf\b", re.I)
-    for p in (hist / "history").rglob("*"):
+    for p in (historico_path(hist)).rglob("*"):
         if p.is_file():
             texto = gzip.decompress(p.read_bytes()).decode() if p.suffix == ".gz" else p.read_text(encoding="utf-8")
             assert not proibido.search(texto), p
@@ -103,7 +104,7 @@ def test_t3_linhas_seguem_o_esquema(hist, arquivo, esquema):
     Draft202012Validator.check_schema(s)
     v = Draft202012Validator(s)
     for d in (T0, T1):
-        linhas = build.ler_jsonl_gz(hist / "history" / "weekly" / d / f"{arquivo}.jsonl.gz")
+        linhas = build.ler_jsonl_gz(historico_path(hist) / "weekly" / d / f"{arquivo}.jsonl.gz")
         assert linhas
         erros = [e.message[:120] for ln in linhas for e in v.iter_errors(ln)][:5]
         assert not erros, erros
@@ -111,7 +112,7 @@ def test_t3_linhas_seguem_o_esquema(hist, arquivo, esquema):
 
 def test_t3_eventos_e_indice_seguem_o_esquema(hist):
     for nome, docs in (("history_evento", _eventos(hist, T1)),
-                       ("history_index", [json.loads((hist / "history" / "index.json").read_text(encoding="utf-8"))])):
+                       ("history_index", [json.loads((historico_path(hist) / "index.json").read_text(encoding="utf-8"))])):
         v = Draft202012Validator(json.loads((SCHEMAS / f"{nome}.schema.json").read_text(encoding="utf-8")))
         erros = [e.message[:120] for d in docs for e in v.iter_errors(d)][:5]
         assert docs and not erros, erros

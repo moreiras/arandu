@@ -11,6 +11,7 @@ import pytest
 
 from arandu import cli, retencao
 from core.store import registrar
+from core.common import historico_path
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -241,12 +242,12 @@ def test_doctor_avisa_espaco_para_reconstruir_o_basemap(tmp_path):
 
 
 def test_gc_nao_toca_na_camada_de_historico(tmp_path):
-    """data/history/ é derivada e pequena, com retenção indefinida como o publicado: o plano do gc nunca a lista."""
+    """published/_historico/ é derivada e pequena, com retenção indefinida como o publicado: o plano do gc nunca a lista."""
     _dados(tmp_path, DATAS)
     for d in DATAS:
-        h = tmp_path / "history" / "weekly" / d
+        h = historico_path(tmp_path) / "weekly" / d
         h.mkdir(parents=True)
         (h / "asn.jsonl.gz").write_text("x")
     p = retencao.plano(tmp_path, "2026-10-19", retencao.carregar(_perfil(tmp_path, DEV), "prod"))
     assert p["itens"], "o perfil de produção deveria remover algo (senão o teste não prova nada)"
-    assert not [i for i in p["itens"] if "history" in json.dumps(i)]
+    assert not [i for i in p["itens"] if "_historico" in json.dumps(i) or "history" in json.dumps(i)]

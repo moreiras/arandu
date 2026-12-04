@@ -12,7 +12,7 @@ Quatro arquivos de outorgas, cada um com lista, índice por CNPJ, vínculo CNPJ�
 |---|---|
 | Módulo (hoje) | `publish.snapshot_builder` |
 | Chaves de junção | `cnpj`, `asn`, `uf`, `ibge` |
-| Cenários de teste (dataset sintético) | `scm_sem_sici`, `cnpj_dois_asns`, `contatos_fora_do_published` |
+| Cenários de teste (dataset sintético) | `scm_sem_sici`, `cnpj_dois_asns`, `contatos_so_em_interno` |
 
 ## Entradas
 

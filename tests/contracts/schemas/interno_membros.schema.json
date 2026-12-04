@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Membros dos PTTs do IX.br",
+ "description": "Contrato T3 de published/<data>/interno/ (produto interno, snapshot autocontido): insumo de leitura da API e do MCP, não contrato público. Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Arquivo: interno/ptt/membros.json.gz.",
+ "type": "object",
+ "required": [
+  "snapshot_date",
+  "membros"
+ ],
+ "properties": {
+  "snapshot_date": {
+   "type": "string"
+  },
+  "membros": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "integer"
+    }
+   }
+  }
+ }
+}

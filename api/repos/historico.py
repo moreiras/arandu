@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Leitura da camada de histórico (`data/history/`) para a API.
+"""Leitura da camada de histórico (`published/_historico/`) para a API.
 
 Os arquivos são derivados e reconstruíveis, e crescem por snapshot: `index.json` diz que datas existem; `weekly/{date}/*.jsonl.gz` traz as
 linhas por ASN, PTT, operadora e UF; `events/{date}.jsonl.gz` traz os eventos. O acesso é por série (uma entidade em várias datas), então:
@@ -11,7 +11,7 @@ linhas por ASN, PTT, operadora e UF; `events/{date}.jsonl.gz` traz os eventos. O
   * as linhas de ASN **brasileiro** (~9 mil por data) ficam em cache por data, com a chave do `sha256` do índice (reconstruir invalida);
     ASN estrangeiro não é cacheado (caminho lento, raro): varre o arquivo, que está em ordem numérica;
   * PTT, operadora e UF (arquivos pequenos) e eventos ficam em cache por data e mtime.
-Tudo é leitura: a API nunca escreve em `data/history/`.
+Tudo é leitura: a API nunca escreve em `published/_historico/`.
 """
 from __future__ import annotations
 
@@ -21,6 +21,8 @@ import threading
 from collections import OrderedDict, defaultdict
 from pathlib import Path
 from typing import Iterator, Optional
+
+from core.common import historico_path
 
 _MAX_DATAS_ASN = 60               # ~9 mil linhas por data: limite de memória das linhas de ASN BR em cache
 
@@ -34,7 +36,7 @@ def _linhas(caminho: Path) -> Iterator[str]:
 
 class HistoricoRepo:
     def __init__(self, base: Path):
-        self.raiz = Path(base) / "history"
+        self.raiz = historico_path(Path(base))
         self._indice: Optional[dict] = None
         self._mtime: Optional[float] = None
         self._br: "OrderedDict[tuple, dict[int, dict]]" = OrderedDict()

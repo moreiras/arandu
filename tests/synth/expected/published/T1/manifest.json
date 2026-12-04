@@ -1,4 +1,5 @@
 {
+ "autocontido": 1,
  "checks": {
   "asn_names": {
    "anterior_pct_hifen": 0.0,

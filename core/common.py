@@ -240,6 +240,26 @@ def published_path(base: Path, date_str: str, *parts: str) -> Path:
     return base / "published" / date_str / Path(*parts)
 
 
+#: séries e eventos entre snapshots (`products/history`): ao lado das datas em `published/`, para entrar no mesmo backup e ficar claro
+#: que a API e o MCP a leem. Não é snapshot (a pasta começa com `_`, não tem manifesto) nem imutável: os eventos são reavaliados a cada data.
+HISTORICO = "_historico"
+
+
+def historico_path(base: Path, *parts: str) -> Path:
+    """Constrói caminho em published/_historico/{parts} (antes `data/history/`; `migrar_historico` move a pasta antiga)."""
+    return base / "published" / HISTORICO / Path(*parts)
+
+
+def migrar_historico(base: Path) -> bool:
+    """Move `data/history/` para `published/_historico/` quando só a antiga existe (mesmo sistema de arquivos: um `rename`). Idempotente."""
+    antiga, nova = base / "history", historico_path(base)
+    if not antiga.is_dir() or nova.exists():
+        return False
+    nova.parent.mkdir(parents=True, exist_ok=True)
+    os.replace(antiga, nova)
+    return True
+
+
 def build_path(base: Path, date_str: str, *parts: str) -> Path:
     """Área de montagem de uma data: build/{date_str}/{parts} (fragmentos dos produtos; não é publicada)."""
     return base / "build" / date_str / Path(*parts)

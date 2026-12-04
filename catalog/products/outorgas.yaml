@@ -279,6 +279,6 @@ campos:
 cenarios_de_teste:
 - scm_sem_sici
 - cnpj_dois_asns
-- contatos_fora_do_published
+- contatos_so_em_interno
 limites: 'Uma outorga por (CNPJ, serviço, endereço): CNPJ pode aparecer várias vezes. E-mail/telefone
   presentes no arquivo e removidos das rotas públicas.'

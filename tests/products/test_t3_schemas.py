@@ -75,7 +75,42 @@ def check_published(pub: Path, sample_asns: int | None = None) -> list[str]:
     vp = validator("prefixos_ptt_asn") if pp else None
     for p in pp:
         errs += errors(vp, load(p), f"prefixos_ptt/asns/{p.name}")
+    return errs + check_interno(pub)
+
+
+#: published/<data>/interno/ (snapshot autocontido): arquivo → esquema; snapshot anterior sem a pasta não é checado aqui (o retropreenchimento a grava)
+INTERNO = (("interno_membros", "ptt/membros.json.gz"), ("interno_geo_orgs", "orgs/geo_orgs.json.gz"),
+           ("interno_pessoa_natural", "privacidade/pessoa_natural.json.gz"), ("interno_contatos_peeringdb", "contatos/peeringdb.json.gz"),
+           ("interno_contatos_rdap", "contatos/rdap.json.gz"), ("interno_contatos_cadastro", "contatos/cadastro_cnpj.json.gz"),
+           ("interno_geoip", "geoip/base.json"), ("interno_autocontido", "autocontido.json"))
+
+
+def check_interno(pub: Path) -> list[str]:
+    raiz = pub / "interno"
+    if not raiz.is_dir():
+        return []
+    errs: list[str] = []
+    for nome, rel in INTERNO:
+        if (raiz / rel).exists():
+            errs += errors(validator(nome), load(raiz / rel), f"interno/{rel}")
+    vr = validator("interno_rotas")
+    for p in sorted(raiz.glob("ptt/*/rotas-v*.json.gz"))[:6]:
+        errs += errors(vr, load(p), p.relative_to(pub).as_posix())
+    ev = raiz / "ipv4" / "eventos_br.jsonl.gz"
+    if ev.exists():
+        ve = validator("interno_ipv4_evento")
+        for ln in gzip.open(ev, "rt", encoding="utf-8").read().splitlines()[:200]:
+            errs += errors(ve, json.loads(ln), "interno/ipv4/eventos_br.jsonl.gz")
     return errs
+
+
+def test_interno_sintetico_tem_os_arquivos_que_a_api_le(pipeline):
+    base, _ = pipeline
+    raiz = base / "published" / T1 / "interno"
+    for _, rel in INTERNO:
+        if rel != "geoip/base.json":                 # o dataset sintético não tem base de IP (lacuna registrada)
+            assert (raiz / rel).is_file(), rel
+    assert sorted(p.name for p in (raiz / "ptt").iterdir() if p.is_dir()) == ["za", "zb", "zc"]
 
 
 @pytest.mark.parametrize("data", [T0, T1])

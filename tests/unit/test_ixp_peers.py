@@ -4,9 +4,12 @@
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """Estatísticas por peer: a função do core, o arquivo gravado por `bgp_ixp`/preenchimento e o caminho da API dão o mesmo número."""
+import shutil
+
 import structlog
 
 from api.store import Store
+from core import autocontido
 from core.common import normalized_path, read_json_gz, write_json_gz
 from core.ixp_peers import espaco, estatisticas_por_peer
 from products.bgp_routes.peers_stats import preencher
@@ -31,18 +34,21 @@ def test_estatisticas_por_peer_conta_proprios_terceiros_e_espaco():
 
 
 def test_arquivo_gravado_e_o_caminho_da_api_dao_o_mesmo_resultado(tmp_path):
+    """O `peers-{afi}.json.gz` do pipeline é o que a API calcularia das rotas; a API lê a cópia em `interno/ptt/<ptt>/` (snapshot autocontido)."""
     data = "2026-09-20"
     rotas = normalized_path(tmp_path, data, "sp") / "routes-v4.json.gz"
     rotas.parent.mkdir(parents=True)
     write_json_gz(rotas, {"routes": ROTAS})
-    store = Store(tmp_path)
-    sem_arquivo = store.ixp_peers_stats(data, "sp", "v4")                  # recalcula das rotas
+    interno = autocontido.pasta_ptt(tmp_path, data, "sp")
+    write_json_gz(interno / "rotas-v4.json.gz", autocontido.compactar_rotas(ROTAS))
+    sem_arquivo = Store(tmp_path).ixp_peers_stats(data, "sp", "v4")          # recalcula das rotas enxutas
+    assert sem_arquivo == estatisticas_por_peer(ROTAS, "v4")
     r = preencher(data, tmp_path, structlog.get_logger())
     assert r == {"gravados": 1, "ja_existiam": 0}
     assert preencher(data, tmp_path, structlog.get_logger()) == {"gravados": 0, "ja_existiam": 1}
     assert read_json_gz(rotas.parent / "peers-v4.json.gz") == sem_arquivo
-    com_arquivo = Store(tmp_path).ixp_peers_stats(data, "sp", "v4")        # lê o arquivo
-    assert com_arquivo == sem_arquivo
+    shutil.copyfile(rotas.parent / "peers-v4.json.gz", interno / "peers-v4.json.gz")
+    assert Store(tmp_path).ixp_peers_stats(data, "sp", "v4") == sem_arquivo  # lê o arquivo
     # com o arquivo presente as rotas nem são relidas
-    rotas.write_bytes(b"")
+    (interno / "rotas-v4.json.gz").write_bytes(b"")
     assert Store(tmp_path).ixp_peers_stats(data, "sp", "v4") == sem_arquivo

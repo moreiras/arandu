@@ -5,7 +5,9 @@
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """Produto `history`: histórico por snapshot a partir do publicado (`published/{date}/`), sem tocá-lo.
 
-Saídas em `data/history/` (camada derivada e reconstruível; o publicado segue imutável):
+Saídas em `published/_historico/` (`core.common.historico_path`; antes `data/history/`): ao lado das datas, no mesmo backup, mas fora delas, porque
+os eventos são reavaliados a cada snapshot novo e o publicado de cada data é imutável. Derivada só do publicado; quando o `gc` remove uma data, a linha
+dela aqui passa a ser a única cópia:
   weekly/{date}/asn.jsonl.gz        uma linha por ASN (products/history/esquema.py); determinístico (mesmo snapshot, mesmos bytes)
   weekly/{date}/{ixp,operadora,uf}.jsonl.gz   séries agregadas (products/history/agregados.py), operadora e UF com média móvel de 28 dias
   events/{date}.jsonl.gz       eventos detectados nesta data em relação ao snapshot anterior com histórico (products/history/eventos.py);
@@ -25,7 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from core import layout
-from core.common import configure_logging, data_dir, published_path, read_json_gz, today_str
+from core.common import configure_logging, data_dir, historico_path, migrar_historico, published_path, read_json_gz, today_str
 from products.history import agregados as ag
 from products.history import eventos as evs
 from products.history.snapshot import Snap
@@ -34,7 +36,8 @@ from products.history.linhas import linha_asn
 
 
 def raiz_historico(base: Path) -> Path:
-    return base / "history"
+    migrar_historico(base)                             # instalação ainda com `data/history/`: move uma vez
+    return historico_path(base)
 
 
 def dir_semanal(base: Path, date_str: str) -> Path:

@@ -15,6 +15,8 @@ from concurrent.futures import as_completed
 from ipaddress import ip_network
 from typing import Optional
 
+from core import autocontido
+
 
 class AsnsService:
     def __init__(self, store):
@@ -242,10 +244,10 @@ class AsnsService:
         return mapas[date_str]
 
     def asn_coords(self, date_str: str, asn: int) -> Optional[tuple]:
-        """Coordenada (lat, lon) do AS via CNPJ geolocalizado em geo_orgs.json.gz. Cacheado."""
+        """Coordenada (lat, lon) do AS pelo cadastro do CNPJ geolocalizado (`interno/orgs/geo_orgs.json.gz`, já com a regra de pessoa natural). Cacheado."""
         cache = self._geo_orgs_coords.get(date_str)
         if cache is None:
-            path = self.base / "normalized" / date_str / "summary" / "geo_orgs.json.gz"
+            path = autocontido.caminho(self.base, date_str, autocontido.GEO_ORGS)
             data = self._read_json_gz(path) or {}
             orgs = data.get("orgs", {}) if isinstance(data, dict) else {}
             cache = {}
@@ -266,7 +268,7 @@ class AsnsService:
         key = f"{date_str}/{afi}"
         cache = self._origin_by_prefix_cache.get(key)
         if cache is None:
-            path = self.base / "normalized" / date_str / "summary" / f"origin-prefixes-{afi}.json.gz"
+            path = autocontido.caminho(self.base, date_str, "tabela_global", f"origin-prefixes-{afi}.json.gz")
             data = self._read_json_gz(path) or {}
             cache = {}
             if isinstance(data, dict):

@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Tools de histórico do MCP: a evolução no tempo e o que mudou entre snapshots, sobre `data/history/`.
+"""Tools de histórico do MCP: a evolução no tempo e o que mudou entre snapshots, sobre `published/_historico/`.
 
 Duas tools cobrem o histórico (o número de tools visíveis tem teto no T5): `historico_serie` (ASN, PTT, operadora, UF e Brasil, com `metrica` para a
 tendência) e `historico_mudancas` (eventos, resumo e diferença entre duas datas). Mesmo serviço da API REST (`api/services/historico.py`)."""

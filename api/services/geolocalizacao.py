@@ -18,7 +18,7 @@ from typing import Optional
 
 from api import store as _store_mod        # `_maxminddb`/`_yaml` lidos em tempo de chamada (os testes os substituem)
 from api.geo import haversine_km
-from core import ixp_geo
+from core import autocontido, ixp_geo
 from core.common import codigo_valido
 from api.store import _MMDB_UNINIT, _SafeLRU, _extract_geo, _first_ip, _log, _normalize_city, _slash20_blocks
 
@@ -29,7 +29,7 @@ class GeolocalizacaoService:
         # eram `dict` sem limite, chaveados pelo que o cliente pede (20 mil ASNs inexistentes
         # viraram 20 mil entradas). LRU com teto e sem guardar o resultado vazio.
         self._ixp_geo_cache = _SafeLRU(maxsize=512)                              # (data, ixp, camada): 2 datas × ~40 PTTs × 5 camadas
-        self._mmdb: object = _MMDB_UNINIT                                          # leitor lazy; None se indisponível
+        self._mmdb_por_data = _SafeLRU(maxsize=3)                                 # data → leitor da base de IP do snapshot (False: sem base)
         self._pix_config: Optional[dict] = _MMDB_UNINIT  # type: ignore[assignment]  # config/pix.yaml, lido uma vez
         self._pix_cadastro: dict = {}                     # contagem de locais do cadastro (com e sem coordenadas), da mesma leitura
         self._asn_geo_cache = _SafeLRU(maxsize=2048)                             # (data, asn, camada) → FeatureCollection
@@ -40,32 +40,27 @@ class GeolocalizacaoService:
             raise AttributeError(nome)
         return getattr(self._s, nome)
 
-    def _mmdb_reader(self):
-        """Abre o mmdb mais recente. Retorna None se indisponível. Cacheado."""
-        if self._mmdb is not _MMDB_UNINIT:
-            return self._mmdb
-        if _store_mod._maxminddb is None:
-            self._mmdb = None
-            return None
-        # DB-IP City Lite; o GeoLite2 antigo só vale enquanto o novo arquivo não foi baixado.
-        mmdb_files = sorted((self.base / "raw" / "dbip").glob("dbip-city-lite-*.mmdb")) or \
-            sorted((self.base / "raw" / "geolite2").glob("GeoLite2-City-*.mmdb"))
-        if not mmdb_files:
-            self._mmdb = None
-            return None
-        try:
-            self._mmdb = _store_mod._maxminddb.open_database(str(mmdb_files[-1]))
-            _log.info("mmdb loaded: %s", mmdb_files[-1])
-        except Exception as exc:
-            _log.warning("mmdb load failed: %s", exc)
-            self._mmdb = None
-        return self._mmdb
+    def _mmdb_reader(self, date_str: str):
+        """Leitor da base de IP do snapshot (`interno/geoip/`, a que a data usou); None se o snapshot não tem. Por data, as 3 mais recentes."""
+        guardado = self._mmdb_por_data.get(date_str)
+        if guardado is not None:
+            return guardado or None
+        leitor = None
+        arq = autocontido.mmdb(self.base, date_str)
+        if arq is not None and _store_mod._maxminddb is not None:
+            try:
+                leitor = _store_mod._maxminddb.open_database(str(arq))
+                _log.info("mmdb loaded: %s", arq)
+            except Exception as exc:
+                _log.warning("mmdb load failed: %s", exc)
+        self._mmdb_por_data[date_str] = leitor if leitor is not None else False
+        return leitor
 
     def _load_ixp_prefix_set(self, date_str: str, code: str, afi: str) -> list[str]:
-        """Carrega normalized/{date}/{code}/prefix-set-{afi}.json.gz."""
+        """`prefix-set-{afi}.json.gz` do PTT (`interno/ptt/<ptt>/`)."""
         if not codigo_valido(code):                                  # o código vira nome de pasta
             return []
-        path = self.base / "normalized" / date_str / code / f"prefix-set-{afi}.json.gz"
+        path = self._ptt_dir(date_str, code) / f"prefix-set-{afi}.json.gz"
         if not path.exists():
             return []
         try:
@@ -163,13 +158,8 @@ class GeolocalizacaoService:
 
     def _ixp_city_coords(self, date_str: str, uf: str, name: str) -> Optional[dict]:
         """Calcula lat/lon do IXP a partir da mediana dos ASNs geolocalizados na mesma cidade."""
-        path = self.base / "normalized" / date_str / "summary" / "geo_orgs.json.gz"
-        if not path.exists():
-            return None
-        try:
-            with gzip.open(path) as f:
-                data = json.load(f)
-        except Exception:
+        data = autocontido.ler(autocontido.caminho(self.base, date_str, autocontido.GEO_ORGS))
+        if not isinstance(data, dict):
             return None
 
         norm_name = _normalize_city(name)
@@ -192,17 +182,11 @@ class GeolocalizacaoService:
         return {"lat": lats[mid], "lon": lons[mid]}
 
     def _load_ixp_members(self, date_str: str, code: str) -> set[int]:
-        """Carrega ASNs membros do IX.br a partir de raw/{date}/{code}/ixbr_members.json."""
-        if not codigo_valido(code):                                  # o código vira nome de pasta
+        """ASNs membros do PTT pelo cadastro do IX.br (`interno/ptt/membros.json.gz`)."""
+        if not codigo_valido(code):
             return set()
-        path = self.base / "raw" / date_str / code / "ixbr_members.json"
-        if not path.exists():
-            return set()
-        try:
-            data = json.loads(path.read_bytes())
-            return {int(m["asn"]) for m in data.get("members") or [] if m.get("asn")}
-        except Exception:
-            return set()
+        doc = autocontido.ler(autocontido.caminho(self.base, date_str, autocontido.MEMBROS)) or {}
+        return {int(a) for a in (doc.get("membros") or {}).get(code) or []}
 
     def _ixp_geo_asns(self, date_str: str, code: str, layer: str, ixp_doc: dict) -> dict:
         """Filtra maps/asns.geojson pelos ASNs do IXP conforme camada solicitada."""
@@ -222,9 +206,9 @@ class GeolocalizacaoService:
                 | set(v6.get("asn_direct") or [])
             )
         elif layer == "asns_origin":
-            norm = self._norm_dir(date_str, code)
-            origins_v4 = self._read_json_gz(norm / "origin-prefixes-v4.json.gz") or {}
-            origins_v6 = self._read_json_gz(norm / "origin-prefixes-v6.json.gz") or {}
+            pasta = self._ptt_dir(date_str, code)
+            origins_v4 = self._read_json_gz(pasta / "origin-prefixes-v4.json.gz") or {}
+            origins_v6 = self._read_json_gz(pasta / "origin-prefixes-v6.json.gz") or {}
             asn_set = (
                 {int(a) for a in origins_v4}
                 | {int(a) for a in origins_v6}
@@ -252,7 +236,7 @@ class GeolocalizacaoService:
     def _ixp_routes_parsed(
         self, date_str: str, code: str, afi: str,
     ) -> list[dict]:
-        """Carrega e parseia routes-{afi}.json.gz, dedupando prepends no aspath.
+        """Rotas do PTT (`ptt_rotas`), dedupando prepends no aspath.
 
         Retorna lista de dicts {prefix, origin_asn, peer_asn} onde:
         - origin_asn = último AS do caminho deduplicado (quem origina o prefixo)
@@ -265,7 +249,7 @@ class GeolocalizacaoService:
         except KeyError:
             pass
 
-        result = ixp_geo.rotas(self._read_json_gz(self._norm_dir(date_str, code) / f"routes-{afi}.json.gz"))
+        result = ixp_geo.rotas(self.ptt_rotas(date_str, code, afi))
         self._origin_paths[cache_key] = result  # type: ignore[assignment]
         return result
 
@@ -295,7 +279,7 @@ class GeolocalizacaoService:
     ) -> dict:
         """Geolocaliza prefixos do route table do PTT via mmdb, agregando por cidade.
 
-        Carrega sempre as rotas (routes-{afi}.json.gz) para preservar info de origem.
+        Carrega sempre as rotas do PTT para preservar info de origem.
         Cada ponto no resultado inclui:
         - block_count: número de blocos /20 (v4) ou prefixos (v6) no agrupamento
         - origin_asns: lista dos ASes que originam prefixos nesta cidade (até 20)
@@ -308,7 +292,7 @@ class GeolocalizacaoService:
             pronto = ixp_geo.ler(self.base, date_str, code, afi)        # pré-calculado pelo pipeline (`mapas_geo`)
             if pronto is not None:
                 return pronto
-        reader = self._mmdb_reader()
+        reader = self._mmdb_reader(date_str)
         if reader is None:
             return {"type": "FeatureCollection", "features": []}
         routes = self._ixp_routes_parsed(date_str, code, afi)
@@ -319,12 +303,12 @@ class GeolocalizacaoService:
         return ixp_geo.geolocalizar(prefix_info, reader, afi)
 
     def _load_origin_prefixes(self, date_str: str, ixp_code: str, afi: str) -> dict:
-        """Carrega e cacheia normalized/{date}/{ixp_code}/origin-prefixes-{afi}.json.gz."""
+        """Carrega e cacheia `origin-prefixes-{afi}.json.gz` do PTT (`interno/ptt/<ptt>/`)."""
         key = f"{date_str}/{ixp_code}/{afi}"
         guardado = self._origin_prefixes_cache.get(key)
         if guardado is not None:
             return guardado
-        path = self._norm_dir(date_str, ixp_code) / f"origin-prefixes-{afi}.json.gz"
+        path = self._ptt_dir(date_str, ixp_code) / f"origin-prefixes-{afi}.json.gz"
         dados = self._read_json_gz(path) or {}
         if dados:
             self._origin_prefixes_cache[key] = dados
@@ -373,14 +357,15 @@ class GeolocalizacaoService:
 
     def _geocode_prefixes_agg(
         self,
+        date_str: str,
         prefixes: list[str],
         afi: str,
         role: str,
         city_agg: dict,
         extra: Optional[dict] = None,
     ) -> None:
-        """Geolocaliza lista de prefixos via mmdb e acumula em city_agg."""
-        reader = self._mmdb_reader()
+        """Geolocaliza lista de prefixos pela base de IP do snapshot e acumula em city_agg."""
+        reader = self._mmdb_reader(date_str)
         if reader is None:
             return
         for prefix in prefixes:
@@ -430,7 +415,7 @@ class GeolocalizacaoService:
 
         # Prefixos próprios, geolocalizados pela base mmdb (DB-IP City Lite)
         own_prefixes: list[str] = doc.get(f"global_prefixes_{afi}") or []
-        self._geocode_prefixes_agg(own_prefixes, afi, "own", city_agg)
+        self._geocode_prefixes_agg(date_str, own_prefixes, afi, "own", city_agg)
 
         # Prefixos de downstreams via maps/prefixes.geojson (BR)
         ip_ver = 4 if afi == "v4" else 6
@@ -481,7 +466,7 @@ class GeolocalizacaoService:
             # Prefixos próprios do ASN neste IXP
             own_prefixes: list[str] = afi_pres.get("prefixes") or []
             city_agg: dict = {}
-            self._geocode_prefixes_agg(own_prefixes, afi, "own", city_agg, {"direct": is_direct, "ixp_code": ixp_code})
+            self._geocode_prefixes_agg(date_str, own_prefixes, afi, "own", city_agg, {"direct": is_direct, "ixp_code": ixp_code})
             features.extend(self._city_agg_to_features(city_agg, block_unit))
 
             # Prefixos de downstreams — apenas em IXPs diretos
@@ -496,7 +481,7 @@ class GeolocalizacaoService:
                     if ds_asn not in downstreams:
                         continue
                     self._geocode_prefixes_agg(
-                        ds_prefixes or [], afi, "downstream", ds_agg,
+                        date_str, ds_prefixes or [], afi, "downstream", ds_agg,
                         {"direct": True, "ixp_code": ixp_code},
                     )
                 features.extend(self._city_agg_to_features(ds_agg, block_unit))

@@ -52,7 +52,7 @@ Reserved no `delegated` não diz o motivo (recuperação, reserva técnica ou po
 
 ## Quem usa
 
-- **Produtos:** `ipv4`, `ipv4_uso`
+- **Produtos:** `interno`, `ipv4`, `ipv4_uso`
 
 ## Pendências (nao_verificado)
 

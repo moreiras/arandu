@@ -1,0 +1,36 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Contatos do PeeringDB (só Public)",
+ "description": "Contrato T3 de published/<data>/interno/ (produto interno, snapshot autocontido): insumo de leitura da API e do MCP, não contrato público. Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Arquivo: interno/contatos/peeringdb.json.gz.",
+ "type": "object",
+ "required": [
+  "dado_de_contato",
+  "visibilidade",
+  "contacts"
+ ],
+ "properties": {
+  "dado_de_contato": {
+   "const": true
+  },
+  "visibilidade": {
+   "const": "Public"
+  },
+  "contacts": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": [
+      "visible"
+     ],
+     "properties": {
+      "visible": {
+       "const": "Public"
+      }
+     }
+    }
+   }
+  }
+ }
+}

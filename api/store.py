@@ -347,7 +347,7 @@ class Store:
             return list(cache[1])
         datas, pendentes = [], []
         for d in pub.iterdir():
-            if d.is_dir():
+            if d.is_dir() and not d.name.startswith("_"):              # `_shared/`, `_historico/`: não são datas
                 (datas if (d / "manifest.json").exists() else pendentes).append(d.name)
         datas.sort()
         self._snapshots_cache = (assinatura, tuple(datas), tuple(pendentes))
@@ -745,8 +745,8 @@ class Store:
     def ipv4_subasig_doc(self, date_str: str) -> Optional[dict]:
         return self._ipv4.subasig_doc(date_str)
 
-    def ipv4_eventos_br(self) -> list[dict]:
-        return self._ipv4.eventos_br()
+    def ipv4_eventos_br(self, date_str: str) -> list[dict]:
+        return self._ipv4.eventos_br(date_str)
 
     def erbs_doc(self, date_str: str) -> Optional[dict]:
         return self._erbs.resumo_doc(date_str)
@@ -996,8 +996,8 @@ class Store:
     def _load_pix_config(self) -> dict:
         return self._geolocalizacao.pix_config()
 
-    def _mmdb_reader(self):
-        return self._geolocalizacao._mmdb_reader()
+    def _mmdb_reader(self, date_str: str):
+        return self._geolocalizacao._mmdb_reader(date_str)
 
     # -------------------------------------------------------------------------
     # Hilbert
@@ -1037,7 +1037,7 @@ delegar(Store, "_operadoras", "_display_name_for_cnpj", "nome_comercial_do_cnpj"
 delegar(Store, "_asns", "announced_starts", "asn_coords", "asn_ixp_peers", "asn_names", "asn_paths", "bgp_stability_por_asn", "bgp_stability_resumo", "nomes_asns", "origin_by_prefix")
 delegar(Store, "_mapas", "_pix_features", "asns_overview_map", "geo_map", "geo_map_prefixos_agregado", "geo_map_arquivo", "geo_map_filtrado", "map_query", "pix_map")
 delegar(Store, "_geolocalizacao", "_ixp_city_coords", "_ixp_geo_prefixes", "_ixp_origin_asns_from_routes", "_load_ixp_members", "_load_ixp_prefix_set", "_load_origin_prefixes", "asn_geo", "ixp_geo")
-delegar(Store, "_hilbert", "_norm_dir", "_prefixes_to_density16", "_read_json_gz", "_space24", "_space48", "asn_member_ixps", "hilbert_v4", "hilbert_v4_detail", "hilbert_v6", "ixp_origin_paths")
+delegar(Store, "_hilbert", "_ptt_dir", "ptt_rotas", "_prefixes_to_density16", "_read_json_gz", "_space24", "_space48", "asn_member_ixps", "hilbert_v4", "hilbert_v4_detail", "hilbert_v6", "ixp_origin_paths")
 delegar(Store, "_ixps", "ixp_assinantes", "ixp_hilbert_v4", "ixp_hilbert_v4_detail", "ixp_hilbert_v6", "ixp_peers_stats")
 delegar(Store, "_bgp", "aquecer_estabilidade", "bgp_stability", "bgp_stability_asn", "bgp_stability_carga", "bgp_stability_datas_semanais", "bgp_stability_deep", "bgp_stability_historico_resumo", "bgp_stability_history", "bgp_stability_visao_geral")
 delegar(Store, "_consultas", "_load_geo_orgs", "pessoa_natural_indice", "colunar", "query", "query_schema", "query_table", "asns_sessao_rs_ptt", "resolve_operator")

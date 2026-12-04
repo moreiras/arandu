@@ -8,6 +8,7 @@ import json
 
 from products.history import build
 from products.history import eventos as evs
+from core.common import historico_path
 
 D = ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04"]
 
@@ -40,7 +41,7 @@ def _snap(tmp, date, docs, manifesto=None, ptts=("sp", "rj"), outorgas=None):
 
 
 def _eventos(tmp, date):
-    return build.ler_jsonl_gz(tmp / "history" / "events" / f"{date}.jsonl.gz")
+    return build.ler_jsonl_gz(historico_path(tmp) / "events" / f"{date}.jsonl.gz")
 
 
 def _por_tipo(tmp, date):
@@ -150,9 +151,9 @@ def test_primeiro_snapshot_nao_tem_eventos_e_reconstruir_e_idempotente(tmp_path)
     _snap(tmp_path, D[0], [_doc(1)])
     assert _eventos(tmp_path, D[0]) == []
     _snap(tmp_path, D[1], [_doc(1), _doc(2)])
-    antes = (tmp_path / "history" / "events" / f"{D[1]}.jsonl.gz").read_bytes()
+    antes = (historico_path(tmp_path) / "events" / f"{D[1]}.jsonl.gz").read_bytes()
     build.construir(tmp_path, D[1], _Log(), force=True)
-    assert (tmp_path / "history" / "events" / f"{D[1]}.jsonl.gz").read_bytes() == antes
+    assert (historico_path(tmp_path) / "events" / f"{D[1]}.jsonl.gz").read_bytes() == antes
     assert [e["tipo"] for e in _eventos(tmp_path, D[1])] == ["asn_novo"]
 
 
@@ -172,10 +173,10 @@ def test_campo_presente_so_num_snapshot_nao_gera_evento(tmp_path):
     _snap(tmp_path, D[2], [_estrangeiro(9997)])
     assert {e["tipo"] for e in _eventos(tmp_path, D[1])} == set()
     assert {e["tipo"] for e in _eventos(tmp_path, D[2])} == set()
-    ln = build.ler_jsonl_gz(tmp_path / "history" / "weekly" / D[1] / "asn.jsonl.gz")[0]
+    ln = build.ler_jsonl_gz(historico_path(tmp_path) / "weekly" / D[1] / "asn.jsonl.gz")[0]
     assert "n_roa" not in ln and "n_aspa" not in ln and "rpki_invalid" not in ln            # ausência fica ausência, não zero
     assert ln["tem_roa_list"] is False and ln["tem_saude"] is False
-    l0 = build.ler_jsonl_gz(tmp_path / "history" / "weekly" / D[0] / "asn.jsonl.gz")[0]
+    l0 = build.ler_jsonl_gz(historico_path(tmp_path) / "weekly" / D[0] / "asn.jsonl.gz")[0]
     assert l0["n_roa"] == 3 and l0["tem_roa_list"] is True
 
 
@@ -208,7 +209,7 @@ def test_linha_antiga_sem_marcador_e_completada_antes_de_comparar(tmp_path):
     import gzip as gz
 
     _snap(tmp_path, D[0], [_estrangeiro(9997, roa_list=[{"prefix": "203.0.113.0/24"}])])
-    arq = tmp_path / "history" / "weekly" / D[0] / "asn.jsonl.gz"
+    arq = historico_path(tmp_path) / "weekly" / D[0] / "asn.jsonl.gz"
     velhas = [{k: v for k, v in ln.items() if not k.startswith("tem_")} | {"n_roa": ln.get("n_roa", 0)} for ln in build.ler_jsonl_gz(arq)]
     arq.write_bytes(gz.compress("".join(json.dumps(x) + "\n" for x in velhas).encode()))
     _snap(tmp_path, D[1], [_estrangeiro(9997)])
@@ -242,10 +243,10 @@ def test_regenerar_eventos_aplica_a_regra_nova_e_relata_antes_e_depois(tmp_path)
     _snap(tmp_path, D[1], [_estrangeiro(9997), _doc(1, ixp_member_codes=["sp"])])
     # simula o histórico gravado pela regra 1: linhas sem marcador e o artefato `roa_perdido` em D[1]
     for d in D[:2]:
-        arq = tmp_path / "history" / "weekly" / d / "asn.jsonl.gz"
+        arq = historico_path(tmp_path) / "weekly" / d / "asn.jsonl.gz"
         velhas = [{k: v for k, v in ln.items() if not k.startswith("tem_")} for ln in build.ler_jsonl_gz(arq)]
         arq.write_bytes(gz.compress("".join(json.dumps(x) + "\n" for x in velhas).encode()))
-    ev = tmp_path / "history" / "events" / f"{D[1]}.jsonl.gz"
+    ev = historico_path(tmp_path) / "events" / f"{D[1]}.jsonl.gz"
     artefato = {"id": "x", "data": D[1], "tipo": "roa_perdido", "entidade": "asn:9997", "chave": "", "de": 1, "para": 0, "janela": 1,
                 "estado": "confirmado", "asn": 9997, "confirmado": True, "confirmado_em": D[1]}
     ev.write_bytes(gz.compress("".join(json.dumps(x) + "\n" for x in [artefato, *build.ler_jsonl_gz(ev)]).encode()))
@@ -254,8 +255,8 @@ def test_regenerar_eventos_aplica_a_regra_nova_e_relata_antes_e_depois(tmp_path)
     assert rel["datas"][D[1]]["roa_perdido"] == {"antes": 1, "depois": 0}
     assert rel["datas"][D[1]]["ixp_entrada"] == {"antes": 1, "depois": 1}
     assert {e["tipo"] for e in _eventos(tmp_path, D[1])} == {"ixp_entrada"}
-    idx = json.loads((tmp_path / "history" / "index.json").read_text(encoding="utf-8"))
+    idx = json.loads((historico_path(tmp_path) / "index.json").read_text(encoding="utf-8"))
     assert {s["date"]: s["eventos_regra"] for s in idx["snapshots"]} == {D[0]: evs.REGRA_VERSAO, D[1]: evs.REGRA_VERSAO}
-    assert all("tem_roa_list" in ln for ln in build.ler_jsonl_gz(tmp_path / "history" / "weekly" / D[0] / "asn.jsonl.gz"))
+    assert all("tem_roa_list" in ln for ln in build.ler_jsonl_gz(historico_path(tmp_path) / "weekly" / D[0] / "asn.jsonl.gz"))
     assert reg.regenerar(tmp_path, _Log())["datas"][D[1]]["ixp_entrada"] == {"antes": 1, "depois": 1}     # idempotente
-    assert not list((tmp_path / "history").rglob("*.tmp"))
+    assert not list((historico_path(tmp_path)).rglob("*.tmp"))

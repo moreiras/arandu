@@ -13,7 +13,6 @@ from typing import Optional
 
 from core.catalog.loader import Catalog
 from core.store.fontes import arquivos_da_fonte, as_of_do_dado
-from core.store.legado import ler_indice
 from core.store.versions import resolver, ultima_verificacao
 
 LAYOUT_VERSION = 1
@@ -67,8 +66,11 @@ def compor_fontes(cat: Catalog, data_dir: Path, date: str) -> list[dict]:
 
 
 def fontes_do_legado(data_dir: Path, date: str) -> Optional[list[dict]]:
-    """`sources[]` de um snapshot antigo a partir do índice lateral (`catalog/snapshots/{date}.json`), sem tocar no manifesto."""
-    idx = ler_indice(data_dir, date)
+    """`sources[]` de um snapshot antigo a partir do índice lateral, sem tocar no manifesto. Snapshot autocontido: o índice é lido da cópia em
+    `published/<data>/interno/fontes_legado.json` (o retropreenchimento a grava a partir de `catalog/snapshots/{date}.json`)."""
+    from core import autocontido
+
+    idx = autocontido.ler(autocontido.caminho(data_dir, date, autocontido.FONTES_LEGADO))
     if not idx:
         return None
     return [{"id": f["id"], "as_of": f.get("as_of"), "coletado_em": None, "hash": None, "versao": None,

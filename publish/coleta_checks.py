@@ -192,6 +192,10 @@ def refresh_manifest(base: Path, date_str: str, log=None, checksums: bool = Fals
                                        "titulares": len(indice.raizes), "posicao": pessoa_natural.POSICAO_REDUZIDA_A}
         if log and mascarados:
             log.info("cpf e pessoa natural mascarados", arquivos=len(mascarados), titulares=len(indice.raizes))
+        from core import autocontido
+
+        if autocontido.sidecar(base, date_str):        # snapshot autocontido: a API lê só de published/<data>/ (core/autocontido.py)
+            manifest["autocontido"] = autocontido.VERSAO
         manifest["checksums"] = calcular_checksums(path.parent)
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

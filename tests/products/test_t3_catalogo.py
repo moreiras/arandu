@@ -26,7 +26,7 @@ from tests.synth.world import T0, T1
 ROOT = Path(__file__).resolve().parents[2]
 CENARIOS_SINTETICO = {  # tests/synth/README.md, tabela "Cenários plantados"
     "rpki_invalido_moas", "scm_sem_sici", "cnpj_dois_asns", "grupos_societarios",
-    "ptt_coleta_parcial", "mudanca_de_origem", "contatos_fora_do_published", "municipio_sem_ptt",
+    "ptt_coleta_parcial", "mudanca_de_origem", "contatos_so_em_interno", "municipio_sem_ptt",
 }
 
 
@@ -127,21 +127,27 @@ def test_cenarios_citados_existem_no_dataset_sintetico(cat):
     assert citados <= CENARIOS_SINTETICO, citados - CENARIOS_SINTETICO
 
 
-def test_fonte_nao_aberta_nao_vaza_para_published(cat, pipeline):
-    """Licença: o que não é 'aberta' (exposicao login/nenhuma) não pode ter arquivo em published/."""
+def test_fonte_nao_aberta_so_vai_para_interno_contatos(cat, pipeline):
+    """Licença e privacidade: o que não é 'aberta' (exposicao login/nenhuma) não tem saída publicada própria e só alimenta o produto `interno`,
+    que o grava em `interno/contatos/` (decisão do mantenedor em 2026-12-03: `published/` não é exposto; contato sai só pelas rotas e tools de
+    contato, com conta e cota). Fora dessa pasta, nenhum arquivo do snapshot tem nome de saída dessas fontes."""
     base, _ = pipeline
     nomes = set()
     for data in (T0, T1):
-        nomes |= {p.name for p in _arquivos(base / "published" / data)}
+        pub = base / "published" / data
+        nomes |= {p.name for p in _arquivos(pub) if not p.relative_to(pub).as_posix().startswith("interno/contatos/")}
     for s in cat.sources.values():
         if s.exposicao == "aberta":
             continue
-        saidas = [*s.saidas.bruto, *s.saidas.normalizado, *s.saidas.publicado]
-        for pad in saidas:
+        assert not s.saidas.publicado, s.id
+        usos = {p.id for p in cat.products.values() if any(e.source == s.id for e in p.entradas)}
+        assert usos <= {"interno"}, f"{s.id} ({s.exposicao}) alimenta {sorted(usos - {'interno'})}"
+        for pad in [*s.saidas.bruto, *s.saidas.normalizado]:
             base_nome = pad.rsplit("/", 1)[-1]
             for n in nomes:
                 assert not pattern_matches(base_nome, n), f"{s.id} ({s.exposicao}) vazou {n} para published/"
-        assert not s.saidas.publicado
+    contatos = {p for p in cat.products["interno"].saidas.publicado if "contato" in p}
+    assert contatos and all(p.startswith("interno/contatos/") for p in contatos)
 
 
 def test_fonte_nao_publicavel_nao_alimenta_produto_publicado(cat):

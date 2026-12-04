@@ -4,7 +4,7 @@
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """
-Histórico: séries por entidade, eventos ("o que mudou") e comparação entre duas datas, sobre `data/history/`.
+Histórico: séries por entidade, eventos ("o que mudou") e comparação entre duas datas, sobre `published/_historico/`.
 
   * `GET /history/asns/{asn}`, `/history/ixps/{code}`, `/history/operadoras/{cnpj}`, `/history/uf/{uf}` — a série da entidade, uma linha por
     snapshot com histórico (`metrics=` escolhe colunas; `from`/`to` recortam as datas).

@@ -257,9 +257,20 @@ def test_cenario_15_mei_titular_sobre_o_normalizado_sintetico(pipeline, tmp_path
     assert "Joana Exemplo" not in saida and "52998224725" not in saida and "982247" not in saida and "Paulo Exemplo" not in saida
 
 
-def test_cenario_7_nada_de_contato_peeringdb_nos_artefatos_publicados(pipeline):
+def test_cenario_7_contato_peeringdb_so_em_interno_contatos(pipeline):
+    """Snapshot autocontido (decisão do mantenedor, 2026-12-03): os contatos ficam em `interno/contatos/`, insumo das rotas e tools de contato, e
+    em nenhum outro arquivo do snapshot; do PeeringDB, só POC `Public` (AUP do PeeringDB: o `Users` nem é gravado)."""
     base, _ = pipeline
-    for p in (base / "published" / T1).rglob("*"):
+    pub = base / "published" / T1
+    pdb = json.load(gzip.open(pub / "interno" / "contatos" / "peeringdb.json.gz", "rt", encoding="utf-8"))
+    pocs = [c for cs in pdb["contacts"].values() for c in cs]
+    assert pocs and {c["visible"] for c in pocs} == {"Public"}
+    assert "restrito" not in json.dumps(pdb).lower()
+    for p in pub.rglob("*"):
+        if p.is_file() and p.relative_to(pub).as_posix().startswith("interno/contatos/"):
+            continue
+        if p.is_file() and p.suffix == ".mmdb":
+            continue
         if p.is_file():
             if p.suffix == ".col":                          # tabela colunar binária: vocabulário em JSON, lido como bytes
                 data = p.read_bytes().decode("utf-8", errors="replace")
@@ -313,8 +324,9 @@ def test_sem_vazamento_de_arquivos_inesperados(pipeline):
     assert topo == {"asns", "cdns.json", "external-ixps", "grupos_societarios.json.gz", "hilbert_v4.json", "hilbert_v6.json",
                     "ixps", "manifest.json", "maps", "rpki", "scm.json.gz", "seac.json.gz", "sici.json.gz", "snapshot_detail.json",
                     "sici_indicadores.json.gz", "sici_serie_municipio.json.gz", "mercado_grupos.json.gz", "sem_declaracao_sici.json.gz", "territorio", "seguranca", "prontidao", "manrs", "route_servers", "as2org", "rs_policy", "qualidade", "consumidor", "empresas", "financiamento", "bloqueios", "radar", "contratos", "exposicao", "instalacoes", "prefixos_ptt", "abuso_agregado", "cetic", "mercado", "erbs", "regulatorio", "ipv4", "sici_movel.json.gz", "sici_movel_municipios.json.gz", "sici_municipios.json.gz", "smp.json.gz",
-                    "stfc.json.gz", "summary.json"}
-    assert not any("peeringdb_contacts" in n for n in nomes)                # contatos nunca vão para published/ (AUP)
+                    "stfc.json.gz", "summary.json", "interno"}
+    assert not any("peeringdb_contacts" in n for n in nomes)                # contatos só em interno/contatos/ (cenário 7)
+    assert not [n for n in nomes if "contato" in n and not n.startswith("interno/contatos/")]
 
 
 def test_cenario_8_municipio_sem_ptt_a_menos_de_100_km(pipeline, monkeypatch):

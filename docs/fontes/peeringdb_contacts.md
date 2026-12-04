@@ -56,6 +56,7 @@ Contatos autodeclarados; só os POCs de visibilidade Public. Servidos com cota p
 ## Quem usa
 
 - **Fontes derivadas:** `vinculos_contato`
+- **Produtos:** `interno`
 
 ## Pendências (nao_verificado)
 

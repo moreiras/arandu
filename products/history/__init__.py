@@ -5,4 +5,4 @@
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """Camada de histórico: séries por entidade e log de eventos derivados dos snapshots publicados.
 
-É uma camada derivada e reconstruível (`data/history/`, fora de `published/`, que segue imutável)."""
+É uma camada derivada e reconstruível (`published/_historico/`, ao lado das datas e fora delas: cada data publicada segue imutável)."""

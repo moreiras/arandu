@@ -57,6 +57,15 @@ def diagnostico(cat: Catalog, data_dir: Path, repo: Path, em: str) -> list[dict]
             add(nome, "aviso", f"execução em andamento (pid {info.get('pid', '?')}, início {info.get('inicio', '?')})")
         else:
             add(nome, "ok", "livre")
+    from core.common import HISTORICO
+    from publish.autocontido import sem_interno
+
+    faltam = sem_interno(data_dir)            # snapshot autocontido: a API só lê published/<data>/interno/
+    add("autocontido", "erro" if faltam else "ok",
+        f"{len(faltam)} data(s) publicada(s) sem interno/: {', '.join(faltam[:8])}{'…' if len(faltam) > 8 else ''}; rode "
+        "python -m publish.autocontido --retropreencher --todas" if faltam else "toda data publicada tem interno/")
+    if (data_dir / "history").is_dir() and not (data_dir / "published" / HISTORICO).is_dir():
+        add("historico", "erro", "data/history/ ainda não foi movido para published/_historico/ (python -m publish.autocontido --migrar-historico, logo antes de reiniciar a API)")
     erros = validate(cat)
     add("catalogo", "erro" if erros else "ok", f"{len(cat.sources)} fontes, {len(cat.products)} produtos, {len(cat.steps)} etapas; {len(erros)} erro(s)")
     try:
