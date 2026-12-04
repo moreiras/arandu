@@ -58,7 +58,7 @@ def test_espelha_sem_o_bruto_e_com_sqlite_consistente(tmp_path):
     assert (destino / "published/2026-11-15/manifest.json").exists()
     assert (destino / "published/2026-11-15/asns.json").exists()
     assert (destino / "normalized/2026-11-15/summary/geo_orgs.json.gz").exists()
-    assert (destino / "raw/2026-11-15/sp/ixbr_members.json").exists()
+    assert not (destino / "raw").exists()                     # snapshot autocontido: a API não lê raw/ (os membros estão em published/<data>/interno/)
     assert not (destino / "raw/2026-11-15/sp/lg_bgp.json.gz").exists()
     assert not (destino / "raw/dbip").exists()
     assert (destino / "tiles/basemap.pmtiles").exists()

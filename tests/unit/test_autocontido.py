@@ -123,3 +123,17 @@ def test_membros_vem_do_armazem_quando_o_bruto_saiu(tmp_path):
     P._membros(g)
     assert A.ler(pub / "interno" / A.MEMBROS)["membros"] == {"sp": [64496, 64497]}       # a versão citada, não a mais nova
     assert g.arquivos[A.MEMBROS]["origem"].startswith("sources/ixbr_api/2026-11-21/")
+
+
+def test_doctor_aponta_data_publicada_sem_interno(tmp_path):
+    from arandu import ops
+    from core.catalog.loader import load_catalog
+
+    (tmp_path / "published" / D).mkdir(parents=True)
+    (tmp_path / "published" / D / "manifest.json").write_text("{}")
+    r = {x["nome"]: x for x in ops.diagnostico(load_catalog(ROOT / "catalog"), tmp_path, ROOT, D)}
+    assert r["autocontido"]["estado"] == "erro" and D in r["autocontido"]["detalhe"]
+    (tmp_path / "published" / D / "interno").mkdir()
+    (tmp_path / "published" / D / "interno" / "autocontido.json").write_text('{"versao": 1}')
+    r = {x["nome"]: x for x in ops.diagnostico(load_catalog(ROOT / "catalog"), tmp_path, ROOT, D)}
+    assert r["autocontido"]["estado"] == "ok"

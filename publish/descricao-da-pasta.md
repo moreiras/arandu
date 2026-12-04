@@ -10,6 +10,7 @@ sanidade da coleta, o manifesto com os checksums e o caminho de build em um só 
 | Arquivo | Papel |
 |---|---|
 | `manifesto.py` | Última etapa do build: grava `manifest.json` (metadados do pipeline, `checks` da coleta, `sources[]`, `rules_version`) e os checksums SHA-256 de todos os arquivos publicados (`python -m publish.manifesto --date AAAA-MM-DD`). |
+| `autocontido.py` | Passo `interno`: grava `published/<data>/interno/` antes do manifesto (snapshot autocontido) e completa snapshots já publicados (`--retropreencher --todas`, aditivo, sem tocar no manifesto; `--conferir` lista as datas sem a pasta). |
 | `coleta_checks.py` | Sanidade da coleta: compara o snapshot com o anterior e com limites fixos (PTTs coletados, número de ASNs…) e marca `coleta_ok`/`parcial` no manifesto, sem bloquear a publicação. |
 | `snapshot_builder.py` | Executa os passos de `products/passos.py` em sequência, num só processo, e fecha com o manifesto. Usado pelo replay e por operações pontuais sobre snapshots já publicados: `--asn-health-only` (RPKI e alertas por ASN, depois da coleta RPKI) e `--detail-only` (grava `snapshot_detail.json`). O pipeline normal roda os mesmos passos pelo `arandu`. |
 

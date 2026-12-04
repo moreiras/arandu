@@ -9,8 +9,8 @@
 #
 #   bash scripts/espelhar-dados.sh [--forcar] [--simular]
 #
-# Vai tudo menos raw/: a API ainda lê normalized/ e os raw/<data>/<ptt>/ixbr_members.json em tempo de execução (os PTTs em que o ASN é
-# membro), então esses vão também; o resto do bruto (GBs) não. Os SQLite de data/auth/ estão em WAL e abertos pela API: vão por
+# Vai tudo menos raw/ (GBs). A API só lê published/ (snapshot autocontido: published/<data>/interno/ e published/_historico/), auth/, ops/
+# e cache/; normalized/ vai para o destino poder rodar etapas à mão. Os SQLite de data/auth/ estão em WAL e abertos pela API: vão por
 # `sqlite3 .backup` (cópia consistente) e, no destino, os -wal/-shm antigos são apagados antes, senão o SQLite aplicaria o WAL do banco
 # velho sobre o novo. O sal do log de uso (ops/usage/.salt-*) não vai: só o contêiner o lê e cada instância usa o seu. Os manifestos dos snapshots vão por último: a API só enxerga a data que tem manifest.json, então o destino nunca
 # vê um snapshot pela metade.
@@ -90,11 +90,11 @@ done
 chmod -R u+rwX,g+rwX,o-rwx "$PREPARO/auth"       # contas e chaves: nada para outros usuários do host de destino
 
 log "espelhando até $ULTIMA para $DESTINO (teto ${BWLIMIT} KiB/s)"
-# 2) tudo menos raw/ (salvo ixbr_members.json), auth/ (vem do preparo) e os manifestos (vão por último). --delete: espelho; o que é
+# 2) tudo menos raw/, auth/ (vem do preparo) e os manifestos (vão por último). --delete: espelho; o que é
 #    excluído aqui não é apagado no destino. --max-delete limita o estrago de uma origem errada.
 "${RSYNC[@]}" --delete --max-delete=5000 --prune-empty-dirs \
     --exclude='/auth/' --exclude='/published/*/manifest.json' \
-    --include='/raw/' --include='/raw/*/' --include='/raw/*/*/' --include='/raw/*/*/ixbr_members.json' --exclude='/raw/**' \
+    --exclude='/raw/' \
     --exclude='*.tmp' --exclude='.salt-*' \
     "$DADOS/" "$DESTINO" || { log "rsync dos dados falhou"; exit 1; }
 # 3) auth/: --delete-before tira os -wal/-shm do banco antigo antes de o novo entrar.

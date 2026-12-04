@@ -38,6 +38,16 @@ contratos, cenários plantados e regras de negócio).
 - **O publicado é imutável.** Nada em `published/{data}/` é reescrito depois do manifesto. Mudança de formato em disco só com
   `layout_version` novo e leitor que entende os dois. Refatoração do pipeline se valida por *replay* de um snapshot real
   (`scripts/replay.py`): zero diferenças novas, e as explicadas ficam em `scripts/replay_expected.json`.
+- **Snapshot autocontido.** Tudo o que a API e o MCP leem em tempo de execução sai de `published/`: de `published/<data>/`
+  (o que a interface mostra e, em `interno/`, os insumos de leitura: rotas enxutas e índices dos PTTs, tabela global, membros do
+  IX.br, cadastro por ASN já mascarado, índice de pessoa natural, contatos, eventos de IPv4 e a base de IP que a data usou, copiada
+  inteira) e de `published/_historico/` (séries e eventos entre snapshots). Cada data depende só da própria pasta: a retenção de
+  `normalized/` e `raw/` não tira função de snapshot antigo, e a mesma data responde igual em qualquer dia. `interno/` não é
+  contrato público e nenhuma rota serve arquivo de `published/` pelo nome. Leitor novo lê de `core/autocontido.py`;
+  `tests/products/test_t4_autocontido.py` roda toda rota e toda tool com um gancho de auditoria em `open` e reprova leitura fora de
+  `published/`, `auth/`, `ops/` e `cache/`. Snapshot publicado antes ganha `interno/` por retropreenchimento aditivo
+  (`python -m publish.autocontido --retropreencher --todas`, que não toca no manifesto e registra hashes e lacunas em
+  `interno/autocontido.json`); o `arandu doctor` aponta data sem `interno/`.
 - **A data do snapshot não quer dizer "tudo coletado nesse dia".** O manifesto traz a data de cada fonte (`as_of`) e a interface
   mostra as duas datas.
 - **Snapshot semanal, coleta por fonte.** Um só cron e um só `arandu run`: a cadência de cada fonte decide o que roda no dia. A
@@ -79,7 +89,9 @@ contratos, cenários plantados e regras de negócio).
 ### Privacidade e licenças
 
 - Contatos (PeeringDB, RDAP, e-mail e telefone de cadastro) e dados de pessoa física **não vão** para rota pública nem para o
-  MCP; CPF e nome de pessoa física são descartados ou mascarados: o CPF embutido na razão social de EI/MEI, na publicação
+  MCP. Os contatos ficam em `published/<data>/interno/contatos/` (decisão do mantenedor em 2026-12-03: os dados vêm de fontes
+  abertas, `published/` não é exposto e a exposição é decidida pelas regras da plataforma) e só as rotas e tools de contato os leem,
+  com conta e cota; o contato dos Estabelecimentos da Receita (`receita_cnpj`) continua fora de `published/`. CPF e nome de pessoa física são descartados ou mascarados: o CPF embutido na razão social de EI/MEI, na publicação
   (`core.cpf.mascarar_snapshot`, no fechamento do snapshot), e o sócio pessoa física, no pipeline e na leitura.
 - **Contatos só com conta e com cota** (`api/contatos_cota.py`): custo por ASN revelado, janelas por conta, por rede e global,
   suspensão automática de quem bate no teto repetidamente, nunca cacheáveis. A meta é que montar a lista inteira pelo site seja bem
@@ -202,7 +214,9 @@ normalized ──fontes derivadas (geocodificação, RDAP, grupos societários�
 normalized ──produtos (parser BGP, métricas, relações entre ASNs, estabilidade…)──→ published/ ou data/build/   (products/<id>/)
 build ──passos de publicação (products/passos.py)──→ published/<data>/ (índices, mapas, resumo…)
        ──saude_asn──→ documentos de ASN finais (alertas, RPKI)
+normalized, raw ──interno (publish/autocontido.py)──→ published/<data>/interno/ (o que a API e o MCP leem além dos artefatos)
        ──manifesto (último passo)──→ published/<data>/manifest.json + snapshot_detail.json
+published ──history──→ published/_historico/ (séries e eventos entre snapshots)
 ```
 
 A API só lista o snapshot quando o manifesto existe: a visibilidade é atômica.
@@ -286,7 +300,9 @@ Camadas aceitam `tudo: true`, `datas: N`, `semanas: N` e `um_por_mes: true`; `pr
 referência do replay, 2026-10-11). **Os pisos do código valem para qualquer perfil e ninguém os desliga** (`arandu/retencao.py`): as 4 datas mais recentes
 de `published` e as 2 de `raw`/`normalized`, a data do dia, as protegidas, a versão mais recente de cada fonte (mínimo de 2) e
 toda versão do armazém ainda citada em `sources[]` de um `published`. Perfil errado só pode resultar em "não apagou". O basemap
-guarda a versão servida (`data/tiles/current.json`) e a anterior.
+guarda a versão servida (`data/tiles/current.json`) e a anterior. Como a API só lê `published/` (snapshot autocontido), apagar
+`normalized/` e `raw/` de uma data não tira função do snapshot dela; `published/_historico/` e `published/_shared/` não são datas e o
+`gc` não os toca.
 
 ```
 docker compose run --rm worker python -m arandu gc --dry-run [--perfil producao] [--date AAAA-MM-DD]   # lista e registra a revisão
@@ -365,13 +381,17 @@ data/
 ├── normalized/<data>/     JSON estruturado (por PTT e em summary/), mais caches persistentes de geocodificação
 ├── build/<data>/          fragmentos intermediários (documento de ASN e outros)
 ├── sources/<fonte>/<as_of>/   armazém de versões de cada fonte
-├── published/<data>/      artefatos servidos: ixps/, asns/, bgp/, rpki/, maps/, summary.json, snapshot_detail.json e,
-│                          por último, manifest.json (checksums SHA-256)
+├── published/<data>/      artefatos servidos: ixps/, asns/, bgp/, rpki/, maps/, summary.json, snapshot_detail.json,
+│                          interno/ (insumos de leitura da API e do MCP; core/autocontido.py) e, por último, manifest.json
+│                          (checksums SHA-256)
+├── published/_historico/  séries e eventos entre snapshots (products/history); não é data nem imutável
+├── published/_shared/     camadas estáticas compartilhadas entre datas (formato compactado, core/layout.py)
 └── ops/                   relatórios de execução, uso, disco, memória
 ```
 
 Os snapshots são **imutáveis** depois de publicados: o `manifest.json` é sempre o último arquivo escrito, e a presença dele indica
-que o snapshot está completo e íntegro. A API serve direto de `published/`, sem banco de dados. O formato de cada arquivo publicado
+que o snapshot está completo e íntegro. A API serve direto de `published/`, sem banco de dados, e não lê nenhuma outra pasta de dados
+além de `auth/`, `ops/` e `cache/`, que são da instância (snapshot autocontido). O formato de cada arquivo publicado
 está em [docs/produtos/](docs/produtos/) e no [dicionário](docs/dicionario.md).
 
 ---

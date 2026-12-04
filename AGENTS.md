@@ -52,8 +52,13 @@ Resumo do que mais quebra (o completo está nas diretrizes do guia):
   versão só com fato e forte (`somas_fortes`). Evidência pública só pelo tipo, nunca pelo valor. Parâmetros em `config/vinculos.yaml`.
 - **Política editorial:** só dados e comparações, sem juízo de valor, causa ou intenção ("sem declaração", não "omitiu"); ranking
   nominal só com dado medido ou declarado e regra visível; a revisão humana é da metodologia, não de cada resultado.
-- **Privacidade:** contatos (PeeringDB, RDAP) e dados de pessoa física **não** vão para rota pública. Pessoa natural é o
-  empresário individual e o MEI, pela natureza jurídica da Receita (213-5 ou opção pelo MEI): aparece pelo nome fantasia ou pelo rótulo
+- **Snapshot autocontido:** a API e o MCP leem em tempo de execução só `published/` (mais `auth/`, `ops/` e `cache/`): insumo novo de
+  leitura vai para `published/<data>/interno/` pelo passo `interno` (`publish/autocontido.py`, caminhos em `core/autocontido.py`), nunca
+  lido de `normalized/` nem de `raw/`. `tests/products/test_t4_autocontido.py` reprova leitura fora dessas pastas. Snapshot já publicado
+  ganha o arquivo novo por retropreenchimento aditivo (`python -m publish.autocontido --retropreencher`).
+- **Privacidade:** contatos (PeeringDB, RDAP) e dados de pessoa física **não** vão para rota pública; ficam em
+  `published/<data>/interno/contatos/` (mantenedor, 2026-12-03: `published/` não é exposto), lidos só pelas rotas e tools de contato.
+  Pessoa natural é o empresário individual e o MEI, pela natureza jurídica da Receita (213-5 ou opção pelo MEI): aparece pelo nome fantasia ou pelo rótulo
   "Empresário individual" (com ASN e CNPJ mascarado), e o ponto da sede vai ao centróide do município. A regra vale na publicação
   (`core.pessoa_natural`, chamada por `core.cpf.mascarar_snapshot`), na leitura, no motor de `query`, na busca e na saída da REST e do
   MCP. Dado novo que exibe nome ou posição de titular precisa trazer `cnpj` ou `asn` no registro, para a regra o alcançar.

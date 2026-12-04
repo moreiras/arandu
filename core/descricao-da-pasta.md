@@ -13,6 +13,7 @@ regras de camada estão em `.importlinter` e a ligação por referência entre c
 | `site.py` | Identidade pública do site (nome, URL, esquema de URI do MCP, prefixo dos arquivos baixados, endereço do código-fonte), lida do `.env`; `com_identidade` troca o marcador "Arandurapé" na saída. |
 | `telnet.py` | Cliente Telnet assíncrono dos looking glasses do IX.br. |
 | `layout.py` | Leitura de `published/<data>/` nos dois formatos (`layout_version` 1 e 2, compactado). |
+| `autocontido.py` | Snapshot autocontido: caminhos e formatos de `published/<data>/interno/` (rotas enxutas dos PTTs, índices, cadastro, índice de pessoa natural, contatos, eventos de IPv4, base de IP), o que a API e o MCP leem em tempo de execução. |
 | `integridade.py` | Checksums dos artefatos publicados: o manifesto cobre tudo o que está em `published/<data>/`. |
 | `intermediarios.py` | Entregas entre produtos do build, em `build/<data>/intermediarios/`. |
 | `compose.py` | Fragmentos e montagem (`compose`) do documento de ASN: um bloco novo exige só um produto novo. |
