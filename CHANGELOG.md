@@ -1,5 +1,39 @@
 # Notas de versão
 
+## v2.2.91 (snapshot autocontido, 2026-12-03)
+
+- **Snapshot autocontido:** a API e o MCP passam a ler em tempo de execução só `published/` (mais `auth/`, `ops/` e `cache/`, que são da
+  instância). Cada snapshot depende só da própria pasta: a retenção de `normalized/` e `raw/` (`arandu gc`) não tira mais função de um
+  snapshot antigo, e a mesma data responde igual em qualquer dia.
+- **`published/<data>/interno/`** (passo novo `interno`, antes do manifesto; produto `interno` no catálogo): rotas dos PTTs reduzidas a
+  prefixo e AS_PATH, índices do `bgp_ixp` por PTT, membros do IX.br, índices da tabela global, prefixos do Registro.br, cadastro por ASN
+  já com a máscara de CPF e a regra de pessoa natural, índice de pessoa natural (nomes civis só como hash), contatos, eventos de IPv4 até a
+  data e a base de geolocalização por IP que a data usou, copiada inteira. Não é contrato público; nenhuma rota serve arquivo de
+  `published/` pelo nome. O manifesto ganha `autocontido: 1`. Medido no ambiente de teste (21 datas): 28,5 a 31,1 MiB por data, mais
+  a base de IP copiada inteira (cerca de 65 MB a do GeoLite2 e 125 MB a do DB-IP).
+- **Contatos** (PeeringDB, RDAP e e-mail e telefone do cadastro do CNPJ) em `interno/contatos/`, por decisão do mantenedor de 2026-12-03:
+  os dados vêm de fontes abertas, `published/` não é exposto e a exposição segue as regras da plataforma. Continuam servidos só pelas rotas
+  e tools de contato, com conta e cota. Do PeeringDB, só os POCs `Public` são gravados (AUP do PeeringDB). O contato dos Estabelecimentos
+  da Receita (`receita_cnpj`) segue fora de `published/`.
+- **Histórico** movido de `data/history/` para `published/_historico/` (mesmo backup, mesma regra de leitura); pasta com `_` em
+  `published/` não é data.
+- **Comportamento que muda:** cada data usa a própria base de IP (antes, a mais recente para qualquer data); os eventos de IPv4 de uma
+  data vão até ela (antes, até hoje); a camada "membros" do mapa do PTT volta nas datas cujo bruto já tinha saído (lida do armazém).
+- **Lacunas registradas** (dado que não existe mais em lugar nenhum; a função já não respondia antes): cadastro de membros do IX.br nas
+  datas sem bruto nem versão no armazém, RDAP antes da primeira leitura, a base GeoLite2 de 2026-11 (as datas que a citam recebem a de
+  2026-10, rotulada `aproximacao`, decisão do mantenedor de 2026-12-03). Cada data guarda as suas em `interno/autocontido.json`.
+- **Retropreenchimento:** `python -m publish.autocontido --retropreencher --todas` grava `interno/` nos snapshots já publicados (aditivo:
+  não reescreve nada nem toca no `manifest.json`; os SHA-256 ficam em `interno/autocontido.json`); cerca de 35 s por data no ambiente de
+  teste. `--migrar-historico` move `data/history/` (a API antiga lê a pasta antiga: rodar logo antes de reiniciar). `--conferir` lista as
+  datas sem a pasta; o `arandu doctor` também.
+- **Validação com dados reais** (ambiente de teste, 2026-12-01): as 210 operações do OpenAPI, com o código anterior lendo `normalized/` e
+  `raw/` e o novo lendo só `published/`, devolvem o mesmo conteúdo.
+- **Guarda:** `tests/products/test_t4_autocontido.py` roda toda operação do OpenAPI e toda tool do MCP com um gancho de auditoria em
+  `open` e reprova leitura fora de `published/`, `auth/`, `ops/` e `cache/`, e confere as mesmas respostas sobre uma cópia só com
+  `published/`. Esquemas T3 novos para os arquivos de `interno/`.
+- **Implantação:** construir a imagem, retropreencher com ela no worker, mover o histórico e só então reiniciar a API; sem o
+  retropreenchimento, a API nova não acha em snapshot antigo o que lê em tempo de execução (o `arandu doctor` aponta).
+
 ## v2.2.90 (nomes e contagem do grupo econômico, 2026-12-02)
 
 - **Nome de empresa sem outorga:** holdings e titulares de ASN sem outorga nem SICI apareciam com o CNPJ no lugar do nome na página do
