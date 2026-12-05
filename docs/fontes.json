@@ -3373,6 +3373,67 @@
       "uso_comercial_efetivo": "permitido"
     },
     {
+      "id": "curada_area_influencia",
+      "nome": "Parâmetros da influência estimada dos PTTs (config/area_influencia.yaml)",
+      "tipo": "curada",
+      "ativa": true,
+      "arquivo": "config/area_influencia.yaml",
+      "publicavel": true,
+      "exposicao": "aberta",
+      "descricao": "Parâmetros fixos do produto `influencia_ptt` (nível de vínculo, decaimentos por distância, pesos de sessão própria e de terceiros, parcela que não é das CDNs, fração mínima de bloqueio) e o peso de cada CDN no tráfego, escolhidos na calibração contra o tráfego medido dos PTTs e por decisão do mantenedor.",
+      "origem": {
+        "formato": "YAML mantido à mão em config/",
+        "licenca": "Curadoria do projeto (parâmetros de método, sem dado de terceiros)",
+        "uso_comercial": "permitido",
+        "nota": "Escolha editorial do mantenedor (2026-12-04). Não há no sistema medida da participação de cada CDN no tráfego; mudança aqui muda a série e sobe `metodo_versao`."
+      },
+      "cadencia": {
+        "fonte_atualiza": "irregular",
+        "coleta": "sob_demanda",
+        "coleta_atual": "sob_demanda",
+        "frescor_maximo": "800d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [
+        "asn"
+      ],
+      "campos": [
+        {
+          "nome": "vinculo / lambda_km / tau / omega / alpha / r0_km / fracao_bloqueio",
+          "tipo": "str / float",
+          "significado": "Parâmetros do método de repartição.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#parametros"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "pesos_cdn / peso_cdn_padrao",
+          "tipo": "dict / float",
+          "significado": "Peso de cada CDN no tráfego, pelo nome usado em config/cdns.yaml.",
+          "tratamento": "Escolha editorial, não medida.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#parametros"
+          ],
+          "sensivel": false
+        }
+      ],
+      "limites": "Parâmetros escolhidos por calibração e por decisão editorial; não são reajustados a cada snapshot.",
+      "retencao": {
+        "normalizado": "git"
+      },
+      "pendencias": [],
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "permitido"
+    },
+    {
       "id": "curada_bgp_communities",
       "nome": "Communities BGP de operadores (config/bgp_communities.yaml)",
       "tipo": "curada",
@@ -8554,7 +8615,7 @@
     {
       "id": "area_influencia_ptt",
       "nome": "Área de influência observada dos PTTs do IX.br",
-      "descricao": "Por PTT e em quatro visões (influência provável e alcance, cada uma para só os ASNs diretamente conectados ou para todos os que anunciam prefixo próprio no PTT), a que distância atuam as operadoras que aparecem nele, medida pelos acessos de banda larga fixa do SICI por município. Traz P50, P80 e P90 da distância ponderada por acessos, a mediana por operadora, as faixas por município e o PTT principal de cada município. Inferência, não cobertura de rede.",
+      "descricao": "Por PTT e em duas visões de alcance (só os ASNs diretamente conectados, ou todos os que anunciam prefixo próprio no PTT), a que distância atuam as operadoras que aparecem nele, medida pelos acessos de banda larga fixa do SICI por município. Traz P50, P80 e P90 da distância ponderada por acessos, a mediana por operadora e as faixas por município. Inferência, não cobertura de rede. As visões com disputa entre PTTs (`diretos` e `todos`) foram aposentadas em 2026-12-04 e substituídas pelo produto `influencia_ptt`; os snapshots publicados antes disso continuam com as quatro visões.",
       "modulo": "products.area_influencia_ptt.build",
       "entradas": [
         {
@@ -8586,10 +8647,10 @@
       },
       "campos": [
         {
-          "nome": "ptts[code].visoes[diretos|todos|alcance_diretos|alcance_todos]",
+          "nome": "ptts[code].visoes[alcance_diretos|alcance_todos]",
           "tipo": "dict",
-          "significado": "Operadoras (CNPJs), municípios e acessos atribuídos ao PTT; P50, P80 e P90 da distância em km (peso por acessos); mediana por operadora (cada operadora conta 1); municípios e acessos por faixa; e, por município, os acessos atribuídos e a faixa (1 até o P50, 2 até o P80, 3 além). `null` quando nenhuma operadora é atribuída ao PTT na visão. As visões `alcance_*` valem só por PTT (não entram em `municipios` nem em `totais`).",
-          "tratamento": "INFERIDO. Em `diretos` e `todos`, os acessos de cada par (município, CNPJ) vão para o PTT mais próximo entre os que o CNPJ enxerga na visão (união dos PTTs dos ASNs ligados ao CNPJ pelo SICI); cada acesso conta uma vez, mesmo num CNPJ com vários ASNs. Linha reta do centroide do município ao PIX mais próximo. Sem exclusão de operadoras. Em `alcance_diretos` e `alcance_todos` (mesma participação de `diretos` e `todos`) não há disputa, e todo par (município, CNPJ) cuja operadora está no PTT entra no alcance dele, mesmo com outro PTT mais próximo, e um município pode estar no alcance de vários PTTs (os acessos contam em cada um, sem somar entre PTTs); percentis e faixas pesam pelos acessos do alcance total. Nenhum nome de operadora é publicado, só contagens.",
+          "significado": "Operadoras (CNPJs), municípios e acessos no alcance do PTT; P50, P80 e P90 da distância em km (peso por acessos); mediana por operadora (cada operadora conta 1); municípios e acessos por faixa; e, por município, os acessos e a faixa (1 até o P50, 2 até o P80, 3 além). `null` quando nenhuma operadora está no PTT na visão. Snapshots publicados antes de 2026-12-04 trazem também `diretos` e `todos` (com disputa entre PTTs).",
+          "tratamento": "INFERIDO. Não há disputa entre PTTs. Todo par (município, CNPJ) cuja operadora está no PTT entra no alcance dele, mesmo com outro PTT mais próximo, e um município pode estar no alcance de vários PTTs (os acessos contam em cada um, sem somar entre PTTs). A operadora enxerga a união dos PTTs dos ASNs ligados ao CNPJ pelo SICI, e um CNPJ com vários ASNs conta os acessos uma vez em cada PTT. Em `alcance_diretos` entra o ASN com sessão própria e prefixo próprio visto no PTT; em `alcance_todos`, o ASN com prefixo próprio visto, com sessão ou levado por outro participante. Linha reta do centroide do município ao PIX mais próximo. Sem exclusão de operadoras. Nenhum nome de operadora é publicado, só contagens.",
           "publicado_em": [
             "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#ptts"
           ],
@@ -8608,8 +8669,8 @@
         {
           "nome": "municipios[diretos|todos][ibge]",
           "tipo": "list",
-          "significado": "[PTT principal, faixa nesse PTT, acessos atribuídos ao principal, acessos atribuídos no município, nº de PTTs que recebem acessos do município]. Principal é o PTT com mais acessos do município.",
-          "tratamento": "INFERIDO. Município sem operadora atribuída a PTT na visão não consta.",
+          "significado": "Só nos snapshots publicados antes de 2026-12-04: [PTT principal, faixa nesse PTT, acessos atribuídos ao principal, acessos atribuídos no município, nº de PTTs que recebem acessos do município]. Nos novos, `{}`: a repartição por município está em `influencia_ptt`.",
+          "tratamento": "INFERIDO. Visão com disputa entre PTTs, aposentada.",
           "publicado_em": [
             "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#municipios"
           ],
@@ -8618,7 +8679,7 @@
         {
           "nome": "municipios_nomes[ibge]",
           "tipo": "str",
-          "significado": "\"Nome/UF\" dos municípios que aparecem nas listas, para a tabela de alternativa textual ao mapa.",
+          "significado": "\"Nome/UF\" dos municípios que aparecem no alcance de algum PTT, para a tabela de alternativa textual ao mapa.",
           "publicado_em": [
             "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#municipios_nomes"
           ],
@@ -8627,17 +8688,18 @@
         {
           "nome": "totais[diretos|todos]",
           "tipo": "dict",
-          "significado": "Acessos do SICI no país, atribuídos a algum PTT, sem PTT visível para a operadora e em município sem centroide; CNPJs com mais de um ASN.",
+          "significado": "Só nos snapshots publicados antes de 2026-12-04, acessos do SICI no país, atribuídos a algum PTT, sem PTT visível para a operadora e em município sem centroide; CNPJs com mais de um ASN. Nos novos, `{}`.",
           "publicado_em": [
             "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#totais"
           ],
           "sensivel": false
         },
         {
-          "nome": "ptts_com_pix_aproximado / faixas / metodo / limites / fontes / natureza / snapshot_date / generated_at",
+          "nome": "ptts_com_pix_aproximado / visoes_aposentadas / faixas / metodo / limites / fontes / natureza / snapshot_date / generated_at",
           "tipo": "list / dict / str",
-          "significado": "PTTs com algum PIX posicionado por centroide, definição das faixas, método em texto, limites, o mês do SICI e o rótulo de natureza.",
+          "significado": "PTTs com algum PIX posicionado por centroide, as visões que deixaram de ser publicadas (`diretos` e `todos`, desde 2026-12-04), definição das faixas, método em texto, limites, o mês do SICI e o rótulo de natureza.",
           "publicado_em": [
+            "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#visoes_aposentadas",
             "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#ptts_com_pix_aproximado",
             "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#faixas",
             "area_influencia_ptt → territorio/area_influencia_ptt.json.gz#metodo",
@@ -8651,7 +8713,7 @@
         }
       ],
       "cenarios_de_teste": [],
-      "limites": "Mostra onde as operadoras que aparecem no PTT declaram acessos ao SICI, não onde a rede delas chega nem por onde passa o tráfego. O mês do SICI difere da data do snapshot. O vínculo CNPJ ↔ ASN é o do SICI (registro do ASN); operadora sem ASN ligado fica de fora. Distância em linha reta, sem considerar rodovias ou fibra.",
+      "limites": "Mostra onde as operadoras que aparecem no PTT declaram acessos ao SICI, não onde a rede delas chega nem por onde passa o tráfego. Sem disputa entre PTTs: a repartição dos acessos entre eles está em `influencia_ptt`. O mês do SICI difere da data do snapshot. O vínculo CNPJ ↔ ASN é o do SICI (registro do ASN); operadora sem ASN ligado fica de fora. Distância em linha reta, sem considerar rodovias ou fibra.",
       "pendencias": []
     },
     {
@@ -11321,6 +11383,162 @@
       "pendencias": [
         "Backfill dos 3 snapshots mais recentes e medições."
       ]
+    },
+    {
+      "id": "influencia_ptt",
+      "nome": "Influência estimada dos PTTs do IX.br",
+      "descricao": "Os acessos de banda larga fixa do SICI de cada município e operadora repartidos entre os PTTs do IX.br, guiados pelo roteamento observado (prefixos que o grupo econômico da operadora anuncia em cada PTT, CDNs presentes em cada um e bloqueios por community). Por PTT, os acessos atribuídos, P50, P80 e P90 da distância, a curva de alcance, a origem (sessão própria ou terceiros) e a conferência com o tráfego medido; por município, a parcela de cada PTT e o que fica fora. Inferência, não medida de tráfego por município nem cobertura de rede. Substitui as visões com disputa (`diretos` e `todos`) de `area_influencia_ptt`.",
+      "modulo": "products.influencia_ptt.build",
+      "entradas": [
+        {
+          "source": "anatel_sici"
+        },
+        {
+          "source": "lg_ixbr"
+        },
+        {
+          "source": "ixbr_trafego"
+        },
+        {
+          "source": "curada_pix"
+        },
+        {
+          "source": "curada_cdns"
+        },
+        {
+          "source": "curada_area_influencia"
+        },
+        {
+          "source": "ibge_malha_municipal"
+        },
+        {
+          "product": "sici"
+        },
+        {
+          "product": "asn_docs"
+        },
+        {
+          "product": "ixp_docs"
+        },
+        {
+          "product": "prefixos_ptt"
+        },
+        {
+          "product": "rs_policy"
+        },
+        {
+          "product": "cdns"
+        },
+        {
+          "product": "grupos_societarios"
+        },
+        {
+          "product": "mapas_prefixos"
+        }
+      ],
+      "chaves_de_juncao": [
+        "ibge",
+        "cnpj",
+        "asn",
+        "ixp",
+        "prefixo"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [
+          "territorio/influencia_ptt.json.gz"
+        ],
+        "fragmentos": []
+      },
+      "campos": [
+        {
+          "nome": "ptts[code]",
+          "tipo": "dict",
+          "significado": "Por PTT com PIX posicionado, o nome, a UF, o ponto médio dos PIX e os PIX usados; o número de membros; os acessos atribuídos (e a mesma soma só com vínculo de fato e de grau forte, `acessos_atribuidos_fortes`); quantas operadoras e municípios recebem pelo menos meio acesso; quantos municípios somam 80% dos acessos; P50, P80 e P90 da distância em km, pesados pelos acessos atribuídos; a origem (parte por prefixo anunciado em sessão própria e parte só por terceiros); a curva de alcance (`perfil_km`, fração acumulada dos acessos até cada distância); quantas CDNs da lista estão no PTT; o tráfego médio medido, o explicado pelo modelo e a razão entre os dois; e, por município, os acessos atribuídos e a parcela que eles são dos acessos do município (`municipios_parcela`).",
+          "tratamento": "INFERIDO. Os acessos de cada par (município, CNPJ) são repartidos entre os PTTs pela fração do espaço de endereços do grupo econômico visível em cada um, pela distância e pelas CDNs viáveis em cada PTT; a parte que não chega a PTT nenhum não é atribuída. Distância em linha reta do centroide do município ao PIX mais próximo. Nenhum nome de operadora, CNPJ ou grupo é publicado, só contagens.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "municipios[ibge]",
+          "tipo": "dict",
+          "significado": "Acessos do SICI no município, acessos atribuídos a algum PTT, número efetivo de PTTs (1 dividido pela soma dos quadrados das parcelas), os acessos que ficam fora na ordem de `campos_fora`, e os PTTs de maior parcela com a fração dos acessos do município que cada um recebe.",
+          "tratamento": "INFERIDO. Guarda só os PTTs com pelo menos meio acesso, até o limite de `ptts_por_municipio` em `config/area_influencia.yaml`.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#municipios"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "municipios_nomes[ibge]",
+          "tipo": "str",
+          "significado": "\"Nome/UF\" dos municípios que aparecem no índice, para a tabela de alternativa textual ao mapa.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#municipios_nomes"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "totais",
+          "tipo": "dict",
+          "significado": "Acessos do SICI no país; atribuídos a algum PTT; os que ficam fora, por motivo (sem ASN, sem espaço anunciado, prefixo fora dos PTTs, conteúdo sem PTT viável, município sem centroide); pares e operadoras modelados; e, em `somas_fortes`, as mesmas somas só com vínculo de fato e de grau forte.",
+          "tratamento": "INFERIDO. As parcelas somam os acessos do país, a menos de arredondamento.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#totais"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "calibracao",
+          "tipo": "dict",
+          "significado": "Constante de bps por acesso atribuído (média geométrica entre os PTTs com tráfego lido), quantos PTTs entraram, a dispersão em log10 e, com três PTTs ou mais, o R² e a inclinação do ajuste em log-log.",
+          "tratamento": "Só conferência. Os parâmetros do modelo não são reajustados a cada snapshot.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#calibracao"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "parametros / metodo_versao",
+          "tipo": "dict / int",
+          "significado": "Os parâmetros usados no cálculo (de `config/area_influencia.yaml`) e a versão do método. Mudança de parâmetro muda a série e sobe a versão.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#parametros",
+            "influencia_ptt → territorio/influencia_ptt.json.gz#metodo_versao"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "insumos",
+          "tipo": "dict",
+          "significado": "O que havia de cada insumo opcional na data (grupos econômicos, política dos route servers, CDNs usadas, prefixos geolocalizados, PTTs com tráfego, ASNs com prefixos nos PTTs), para saber com o que o cálculo foi feito.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#insumos"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "campos_fora / metodo / limites / fontes / natureza / snapshot_date / generated_at",
+          "tipo": "list / dict / str",
+          "significado": "A ordem dos motivos em `municipios[ibge].fora`, o método em texto, os limites, as fontes (com o mês do SICI e a data da leitura do tráfego) e o rótulo de natureza.",
+          "publicado_em": [
+            "influencia_ptt → territorio/influencia_ptt.json.gz#campos_fora",
+            "influencia_ptt → territorio/influencia_ptt.json.gz#metodo",
+            "influencia_ptt → territorio/influencia_ptt.json.gz#limites",
+            "influencia_ptt → territorio/influencia_ptt.json.gz#fontes",
+            "influencia_ptt → territorio/influencia_ptt.json.gz#natureza",
+            "influencia_ptt → territorio/influencia_ptt.json.gz#snapshot_date",
+            "influencia_ptt → territorio/influencia_ptt.json.gz#generated_at"
+          ],
+          "sensivel": false
+        }
+      ],
+      "cenarios_de_teste": [],
+      "limites": "Inferência a partir do roteamento observado, não medida de tráfego por município nem cobertura de rede. O mês do SICI difere da data do snapshot. O grupo econômico é inferido e tem grau; a lista de CDNs e os pesos de cada uma são curados. A geolocalização dos prefixos erra de cidade com frequência. Peering privado, cache dentro da rede da operadora e trânsito não aparecem. Só banda larga fixa. Distância em linha reta. A razão entre o tráfego medido e o explicado passa de 2 em vários PTTs.",
+      "pendencias": []
     },
     {
       "id": "instalacoes",
@@ -18569,6 +18787,7 @@
         "as2org",
         "abuso_agregado",
         "area_influencia_ptt",
+        "influencia_ptt",
         "bloqueios",
         "radar",
         "contratos",
@@ -19502,7 +19721,7 @@
     },
     {
       "id": "area_influencia_ptt",
-      "nome": "Área de influência observada dos PTTs",
+      "nome": "Alcance observado dos PTTs",
       "ordem": -46,
       "runner": "worker",
       "modulo": "products.area_influencia_ptt.build",
@@ -19534,7 +19753,7 @@
       "continua": false,
       "destinos": [],
       "aceita_force": true,
-      "descricao": "Passo do build do snapshot: atribui os acessos de banda larga fixa do SICI de cada município e operadora (CNPJ) ao PTT mais próximo entre os que a operadora enxerga, em duas visões (ASNs diretamente conectados, ou todos os que anunciam prefixo próprio no PTT), e publica P50, P80 e P90 da distância, a mediana por operadora, as faixas por município e o PTT principal de cada município. Inferência, com o método e os PTTs de PIX aproximado à vista."
+      "descricao": "Passo do build do snapshot: põe no alcance de cada PTT os acessos de banda larga fixa do SICI de todo município e operadora (CNPJ) que está no PTT, sem disputa entre PTTs, em duas visões (ASNs diretamente conectados, ou todos os que anunciam prefixo próprio no PTT), e publica P50, P80 e P90 da distância, a mediana por operadora e as faixas por município. Inferência, com o método e os PTTs de PIX aproximado à vista. As visões com disputa foram substituídas pela etapa `influencia_ptt`."
     },
     {
       "id": "vinculos_dominio_site",
@@ -19565,6 +19784,48 @@
       "destinos": [],
       "aceita_force": true,
       "descricao": "Produtor do vínculo entre empresas; roda antes do agrupamento (socios_grupos), que lê o arquivo."
+    },
+    {
+      "id": "influencia_ptt",
+      "nome": "Influência estimada dos PTTs",
+      "ordem": -44,
+      "runner": "worker",
+      "modulo": "products.influencia_ptt.build",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [],
+      "produtos": [
+        "influencia_ptt"
+      ],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [
+        "sici",
+        "asn_indice",
+        "ixp_indice",
+        "prefixos_ptt",
+        "rs_policy",
+        "cdns",
+        "grupos_societarios",
+        "mapas_geo",
+        "area_influencia_ptt"
+      ],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": true,
+      "replay_se_publicado": "territorio/influencia_ptt.json.gz",
+      "memoria_mb": 700,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Passo do build do snapshot: reparte os acessos de banda larga fixa do SICI de cada município e operadora entre os PTTs, pela fração do espaço de endereços do grupo econômico visível em cada PTT, pela distância e pelas CDNs presentes, e publica por PTT os acessos atribuídos, os percentis da distância e a conferência com o tráfego medido, e por município a parcela de cada PTT. Inferência; parâmetros fixos em config/area_influencia.yaml."
     },
     {
       "id": "anatel_outorgas",

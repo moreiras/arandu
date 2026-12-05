@@ -69,6 +69,9 @@ def check_published(pub: Path, sample_asns: int | None = None) -> list[str]:
     area = pub / "territorio" / "area_influencia_ptt.json.gz"
     if area.exists():                                # snapshots anteriores ao produto não o têm (a API responde 204 com `opcional`)
         errs += errors(validator("area_influencia_ptt"), load(area), "territorio/area_influencia_ptt.json.gz")
+    infl = pub / "territorio" / "influencia_ptt.json.gz"
+    if infl.exists():                                # snapshots anteriores ao produto não o têm
+        errs += errors(validator("influencia_ptt"), load(infl), "territorio/influencia_ptt.json.gz")
     pp = sorted((pub / "prefixos_ptt" / "asns").glob("*.json.gz"))       # snapshots anteriores ao produto não o têm (a API responde 204 com `opcional`)
     if sample_asns and len(pp) > sample_asns:
         pp = random.Random(7).sample(pp, sample_asns)
@@ -139,13 +142,15 @@ def _amostra(pub: Path, name: str):
         return load(pub / "asns" / "index.json")[0]
     if name == "ixp_doc":
         return load(sorted(p for p in (pub / "ixps").glob("*.json") if p.stem not in ("index", "_aggregate"))[0])
-    return load(pub / {"scm": "scm.json.gz", "sici": "sici.json.gz", "manifest": "manifest.json", "area_influencia_ptt": "territorio/area_influencia_ptt.json.gz"}[name])
+    return load(pub / {"scm": "scm.json.gz", "sici": "sici.json.gz", "manifest": "manifest.json", "area_influencia_ptt": "territorio/area_influencia_ptt.json.gz",
+                     "influencia_ptt": "territorio/influencia_ptt.json.gz"}[name])
 
 
 @pytest.mark.parametrize("name,campo", [
     ("asn_doc", "ixp_presence"), ("asn_doc", "global_prefixes_v4"), ("asn_index_entry", "has_rpki"),
     ("ixp_doc", "snapshot_date"), ("scm", "scms"), ("sici", "cnpjs"), ("manifest", "ixps_collected"),
     ("area_influencia_ptt", "ptts"), ("area_influencia_ptt", "municipios"),
+    ("influencia_ptt", "ptts"), ("influencia_ptt", "municipios"), ("influencia_ptt", "totais"),
 ])
 def test_esquema_barra_remocao_de_campo_exigido(pipeline, name, campo):
     base, _ = pipeline
@@ -161,8 +166,8 @@ def test_esquema_da_area_de_influencia_barra_faixa_invalida_e_natureza_trocada(p
     base, _ = pipeline
     doc = _amostra(base / "published" / T1, "area_influencia_ptt")
     ruim = copy.deepcopy(doc)
-    ibge, linha = next(iter(ruim["municipios"]["todos"].items()))
-    linha[1] = 4                                                                  # faixa fora de 1 a 3
+    alcance = next(p["visoes"]["alcance_todos"] for p in ruim["ptts"].values() if p["visoes"]["alcance_todos"])
+    next(iter(alcance["municipios_faixa"].values()))[1] = 4                       # faixa fora de 1 a 3
     assert errors(validator("area_influencia_ptt"), ruim, "a")
     ruim2 = copy.deepcopy(doc)
     ruim2["natureza"] = "medido"

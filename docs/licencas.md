@@ -43,6 +43,7 @@
 | [cloudflare_radar](fontes/cloudflare_radar.md) | bruta | CC BY-NC 4.0 (Cloudflare Radar) | restrito | restrito | sim | aberta | https://developers.cloudflare.com/radar/ |
 | [cnpj_geo](fontes/cnpj_geo.md) | derivada | nao_verificado | nao_verificado | nao_verificado | sim | aberta | https://brasilapi.com.br/ |
 | [consumidor_gov](fontes/consumidor_gov.md) | bruta | Dados abertos do Governo Federal (Consumidor.gov.br, Senacon); termos de uso do site | permitido | permitido | sim | aberta | https://consumidor.gov.br/pages/dadosabertos/externo/ |
+| [curada_area_influencia](fontes/curada_area_influencia.md) | curada | Curadoria do projeto (parâmetros de método, sem dado de terceiros) | permitido | permitido | sim | aberta | — |
 | [curada_bgp_communities](fontes/curada_bgp_communities.md) | curada | Curadoria do projeto (dados factuais; fontes citadas) | nao_verificado | nao_verificado | sim | aberta | — |
 | [curada_cdns](fontes/curada_cdns.md) | curada | Curadoria do projeto (dados factuais; fontes citadas) | nao_verificado | nao_verificado | sim | aberta | — |
 | [curada_ixps](fontes/curada_ixps.md) | curada | Curadoria do projeto (dados factuais; fontes citadas) | nao_verificado | nao_verificado | sim | aberta | — |
@@ -101,5 +102,5 @@
 ## Totais (uso comercial efetivo)
 
 - `nao_verificado`: 47
-- `permitido`: 24
+- `permitido`: 25
 - `restrito`: 18

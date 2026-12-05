@@ -49,7 +49,7 @@ Lista curada à mão, incompleta e subjetiva (o que é 'CDN'); ASN de CDN pode s
 
 ## Quem usa
 
-- **Produtos:** `cdns`
+- **Produtos:** `cdns`, `influencia_ptt`
 
 ## Pendências (nao_verificado)
 

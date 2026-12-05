@@ -480,7 +480,8 @@ def calcular(pares: list[tuple[str, str, int]], asns_de: dict[str, set[int]], ce
             for nome, q in (("p50_km", 0.5), ("p80_km", 0.8), ("p90_km", 0.9)):
                 r[nome] = round(_percentil(D[m, j], X[m, j], q), 1)
             proprio = float(Xd[:, j].sum() / carga[j])
-            r["origem"] = {"sessao_propria": round(proprio, 4), "terceiros": round(1 - proprio, 4)}
+            proprio = min(1.0, max(0.0, proprio))
+            r["origem"] = {"sessao_propria": round(proprio, 4), "terceiros": round(1.0 - proprio, 4) + 0.0}
             r["perfil_km"] = [[d, round(float(X[D[:, j] <= d, j].sum() / carga[j]), 4)] for d in eixo]
             r["municipios_parcela"] = {ibges[n]: [round(float(col[n])), round(float(col[n] / total[ibges[n]]), 4)] for n in np.where(col >= 0.5)[0]}
             if kappa:

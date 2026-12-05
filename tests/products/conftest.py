@@ -27,12 +27,14 @@ def fake_pix_cadastro():
 
 
 def patch_area_influencia(mp):
-    """Entradas de `config/` do produto `area_influencia_ptt` trocadas pelas do dataset sintético (no pipeline, no compare e no replay)."""
+    """Entradas de `config/` dos produtos `area_influencia_ptt` e `influencia_ptt` trocadas pelas do dataset sintético (no pipeline, no compare e no replay)."""
     from products.area_influencia_ptt import build as area_influencia
+    from products.influencia_ptt import build as influencia
 
-    mp.setattr(area_influencia, "carregar_centroides", fake_centroides)
-    mp.setattr(area_influencia, "carregar_pix", fake_pix_cadastro)
-    mp.setattr(area_influencia, "carregar_referencia", lambda: {})
+    for mod in (area_influencia, influencia):
+        mp.setattr(mod, "carregar_centroides", fake_centroides)
+        mp.setattr(mod, "carregar_pix", fake_pix_cadastro)
+        mp.setattr(mod, "carregar_referencia", lambda: {})
 
 
 def fake_ixps():
@@ -96,6 +98,9 @@ def run_pipeline(base, date, monkeypatch):
 
     patch_area_influencia(monkeypatch)
     area_influencia.publicar_area_influencia(base, date, log)         # área de influência dos PTTs (depois do SICI e dos documentos de ASN)
+    from products.influencia_ptt import build as influencia
+
+    influencia.publicar_influencia(base, date, log)                    # influência estimada (depois de prefixos_ptt, rs_policy, cdns e grupos)
     coleta_checks.refresh_manifest(base, date, log, checksums=True)    # o manifesto passa a conter o arquivo novo
     return result
 

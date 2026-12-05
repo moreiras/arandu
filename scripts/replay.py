@@ -412,6 +412,10 @@ def _run_stages(work: Path, date: str, stages: tuple[str, ...], log, original: P
                 from products.area_influencia_ptt import build as area_influencia
 
                 area_influencia.publicar_area_influencia(work, date, log)
+            if original is None or (original / "territorio" / "influencia_ptt.json.gz").exists():      # influência estimada (depois de prefixos_ptt, rs_policy, cdns e grupos)
+                from products.influencia_ptt import build as influencia
+
+                influencia.publicar_influencia(work, date, log)
             coleta_checks.refresh_manifest(work, date, log, checksums=True)
     return timings
 
