@@ -99,7 +99,7 @@ def test_conectividade_e_rotulos():
     assert set(rot) >= {"internet_dedicada", "fora_telecom", "nao_classificada"} and cc.rotulo("tv") == "TV por assinatura"
     assert set(cc.rotulos_marcadores()) == {"bgp_as", "anti_ddos"}
     assert set(cc.grupo_conectividade()) <= set(rot) and cc.metodo_versao() == 1
-    assert cc.metadados()["natureza"] == "inferido" and cc.metadados()["avaliacao"] is None
+    assert cc.metadados()["natureza"] == "inferido" and cc.metadados()["avaliacao"]["n"] == 149
 
 
 def test_piso_de_acuracia_no_gabarito_de_desenvolvimento():
@@ -109,3 +109,15 @@ def test_piso_de_acuracia_no_gabarito_de_desenvolvimento():
     assert r["acuracia"] >= 0.95 and r["acuracia_aleatorio"] >= 0.95 and r["acuracia_4_niveis"] >= 0.97
     assert r["telecom"]["precisao"] >= 0.97 and r["telecom"]["revocacao"] >= 0.97
     assert r["conectividade"]["precisao"] >= 0.97 and r["conectividade"]["revocacao"] >= 0.97
+
+
+def test_piso_de_acuracia_na_metade_de_teste_e_medicao_registrada():
+    """A metade de teste não orienta as regras: o piso só acusa regressão, e a medição publicada (`avaliacao`) tem de ser a que o script devolve."""
+    sys.path.insert(0, str(RAIZ / "scripts"))
+    import avaliar_classes_contratos as av
+    r = av.avaliar(json.loads((GABARITO.parent / "teste.json").read_text(encoding="utf-8")))
+    assert r["acuracia"] >= 0.82 and r["acuracia_4_niveis"] >= 0.88
+    assert min(r["telecom"]["precisao"], r["telecom"]["revocacao"]) >= 0.94 and min(r["conectividade"]["precisao"], r["conectividade"]["revocacao"]) >= 0.92
+    pub = cc.metadados()["avaliacao"]
+    assert (pub["n"], pub["acuracia_classe"], pub["acuracia_4_niveis"]) == (r["n"], r["acuracia"], r["acuracia_4_niveis"])
+    assert pub["telecom"] == {k: r["telecom"][k] for k in ("precisao", "revocacao")} and pub["conectividade"] == {k: r["conectividade"][k] for k in ("precisao", "revocacao")}
