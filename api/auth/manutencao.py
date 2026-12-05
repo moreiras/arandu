@@ -12,6 +12,7 @@ perdem o `conta_id`. Também limpa códigos, tokens e clientes OAuth vencidos e 
 """
 from __future__ import annotations
 
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -46,6 +47,7 @@ def executar(data_dir: Path, agora: Optional[datetime] = None) -> dict:
 def main() -> int:
     from core.common import data_dir
 
+    os.umask(0o007)             # roda por `docker compose exec`, que chega com umask 0000: arquivo novo sairia gravável por todos
     executar(Path(data_dir()))
     return 0
 

@@ -11,8 +11,9 @@
 #
 # Vai tudo menos raw/ (GBs). A API só lê published/ (snapshot autocontido: published/<data>/interno/ e published/_historico/), auth/, ops/
 # e cache/; normalized/ vai para o destino poder rodar etapas à mão. Os SQLite de data/auth/ estão em WAL e abertos pela API: vão por
-# `sqlite3 .backup` (cópia consistente) e, no destino, os -wal/-shm antigos são apagados antes, senão o SQLite aplicaria o WAL do banco
-# velho sobre o novo. O sal do log de uso (ops/usage/.salt-*) não vai: só o contêiner o lê e cada instância usa o seu. Os manifestos dos snapshots vão por último: a API só enxerga a data que tem manifest.json, então o destino nunca
+# backup do SQLite feito sobre uma cópia dos bytes (.db e -wal), nunca abrindo o original, e, no destino, os -wal/-shm antigos são apagados
+# antes, senão o SQLite aplicaria o WAL do banco velho sobre o novo. Abrir o original no host, mesmo só leitura, cria -wal/-shm com o dono
+# e o umask do host, e a API (outro UID) deixa de conseguir gravar no banco ("attempt to write a readonly database"). O sal do log de uso (ops/usage/.salt-*) não vai: só o contêiner o lê e cada instância usa o seu. Os manifestos dos snapshots vão por último: a API só enxerga a data que tem manifest.json, então o destino nunca
 # vê um snapshot pela metade.
 #
 # Sem snapshot novo desde a última cópia (ESPELHO_ESTADO), não faz nada: dá para agendar todo dia logo depois do pipeline, dentro do
@@ -75,13 +76,31 @@ for f in "$DADOS"/auth/*; do
     nome=$(basename "$f")
     case "$nome" in
         *-wal|*-shm|*-journal) continue ;;
-        *.db) python3 - "$f" "$PREPARO/auth/$nome" <<'PY' || { log "backup de $nome falhou"; exit 1; }
-import sqlite3, sys
-origem = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True, timeout=30)
-destino = sqlite3.connect(sys.argv[2])
-origem.backup(destino)
-destino.execute("PRAGMA journal_mode=DELETE")       # um arquivo só, sem -wal ao lado
-destino.close(); origem.close()
+        *.db) python3 - "$f" "$PREPARO/auth/$nome" "$PREPARO" <<'PY' || { log "backup de $nome falhou"; exit 1; }
+import os, shutil, sqlite3, sys, tempfile
+# Copia os bytes do .db e do -wal e abre só a cópia (o SQLite aplica o WAL nela). Uma escrita da API no meio da cópia aparece como
+# banco corrompido: repete.
+orig, dst, preparo = sys.argv[1:4]
+for _ in range(5):
+    trab = tempfile.mkdtemp(dir=preparo)
+    copia = os.path.join(trab, "banco.db")
+    shutil.copyfile(orig, copia)
+    if os.path.isfile(orig + "-wal"):
+        shutil.copyfile(orig + "-wal", copia + "-wal")
+    try:
+        origem = sqlite3.connect(copia)
+        if origem.execute("PRAGMA integrity_check").fetchone()[0] == "ok":
+            destino = sqlite3.connect(dst)
+            origem.backup(destino)
+            destino.execute("PRAGMA journal_mode=DELETE")       # um arquivo só, sem -wal ao lado
+            destino.close(); origem.close()
+            shutil.rmtree(trab)
+            sys.exit(0)
+        origem.close()
+    except sqlite3.DatabaseError:
+        pass
+    shutil.rmtree(trab, ignore_errors=True)
+sys.exit(f"cópia íntegra de {orig} não obtida")
 PY
               ;;
         *) cp -p "$f" "$PREPARO/auth/$nome" ;;
