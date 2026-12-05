@@ -1,0 +1,10 @@
+# Parâmetros do produto `contratos_servicos` (quem vende conectividade e telecom ao poder público, por classe de serviço, UF, região e esfera).
+# São fixos: mudança aqui muda a série, suba `metodo_versao` e registre no CHANGELOG.
+
+metodo_versao: 1
+
+# Teto de ASNs listados por grupo (o total fica em `asns_total`); a união dos ASNs dos membros de um grupo grande passa de centenas.
+asns_grupo_max: 50
+
+# Esferas na ordem em que saem nas listas; a esfera que não está aqui sai depois, em ordem alfabética.
+esferas: [federal, estadual, municipal, distrital]
