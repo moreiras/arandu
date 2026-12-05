@@ -61,8 +61,8 @@ def({ id: 'trafego', titulo: 'Tráfego', ordem: 25, depende: ['useIxpPerfil'], f
   nota: 'máximo, média e atual são os da legenda do gráfico semanal do IX.br (médias de 30 minutos); o percentil 95 é estimado pela altura das colunas do gráfico', aplicavel: (c) => !!c.trafego, Componente: TrafegoBloco })
 def({ id: 'indicadores-v6', titulo: 'Indicadores IPv6', ordem: 30, depende: ['useIxp', 'ixps'], fontes: ['lg_ixbr', 'fulltable_routeviews', 'registro_br'], selo: 'fato', Componente: IndicadoresV6Bloco })
 def({ id: 'indicadores-v4', titulo: 'Indicadores IPv4', ordem: 40, depende: ['useIxp', 'ixps'], fontes: ['lg_ixbr', 'fulltable_routeviews', 'registro_br'], selo: 'fato', Componente: IndicadoresV4Bloco })
-def({ id: 'potencial', titulo: 'Potencial de crescimento', ordem: 50, depende: ['ixp-potential'], fontes: ['prefix_geo', 'global_prefix_geo', 'curada_pix', 'apnic_pop'], selo: 'estimado',
-  nota: 'ASes e espaço a até o raio nacional (mediana da distância mediana das operadoras diretas) de algum ponto do PTT', Componente: PotencialBloco })
+def({ id: 'potencial', titulo: 'Sessões próprias por distância e potencial de crescimento', ordem: 50, depende: ['adesao-ptt', 'adesao-grupos', 'ixp-potential'], fontes: ['lg_ixbr', 'anatel_sici', 'socios_grupos', 'curada_pix', 'curada_adesao_ptt', 'prefix_geo', 'global_prefix_geo', 'apnic_pop'], selo: 'inferido',
+  nota: 'contagens medidas por grupo econômico inferido (sessão própria nos route servers, distância em linha reta ao PIX mais próximo); não estima quem vai abrir sessão. Os indicadores de ASes e prefixos próximos usam um raio que o bloco informa', Componente: PotencialBloco })
 def({ id: 'route-servers', titulo: 'Route servers', ordem: 55, depende: ['useIxpPerfil'], fontes: ['ixbr_alice', 'ixbr_api'], selo: 'fato',
   nota: 'estado das sessões BGP no route server na data da coleta; sem causa atribuída', aplicavel: (c) => !!c.routeServers, Componente: RouteServersBloco })
 def({ id: 'rejeicoes', titulo: 'Rejeições e política nos route servers', ordem: 56, depende: ['useIxpPerfil'], fontes: ['ixbr_alice_rotas', 'ixbr_alice'], selo: 'inferido',

@@ -7,6 +7,9 @@ import { useEffect, useState } from 'react'
 import { coletaDaFamilia, type IXPIndexAfi } from '../../types/api'
 import { corLegivel } from '../../lib/contraste'
 
+/** Classes dos `<select>` das páginas de PTT (as mesmas dos seletores de /estados): borda cinza, fundo branco, sem estilo cru do navegador. */
+export const CLASSE_SELECT = 'min-w-0 max-w-full rounded border border-gray-300 bg-white px-2 py-1 text-xs'
+
 export function num(v: number | null | undefined, decimals = 0): string {
   if (v == null) return '—'
   return v.toLocaleString('pt-BR', { maximumFractionDigits: decimals })

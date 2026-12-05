@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { PctCell } from './ui'
 import { IndicadoresAsBloco } from './blocks/IndicadoresAsBloco'
 import { PotencialBloco } from './blocks/PotencialBloco'
+import { COR_SITUACAO } from '../../lib/adesao'
 
 /** Cor de juízo = verde, amarelo, laranja ou vermelho que diz "bom" ou "ruim" (IXP-E10, política editorial). */
 const COR_DE_JUIZO = /(?:text|bg|border)-(?:ok|perigo|alerta|aviso)-\d{2,3}/
@@ -32,5 +33,14 @@ describe('PTT sem cores de juízo (PT-17 / IXP-E10)', () => {
   it('potencial aparece em paleta neutra', () => {
     const b = render(<PotencialBloco dados={{ potential: { raio_km: 61.4, raio_origem: 'mediana_operadora_alcance_diretos', nearby_asn_count: 3, v6_prefixes_48: 10, v4_prefixes_24: 20, estimated_users_total: 1000 } } as never} snapshot={null} />)
     expect(b.container.innerHTML).not.toMatch(COR_DE_JUIZO)
+  })
+
+  it('as cores das situações dos grupos com sessão própria não usam verde nem vermelho (o matiz é o de um tom neutro)', () => {
+    for (const cor of Object.values(COR_SITUACAO)) {
+      const m = /hsl\((\d+), (\d+)%/.exec(cor)!
+      const matiz = Number(m[1]), saturacao = Number(m[2])
+      const verde = matiz >= 75 && matiz <= 165, vermelho = matiz <= 15 || matiz >= 345
+      expect(saturacao === 0 || (!verde && !vermelho), cor).toBe(true)
+    }
   })
 })

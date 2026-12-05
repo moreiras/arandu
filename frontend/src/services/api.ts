@@ -1,4 +1,5 @@
 import type { AreaInfluenciaNacional, AreaInfluenciaPtt, VisaoArea } from '../types/areaInfluencia'
+import type { AdesaoGrupos, AdesaoNacional, AdesaoPtt, SituacaoAdesao } from '../types/adesao'
 import type { InfluenciaNacional, InfluenciaPtt } from '../types/influencia'
 import type { BrasilIndicadores,
   Limites,
@@ -358,6 +359,11 @@ export function fetchDestaquesHome(date?: string): Promise<DestaquesHome> {
 // imutável no cache, então a URL muda junto.
 /** `esquema` 3: a cobertura dos route servers em `rejeicoes` ganhou os campos do rodízio (PT-16). `esquema` 4: `/ixps` ganhou `route_servers`, `cdns_curados` e `interligacao` (PT-24). `esquema` 5: o `potencial` do perfil usa o raio único nacional (`raio_km`, `raio_origem`) em vez de 80 km fixos. */
 const ESQUEMA_IXPS = 5
+/**
+ * Sufixo `.p2` do `esquema` das respostas com o `potencial` (perfil do PTT e `/potential`): o raio passou a poder vir como `p80_diretos_do_ptt`
+ * (P80 dos grupos com sessão própria no próprio PTT). O `?date=` é imutável no cache, então a URL muda; as outras rotas de `ESQUEMA_IXPS` mantêm o cache.
+ */
+const ESQUEMA_POTENCIAL = 2
 
 export function fetchIXPs(date?: string, status?: string, uf?: string): Promise<IXPListResponse> {
   return get('/api/v1/ixps', { date, status, uf, esquema: ESQUEMA_IXPS })
@@ -395,7 +401,7 @@ const ESQUEMA_HISTORICO = 2
 const esquemaPerfil = (base: number) => `${base}.h${ESQUEMA_HISTORICO}`
 
 export function fetchIXPPerfil(code: string, date?: string, historicoCompleto = false): Promise<IxpPerfil> {
-  return get(`/api/v1/ixps/${code}`, { date, esquema: esquemaPerfil(ESQUEMA_IXPS), include: `membros,usuarios_estimados,potencial,assinantes,indice,totais,${blocoHistorico(historicoCompleto)},route_servers,rejeicoes,facilities,portas`, opcional: true })
+  return get(`/api/v1/ixps/${code}`, { date, esquema: `${esquemaPerfil(ESQUEMA_IXPS)}.p${ESQUEMA_POTENCIAL}`, include: `membros,usuarios_estimados,potencial,assinantes,indice,totais,${blocoHistorico(historicoCompleto)},route_servers,rejeicoes,facilities,portas`, opcional: true })
 }
 
 /** Um acerto da busca universal. `url` é o caminho da página no site. */
@@ -514,9 +520,9 @@ export function fetchIXPEstimatedUsers(code: string, date?: string): Promise<IXP
 export interface IXPPotential {
   snapshot_date: string
   ixp: string
-  /** Raio único (km) do potencial e como foi definido: `mediana_operadora_alcance_diretos` ou `padrao_80km` (sem área de influência na data). */
+  /** Raio (km) do potencial e como foi definido: `p80_diretos_do_ptt` (P80 da distância dos grupos com sessão própria no próprio PTT), `mediana_operadora_alcance_diretos` (raio único dos snapshots anteriores) ou `padrao_80km` (sem área de influência na data). */
   raio_km: number
-  raio_origem: 'mediana_operadora_alcance_diretos' | 'padrao_80km'
+  raio_origem: 'p80_diretos_do_ptt' | 'mediana_operadora_alcance_diretos' | 'padrao_80km'
   nearby_asn_count: number
   v4_prefixes_24: number
   v6_prefixes_48: number
@@ -524,7 +530,7 @@ export interface IXPPotential {
 }
 
 export function fetchIXPPotential(code: string, date?: string): Promise<IXPPotential> {
-  return get(`/api/v1/ixps/${code}/potential`, { date, esquema: ESQUEMA_IXPS })
+  return get(`/api/v1/ixps/${code}/potential`, { date, esquema: `${ESQUEMA_IXPS}.p${ESQUEMA_POTENCIAL}` })
 }
 
 export interface IXPAssinantesAsn {
@@ -1053,6 +1059,18 @@ export function fetchInfluenciaNacional(date?: string): Promise<InfluenciaNacion
 }
 export function fetchInfluenciaPtt(code: string, date?: string): Promise<InfluenciaPtt | null> {
   return semDado(get<InfluenciaPtt>(`/api/v1/ixps/${code}/influencia`, { date, opcional: true }))
+}
+
+// Grupos com sessão própria nos PTTs, por distância. Snapshot anterior ao produto: 204 com `opcional`, que vira `null`. A lista nominal passa pela
+// política de lista: até 100 itens sem login; mais que isso, ou `offset` > 0, a API responde 401 e o modal de login abre.
+export function fetchAdesaoNacional(date?: string): Promise<AdesaoNacional | null> {
+  return semDado(get<AdesaoNacional>('/api/v1/ixps/adesao', { date, opcional: true }))
+}
+export function fetchAdesaoPtt(code: string, date?: string): Promise<AdesaoPtt | null> {
+  return semDado(get<AdesaoPtt>(`/api/v1/ixps/${code}/adesao`, { date, opcional: true }))
+}
+export function fetchAdesaoGrupos(code: string, p: { date?: string; situacao?: SituacaoAdesao | null; limit: number; offset: number }): Promise<AdesaoGrupos> {
+  return get(`/api/v1/ixps/${code}/adesao/grupos`, { date: p.date, limit: p.limit, offset: p.offset, situacao: p.situacao ?? undefined })
 }
 
 export function fetchTerritorioMapa(indicador: string, date?: string): Promise<TerritorioMapa> {

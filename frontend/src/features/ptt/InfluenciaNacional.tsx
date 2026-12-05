@@ -5,6 +5,7 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { lazy, Suspense, useId, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Link } from '../../components/layout/LinkDatado'
 import { ComoLer } from '../../components/ui/ComoLer'
 import { GrupoFontes } from '../../components/ui/FontesEDatas'
 import { Kpi } from '../../components/ui/Kpi'
@@ -23,6 +24,7 @@ import { FONTE_TRAFEGO, formatarBps } from '../../lib/trafego'
 import type { InfluenciaNacional as Dados, InfluenciaPttResumo } from '../../types/influencia'
 import { ComoLerInfluencia } from './InfluenciaComoLer'
 import { DispersaoExplicadoMedido } from './InfluenciaGraficos'
+import { CLASSE_SELECT } from './ui'
 
 const Coropletico = lazy(() => import('../../components/maps/Coropletico').then((m) => ({ default: m.Coropletico })))
 const n = (v: number) => v.toLocaleString('pt-BR')
@@ -122,6 +124,8 @@ function MapaInfluencia({ d, municipios, navegar }: { d: Dados; municipios: Map<
   const base = useId()
   const [leitura, setLeitura] = useState<LeituraMapa>('principal')
   const lista = useMemo(() => Object.entries(d.ptts).filter(([, p]) => p.acessos_atribuidos > 0).sort((a, b) => b[1].acessos_atribuidos - a[1].acessos_atribuidos), [d.ptts])
+  // O seletor segue a ordem alfabética; a escolha inicial é o PTT com mais acessos atribuídos.
+  const alfabetica = useMemo(() => [...lista].sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'pt-BR') || a[0].localeCompare(b[0])), [lista])
   const [ptt, setPtt] = useState<string>(() => lista[0]?.[0] ?? '')
   const matizes = useMemo(() => matizesInfluencia(d.ptts), [d.ptts])
   const cor = useMemo(() => {
@@ -155,8 +159,8 @@ function MapaInfluencia({ d, municipios, navegar }: { d: Dados; municipios: Map<
         {leitura === 'parcela' && (
           <label className="flex items-center gap-2 text-xs text-gray-700">
             PTT
-            <select value={ptt} onChange={(e) => setPtt(e.target.value)} className="rounded border border-gray-300 px-1 py-0.5" data-testid="seletor-ptt">
-              {lista.map(([c, p]) => <option key={c} value={c}>{p.nome}/{p.uf}</option>)}
+            <select value={ptt} onChange={(e) => setPtt(e.target.value)} className={CLASSE_SELECT} data-testid="seletor-ptt">
+              {alfabetica.map(([c, p]) => <option key={c} value={c}>{p.nome}/{p.uf}</option>)}
             </select>
           </label>
         )}
@@ -189,7 +193,7 @@ function Legenda({ leitura, lista, matizes }: { leitura: LeituraMapa; lista: Arr
             <li className="flex items-center gap-2"><Chip cor={COR_SEM_DADO} />Nenhum acesso atribuído a PTT</li>
           </ul>
           <ul className="grid max-h-64 grid-cols-1 gap-0.5 overflow-y-auto" aria-label="PTTs e suas cores" data-testid="legenda-ptts">
-            {lista.map(([c, p]) => <li key={c} className="flex items-center gap-2"><Chip cor={corPtt(matizes[c] ?? 0, 1)} /><span>{p.nome}/{p.uf}</span></li>)}
+            {lista.map(([c, p]) => <li key={c} className="flex items-center gap-2"><Chip cor={corPtt(matizes[c] ?? 0, 1)} /><Link to={`/ixp/${c}`} className="inline-block min-h-6 leading-6 text-primario-700 hover:underline">{p.nome}/{p.uf}</Link></li>)}
           </ul>
           <p>Há menos matizes que PTTs; PTTs distantes podem repetir a cor. O nome aparece ao passar o mouse sobre o município.</p>
         </>
@@ -258,7 +262,7 @@ function TabelaPtts({ ptts }: { ptts: Record<string, InfluenciaPttResumo> }) {
           <tbody className="divide-y divide-gray-100">
             {visiveis.map((l) => (
               <tr key={l.codigo}>
-                <th scope="row" className="px-2 py-1 text-left font-normal">{l.nome}</th>
+                <th scope="row" className="px-2 py-1 text-left font-normal"><Link to={`/ixp/${l.codigo}`} className="text-primario-700 hover:underline">{l.nome}</Link></th>
                 <td className="px-2 py-1 text-right tabular-nums">{n(l.acessos)}</td>
                 {temFortes && <td className="px-2 py-1 text-right tabular-nums">{l.fortes == null ? '—' : n(l.fortes)}</td>}
                 <td className="px-2 py-1 text-right tabular-nums">{l.acessos > 0 ? n(l.municipios80) : '—'}</td>

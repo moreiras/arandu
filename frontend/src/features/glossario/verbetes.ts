@@ -224,9 +224,9 @@ export const VERBETES: Verbete[] = [
     veja: ['pix', 'peeringdb', 'ptt'] },
   { id: 'sessao-route-server', termo: 'Sessão com o route server (direto)', categoria: 'interconexao',
     definicao: 'Ligação BGP de uma rede com o route server de um PTT, pela qual ela troca rotas com os demais participantes.',
-    noSite: '"Direto" ou "com sessão no route server" quer dizer que o AS aparece como primeiro AS do caminho no looking glass do PTT. Ter sessão com o route server não equivale a ter peering bilateral com cada participante.',
+    noSite: '"Direto" ou "com sessão no route server" quer dizer que o AS aparece como primeiro AS do caminho no looking glass do PTT. Ter sessão com o route server não equivale a ter peering bilateral com cada participante. Nos números de grupos com sessão própria, por distância, a unidade é o grupo econômico das operadoras com acessos de banda larga fixa no SICI: o grupo tem sessão própria quando algum ASN dele é vizinho direto do route server. As situações dos grupos sem sessão são: com prefixos levados por terceiros, com sessão em outro PTT, com ASN e sem sessão em nenhum PTT, e sem ASN identificado. O site só conta o que está medido na data do snapshot e não estima quem vai abrir sessão.',
     link: { to: '/ixps', rotulo: 'PTTs' },
-    veja: ['participante', 'originador', 'via-terceiros'] },
+    veja: ['participante', 'originador', 'via-terceiros', 'grupo-economico', 'potencial'] },
   { id: 'participante', termo: 'Participante (membro do cadastro)', categoria: 'interconexao',
     definicao: 'Rede que consta da lista oficial de participantes de um PTT do IX.br.',
     noSite: 'O cadastro é um universo diferente da sessão com o route server: há membros sem sessão no route server (com acordos só bilaterais, por exemplo). A tabela de participantes de um PTT mostra as duas informações em colunas separadas.',
@@ -276,9 +276,9 @@ export const VERBETES: Verbete[] = [
     veja: ['area-de-influencia', 'potencial', 'acesso'] },
   { id: 'potencial', termo: 'Potencial de crescimento de um PTT', categoria: 'interconexao',
     definicao: 'Estimativa de quantas redes e quanto espaço de endereços estão perto de um PTT e ainda não participam dele.',
-    noSite: 'Conta os ASes com sede ou prefixos a até um raio de algum PIX do PTT que não têm sessão nem originam prefixos nele. O raio é nacional e igual para todos os PTTs: a mediana, entre os PTTs, da distância mediana das operadoras diretas no alcance de cada um (80 km quando a área de influência não existe na data).',
+    noSite: 'Conta os ASes com sede ou prefixos a até um raio de algum PIX do PTT que não têm sessão nem originam prefixos nele. Nos snapshots com grupos com sessão própria, por distância, o raio é o P80 da distância dos grupos com sessão própria no próprio PTT, que varia de PTT para PTT. Nos anteriores, o raio é nacional e igual para todos: a mediana, entre os PTTs, da distância mediana das operadoras diretas no alcance de cada um (80 km quando a área de influência não existe na data).',
     link: { to: '/ixps', rotulo: 'PTTs' },
-    veja: ['alcance', 'area-de-influencia', 'espaco-24-48'] },
+    veja: ['alcance', 'area-de-influencia', 'espaco-24-48', 'sessao-route-server'] },
 
   // Mercado e regulação
   { id: 'rir', termo: 'RIR', expansao: 'Regional Internet Registry, registro regional', categoria: 'mercado',

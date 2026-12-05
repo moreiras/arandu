@@ -86,6 +86,28 @@ describe('aba Influência estimada em /ixps (snapshot com o modelo)', () => {
     expect(screen.getByTestId('legenda-influencia').textContent).toContain('Sem acessos de banda larga fixa no SICI')
   })
 
+  it('o seletor de PTT segue o padrão dos outros seletores, em ordem alfabética, com nome acessível', async () => {
+    montar()
+    await screen.findByTestId('coropletico')
+    fireEvent.click(screen.getByRole('radio', { name: 'Parcela de um PTT' }))
+    const sel = screen.getByRole('combobox', { name: 'PTT' }) as HTMLSelectElement
+    expect(sel.getAttribute('data-testid')).toBe('seletor-ptt')
+    expect([...sel.options].map((o) => o.textContent)).toEqual(['Arandurápolis/SP', 'Guaraniópolis/PR', 'Tupãnópolis/RJ'])   // por acessos seria Arandurápolis, Tupãnópolis, Guaraniópolis
+    expect(sel.value).toBe('za')                                                  // a escolha inicial segue sendo o PTT com mais acessos atribuídos
+    for (const c of ['rounded', 'border', 'border-gray-300', 'bg-white', 'px-2', 'py-1']) expect(sel.classList.contains(c), c).toBe(true)
+  })
+
+  it('o nome de cada PTT na tabela e na legenda do mapa leva à página do PTT', async () => {
+    montar()
+    const t = await screen.findByTestId('tabela-influencia')
+    const links = within(t).getAllByRole('rowheader').map((c) => within(c).getByRole('link'))
+    expect(links.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Arandurápolis/SP', '/ixp/za'], ['Tupãnópolis/RJ', '/ixp/zb'], ['Guaraniópolis/PR', '/ixp/zc'], ['Curumim/RS', '/ixp/zd'],
+    ])
+    const legenda = within(screen.getByTestId('legenda-ptts')).getAllByRole('link')
+    expect(legenda.map((l) => l.getAttribute('href'))).toEqual(['/ixp/za', '/ixp/zb', '/ixp/zc'])
+  })
+
   it('tooltip do município traz PTTs e motivos de fora', async () => {
     montar()
     await screen.findByTestId('coropletico')
