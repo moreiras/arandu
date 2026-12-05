@@ -1,5 +1,19 @@
 # Notas de versão
 
+## v2.2.92 (permissões dos SQLite e checksums dos snapshots antigos, 2026-12-05)
+
+- **`oauth.db` sem escrita para a API.** Em 2026-11-29 o `scripts/espelhar-dados.sh` abriu os bancos de `data/auth` no host (`mode=ro`);
+  sem `-wal`/`-shm` naquele instante, o SQLite os criou com o dono e o umask do host (0644), e a limpeza diária do OAuth passou a falhar
+  com `attempt to write a readonly database`. O espelho agora faz o backup sobre uma cópia dos bytes do `.db` e do `-wal`, sem abrir o
+  original, e confere a integridade da cópia.
+- **umask 007 na API e na manutenção.** A imagem roda com umask 022 e o `docker compose exec` chega com 0000: arquivo criado depois do
+  `preparar-dados-api-sem-root.sh` saía 0644 (o `oauth.db`, o log de acesso do mês) ou gravável por todos. Agora sai 0660.
+- **`scripts/recalcular_checksums_publicados.py`.** Recalcula a lista de checksums do `manifest.json` dos snapshots já publicados a partir
+  do disco, com o mesmo cálculo do fechamento do pipeline; guarda o manifesto original em `--copias`, registra a correção em `correcoes`
+  e relata as camadas `maps/*.geojson` cujo hash mudou (reinicie a API). Nenhum arquivo publicado muda. Motivo: nos pipelines 1.0.0 a
+  1.1.5.7 o enriquecimento reescrevia ~9 mil documentos de ASN depois dos checksums; arquivos corrigidos depois da publicação e o
+  `interno/` retropreenchido também não constavam. Executa a decisão do mantenedor de 2026-10-29.
+
 ## v2.2.91 (snapshot autocontido, 2026-12-03)
 
 - **Snapshot autocontido:** a API e o MCP passam a ler em tempo de execução só `published/` (mais `auth/`, `ops/` e `cache/`, que são da
