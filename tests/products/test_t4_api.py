@@ -1875,10 +1875,10 @@ def test_contratos_publicos_por_operadora_municipio_e_resumo(api):
     assert "ainda sem leitura" in respostas[nao_lida].json()["detail"] and api.get(f"/api/v1/contratos/operadoras/{nao_lida}", params={"opcional": 1}, headers=ALLOWED).status_code == 204
     assert api.get("/api/v1/contratos/operadoras/123", headers=ALLOWED).status_code == 400
     m = api.get("/api/v1/contratos/municipios/9900001", headers=ALLOWED).json()
-    assert m["contratacoes"] == 2 and "órgão comprador" in m["criterio_municipio"] and m["fornecedores"][0]["itens"] == 2
+    assert m["contratacoes"] == 3 and "órgão comprador" in m["criterio_municipio"] and m["fornecedores"][0]["itens"] == 2
     assert api.get("/api/v1/contratos/municipios/9900012", headers=ALLOWED).status_code == 404 and api.get("/api/v1/contratos/municipios/12", headers=ALLOWED).status_code == 400
     r = api.get("/api/v1/contratos/resumo", headers=ALLOWED).json()
-    assert r["valor_homologado"] == 256277.25 and {x["esfera"] for x in r["por_esfera"]} == {"federal", "municipal", "nao_detalhada"}
+    assert r["valor_homologado"] == 269777.25 and {x["esfera"] for x in r["por_esfera"]} == {"federal", "estadual", "municipal", "nao_detalhada"}
     assert api.get("/api/v1/contratos/resumo", params={"uf": "sp"}, headers=ALLOWED).json()["uf"] == "SP" and api.get("/api/v1/contratos/resumo", params={"uf": "XX"}, headers=ALLOWED).status_code == 404
     assert not ({"cpf", "email", "telefone", "logradouro", "representante", "servidor"} & (_keys(j) | _keys(m)))
     assert "ranking" not in json.dumps(r).lower()

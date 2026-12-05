@@ -115,20 +115,20 @@
   "natureza": "inferido"
  },
  "cobertura": {
-  "contratacoes": 4,
-  "contratacoes_com_detalhe": 3,
-  "contratacoes_com_municipio": 4,
-  "itens": 4,
+  "contratacoes": 8,
+  "contratacoes_com_detalhe": 7,
+  "contratacoes_com_municipio": 8,
+  "itens": 8,
   "janela_inicio": "2021-04-01",
   "leitura_mais_antiga": "2026-08-21",
   "leitura_mais_recente": "2026-09-20",
-  "municipios_com_contratacao": 3,
-  "raizes_com_leitura": 4,
-  "raizes_com_resultado": 2,
+  "municipios_com_contratacao": 5,
+  "raizes_com_leitura": 7,
+  "raizes_com_resultado": 5,
   "raizes_faixa_a": 42,
   "raizes_incompletas": 0,
   "raizes_no_universo": 43,
-  "raizes_sem_leitura": 39
+  "raizes_sem_leitura": 36
  },
  "coletado_em": "2026-09-20T00:00:00+00:00",
  "criterio_municipio": "município do órgão comprador (detalhe da contratação ou unidade de compra), não o local de entrega",
@@ -144,11 +144,11 @@
  "municipios": {
   "9900001": {
    "conectividade": {
-    "contratacoes": 1,
-    "itens": 1,
-    "valor": 1500.0
+    "contratacoes": 2,
+    "itens": 2,
+    "valor": 2000.0
    },
-   "contratacoes": 2,
+   "contratacoes": 3,
    "fornecedores": [
     {
      "cnpj": "90000001000129",
@@ -159,11 +159,27 @@
      "nome": "Provedor 01 Telecom Ltda",
      "raiz": "90000001",
      "valor": 251500.0
+    },
+    {
+     "cnpj": "90000013000153",
+     "contratacoes": 1,
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "itens": 1,
+     "nome": "Provedor 13 Telecom Ltda",
+     "raiz": "90000013",
+     "valor": 500.0
     }
    ],
-   "itens": 2,
+   "itens": 3,
    "municipio": "Arandurápolis",
    "por_classe": [
+    {
+     "classe": "banda_larga",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 500.0
+    },
     {
      "classe": "fora_telecom",
      "contratacoes": 1,
@@ -178,12 +194,12 @@
     }
    ],
    "telecom": {
-    "contratacoes": 1,
-    "itens": 1,
-    "valor": 1500.0
+    "contratacoes": 2,
+    "itens": 2,
+    "valor": 2000.0
    },
    "uf": "SP",
-   "valor": 251500.0
+   "valor": 252000.0
   },
   "9900002": {
    "conectividade": {
@@ -258,6 +274,90 @@
    },
    "uf": "PR",
    "valor": 777.0
+  },
+  "9900004": {
+   "conectividade": {
+    "contratacoes": 2,
+    "itens": 2,
+    "valor": 10000.0
+   },
+   "contratacoes": 2,
+   "fornecedores": [
+    {
+     "cnpj": "90000011000164",
+     "contratacoes": 1,
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "itens": 1,
+     "nome": "Provedor 11 Telecom Ltda",
+     "raiz": "90000011",
+     "valor": 8000.0
+    },
+    {
+     "cnpj": "90000012000109",
+     "contratacoes": 1,
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "itens": 1,
+     "nome": "Provedor 12 Telecom Ltda",
+     "raiz": "90000012",
+     "valor": 2000.0
+    }
+   ],
+   "itens": 2,
+   "municipio": "Itapuãzinho",
+   "por_classe": [
+    {
+     "classe": "internet_dedicada",
+     "contratacoes": 2,
+     "itens": 2,
+     "valor": 10000.0
+    }
+   ],
+   "telecom": {
+    "contratacoes": 2,
+    "itens": 2,
+    "valor": 10000.0
+   },
+   "uf": "SP",
+   "valor": 10000.0
+  },
+  "9900005": {
+   "conectividade": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
+   "contratacoes": 1,
+   "fornecedores": [
+    {
+     "cnpj": "90000011000164",
+     "contratacoes": 1,
+     "contratacoes_conectividade": 0,
+     "contratacoes_telecom": 1,
+     "itens": 1,
+     "nome": "Provedor 11 Telecom Ltda",
+     "raiz": "90000011",
+     "valor": 3000.0
+    }
+   ],
+   "itens": 1,
+   "municipio": "Curumim do Sul",
+   "por_classe": [
+    {
+     "classe": "telefonia_fixa",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 3000.0
+    }
+   ],
+   "telecom": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 3000.0
+   },
+   "uf": "RS",
+   "valor": 3000.0
   }
  },
  "natureza": "fato_publicado",

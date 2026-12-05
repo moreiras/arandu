@@ -76,6 +76,9 @@ def check_published(pub: Path, sample_asns: int | None = None) -> list[str]:
         arq = pub / "territorio" / f"{nome}.json.gz"
         if arq.exists():                             # snapshots anteriores ao produto não o têm
             errs += errors(validator(nome), load(arq), f"territorio/{nome}.json.gz")
+    for nome, rel in (("contratos_servicos", "contratos/servicos.json.gz"), ("contratos_servicos_ufs", "contratos/ufs.json.gz")):
+        if (pub / rel).exists():                     # snapshots anteriores ao produto não o têm
+            errs += errors(validator(nome), load(pub / rel), rel)
     pp = sorted((pub / "prefixos_ptt" / "asns").glob("*.json.gz"))       # snapshots anteriores ao produto não o têm (a API responde 204 com `opcional`)
     if sample_asns and len(pp) > sample_asns:
         pp = random.Random(7).sample(pp, sample_asns)
@@ -148,7 +151,8 @@ def _amostra(pub: Path, name: str):
         return load(sorted(p for p in (pub / "ixps").glob("*.json") if p.stem not in ("index", "_aggregate"))[0])
     return load(pub / {"scm": "scm.json.gz", "sici": "sici.json.gz", "manifest": "manifest.json", "area_influencia_ptt": "territorio/area_influencia_ptt.json.gz",
                      "influencia_ptt": "territorio/influencia_ptt.json.gz", "adesao_ptt": "territorio/adesao_ptt.json.gz",
-                     "adesao_ptt_grupos": "territorio/adesao_ptt_grupos.json.gz"}[name])
+                     "adesao_ptt_grupos": "territorio/adesao_ptt_grupos.json.gz", "contratos_servicos": "contratos/servicos.json.gz",
+                     "contratos_servicos_ufs": "contratos/ufs.json.gz"}[name])
 
 
 @pytest.mark.parametrize("name,campo", [
@@ -157,6 +161,7 @@ def _amostra(pub: Path, name: str):
     ("area_influencia_ptt", "ptts"), ("area_influencia_ptt", "municipios"),
     ("influencia_ptt", "ptts"), ("influencia_ptt", "municipios"), ("influencia_ptt", "totais"),
     ("adesao_ptt", "ptts"), ("adesao_ptt", "totais"), ("adesao_ptt_grupos", "ptts"),
+    ("contratos_servicos", "nacional"), ("contratos_servicos", "linhas"), ("contratos_servicos_ufs", "ufs"),
 ])
 def test_esquema_barra_remocao_de_campo_exigido(pipeline, name, campo):
     base, _ = pipeline

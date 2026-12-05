@@ -115,7 +115,7 @@ import gzip
 GOLDEN_T1_MERCADO = ["scm.json.gz", "smp.json.gz", "stfc.json.gz", "seac.json.gz", "sici.json.gz", "sici_municipios.json.gz",
                      "sici_movel.json.gz", "grupos_societarios.json.gz", "asns/64504.json", "asns/64505.json", "asns/64510.json",
                      "asns/64500.json", "asns/64501.json", "empresas/cadastro.json.gz", "financiamento/operadoras.json.gz", "radar/asns.json.gz", "contratos/operadoras.json.gz", "contratos/municipios.json.gz", "contratos/resumo.json.gz", "exposicao/asns.json.gz", "territorio/area_influencia_ptt.json.gz",
-                     "territorio/influencia_ptt.json.gz", "territorio/adesao_ptt.json.gz", "territorio/adesao_ptt_grupos.json.gz"]
+                     "territorio/influencia_ptt.json.gz", "territorio/adesao_ptt.json.gz", "territorio/adesao_ptt_grupos.json.gz", "contratos/servicos.json.gz", "contratos/ufs.json.gz"]
 
 
 def load_gz(base, date, name):
@@ -456,10 +456,10 @@ def test_contratos_publicos_por_operadora_municipio_e_resumo(pipeline):
     assert len(vazia) == 2 and all(d["itens"] == 0 and d["lida_em"] for d in vazia)                                  # lida e sem resultado: dito, com a data
     assert any(d["faixa"] == "B" and d["idade_dias"] == 30 for d in vazia)
     muns = load_gz(base, T1, "contratos/municipios.json.gz")["municipios"]
-    assert set(muns) == {"9900001", "9900002", "9900003"} and muns["9900001"]["contratacoes"] == 2 and muns["9900001"]["valor"] == 251500.0
+    assert set(muns) == {"9900001", "9900002", "9900003", "9900004", "9900005"} and muns["9900001"]["contratacoes"] == 3 and muns["9900001"]["valor"] == 252000.0
     assert muns["9900001"]["fornecedores"][0]["itens"] == 2
     resumo = load_gz(base, T1, "contratos/resumo.json.gz")
     c = resumo["cobertura"]
-    assert c["raizes_com_leitura"] == 4 and c["raizes_com_resultado"] == 2 and c["raizes_sem_leitura"] == c["raizes_no_universo"] - 4 and c["raizes_sem_leitura"] > 0
-    assert c["contratacoes"] == 4 and c["contratacoes_com_detalhe"] == 3 and c["contratacoes_com_municipio"] == 4
-    assert "ranking" not in json.dumps(resumo).lower() and resumo["valor_homologado"] == 256277.25
+    assert c["raizes_com_leitura"] == 7 and c["raizes_com_resultado"] == 5 and c["raizes_sem_leitura"] == c["raizes_no_universo"] - 7 and c["raizes_sem_leitura"] > 0
+    assert c["contratacoes"] == 8 and c["contratacoes_com_detalhe"] == 7 and c["contratacoes_com_municipio"] == 8      # por raiz: a compra com itens de duas empresas conta nas duas
+    assert "ranking" not in json.dumps(resumo).lower() and resumo["valor_homologado"] == 269777.25

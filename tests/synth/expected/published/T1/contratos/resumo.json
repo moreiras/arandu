@@ -115,26 +115,26 @@
   "natureza": "inferido"
  },
  "cobertura": {
-  "contratacoes": 4,
-  "contratacoes_com_detalhe": 3,
-  "contratacoes_com_municipio": 4,
-  "itens": 4,
+  "contratacoes": 8,
+  "contratacoes_com_detalhe": 7,
+  "contratacoes_com_municipio": 8,
+  "itens": 8,
   "janela_inicio": "2021-04-01",
   "leitura_mais_antiga": "2026-08-21",
   "leitura_mais_recente": "2026-09-20",
-  "municipios_com_contratacao": 3,
-  "raizes_com_leitura": 4,
-  "raizes_com_resultado": 2,
+  "municipios_com_contratacao": 5,
+  "raizes_com_leitura": 7,
+  "raizes_com_resultado": 5,
   "raizes_faixa_a": 42,
   "raizes_incompletas": 0,
   "raizes_no_universo": 43,
-  "raizes_sem_leitura": 39
+  "raizes_sem_leitura": 36
  },
  "coletado_em": "2026-09-20T00:00:00+00:00",
  "conectividade": {
-  "contratacoes": 2,
-  "itens": 2,
-  "valor": 5500.25
+  "contratacoes": 5,
+  "itens": 5,
+  "valor": 16000.25
  },
  "fonte": {
   "api": "sintético",
@@ -165,12 +165,18 @@
   },
   {
    "ano": "2026",
-   "contratacoes": 3,
-   "itens": 3,
-   "valor": 6277.25
+   "contratacoes": 7,
+   "itens": 7,
+   "valor": 19777.25
   }
  ],
  "por_classe": [
+  {
+   "classe": "banda_larga",
+   "contratacoes": 1,
+   "itens": 1,
+   "valor": 500.0
+  },
   {
    "classe": "fora_telecom",
    "contratacoes": 1,
@@ -179,9 +185,9 @@
   },
   {
    "classe": "internet_dedicada",
-   "contratacoes": 1,
-   "itens": 1,
-   "valor": 4000.25
+   "contratacoes": 3,
+   "itens": 3,
+   "valor": 14000.25
   },
   {
    "classe": "internet_nao_especificada",
@@ -194,26 +200,41 @@
    "contratacoes": 1,
    "itens": 1,
    "valor": 777.0
+  },
+  {
+   "classe": "telefonia_fixa",
+   "contratacoes": 1,
+   "itens": 1,
+   "valor": 3000.0
   }
  ],
  "por_esfera": [
   {
    "contratacoes": 2,
-   "contratacoes_conectividade": 1,
-   "contratacoes_telecom": 1,
-   "esfera": "federal",
+   "contratacoes_conectividade": 2,
+   "contratacoes_telecom": 2,
+   "esfera": "estadual",
    "itens": 2,
-   "valor": 251500.0,
-   "valor_telecom": 1500.0
+   "valor": 10000.0,
+   "valor_telecom": 10000.0
   },
   {
-   "contratacoes": 1,
+   "contratacoes": 3,
+   "contratacoes_conectividade": 2,
+   "contratacoes_telecom": 2,
+   "esfera": "federal",
+   "itens": 3,
+   "valor": 252000.0,
+   "valor_telecom": 2000.0
+  },
+  {
+   "contratacoes": 2,
    "contratacoes_conectividade": 1,
-   "contratacoes_telecom": 1,
+   "contratacoes_telecom": 2,
    "esfera": "municipal",
-   "itens": 1,
-   "valor": 4000.25,
-   "valor_telecom": 4000.25
+   "itens": 2,
+   "valor": 7000.25,
+   "valor_telecom": 7000.25
   },
   {
    "contratacoes": 1,
@@ -245,20 +266,29 @@
    "valor_telecom": 4000.25
   },
   {
-   "contratacoes": 2,
-   "contratacoes_conectividade": 1,
+   "contratacoes": 1,
+   "contratacoes_conectividade": 0,
    "contratacoes_telecom": 1,
-   "itens": 2,
+   "itens": 1,
+   "uf": "RS",
+   "valor": 3000.0,
+   "valor_telecom": 3000.0
+  },
+  {
+   "contratacoes": 5,
+   "contratacoes_conectividade": 4,
+   "contratacoes_telecom": 4,
+   "itens": 5,
    "uf": "SP",
-   "valor": 251500.0,
-   "valor_telecom": 1500.0
+   "valor": 262000.0,
+   "valor_telecom": 12000.0
   }
  ],
  "snapshot_date": "2026-09-20",
  "telecom": {
-  "contratacoes": 2,
-  "itens": 2,
-  "valor": 5500.25
+  "contratacoes": 6,
+  "itens": 6,
+  "valor": 19000.25
  },
- "valor_homologado": 256277.25
+ "valor_homologado": 269777.25
 }
