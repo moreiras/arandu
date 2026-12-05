@@ -108,3 +108,39 @@ def test_paginas_verificadas_sao_rotas_do_spa():
     for p in pdc.PAGINAS:
         if p != "/":
             assert p.strip("/").split("/")[0] in rotas, p
+
+
+def test_variavel_vem_do_ambiente_ou_do_env_sem_o_comentario(tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text("SITE_URL=https://exemplo.example\nPOST_DEPLOY_CERT=/fora/do/repo/cliente.crt   # certificado da verificação\n")
+    monkeypatch.setattr(pdc, "ROOT", tmp_path)
+    monkeypatch.delenv("POST_DEPLOY_CERT", raising=False)
+    monkeypatch.delenv("POST_DEPLOY_CERT_KEY", raising=False)
+    assert pdc._do_env("POST_DEPLOY_CERT") == "/fora/do/repo/cliente.crt"
+    assert pdc._do_env("POST_DEPLOY_CERT_KEY") is None
+    monkeypatch.setenv("POST_DEPLOY_CERT", "/outro.crt")
+    assert pdc._do_env("POST_DEPLOY_CERT") == "/outro.crt"
+
+
+def test_sem_certificado_nao_ha_contexto_e_o_transporte_repassa_o_que_recebe(monkeypatch):
+    assert pdc.contexto_tls(None, None) is None
+    visto = {}
+
+    class Resposta:
+        status, headers = 200, {}
+        def read(self): return b"{}"
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def urlopen(req, timeout, context):
+        visto["context"] = context
+        return Resposta()
+
+    monkeypatch.setattr(pdc.urllib.request, "urlopen", urlopen)
+    marcador = object()
+    assert pdc.http("https://exemplo.example", marcador)("GET", "/health")[0] == 200
+    assert visto["context"] is marcador
+
+
+def test_certificado_ilegivel_sai_com_codigo_2_sem_falar_com_a_instancia(tmp_path, capsys):
+    assert pdc.main(["--base", "https://exemplo.example", "--cert", str(tmp_path / "nao-existe.crt")]) == 2
+    assert "certificado de cliente" in capsys.readouterr().err

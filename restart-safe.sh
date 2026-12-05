@@ -512,6 +512,7 @@ fi
 header "5c — Verificação pós-implantação"
 if command -v python3 >/dev/null 2>&1 && [[ -f "$REPO_DIR/scripts/post-deploy-check.sh" ]]; then
     # Sem POST_DEPLOY_BASE, o script usa o SITE_URL do .env.
+    # Borda que exige certificado TLS de cliente: POST_DEPLOY_CERT e POST_DEPLOY_CERT_KEY no .env (o script os lê sozinho).
     PDC_ARGS=()
     [[ -n "${POST_DEPLOY_BASE:-}" ]] && PDC_ARGS=(--base "$POST_DEPLOY_BASE")
     if bash "$REPO_DIR/scripts/post-deploy-check.sh" ${PDC_ARGS[@]+"${PDC_ARGS[@]}"} 2>&1 | tee -a "$LOG_FILE"; then

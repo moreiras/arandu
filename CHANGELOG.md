@@ -1,5 +1,18 @@
 # Notas de versão
 
+## v2.2.94 (verificação pós-implantação com certificado e e2e local, 2026-12-05)
+
+- **`post-deploy-check` com certificado TLS de cliente:** `POST_DEPLOY_CERT` e `POST_DEPLOY_CERT_KEY`, no ambiente ou no `.env` (ou
+  `--cert` e `--cert-key`), apontam o certificado e a chave em PEM para instância cuja borda exige certificado de cliente. Sem as
+  variáveis nada muda. Os arquivos ficam fora do repositório. No ambiente de teste, sem isso, 14 dos 22 itens recebiam 403 e dois
+  passavam pelo motivo errado (o 403 contava como "exige login").
+- **`tests/e2e/run.sh`:** o nginx do contêiner de teste passa a aceitar o `X-Forwarded-For` das faixas privadas
+  (`NGINX_REAL_IP_FROM`, só nesse contêiner). Os scripts já se apresentavam como IP da allowlist por esse cabeçalho, mas ele era
+  ignorado e tudo rodava como visitante anônimo: 429 nas camadas de mapa, chamadas a mais na fumaça e três itens da política de acesso
+  reprovados. O script também instala o `@axe-core/playwright` que o `acessibilidade.js` usa e monta o `menu.ts` onde ele o procura.
+- **Pendência conhecida:** `tests/contracts/page_budget.json` está defasado em três páginas (`estatisticas`, `uso_da_internet`,
+  `seguranca_roteamento`), que hoje fazem mais chamadas à API do que a referência registra. Não foi regravado.
+
 ## v2.2.93 (influência estimada dos PTTs, 2026-12-05)
 
 - **Produto novo `influencia_ptt`** (`territorio/influencia_ptt.json.gz`): os acessos de banda larga fixa do SICI de cada par (município,
