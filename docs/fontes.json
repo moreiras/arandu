@@ -3373,6 +3373,57 @@
       "uso_comercial_efetivo": "permitido"
     },
     {
+      "id": "curada_adesao_ptt",
+      "nome": "Parâmetros dos grupos com sessão própria por distância (config/adesao_ptt.yaml)",
+      "tipo": "curada",
+      "ativa": true,
+      "arquivo": "config/adesao_ptt.yaml",
+      "publicavel": true,
+      "exposicao": "aberta",
+      "descricao": "Parâmetros fixos do produto `adesao_ptt` (nível de vínculo do grupo econômico, parcela mínima dos acessos para um município definir a distância mais próxima, faixas e eixo da curva de distância e tamanho da lista nominal de cada PTT).",
+      "origem": {
+        "formato": "YAML mantido à mão em config/",
+        "licenca": "Curadoria do projeto (parâmetros de método, sem dado de terceiros)",
+        "uso_comercial": "permitido",
+        "nota": "Escolha editorial do mantenedor. Mudança aqui muda a série e sobe `metodo_versao`."
+      },
+      "cadencia": {
+        "fonte_atualiza": "irregular",
+        "coleta": "sob_demanda",
+        "coleta_atual": "sob_demanda",
+        "frescor_maximo": "800d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [
+        "ixp"
+      ],
+      "campos": [
+        {
+          "nome": "vinculo / parcela_minima_municipio / faixas_km / perfil_km / lista_max",
+          "tipo": "str / float / list / int",
+          "significado": "Parâmetros do método (nível de vínculo, parcela mínima, faixas de distância, eixo da curva acumulada, tamanho da lista nominal).",
+          "publicado_em": [
+            "adesao_ptt → territorio/adesao_ptt.json.gz#parametros"
+          ],
+          "sensivel": false
+        }
+      ],
+      "limites": "Parâmetros escolhidos por decisão editorial; não são reajustados a cada snapshot.",
+      "retencao": {
+        "normalizado": "git"
+      },
+      "pendencias": [],
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "permitido"
+    },
+    {
       "id": "curada_area_influencia",
       "nome": "Parâmetros da influência estimada dos PTTs (config/area_influencia.yaml)",
       "tipo": "curada",
@@ -8610,6 +8661,132 @@
         }
       ],
       "cenarios_de_teste": [],
+      "pendencias": []
+    },
+    {
+      "id": "adesao_ptt",
+      "nome": "Grupos com sessão própria nos PTTs do IX.br, por distância",
+      "descricao": "Por PTT, a que distância estão os grupos econômicos das operadoras com acessos de banda larga fixa no SICI que têm sessão própria no route server, e quantos grupos há em cada faixa de distância que ainda não têm sessão ali (com prefixo que chega por outro participante, com sessão só em outro PTT, ou em nenhum PTT). A unidade é o grupo econômico (membros fortes e prováveis; sem grupo, a raiz do CNPJ) e as mesmas contagens só com vínculo forte saem ao lado. Só contagens medidas, sem estimar quantos grupos vão aderir. Os ASNs com sessão que não pertencem a grupo com acessos declarados (conteúdo, trânsito, redes corporativas) são contados à parte. O segundo arquivo traz, por PTT, os grupos sem sessão mais próximos, com CNPJ e nome da empresa.",
+      "modulo": "products.adesao_ptt.build",
+      "entradas": [
+        {
+          "source": "anatel_sici"
+        },
+        {
+          "source": "lg_ixbr"
+        },
+        {
+          "source": "curada_pix"
+        },
+        {
+          "source": "curada_cdns"
+        },
+        {
+          "source": "curada_adesao_ptt"
+        },
+        {
+          "source": "ibge_malha_municipal"
+        },
+        {
+          "product": "sici"
+        },
+        {
+          "product": "asn_docs"
+        },
+        {
+          "product": "ixp_docs"
+        },
+        {
+          "product": "cdns"
+        },
+        {
+          "product": "grupos_societarios"
+        }
+      ],
+      "chaves_de_juncao": [
+        "ibge",
+        "cnpj",
+        "asn",
+        "ixp"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [
+          "territorio/adesao_ptt.json.gz",
+          "territorio/adesao_ptt_grupos.json.gz"
+        ],
+        "fragmentos": []
+      },
+      "campos": [
+        {
+          "nome": "ptts[code]",
+          "tipo": "dict",
+          "significado": "Por PTT com PIX posicionado e sessões lidas, o nome, a UF, o número de membros e de CDNs da lista presentes; as sessões (ASNs vizinhos diretos do route server, os de grupos com acessos declarados, os sem acessos declarados e quantos grupos têm sessão); a distância dos grupos com sessão (P50, P80 e P90 em km, pelo município atendido mais próximo e pela mediana dos acessos); a curva acumulada (`perfil`, fração dos grupos com sessão até cada distância, nas duas medidas); e as faixas de distância, cada uma com os grupos e a situação deles (com sessão, por terceiros, sessão em outro PTT, em nenhum PTT, sem ASN).",
+          "tratamento": "MEDIDO e INFERIDO. A sessão vem do route server; a distância é em linha reta do centroide do município ao PIX mais próximo do PTT; o grupo econômico é inferido e tem grau. O grupo entra na faixa da distância do município atendido mais próximo que tenha a parcela mínima de seus acessos. Nenhum nome ou CNPJ neste arquivo, só contagens.",
+          "publicado_em": [
+            "adesao_ptt → territorio/adesao_ptt.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts[code].fortes",
+          "tipo": "dict",
+          "significado": "As mesmas contagens (grupos com sessão, distância e faixas) só com vínculo de fato e de grau forte, para comparar com a versão que inclui os vínculos prováveis.",
+          "publicado_em": [
+            "adesao_ptt → territorio/adesao_ptt.json.gz#ptts"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "totais",
+          "tipo": "dict",
+          "significado": "Grupos e acessos considerados no país, grupos e acessos sem ASN (não têm como abrir sessão), grupos com sessão em algum PTT, acessos em municípios sem centroide e, em `fortes`, as contagens principais só com vínculo forte.",
+          "tratamento": "MEDIDO e INFERIDO, como em `ptts`.",
+          "publicado_em": [
+            "adesao_ptt → territorio/adesao_ptt.json.gz#totais"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "parametros / metodo_versao / situacoes / insumos",
+          "tipo": "dict / int / list",
+          "significado": "Os parâmetros usados (de `config/adesao_ptt.yaml`), a versão do método, a ordem das situações e o que havia de cada insumo opcional na data (grupos econômicos, CDNs, PTTs com sessões lidas).",
+          "publicado_em": [
+            "adesao_ptt → territorio/adesao_ptt.json.gz#parametros",
+            "adesao_ptt → territorio/adesao_ptt.json.gz#metodo_versao",
+            "adesao_ptt → territorio/adesao_ptt.json.gz#situacoes",
+            "adesao_ptt → territorio/adesao_ptt.json.gz#insumos"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "metodo / limites / fontes / natureza / snapshot_date / generated_at",
+          "tipo": "dict / list / str",
+          "significado": "O método em texto, os limites, as fontes (com o mês do SICI) e o rótulo de natureza.",
+          "publicado_em": [
+            "adesao_ptt → territorio/adesao_ptt.json.gz#metodo",
+            "adesao_ptt → territorio/adesao_ptt.json.gz#limites",
+            "adesao_ptt → territorio/adesao_ptt.json.gz#fontes",
+            "adesao_ptt → territorio/adesao_ptt.json.gz#natureza",
+            "adesao_ptt → territorio/adesao_ptt.json.gz#snapshot_date",
+            "adesao_ptt → territorio/adesao_ptt.json.gz#generated_at"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ptts[code]",
+          "tipo": "dict",
+          "significado": "Segundo arquivo. Por PTT, o total de grupos sem sessão (por terceiros, sessão em outro PTT ou em nenhum PTT) e a lista dos mais próximos, ordenada por distância e depois por acessos, até `lista_max`. Cada linha traz o CNPJ e o nome da empresa de maior número de acessos do grupo, quantas empresas e ASNs (até 20) o grupo reúne, os acessos, a distância do município mais próximo e a mediana, a situação e se o vínculo é só provável.",
+          "tratamento": "MEDIDO e INFERIDO. Traz `cnpj` e `empresa`, por isso fica sujeito à regra de pessoa natural da publicação (empresário individual e MEI saem pelo nome fantasia ou pelo rótulo \"Empresário individual\", com o CNPJ mascarado).",
+          "publicado_em": [
+            "adesao_ptt → territorio/adesao_ptt_grupos.json.gz#ptts"
+          ],
+          "sensivel": false
+        }
+      ],
+      "cenarios_de_teste": [],
+      "limites": "Só entram como grupo as operadoras com acessos de banda larga fixa declarados ao SICI. O grupo econômico é inferido e tem grau. Sessão própria é a vista no route server; acordo bilateral sem sessão com o route server não aparece. Distância em linha reta do centroide, não de rede. PTT próximo de outro maior recebe nas faixas os grupos da região vizinha. As contagens descrevem a data do snapshot; o produto não estima quantos grupos vão abrir sessão.",
       "pendencias": []
     },
     {
@@ -18788,6 +18965,7 @@
         "abuso_agregado",
         "area_influencia_ptt",
         "influencia_ptt",
+        "adesao_ptt",
         "bloqueios",
         "radar",
         "contratos",
@@ -19826,6 +20004,45 @@
       "destinos": [],
       "aceita_force": true,
       "descricao": "Passo do build do snapshot: reparte os acessos de banda larga fixa do SICI de cada município e operadora entre os PTTs, pela fração do espaço de endereços do grupo econômico visível em cada PTT, pela distância e pelas CDNs presentes, e publica por PTT os acessos atribuídos, os percentis da distância e a conferência com o tráfego medido, e por município a parcela de cada PTT. Inferência; parâmetros fixos em config/area_influencia.yaml."
+    },
+    {
+      "id": "adesao_ptt",
+      "nome": "Grupos com sessão própria nos PTTs, por distância",
+      "ordem": -43,
+      "runner": "worker",
+      "modulo": "products.adesao_ptt.build",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [],
+      "produtos": [
+        "adesao_ptt"
+      ],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [
+        "sici",
+        "asn_indice",
+        "ixp_indice",
+        "cdns",
+        "grupos_societarios",
+        "influencia_ptt"
+      ],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": true,
+      "replay_se_publicado": "territorio/adesao_ptt.json.gz",
+      "memoria_mb": 400,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Passo do build do snapshot: por PTT do IX.br, a que distância estão os grupos econômicos das operadoras com acessos de banda larga fixa que têm sessão própria (vizinho direto do route server) e quantos grupos há a cada distância sem sessão ali (com prefixo por terceiros, com sessão em outro PTT ou em nenhum). Só contagens medidas, sem estimar adesão; parâmetros fixos em config/adesao_ptt.yaml."
     },
     {
       "id": "anatel_outorgas",

@@ -1,0 +1,695 @@
+{
+ "lista_max": 300,
+ "metodo_versao": 1,
+ "natureza": "inferido",
+ "ptts": {
+  "za": {
+   "grupos": [
+    {
+     "acessos": 21540,
+     "asns": [
+      65544
+     ],
+     "cnpj": "90000025000188",
+     "empresa": "Provedor 25 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 0,
+     "km_mediana": 0,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000003
+     ],
+     "cnpj": "90000103000144",
+     "empresa": "Trânsito Nacional 4 S.A.",
+     "empresas": 1,
+     "km_mais_proximo": 0,
+     "km_mediana": 0,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 24101,
+     "asns": [
+      65547
+     ],
+     "cnpj": "90000028000111",
+     "empresa": "Provedor 28 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 88,
+     "km_mediana": 88,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 23143,
+     "asns": [
+      65546
+     ],
+     "cnpj": "90000027000177",
+     "empresa": "Provedor 27 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 334,
+     "km_mediana": 334,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000002
+     ],
+     "cnpj": "90000102000108",
+     "empresa": "Trânsito Nacional 3 S.A.",
+     "empresas": 1,
+     "km_mais_proximo": 334,
+     "km_mediana": 334,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 22397,
+     "asns": [
+      65545
+     ],
+     "cnpj": "90000026000122",
+     "empresa": "Provedor 26 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 360,
+     "km_mediana": 360,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 25753,
+     "asns": [
+      65549
+     ],
+     "cnpj": "90000030000190",
+     "empresa": "Provedor 30 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 500,
+     "km_mediana": 500,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 26676,
+     "asns": [
+      65550
+     ],
+     "cnpj": "90000031000135",
+     "empresa": "Provedor 31 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 700,
+     "km_mediana": 700,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 24922,
+     "asns": [
+      65548
+     ],
+     "cnpj": "90000029000166",
+     "empresa": "Provedor 29 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 845,
+     "km_mediana": 845,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000201
+     ],
+     "cnpj": "90000205000160",
+     "empresa": "Provedor Sem ASN 6 Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2331,
+     "km_mediana": 2331,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 27545,
+     "asns": [
+      65551
+     ],
+     "cnpj": "90000032000180",
+     "empresa": "Provedor 32 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2686,
+     "km_mediana": 2686,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    }
+   ],
+   "total": 11
+  },
+  "zb": {
+   "grupos": [
+    {
+     "acessos": 22397,
+     "asns": [
+      65545
+     ],
+     "cnpj": "90000026000122",
+     "empresa": "Provedor 26 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 0,
+     "km_mediana": 0,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 1797,
+     "asns": [
+      64497
+     ],
+     "cnpj": "90000002000173",
+     "empresa": "Provedor 02 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 0,
+     "km_mediana": 0,
+     "situacao": "por_terceiros",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 25753,
+     "asns": [
+      65549
+     ],
+     "cnpj": "90000030000190",
+     "empresa": "Provedor 30 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 347,
+     "km_mediana": 347,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 21540,
+     "asns": [
+      65544
+     ],
+     "cnpj": "90000025000188",
+     "empresa": "Provedor 25 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 360,
+     "km_mediana": 360,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 876,
+     "asns": [
+      64496
+     ],
+     "cnpj": "90000001000129",
+     "empresa": "Provedor 01 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 360,
+     "km_mediana": 360,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000000
+     ],
+     "cnpj": "90000100000100",
+     "empresa": "Trânsito Nacional 1 S.A.",
+     "empresas": 1,
+     "km_mais_proximo": 360,
+     "km_mediana": 360,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000003
+     ],
+     "cnpj": "90000103000144",
+     "empresa": "Trânsito Nacional 4 S.A.",
+     "empresas": 1,
+     "km_mais_proximo": 360,
+     "km_mediana": 360,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 24101,
+     "asns": [
+      65547
+     ],
+     "cnpj": "90000028000111",
+     "empresa": "Provedor 28 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 394,
+     "km_mediana": 394,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 3545,
+     "asns": [
+      64499
+     ],
+     "cnpj": "90000004000162",
+     "empresa": "Provedor 04 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 394,
+     "km_mediana": 394,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 23143,
+     "asns": [
+      65546
+     ],
+     "cnpj": "90000027000177",
+     "empresa": "Provedor 27 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 674,
+     "km_mediana": 674,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 26676,
+     "asns": [
+      65550
+     ],
+     "cnpj": "90000031000135",
+     "empresa": "Provedor 31 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 1060,
+     "km_mediana": 1060,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 6037,
+     "asns": [
+      64502
+     ],
+     "cnpj": "90000007000104",
+     "empresa": "Provedor 07 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 1060,
+     "km_mediana": 1060,
+     "situacao": "por_terceiros",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 24922,
+     "asns": [
+      65548
+     ],
+     "cnpj": "90000029000166",
+     "empresa": "Provedor 29 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 1117,
+     "km_mediana": 1117,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 5152,
+     "asns": [
+      64500,
+      64501
+     ],
+     "cnpj": "90000005000107",
+     "empresa": "Provedor 05 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 1117,
+     "km_mediana": 1117,
+     "situacao": "por_terceiros",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000201
+     ],
+     "cnpj": "90000205000160",
+     "empresa": "Provedor Sem ASN 6 Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2093,
+     "km_mediana": 2093,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 27545,
+     "asns": [
+      65551
+     ],
+     "cnpj": "90000032000180",
+     "empresa": "Provedor 32 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2846,
+     "km_mediana": 2846,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 6874,
+     "asns": [
+      64503
+     ],
+     "cnpj": "90000008000140",
+     "empresa": "Provedor 08 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2846,
+     "km_mediana": 2846,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    }
+   ],
+   "total": 17
+  },
+  "zc": {
+   "grupos": [
+    {
+     "acessos": 26676,
+     "asns": [
+      65550
+     ],
+     "cnpj": "90000031000135",
+     "empresa": "Provedor 31 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 0,
+     "km_mediana": 0,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 6037,
+     "asns": [
+      64502
+     ],
+     "cnpj": "90000007000104",
+     "empresa": "Provedor 07 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 0,
+     "km_mediana": 0,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 23143,
+     "asns": [
+      65546
+     ],
+     "cnpj": "90000027000177",
+     "empresa": "Provedor 27 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 421,
+     "km_mediana": 421,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 2695,
+     "asns": [
+      64498
+     ],
+     "cnpj": "90000003000118",
+     "empresa": "Provedor 03 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 421,
+     "km_mediana": 421,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000002
+     ],
+     "cnpj": "90000102000108",
+     "empresa": "Trânsito Nacional 3 S.A.",
+     "empresas": 1,
+     "km_mais_proximo": 421,
+     "km_mediana": 421,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 24922,
+     "asns": [
+      65548
+     ],
+     "cnpj": "90000029000166",
+     "empresa": "Provedor 29 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 609,
+     "km_mediana": 609,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 5152,
+     "asns": [
+      64500,
+      64501
+     ],
+     "cnpj": "90000005000107",
+     "empresa": "Provedor 05 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 609,
+     "km_mediana": 609,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 24101,
+     "asns": [
+      65547
+     ],
+     "cnpj": "90000028000111",
+     "empresa": "Provedor 28 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 684,
+     "km_mediana": 684,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 3545,
+     "asns": [
+      64499
+     ],
+     "cnpj": "90000004000162",
+     "empresa": "Provedor 04 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 684,
+     "km_mediana": 684,
+     "situacao": "por_terceiros",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 23293,
+     "asns": [
+      64508,
+      64509
+     ],
+     "cnpj": "90000014000106",
+     "empresa": "Provedor 14 Telecom Ltda",
+     "empresas": 2,
+     "km_mais_proximo": 700,
+     "km_mediana": 1060,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 21540,
+     "asns": [
+      65544
+     ],
+     "cnpj": "90000025000188",
+     "empresa": "Provedor 25 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 700,
+     "km_mediana": 700,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 876,
+     "asns": [
+      64496
+     ],
+     "cnpj": "90000001000129",
+     "empresa": "Provedor 01 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 700,
+     "km_mediana": 700,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000000
+     ],
+     "cnpj": "90000100000100",
+     "empresa": "Trânsito Nacional 1 S.A.",
+     "empresas": 1,
+     "km_mais_proximo": 700,
+     "km_mediana": 700,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 19848,
+     "asns": [
+      64506,
+      64507
+     ],
+     "cnpj": "90000012000109",
+     "empresa": "Provedor 12 Telecom Ltda",
+     "empresas": 2,
+     "km_mais_proximo": 845,
+     "km_mediana": 1016,
+     "situacao": "por_terceiros",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 22397,
+     "asns": [
+      65545
+     ],
+     "cnpj": "90000026000122",
+     "empresa": "Provedor 26 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 1060,
+     "km_mediana": 1060,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 1797,
+     "asns": [
+      64497
+     ],
+     "cnpj": "90000002000173",
+     "empresa": "Provedor 02 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 1060,
+     "km_mediana": 1060,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000001
+     ],
+     "cnpj": "90000101000155",
+     "empresa": "Trânsito Nacional 2 S.A.",
+     "empresas": 1,
+     "km_mais_proximo": 1060,
+     "km_mediana": 1060,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 25753,
+     "asns": [
+      65549
+     ],
+     "cnpj": "90000030000190",
+     "empresa": "Provedor 30 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 1126,
+     "km_mediana": 1126,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 5000,
+     "asns": [
+      64505
+     ],
+     "cnpj": "90000010000110",
+     "empresa": "Provedor 10 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2059,
+     "km_mediana": 2059,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 27545,
+     "asns": [
+      65551
+     ],
+     "cnpj": "90000032000180",
+     "empresa": "Provedor 32 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2523,
+     "km_mediana": 2523,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 6874,
+     "asns": [
+      64503
+     ],
+     "cnpj": "90000008000140",
+     "empresa": "Provedor 08 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2523,
+     "km_mediana": 2523,
+     "situacao": "por_terceiros",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 1000,
+     "asns": [
+      64504
+     ],
+     "cnpj": "90000009000195",
+     "empresa": "Provedor 09 Telecom Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2884,
+     "km_mediana": 2884,
+     "situacao": "sessao_em_outro_ptt",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos": 600,
+     "asns": [
+      4200000201
+     ],
+     "cnpj": "90000205000160",
+     "empresa": "Provedor Sem ASN 6 Ltda",
+     "empresas": 1,
+     "km_mais_proximo": 2884,
+     "km_mediana": 2884,
+     "situacao": "em_nenhum_ptt",
+     "vinculo_provavel": false
+    }
+   ],
+   "total": 23
+  }
+ },
+ "situacoes": [
+  "por_terceiros",
+  "sessao_em_outro_ptt",
+  "em_nenhum_ptt"
+ ],
+ "snapshot_date": "2026-09-20"
+}

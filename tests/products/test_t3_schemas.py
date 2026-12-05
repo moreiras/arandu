@@ -72,6 +72,10 @@ def check_published(pub: Path, sample_asns: int | None = None) -> list[str]:
     infl = pub / "territorio" / "influencia_ptt.json.gz"
     if infl.exists():                                # snapshots anteriores ao produto não o têm
         errs += errors(validator("influencia_ptt"), load(infl), "territorio/influencia_ptt.json.gz")
+    for nome in ("adesao_ptt", "adesao_ptt_grupos"):
+        arq = pub / "territorio" / f"{nome}.json.gz"
+        if arq.exists():                             # snapshots anteriores ao produto não o têm
+            errs += errors(validator(nome), load(arq), f"territorio/{nome}.json.gz")
     pp = sorted((pub / "prefixos_ptt" / "asns").glob("*.json.gz"))       # snapshots anteriores ao produto não o têm (a API responde 204 com `opcional`)
     if sample_asns and len(pp) > sample_asns:
         pp = random.Random(7).sample(pp, sample_asns)
@@ -143,7 +147,8 @@ def _amostra(pub: Path, name: str):
     if name == "ixp_doc":
         return load(sorted(p for p in (pub / "ixps").glob("*.json") if p.stem not in ("index", "_aggregate"))[0])
     return load(pub / {"scm": "scm.json.gz", "sici": "sici.json.gz", "manifest": "manifest.json", "area_influencia_ptt": "territorio/area_influencia_ptt.json.gz",
-                     "influencia_ptt": "territorio/influencia_ptt.json.gz"}[name])
+                     "influencia_ptt": "territorio/influencia_ptt.json.gz", "adesao_ptt": "territorio/adesao_ptt.json.gz",
+                     "adesao_ptt_grupos": "territorio/adesao_ptt_grupos.json.gz"}[name])
 
 
 @pytest.mark.parametrize("name,campo", [
@@ -151,6 +156,7 @@ def _amostra(pub: Path, name: str):
     ("ixp_doc", "snapshot_date"), ("scm", "scms"), ("sici", "cnpjs"), ("manifest", "ixps_collected"),
     ("area_influencia_ptt", "ptts"), ("area_influencia_ptt", "municipios"),
     ("influencia_ptt", "ptts"), ("influencia_ptt", "municipios"), ("influencia_ptt", "totais"),
+    ("adesao_ptt", "ptts"), ("adesao_ptt", "totais"), ("adesao_ptt_grupos", "ptts"),
 ])
 def test_esquema_barra_remocao_de_campo_exigido(pipeline, name, campo):
     base, _ = pipeline

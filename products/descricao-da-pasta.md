@@ -51,6 +51,7 @@ Convenção: `build.py` é o ponto de entrada (`python -m products.<pasta>.build
 | `rede_territorio/` | `rede_territorio` | IPv6 estimado por município, usuários atrás de ROV e dependência de trânsito. |
 | `area_influencia_ptt/` | `area_influencia_ptt` | Alcance observado dos PTTs do IX.br: distância a que atuam as operadoras, por acessos do SICI, em duas visões de alcance (as visões com disputa foram substituídas por `influencia_ptt`). |
 | `influencia_ptt/` | `influencia_ptt` | Influência estimada dos PTTs do IX.br: os acessos do SICI repartidos entre os PTTs pelo roteamento observado (prefixos do grupo econômico, CDNs e bloqueios), com a conferência contra o tráfego medido. |
+| `adesao_ptt/` | `adesao_ptt` | Grupos com sessão própria nos PTTs do IX.br, por distância: grupos econômicos com sessão no route server e grupos sem sessão por faixa de distância, só contagens medidas. |
 | `regiao/` | `regiao_municipios` | ASNs por município e o que se sabe deles (PTTs, trânsito). |
 | `erbs/` | `erbs` | Estações do SMP licenciadas por município, UF e operadora. |
 | `qualidade/` | `qualidade` | Indicadores de qualidade (RQUAL) e reclamações da Anatel. |

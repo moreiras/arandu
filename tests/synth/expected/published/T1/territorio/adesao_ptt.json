@@ -1,0 +1,864 @@
+{
+ "fontes": {
+  "cdns": "cdns",
+  "centroides": "IBGE",
+  "grupos": "grupos_societarios",
+  "pix": "cadastro de PIX do IX.br (config/pix.yaml)",
+  "sessoes": "route servers do IX.br (ixps/{code}.json)",
+  "sici": "2026-08"
+ },
+ "insumos": {
+  "cdns": true,
+  "grupos_societarios": true,
+  "ptts_com_sessoes": 3
+ },
+ "limites": [
+  "Só entram como grupo as operadoras com acessos de banda larga fixa declarados ao SICI; os demais participantes do PTT são contados à parte, sem distância.",
+  "O grupo econômico é inferido e tem grau; as contagens só com vínculo de fato e de grau forte saem ao lado.",
+  "Sessão própria é a vista no route server: acordo bilateral sem sessão com o route server não aparece.",
+  "Distância em linha reta entre o centroide do município e o PIX mais próximo; não é distância de rede. Em município extenso o centroide fica longe da sede.",
+  "As contagens descrevem a data do snapshot. O produto não estima quantos grupos vão abrir sessão.",
+  "PTT próximo de outro maior recebe nas faixas de distância os grupos da região vizinha."
+ ],
+ "metodo": {
+  "distancia": "Do centroide do município ao PIX mais próximo do PTT, em linha reta. Duas medidas por grupo: o município atendido mais próximo (com a parcela mínima dos acessos do grupo) e a mediana dos acessos.",
+  "faixas": "Cada grupo entra na faixa da distância do município atendido mais próximo.",
+  "sessao": "O grupo tem sessão própria no PTT quando algum dos seus ASNs é vizinho direto do route server (IPv6 ou IPv4).",
+  "situacoes": "com_sessao; por_terceiros (sem sessão, com prefixo que chega ao PTT por outro participante); sessao_em_outro_ptt (nada neste PTT, sessão própria em outro); em_nenhum_ptt; sem_asn.",
+  "unidade": "Grupo econômico das operadoras com acessos de banda larga fixa no SICI (membros fortes e prováveis); operadora sem grupo é a própria raiz de CNPJ. Cada grupo conta 1."
+ },
+ "metodo_versao": 1,
+ "natureza": "inferido",
+ "parametros": {
+  "faixas_km": [
+   25,
+   50,
+   100,
+   200,
+   400,
+   800,
+   1600
+  ],
+  "lista_max": 300,
+  "parcela_minima_municipio": 0.01,
+  "perfil_km": [
+   0,
+   10,
+   25,
+   50,
+   75,
+   100,
+   150,
+   200,
+   300,
+   400,
+   600,
+   800,
+   1200,
+   1600,
+   2400,
+   4000
+  ],
+  "vinculo": "grupo"
+ },
+ "ptts": {
+  "za": {
+   "cdns": 0,
+   "distancia": {
+    "mais_proximo": {
+     "p50_km": 500,
+     "p80_km": 1300,
+     "p90_km": 2331
+    },
+    "mediana": {
+     "p50_km": 812,
+     "p80_km": 1466,
+     "p90_km": 2331
+    }
+   },
+   "faixas": [
+    {
+     "ate_km": 25,
+     "com_sessao": 3,
+     "de_km": 0,
+     "em_nenhum_ptt": 1,
+     "grupos": 5,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 1
+    },
+    {
+     "ate_km": 50,
+     "com_sessao": 0,
+     "de_km": 25,
+     "em_nenhum_ptt": 0,
+     "grupos": 0,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 100,
+     "com_sessao": 3,
+     "de_km": 50,
+     "em_nenhum_ptt": 1,
+     "grupos": 4,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 200,
+     "com_sessao": 0,
+     "de_km": 100,
+     "em_nenhum_ptt": 0,
+     "grupos": 0,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 400,
+     "com_sessao": 3,
+     "de_km": 200,
+     "em_nenhum_ptt": 2,
+     "grupos": 6,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 1
+    },
+    {
+     "ate_km": 800,
+     "com_sessao": 2,
+     "de_km": 400,
+     "em_nenhum_ptt": 2,
+     "grupos": 4,
+     "por_terceiros": 0,
+     "sem_asn": 2,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 1600,
+     "com_sessao": 5,
+     "de_km": 800,
+     "em_nenhum_ptt": 1,
+     "grupos": 6,
+     "por_terceiros": 0,
+     "sem_asn": 1,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": null,
+     "com_sessao": 3,
+     "de_km": 1600,
+     "em_nenhum_ptt": 2,
+     "grupos": 5,
+     "por_terceiros": 0,
+     "sem_asn": 1,
+     "sessao_em_outro_ptt": 0
+    }
+   ],
+   "fortes": {
+    "distancia": {
+     "mais_proximo": {
+      "p50_km": 500,
+      "p80_km": 1300,
+      "p90_km": 2331
+     },
+     "mediana": {
+      "p50_km": 812,
+      "p80_km": 1466,
+      "p90_km": 2331
+     }
+    },
+    "faixas": [
+     {
+      "ate_km": 25,
+      "com_sessao": 3,
+      "de_km": 0,
+      "em_nenhum_ptt": 1,
+      "grupos": 5,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 1
+     },
+     {
+      "ate_km": 50,
+      "com_sessao": 0,
+      "de_km": 25,
+      "em_nenhum_ptt": 0,
+      "grupos": 0,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 100,
+      "com_sessao": 3,
+      "de_km": 50,
+      "em_nenhum_ptt": 1,
+      "grupos": 4,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 200,
+      "com_sessao": 0,
+      "de_km": 100,
+      "em_nenhum_ptt": 0,
+      "grupos": 0,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 400,
+      "com_sessao": 3,
+      "de_km": 200,
+      "em_nenhum_ptt": 2,
+      "grupos": 6,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 1
+     },
+     {
+      "ate_km": 800,
+      "com_sessao": 2,
+      "de_km": 400,
+      "em_nenhum_ptt": 2,
+      "grupos": 4,
+      "por_terceiros": 0,
+      "sem_asn": 2,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 1600,
+      "com_sessao": 5,
+      "de_km": 800,
+      "em_nenhum_ptt": 1,
+      "grupos": 6,
+      "por_terceiros": 0,
+      "sem_asn": 1,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": null,
+      "com_sessao": 3,
+      "de_km": 1600,
+      "em_nenhum_ptt": 2,
+      "grupos": 5,
+      "por_terceiros": 0,
+      "sem_asn": 1,
+      "sessao_em_outro_ptt": 0
+     }
+    ],
+    "grupos": 19
+   },
+   "membros": 32,
+   "nome": "Arandurápolis",
+   "perfil": {
+    "km": [
+     0,
+     10,
+     25,
+     50,
+     75,
+     100,
+     150,
+     200,
+     300,
+     400,
+     600,
+     800,
+     1200,
+     1600,
+     2400,
+     4000
+    ],
+    "mais_proximo": [
+     0.1579,
+     0.1579,
+     0.1579,
+     0.1579,
+     0.1579,
+     0.3158,
+     0.3158,
+     0.3158,
+     0.3158,
+     0.4737,
+     0.5263,
+     0.5789,
+     0.7895,
+     0.8421,
+     0.9474,
+     1.0
+    ],
+    "mediana": [
+     0.1053,
+     0.1053,
+     0.1053,
+     0.1053,
+     0.1053,
+     0.1579,
+     0.1579,
+     0.1579,
+     0.1579,
+     0.3684,
+     0.3684,
+     0.4737,
+     0.7368,
+     0.8421,
+     0.9474,
+     1.0
+    ]
+   },
+   "sessoes": {
+    "asns": 32,
+    "asns_de_grupos_com_acessos": 25,
+    "asns_sem_acessos_declarados": 7,
+    "grupos": 19
+   },
+   "uf": "SP"
+  },
+  "zb": {
+   "cdns": 0,
+   "distancia": {
+    "mais_proximo": {
+     "p50_km": 674,
+     "p80_km": 1362,
+     "p90_km": 1966
+    },
+    "mediana": {
+     "p50_km": 1060,
+     "p80_km": 1362,
+     "p90_km": 1966
+    }
+   },
+   "faixas": [
+    {
+     "ate_km": 25,
+     "com_sessao": 2,
+     "de_km": 0,
+     "em_nenhum_ptt": 1,
+     "grupos": 4,
+     "por_terceiros": 1,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 50,
+     "com_sessao": 0,
+     "de_km": 25,
+     "em_nenhum_ptt": 0,
+     "grupos": 0,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 100,
+     "com_sessao": 0,
+     "de_km": 50,
+     "em_nenhum_ptt": 0,
+     "grupos": 0,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 200,
+     "com_sessao": 0,
+     "de_km": 100,
+     "em_nenhum_ptt": 0,
+     "grupos": 0,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 400,
+     "com_sessao": 3,
+     "de_km": 200,
+     "em_nenhum_ptt": 3,
+     "grupos": 10,
+     "por_terceiros": 0,
+     "sem_asn": 1,
+     "sessao_em_outro_ptt": 4
+    },
+    {
+     "ate_km": 800,
+     "com_sessao": 2,
+     "de_km": 400,
+     "em_nenhum_ptt": 1,
+     "grupos": 3,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 1600,
+     "com_sessao": 4,
+     "de_km": 800,
+     "em_nenhum_ptt": 2,
+     "grupos": 8,
+     "por_terceiros": 2,
+     "sem_asn": 2,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": null,
+     "com_sessao": 2,
+     "de_km": 1600,
+     "em_nenhum_ptt": 2,
+     "grupos": 5,
+     "por_terceiros": 0,
+     "sem_asn": 1,
+     "sessao_em_outro_ptt": 1
+    }
+   ],
+   "fortes": {
+    "distancia": {
+     "mais_proximo": {
+      "p50_km": 674,
+      "p80_km": 1362,
+      "p90_km": 1966
+     },
+     "mediana": {
+      "p50_km": 1060,
+      "p80_km": 1362,
+      "p90_km": 1966
+     }
+    },
+    "faixas": [
+     {
+      "ate_km": 25,
+      "com_sessao": 2,
+      "de_km": 0,
+      "em_nenhum_ptt": 1,
+      "grupos": 4,
+      "por_terceiros": 1,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 50,
+      "com_sessao": 0,
+      "de_km": 25,
+      "em_nenhum_ptt": 0,
+      "grupos": 0,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 100,
+      "com_sessao": 0,
+      "de_km": 50,
+      "em_nenhum_ptt": 0,
+      "grupos": 0,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 200,
+      "com_sessao": 0,
+      "de_km": 100,
+      "em_nenhum_ptt": 0,
+      "grupos": 0,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 400,
+      "com_sessao": 3,
+      "de_km": 200,
+      "em_nenhum_ptt": 3,
+      "grupos": 10,
+      "por_terceiros": 0,
+      "sem_asn": 1,
+      "sessao_em_outro_ptt": 4
+     },
+     {
+      "ate_km": 800,
+      "com_sessao": 2,
+      "de_km": 400,
+      "em_nenhum_ptt": 1,
+      "grupos": 3,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 1600,
+      "com_sessao": 4,
+      "de_km": 800,
+      "em_nenhum_ptt": 2,
+      "grupos": 8,
+      "por_terceiros": 2,
+      "sem_asn": 2,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": null,
+      "com_sessao": 2,
+      "de_km": 1600,
+      "em_nenhum_ptt": 2,
+      "grupos": 5,
+      "por_terceiros": 0,
+      "sem_asn": 1,
+      "sessao_em_outro_ptt": 1
+     }
+    ],
+    "grupos": 13
+   },
+   "membros": 23,
+   "nome": "Tupãnópolis",
+   "perfil": {
+    "km": [
+     0,
+     10,
+     25,
+     50,
+     75,
+     100,
+     150,
+     200,
+     300,
+     400,
+     600,
+     800,
+     1200,
+     1600,
+     2400,
+     4000
+    ],
+    "mais_proximo": [
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.3846,
+     0.3846,
+     0.5385,
+     0.6923,
+     0.8462,
+     1.0,
+     1.0
+    ],
+    "mediana": [
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.1538,
+     0.3077,
+     0.6154,
+     0.8462,
+     1.0,
+     1.0
+    ]
+   },
+   "sessoes": {
+    "asns": 23,
+    "asns_de_grupos_com_acessos": 18,
+    "asns_sem_acessos_declarados": 5,
+    "grupos": 13
+   },
+   "uf": "RJ"
+  },
+  "zc": {
+   "cdns": 0,
+   "distancia": {
+    "mais_proximo": {
+     "p50_km": 700,
+     "p80_km": 982,
+     "p90_km": 1619
+    },
+    "mediana": {
+     "p50_km": 845,
+     "p80_km": 1850,
+     "p90_km": 2389
+    }
+   },
+   "faixas": [
+    {
+     "ate_km": 25,
+     "com_sessao": 1,
+     "de_km": 0,
+     "em_nenhum_ptt": 1,
+     "grupos": 3,
+     "por_terceiros": 0,
+     "sem_asn": 1,
+     "sessao_em_outro_ptt": 1
+    },
+    {
+     "ate_km": 50,
+     "com_sessao": 0,
+     "de_km": 25,
+     "em_nenhum_ptt": 0,
+     "grupos": 0,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 100,
+     "com_sessao": 0,
+     "de_km": 50,
+     "em_nenhum_ptt": 0,
+     "grupos": 0,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 200,
+     "com_sessao": 0,
+     "de_km": 100,
+     "em_nenhum_ptt": 0,
+     "grupos": 0,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 400,
+     "com_sessao": 0,
+     "de_km": 200,
+     "em_nenhum_ptt": 0,
+     "grupos": 0,
+     "por_terceiros": 0,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 0
+    },
+    {
+     "ate_km": 800,
+     "com_sessao": 3,
+     "de_km": 400,
+     "em_nenhum_ptt": 4,
+     "grupos": 14,
+     "por_terceiros": 1,
+     "sem_asn": 0,
+     "sessao_em_outro_ptt": 6
+    },
+    {
+     "ate_km": 1600,
+     "com_sessao": 2,
+     "de_km": 800,
+     "em_nenhum_ptt": 2,
+     "grupos": 7,
+     "por_terceiros": 1,
+     "sem_asn": 2,
+     "sessao_em_outro_ptt": 2
+    },
+    {
+     "ate_km": null,
+     "com_sessao": 1,
+     "de_km": 1600,
+     "em_nenhum_ptt": 2,
+     "grupos": 6,
+     "por_terceiros": 1,
+     "sem_asn": 1,
+     "sessao_em_outro_ptt": 2
+    }
+   ],
+   "fortes": {
+    "distancia": {
+     "mais_proximo": {
+      "p50_km": 700,
+      "p80_km": 982,
+      "p90_km": 1619
+     },
+     "mediana": {
+      "p50_km": 845,
+      "p80_km": 1850,
+      "p90_km": 2389
+     }
+    },
+    "faixas": [
+     {
+      "ate_km": 25,
+      "com_sessao": 1,
+      "de_km": 0,
+      "em_nenhum_ptt": 1,
+      "grupos": 3,
+      "por_terceiros": 0,
+      "sem_asn": 1,
+      "sessao_em_outro_ptt": 1
+     },
+     {
+      "ate_km": 50,
+      "com_sessao": 0,
+      "de_km": 25,
+      "em_nenhum_ptt": 0,
+      "grupos": 0,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 100,
+      "com_sessao": 0,
+      "de_km": 50,
+      "em_nenhum_ptt": 0,
+      "grupos": 0,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 200,
+      "com_sessao": 0,
+      "de_km": 100,
+      "em_nenhum_ptt": 0,
+      "grupos": 0,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 400,
+      "com_sessao": 0,
+      "de_km": 200,
+      "em_nenhum_ptt": 0,
+      "grupos": 0,
+      "por_terceiros": 0,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 0
+     },
+     {
+      "ate_km": 800,
+      "com_sessao": 3,
+      "de_km": 400,
+      "em_nenhum_ptt": 4,
+      "grupos": 14,
+      "por_terceiros": 1,
+      "sem_asn": 0,
+      "sessao_em_outro_ptt": 6
+     },
+     {
+      "ate_km": 1600,
+      "com_sessao": 2,
+      "de_km": 800,
+      "em_nenhum_ptt": 2,
+      "grupos": 7,
+      "por_terceiros": 1,
+      "sem_asn": 2,
+      "sessao_em_outro_ptt": 2
+     },
+     {
+      "ate_km": null,
+      "com_sessao": 1,
+      "de_km": 1600,
+      "em_nenhum_ptt": 2,
+      "grupos": 6,
+      "por_terceiros": 1,
+      "sem_asn": 1,
+      "sessao_em_outro_ptt": 2
+     }
+    ],
+    "grupos": 7
+   },
+   "membros": 11,
+   "nome": "Guaraniópolis",
+   "perfil": {
+    "km": [
+     0,
+     10,
+     25,
+     50,
+     75,
+     100,
+     150,
+     200,
+     300,
+     400,
+     600,
+     800,
+     1200,
+     1600,
+     2400,
+     4000
+    ],
+    "mais_proximo": [
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.5714,
+     0.8571,
+     0.8571,
+     0.8571,
+     1.0
+    ],
+    "mediana": [
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.1429,
+     0.4286,
+     0.7143,
+     0.7143,
+     0.8571,
+     1.0
+    ]
+   },
+   "sessoes": {
+    "asns": 11,
+    "asns_de_grupos_com_acessos": 9,
+    "asns_sem_acessos_declarados": 2,
+    "grupos": 7
+   },
+   "uf": "PR"
+  }
+ },
+ "situacoes": [
+  "com_sessao",
+  "por_terceiros",
+  "sessao_em_outro_ptt",
+  "em_nenhum_ptt",
+  "sem_asn"
+ ],
+ "snapshot_date": "2026-09-20",
+ "totais": {
+  "acessos": 431257,
+  "acessos_sem_asn": 3000,
+  "acessos_sem_centroide": 0,
+  "fortes": {
+   "grupos": 30,
+   "grupos_com_sessao_em_algum_ptt": 21,
+   "grupos_sem_asn": 4
+  },
+  "grupos": 30,
+  "grupos_com_sessao_em_algum_ptt": 21,
+  "grupos_sem_asn": 4
+ }
+}

@@ -27,11 +27,12 @@ def fake_pix_cadastro():
 
 
 def patch_area_influencia(mp):
-    """Entradas de `config/` dos produtos `area_influencia_ptt` e `influencia_ptt` trocadas pelas do dataset sintético (no pipeline, no compare e no replay)."""
+    """Entradas de `config/` dos produtos `area_influencia_ptt`, `influencia_ptt` e `adesao_ptt` trocadas pelas do dataset sintético (no pipeline, no compare e no replay)."""
     from products.area_influencia_ptt import build as area_influencia
+    from products.adesao_ptt import build as adesao
     from products.influencia_ptt import build as influencia
 
-    for mod in (area_influencia, influencia):
+    for mod in (area_influencia, influencia, adesao):
         mp.setattr(mod, "carregar_centroides", fake_centroides)
         mp.setattr(mod, "carregar_pix", fake_pix_cadastro)
         mp.setattr(mod, "carregar_referencia", lambda: {})
@@ -101,6 +102,9 @@ def run_pipeline(base, date, monkeypatch):
     from products.influencia_ptt import build as influencia
 
     influencia.publicar_influencia(base, date, log)                    # influência estimada (depois de prefixos_ptt, rs_policy, cdns e grupos)
+    from products.adesao_ptt import build as adesao
+
+    adesao.publicar_adesao(base, date, log)                            # grupos com sessão própria por distância (depois da influência)
     coleta_checks.refresh_manifest(base, date, log, checksums=True)    # o manifesto passa a conter o arquivo novo
     return result
 

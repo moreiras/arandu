@@ -1,0 +1,22 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: adesao_ptt
+nome: Grupos com sessão própria nos PTTs, por distância
+ordem: -43
+modulo: products.adesao_ptt.build
+aceita_force: true
+memoria_mb: 400   # pico de 239 MiB medido no snapshot real (2026-12-01), com folga
+produtos:
+- adesao_ptt
+depois_de:
+- sici
+- asn_indice
+- ixp_indice
+- cdns
+- grupos_societarios
+- influencia_ptt
+politica_falha: opcional
+replay: true
+replay_se_publicado: territorio/adesao_ptt.json.gz
+descricao: 'Passo do build do snapshot: por PTT do IX.br, a que distância estão os grupos econômicos das operadoras com acessos de banda larga fixa que têm sessão própria
+  (vizinho direto do route server) e quantos grupos há a cada distância sem sessão ali (com prefixo por terceiros, com sessão em outro PTT ou em nenhum). Só contagens medidas,
+  sem estimar adesão; parâmetros fixos em config/adesao_ptt.yaml.'

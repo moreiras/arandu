@@ -416,6 +416,10 @@ def _run_stages(work: Path, date: str, stages: tuple[str, ...], log, original: P
                 from products.influencia_ptt import build as influencia
 
                 influencia.publicar_influencia(work, date, log)
+            if original is None or (original / "territorio" / "adesao_ptt.json.gz").exists():      # grupos com sessão própria por distância (depois da influência)
+                from products.adesao_ptt import build as adesao
+
+                adesao.publicar_adesao(work, date, log)
             coleta_checks.refresh_manifest(work, date, log, checksums=True)
     return timings
 

@@ -1,4 +1,4 @@
-# Parâmetros dos participantes diretos por distância (produto `adesao_ptt`). São fixos: mudança aqui muda a série, suba
+# Parâmetros dos grupos com sessão própria por distância (produto `adesao_ptt`). São fixos: mudança aqui muda a série, suba
 # `metodo_versao` e registre no CHANGELOG.
 
 metodo_versao: 1

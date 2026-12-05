@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Participantes diretos de cada PTT do IX.br por distância: a que distância estão os grupos econômicos com sessão própria e os que não têm.
+"""Grupos com sessão própria em cada PTT do IX.br, por distância: a que distância estão os grupos econômicos com sessão própria e os que não têm.
 
 Responde, por PTT, a duas perguntas: a que distância estão os provedores de acesso diretamente conectados, e quantos provedores há
 a cada distância que ainda não têm sessão própria. Só contagens medidas: o produto não estima quantos vão aderir.
@@ -241,7 +241,7 @@ def datas_para_retropreencher(base: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Participantes diretos dos PTTs do IX.br por distância")
+    p = argparse.ArgumentParser(description="Grupos com sessão própria nos PTTs do IX.br, por distância")
     p.add_argument("--date", default=None)
     p.add_argument("--force", action="store_true", help="aceito por compatibilidade com o executor; o produto é sempre recalculado")
     p.add_argument("--retropreencher", action="store_true", help="gera o arquivo nas datas já publicadas que têm os insumos e ainda não o têm (aditivo)")
@@ -254,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             publicar_adesao(base, d, log)
         except Exception:
-            log.exception("falha no cálculo dos participantes diretos por distância", date=d)
+            log.exception("falha no cálculo dos grupos com sessão própria por distância", date=d)
             falhou = True
     return 1 if falhou else 0
 

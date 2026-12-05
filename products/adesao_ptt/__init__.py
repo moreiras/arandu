@@ -3,4 +3,4 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Produto `adesao_ptt`: participantes diretos de cada PTT do IX.br por distância, com o grupo econômico como unidade."""
+"""Produto `adesao_ptt`: grupos com sessão própria em cada PTT do IX.br, por distância, com o grupo econômico como unidade."""
