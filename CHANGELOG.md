@@ -1,5 +1,13 @@
 # Notas de versão
 
+## v2.2.98 (cobertura dos contratos públicos descrita como é, 2026-12-05)
+
+- **Contratos públicos, descrição da cobertura:** a fonte era descrita como "espelho do PNCP". A API de dados abertos consultada só devolve as
+  contratações da Lei 14.133 realizadas no sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam); contratação
+  publicada no PNCP por outra plataforma não aparece. O texto foi corrigido no catálogo, no aviso e nos limites dos arquivos publicados
+  (`fonte.nome` passa a ser "Compras.gov.br (dados abertos), Lei 14.133"), nas descrições das rotas e da tool `operadora_contratos` e no
+  site, onde os blocos passam a se chamar "Contratos públicos (Compras.gov.br)". Nenhuma chave, rota ou número muda.
+
 ## v2.2.97 (sessões próprias por distância e potencial por PTT, 2026-12-05)
 
 - **Produto novo `adesao_ptt`** (`territorio/adesao_ptt.json.gz` e `territorio/adesao_ptt_grupos.json.gz`): para cada PTT, a que
