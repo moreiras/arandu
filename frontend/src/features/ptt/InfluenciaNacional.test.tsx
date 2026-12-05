@@ -55,7 +55,7 @@ describe('aba Influência estimada em /ixps (snapshot com o modelo)', () => {
     expect(kpis.textContent).not.toContain('Medido ÷ explicado')                 // só 3 PTTs com razão: sem cartão de faixa
     const fora = screen.getByTestId('influencia-fora')
     expect(within(fora).getAllByRole('row')).toHaveLength(5)
-    expect(fora.textContent).toContain('Prefixo que não aparece em nenhum PTT')
+    expect(fora.textContent).toContain('Endereços que a operadora não anuncia em nenhum PTT')
     const ordem = [kpis, fora, screen.getByTestId('resumo-em-texto'), screen.getByTestId('fontes-e-datas')]
     for (let i = 1; i < ordem.length; i++) expect(ordem[i - 1].compareDocumentPosition(ordem[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const comoLer = screen.getByTestId('como-ler-influencia').textContent ?? ''
@@ -92,7 +92,7 @@ describe('aba Influência estimada em /ixps (snapshot com o modelo)', () => {
     const r = ultimo().rotulo('9900002', 'Tupãnópolis', 'RJ')
     expect(r).toContain('Tupãnópolis/RJ: 3.000 acessos')
     expect(r).toContain('Tupãnópolis 40%, Arandurápolis 26,7%')
-    expect(r).toContain('fora do IX.br: prefixo fora dos PTTs 20%')
+    expect(r).toContain('fora do IX.br: endereços fora dos PTTs 20%')
   })
 
   it('tabela por PTT ordenável, com "—" para valor ausente', async () => {

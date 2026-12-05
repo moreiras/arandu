@@ -1,5 +1,12 @@
 # Notas de versão
 
+## v2.2.96 (motivos de "fora do IX.br" mais claros, 2026-12-05)
+
+- **Influência estimada, motivos de "fora do IX.br":** os quatro rótulos passam a dizer quem está ausente de onde ("Operadora sem rede
+  própria identificada", "Rede que não anuncia endereços na Internet", "Endereços que a operadora não anuncia em nenhum PTT" e
+  "Conteúdo ausente dos PTTs em que a operadora está"), e o "Como ler" explica cada um com um exemplo. O verbete do glossário acompanha.
+  As chaves da API e do MCP não mudam.
+
 ## v2.2.95 (curva de alcance, 2026-12-05)
 
 - **Página do PTT, curva de alcance:** os rótulos "P50" e "P80" das linhas de referência eram desenhados sobre o título do gráfico. O

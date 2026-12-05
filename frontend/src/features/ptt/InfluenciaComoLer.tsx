@@ -4,7 +4,7 @@
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { Link } from '../../components/layout/LinkDatado'
-import { formatarRazao, rotuloFonte, rotuloMetodo } from '../../lib/influencia'
+import { EXPLICACAO_MOTIVO_FORA, formatarRazao, MOTIVOS_FORA, ROTULO_MOTIVO_FORA, rotuloFonte, rotuloMetodo } from '../../lib/influencia'
 import { formatarBps } from '../../lib/trafego'
 import type { InfluenciaMeta } from '../../types/influencia'
 
@@ -33,6 +33,17 @@ export function ComoLerInfluencia({ d }: { d: InfluenciaMeta }) {
           ))}
         </dl>
       )}
+      <div data-testid="como-ler-motivos-fora">
+        <p><strong>Por que parte dos acessos fica fora do IX.br.</strong> É uma descrição do caminho que o modelo consegue observar, não uma avaliação da operadora. Há quatro motivos.</p>
+        <dl className="mt-1 space-y-1.5">
+          {MOTIVOS_FORA.map((k) => (
+            <div key={k}>
+              <dt className="font-medium text-gray-800">{ROTULO_MOTIVO_FORA[k]}</dt>
+              <dd>{EXPLICACAO_MOTIVO_FORA[k]}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
       <p>
         Parâmetros globais do modelo (versão {d.metodo_versao}):
         {p.vinculo ? ` vínculo por ${p.vinculo};` : ''}
