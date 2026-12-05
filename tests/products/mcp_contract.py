@@ -60,6 +60,7 @@ OVERRIDE = {
     "operadora_financiamento": lambda c: {"cnpj": c["cnpj_financiamento"]},
     "operadora_sancoes": lambda c: {"cnpj": c["cnpj_financiamento"]},
     "operadora_contratos": lambda c: {"cnpj": c["cnpj_contratos"]},
+    "uf_contratos": lambda c: {"uf": c["uf_contratos"]},
     "grupo_perfil": lambda c: {"grupo_id": c["grupo_id"], "blocos": ["mercado", "regulatorio", "tecnico", "relacoes"]},
 }
 

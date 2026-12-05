@@ -662,3 +662,19 @@ def test_lista_de_adesao_pela_rest_e_pelo_mcp_mascara_nome_e_empresa_de_ei_e_mei
         m = _run(srv.mcp.call_tool("ixp_adesao", {"code": code, "lista": True, "limit": 300}))
         assert not _achados(json.dumps(m, default=str, ensure_ascii=False)), code
     assert all(visto.values()), visto
+
+
+def test_fornecedores_da_uf_pela_rest_e_pelo_mcp_mascaram_nome_e_empresa_de_ei_e_mei(cliente, srv, mundo):
+    """`/contratos/ufs/{uf}` e a tool `uf_contratos(uf=)` servem `cnpj` e `empresa` por fornecedor: os titulares plantados vendem telecom no ES e saem pelo rótulo (EI) e pela fantasia (MEI)."""
+    (asn_a, cnpj_a), (_, cnpj_b) = mundo[2]["a"], mundo[2]["b"]
+    rotulo_a = f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)"
+    r = cliente.get("/api/v1/contratos/ufs/ES", headers=ALLOWED, params={"limit": 500})
+    assert r.status_code == 200, r.text
+    assert not _achados(r.text), _achados(r.text)
+    vistos = {f["cnpj"]: f["empresa"] for f in r.json()["fornecedores"]}
+    assert cnpj_a in vistos and cnpj_b in vistos, "os titulares plantados não estão entre os fornecedores do ES"
+    assert (vistos[cnpj_a] or "").startswith(rotulo_a) and (vistos[cnpj_b] or "").startswith(FANTASIA_B), vistos
+    m = _texto_da_tool(srv, "uf_contratos", {"uf": "ES", "limit": 300})
+    assert not _achados(m)
+    assert rotulo_a in m and FANTASIA_B in m
+    assert not _achados(_texto_da_tool(srv, "uf_contratos", {}))
