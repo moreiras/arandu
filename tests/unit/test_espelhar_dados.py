@@ -91,3 +91,15 @@ def test_origem_sem_snapshot_aborta_sem_apagar_o_destino(tmp_path):
     r = _rodar(origem, destino, "--forcar")
     assert r.returncode == 1
     assert (destino / "published/2026-11-15/manifest.json").exists()
+
+
+def test_nao_cria_wal_nem_shm_na_origem(tmp_path):
+    """Abrir o banco original no host cria -wal/-shm com o dono e o umask do host e tira da API a escrita (oauth.db, 2026-11-29)."""
+    origem, con = _origem(tmp_path)
+    con.close()                                    # última conexão fechada: o SQLite remove -wal e -shm
+    antes = sorted(p.name for p in (origem / "auth").iterdir())
+    assert not any(n.endswith(("-wal", "-shm")) for n in antes)
+    r = _rodar(origem, tmp_path / "destino")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert sorted(p.name for p in (origem / "auth").iterdir()) == antes
+    assert sqlite3.connect(tmp_path / "destino/auth/contas.db").execute("select id from contas").fetchall() == [(7,)]
