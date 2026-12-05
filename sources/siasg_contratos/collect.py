@@ -3,9 +3,9 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Contratos públicos: resultados de itens da Lei 14.133 publicados no PNCP, por CNPJ de fornecedor de telecom, em rodízio.
+"""Contratos públicos: resultados de itens da Lei 14.133 realizados no sistema Compras.gov.br, por CNPJ de fornecedor de telecom, em rodízio.
 
-Fonte: API aberta e sem chave `dadosabertos.compras.gov.br` (espelho do PNCP). Uma consulta por CNPJ de matriz (`niFornecedor` aceita só o CNPJ de 14 dígitos: a filial é outro fornecedor e
+Fonte: API aberta e sem chave `dadosabertos.compras.gov.br` (só contratação feita no sistema Compras.gov.br; a publicada no PNCP por outra plataforma não aparece). Uma consulta por CNPJ de matriz (`niFornecedor` aceita só o CNPJ de 14 dígitos: a filial é outro fornecedor e
 não entra) e período (`dataResultadoPncpInicial/Final`, obrigatórias), páginas de 500 itens. O universo é o de `core.universo_telecom` em duas faixas: "A" = raiz que declara acessos
 no SICI (fixo ou móvel) no mês de referência, relida a cada `SIASG_INTERVALO_A_DIAS` (7); "B" = o resto do universo (outorga ou CNAE 61 sem acessos declarados), a cada `SIASG_INTERVALO_B_DIAS` (56).
 
@@ -328,7 +328,7 @@ def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, f
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Contratos públicos (Compras.gov.br / PNCP, Lei 14.133) por fornecedor de telecom, em rodízio")
+    p = argparse.ArgumentParser(description="Contratos públicos (Compras.gov.br, Lei 14.133) por fornecedor de telecom, em rodízio")
     p.add_argument("--date", default=today_str())
     p.add_argument("--force", action="store_true", help="aceito por compatibilidade com o executor; a coleta é sempre incremental (repetir continua de onde parou)")
     p.add_argument("--fornecedores", type=int, default=None, help="raízes de CNPJ a ler nesta execução (padrão: SIASG_FORNECEDORES_POR_EXECUCAO ou 1500)")

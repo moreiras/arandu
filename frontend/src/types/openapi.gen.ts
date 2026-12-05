@@ -1578,7 +1578,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Operadoras com contratação de órgão sediado no município (PNCP)
+         * Operadoras com contratação de órgão sediado no município (Compras.gov.br)
          * @description Para um município (código IBGE de 7 dígitos), contratações, itens e valor homologado das operadoras cujo contratante é um órgão **sediado** no município, e as até 20 operadoras de maior valor registrado.
          *     O município é o do órgão comprador (detalhe da contratação ou unidade de compra), **não o local de entrega** do serviço, e a ordem é por valor numa leitura parcial (rodízio): não é ranking de mercado nem
          *     prova de que a operadora atende o município. 404 quer dizer "sem contratação nas leituras", não "sem contratação".
@@ -1600,12 +1600,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Contratos públicos (PNCP) de uma operadora, pela raiz do CNPJ
-         * @description Resultados de itens de contratação publicados no PNCP (Lei 14.133, espelhados no Compras.gov.br) em que a raiz do CNPJ é a fornecedora: itens, contratações, órgãos, **valor homologado** (sem os itens
+         * Contratos públicos (Compras.gov.br) de uma operadora, pela raiz do CNPJ
+         * @description Resultados de itens de contratação da Lei 14.133 realizados no sistema Compras.gov.br (cada contratação lida também está publicada no PNCP) em que a raiz do CNPJ é a fornecedora: itens, contratações, órgãos, **valor homologado** (sem os itens
          *     cancelados, contados à parte), séries por ano, UF e esfera, órgãos principais e as 20 contratações mais recentes. Aceita a raiz (8 dígitos) ou o CNPJ completo.
          *
-         *     Cada linha é um resultado publicado, não um contrato assinado nem um pagamento. A coleta consulta só o CNPJ de matriz e roda em rodízio de dias: `lida_em` e `idade_dias` dizem quando a raiz foi lida e
-         *     `cobertura` quanto do universo já foi. `resultado = sem_resultado_na_consulta` quer dizer que a raiz foi lida e o PNCP não devolveu item (com a data); 404 quer dizer "ainda sem leitura", não "sem contratos".
+         *     Cada linha é um resultado publicado, não um contrato assinado nem um pagamento. A cobertura é só a do sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam): contratação publicada no PNCP por outra plataforma não aparece. A coleta consulta só o CNPJ de matriz e roda em rodízio de dias: `lida_em` e `idade_dias` dizem quando a raiz foi lida e
+         *     `cobertura` quanto do universo já foi. `resultado = sem_resultado_na_consulta` quer dizer que a raiz foi lida e o Compras.gov.br não devolveu item (com a data); 404 quer dizer "ainda sem leitura", não "sem contratos".
          *     Esfera, município e objeto só existem para as contratações já detalhadas. Dados abertos pela LAI e pela Lei 14.133, sem licença nominal publicada (`licenca`).
          */
         get: operations["contratos_operadora_api_v1_contratos_operadoras__cnpj__get"];
@@ -1626,7 +1626,7 @@ export interface paths {
         };
         /**
          * Contratos públicos de operadoras: cobertura do rodízio e totais por ano, UF e esfera
-         * @description Cobertura da coleta (raízes lidas e sem leitura, datas da leitura mais antiga e mais recente, contratações detalhadas) e totais do que foi lido, por ano, UF e esfera (como informada no PNCP). Sem ranking de
+         * @description Cobertura da coleta (raízes lidas e sem leitura, datas da leitura mais antiga e mais recente, contratações detalhadas) e totais do que foi lido, por ano, UF e esfera (como informada na fonte). Sem ranking de
          *     fornecedor. A soma só inclui o que já foi lido: raiz sem leitura não entra como zero. `uf` restringe ao total da UF do órgão.
          */
         get: operations["contratos_resumo_api_v1_contratos_resumo_get"];
@@ -2037,10 +2037,10 @@ export interface paths {
         /**
          * Um grupo societário consolidado (composição, mercado, rede, crédito, sanções e contratos)
          * @description Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,
-         *     municípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (PNCP) **das empresas do grupo**.
+         *     municípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (Compras.gov.br) **das empresas do grupo**.
          *
          *     **Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero
-         *     (o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`
+         *     (o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do Compras.gov.br). `grupo_id` é o de `GET /grupos`
          *     (`ind_<cnpj básico>` para empresa individual).
          *     O grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):
          *     a ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas

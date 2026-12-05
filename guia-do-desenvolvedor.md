@@ -64,7 +64,7 @@ contratos, cenários plantados e regras de negócio).
 - A política editorial vale para interface, API e MCP: só dados e comparações, sem juízo de valor,
   causa ou intenção ("sem declaração", não "omitiu"); ranking nominal só com dado medido ou declarado e regra visível; inferido de
   risco alto para a empresa não entra em ranking nominal; a revisão humana é da metodologia, não de cada resultado.
-- **Linguagem de evidência** para achados negativos ("sessões Spoofer observadas", "resultado de item publicado no PNCP,
+- **Linguagem de evidência** para achados negativos ("sessões Spoofer observadas", "resultado de item do Compras.gov.br,
   consultado em …"). Ausência de dado não é "rede limpa".
 - Governança antes da exposição: política, direito de resposta e privacidade entram antes do primeiro dado que os exija.
 - Nomes de empresa são publicados como vêm da fonte.

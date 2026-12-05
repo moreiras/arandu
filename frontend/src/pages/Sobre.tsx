@@ -29,7 +29,7 @@ const INSTITUICOES: { grupo: string; itens: { nome: string; o_que: string; nota?
     grupo: 'Reguladores e governo',
     itens: [
       { nome: 'Anatel', o_que: 'outorgas (SCM, SMP, STFC, SeAC), acessos (SICI), estações, qualidade, reclamações, multas, satélites, FUST e atribuição de faixas' },
-      { nome: 'Governo federal', o_que: 'Receita Federal: cadastro e quadro societário do CNPJ; CGU: sanções (CEIS e CNEP); Compras.gov.br (PNCP): contratos; BNDES: financiamentos; Consumidor.gov.br: reclamações' },
+      { nome: 'Governo federal', o_que: 'Receita Federal: cadastro e quadro societário do CNPJ; CGU: sanções (CEIS e CNEP); Compras.gov.br: contratos; BNDES: financiamentos; Consumidor.gov.br: reclamações' },
       { nome: 'IBGE', o_que: 'malhas municipal e rodoviária, Censo e PNAD' },
       { nome: 'ANEEL', o_que: 'linhas de transmissão de alta tensão (SIGEL)' },
     ],

@@ -1018,7 +1018,7 @@ export function fetchFinanciamentoOperadora(cnpj: string, date?: string): Promis
   return get(`/api/v1/financiamento/operadoras/${cnpj}`, { date, opcional: true })
 }
 
-/** Contratos públicos da operadora (PNCP). `opcional`: 204 (sem erro no console) se a raiz ainda não foi lida pelo rodízio. */
+/** Contratos públicos da operadora (Compras.gov.br). `opcional`: 204 (sem erro no console) se a raiz ainda não foi lida pelo rodízio. */
 export function fetchContratosOperadora(cnpj: string, date?: string): Promise<ContratosOperadora> {
   return get(`/api/v1/contratos/operadoras/${cnpj}`, { date, opcional: true })
 }

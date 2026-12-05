@@ -3,10 +3,10 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Contratos públicos: constantes e funções puras sobre a API de dados abertos do Compras.gov.br (espelho do PNCP, Lei 14.133).
+"""Contratos públicos: constantes e funções puras sobre a API de dados abertos do Compras.gov.br (Lei 14.133). A API só devolve contratação realizada no sistema Compras.gov.br; a publicada no PNCP por outra plataforma não aparece.
 
 Só pessoa jurídica entra: o `niFornecedor` de 14 dígitos. Fornecedor pessoa física (CPF), servidor e representante ficam de fora por construção
-(`item_compacto` devolve None). Cada item é um RESULTADO de item de contratação publicado no PNCP; não é, por si, um contrato assinado nem um pagamento.
+(`item_compacto` devolve None). Cada item é um RESULTADO de item de contratação (também publicado no PNCP); não é, por si, um contrato assinado nem um pagamento.
 """
 from __future__ import annotations
 

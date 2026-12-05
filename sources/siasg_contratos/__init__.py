@@ -3,4 +3,4 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Contratos públicos (Compras.gov.br / PNCP, Lei 14.133) por fornecedor de telecom em rodízio."""
+"""Contratos públicos (Compras.gov.br, Lei 14.133) por fornecedor de telecom em rodízio."""

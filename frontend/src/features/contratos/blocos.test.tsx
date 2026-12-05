@@ -11,10 +11,10 @@ import type { ContratosCabecalho, ContratosMunicipio, ContratosOperadora } from 
 
 const cab: ContratosCabecalho = {
   snapshot_date: '2026-11-10', coletado_em: '2026-11-10T03:00:00+00:00', natureza: 'fato_publicado', licenca: 'dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada',
-  aviso: 'Cada linha é um resultado de item publicado no PNCP; não é, por si, contrato assinado nem pagamento.', limites: 'Só a Lei 14.133; só a matriz.',
+  aviso: 'Cada linha é um resultado de item publicado no Compras.gov.br; não é, por si, contrato assinado nem pagamento.', limites: 'Só a Lei 14.133; só a matriz.',
   cobertura: { raizes_no_universo: 20900, raizes_faixa_a: 9000, raizes_com_leitura: 4200, raizes_sem_leitura: 16700, raizes_com_resultado: 800, raizes_incompletas: 0, leitura_mais_antiga: '2026-11-08', leitura_mais_recente: '2026-11-10', janela_inicio: '2021-04-01',
     itens: 5000, contratacoes: 1500, contratacoes_com_detalhe: 600, contratacoes_com_municipio: 1500, municipios_com_contratacao: 300 },
-  fonte: { nome: 'Compras.gov.br (dados abertos), espelho do PNCP, Lei 14.133', url: 'https://dadosabertos.compras.gov.br', licenca: 'dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada', consultado_em: '2026-11-10' },
+  fonte: { nome: 'Compras.gov.br (dados abertos), Lei 14.133', url: 'https://dadosabertos.compras.gov.br', licenca: 'dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada', consultado_em: '2026-11-10' },
 }
 const op = (o: Partial<ContratosOperadora>): ContratosOperadora => ({
   ...cab, raiz: '11222333', nome: 'FIBRA UM LTDA', cnpj_consultado: '11222333000181', faixa: 'A', lida_em: '2026-11-08', idade_dias: 2, desde: '2021-04-01', incompleto: false,

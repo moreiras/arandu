@@ -5,7 +5,7 @@
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """Tool de contratos públicos do MCP: `operadora_contratos`.
 
-Mesma fonte da rota `/contratos/operadoras/{cnpj}` (`api.services.contratos` sobre `contratos/operadoras.json.gz`). Resultados de itens publicados no PNCP, não contratos assinados nem pagamentos.
+Mesma fonte da rota `/contratos/operadoras/{cnpj}` (`api.services.contratos` sobre `contratos/operadoras.json.gz`). Resultados de itens do Compras.gov.br, não contratos assinados nem pagamentos.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from mcp_server.contexto import _resolve, _store, mcp
 
 @mcp.tool()
 def operadora_contratos(cnpj: str, date: Optional[str] = None) -> dict:
-    """Contratos públicos de uma operadora (raiz do CNPJ): resultados de itens publicados no PNCP (Lei 14.133, Compras.gov.br) com valor homologado, órgãos, UF, ano, esfera e as 20 contratações mais recentes.
+    """Contratos públicos de uma operadora (raiz do CNPJ): resultados de itens da Lei 14.133 realizados no sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam; contratação publicada no PNCP por outra plataforma não aparece) com valor homologado, órgãos, UF, ano, esfera e as 20 contratações mais recentes.
 
     É resultado publicado, NÃO contrato assinado nem pagamento. Coleta em rodízio e só do CNPJ de matriz: leia `lida_em`/`idade_dias` e `cobertura`. `resultado=sem_resultado_na_consulta` = lida e sem item (com a data);
     `resultado=sem_leitura` = ainda sem leitura, NÃO "sem contratos". Esfera, município (do órgão, não da entrega) e objeto só nas contratações detalhadas. Sem ranking. Cite a fonte, a data da leitura e o snapshot.

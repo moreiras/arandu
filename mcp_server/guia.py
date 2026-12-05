@@ -38,7 +38,7 @@ TAREFAS: list[tuple[str, tuple[str, ...], str]] = [
     ("Interconexão de um AS (origina sem ser direto, route servers, rejeições)", ("asn_interconexao",), "só fatos observados; peering bilateral não é visível."),
     ("Grupo econômico com mercado, regulatório e técnico", ("grupo_perfil",), "grupo inferido, `grau` por empresa e `somas_fortes`; `blocos=[mercado,regulatorio,tecnico]`; sem ranking por multa."),
     ("Crédito público e sanções de uma operadora", ("operadora_financiamento", "operadora_sancoes"), ""),
-    ("Contratos públicos de uma operadora (PNCP)", ("operadora_contratos",), ""),
+    ("Contratos públicos de uma operadora (Compras.gov.br)", ("operadora_contratos",), ""),
     ("Bloqueios medidos (OONI)", ("asn_bloqueios",), ""),
     ("IPv6, tráfego e BGP (Cloudflare Radar)", ("asn_radar", "uf_radar"), ""),
     ("Serviços expostos (Shodan, só contagens)", ("asn_exposicao",), "`asn=` ou `uf=`; não prova vulnerabilidade."),
@@ -117,7 +117,7 @@ COMO ESCOLHER (pela pergunta):
    ixp_externo/ixp_portas (PTTs fora do IX.br), cdn_presenca (CDNs nos PTTs).
 6. Operadora e mercado (Anatel) → operadora_acessos (assinantes de uma), operadora_ranking (maiores), historico_acessos (série mensal),
    municipio_banda_larga (quem atende a cidade), operadora_divergencia (APNIC × Anatel), operadora_grupo/grupo_perfil (grupo econômico),
-   operadora_financiamento (BNDES), operadora_sancoes (CEIS/CNEP), operadora_contratos (PNCP), operadora_alcance (usuários via PTTs, com a
+   operadora_financiamento (BNDES), operadora_sancoes (CEIS/CNEP), operadora_contratos (Compras.gov.br), operadora_alcance (usuários via PTTs, com a
    lista de ASNs), outorga_lista/outorga_detalhe (SCM, SMP, STFC, SeAC).
 7. Tempo → historico_snapshots (datas), historico_serie (série de uma entidade), historico_mudancas (eventos entre snapshots).
 8. Lugar → municipio_resolver (coordenadas de cidade), infra_proximos (cabos e linhas perto de um ponto), facility_lista/facility_detalhe

@@ -174,7 +174,7 @@ DESCRICOES: dict[str, str] = {
         '(campo asns). Args: asns.'
     ),
     'operadora_contratos': (
-        'Contratos públicos (resultados no PNCP) de uma operadora (raiz do CNPJ): valor homologado, órgãos, ano. '
+        'Contratos públicos (itens do Compras.gov.br, não todo o PNCP) de uma operadora (raiz do CNPJ): valor homologado, órgãos, ano. '
         '`resultado="sem_leitura"` = ainda não lida (não quer dizer sem contratos). Args: cnpj.'
     ),
     'operadora_detalhe': (

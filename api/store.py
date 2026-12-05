@@ -317,7 +317,7 @@ class Store:
         self._decix_rs = DecixRsRepo(self._pub)                 # DE-CIX Rio e São Paulo nos route servers
         self._bloqueios = BloqueiosRepo(self._pub)                # bloqueios medidos pelo OONI, por ASN
         self._radar = RadarRepo(self._pub)                        # Cloudflare Radar por ASN e UF
-        self._contratos = ContratosRepo(self._pub)                # contratos públicos (PNCP) por operadora e município
+        self._contratos = ContratosRepo(self._pub)                # contratos públicos (Compras.gov.br) por operadora e município
         self._exposicao = ExposicaoRepo(self._pub)                # exposição de serviços (Shodan) por ASN e UF
         self._as2org = As2orgRepo(self._pub)                    # organização por ASN e abuso agregado
         self._transito = TransitoRepo(self._pub)                # trânsito por UF e cone de clientes

@@ -42,7 +42,7 @@ export interface OperadoraCtx {
   cadastro?: CadastroOperadora | null
   /** Crédito público (BNDES) e sanções (CEIS/CNEP) da operadora (`/financiamento/operadoras/{cnpj}`). */
   financiamento?: FinanciamentoOperadora | null
-  /** Contratos públicos (PNCP) da operadora, em rodízio de coleta (`/contratos/operadoras/{cnpj}`). */
+  /** Contratos públicos (Compras.gov.br) da operadora, em rodízio de coleta (`/contratos/operadoras/{cnpj}`). */
   contratos?: ContratosOperadora | null
 }
 

@@ -60,7 +60,7 @@ Convenção: `build.py` é o ponto de entrada (`python -m products.<pasta>.build
 | `cadastro_empresas/` | `cadastro_empresas` | Cadastro das empresas de telecom (Receita Federal) cruzado com o SICI. |
 | `grupos_societarios/` | `grupos_societarios` | Grupos societários a partir do quadro de sócios (sem sócios pessoa física). |
 | `financiamento_sancoes/` | `financiamento_sancoes` | Crédito público (BNDES) e sanções (CEIS e CNEP) por operadora. |
-| `contratos/` | `contratos` | Contratos públicos de operadoras (PNCP). |
+| `contratos/` | `contratos` | Contratos públicos de operadoras (Compras.gov.br). |
 | `cetic/` | `cetic` | Tabelas oficiais das pesquisas TIC do Cetic.br em formato longo. |
 | `mapas_prefixos/` | `mapas_prefixos` | GeoJSON de prefixos e ASNs e curvas de Hilbert do espaço IP; tabela colunar dos prefixos globais; camadas de prefixos de cada PTT (`maps/ixp_prefixes/`, `ixp_prefixos.py`, que também preenche snapshots já publicados). |
 | `mapas_infraestrutura/` | `mapas_infraestrutura` | Camadas de infraestrutura: cabos submarinos, enlaces, linhas de transmissão e rodovias. |

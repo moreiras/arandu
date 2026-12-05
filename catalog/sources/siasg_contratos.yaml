@@ -1,11 +1,11 @@
 # Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
 id: siasg_contratos
-nome: Compras.gov.br (PNCP, Lei 14.133) — resultados de itens por fornecedor de telecom, em rodízio
+nome: Compras.gov.br (Lei 14.133) — resultados de itens por fornecedor de telecom, em rodízio
 tipo: bruta
 ativa: true
 modulo: sources.siasg_contratos.collect
 publicavel: true
-descricao: 'Resultados de itens de contratações da Lei 14.133 publicados no PNCP e espelhados na API de dados abertos do Compras.gov.br, uma consulta por CNPJ de matriz do universo de telecom (outorgas, SICI e CNAE 61 da Receita) e
+descricao: 'Resultados de itens de contratações da Lei 14.133 realizados no sistema Compras.gov.br e devolvidos pela sua API de dados abertos (cada contratação lida também está publicada no PNCP; contratação publicada no PNCP por outra plataforma não aparece), uma consulta por CNPJ de matriz do universo de telecom (outorgas, SICI e CNAE 61 da Receita) e
   período, em rodízio de dias: faixa A (declara acessos no SICI) relida a cada 7 dias, faixa B (o resto das outorgas) a cada 56 e faixa C (CNAE 61 como atividade principal, estabelecimento ativo, sem outorga nem SICI; ~44 mil raízes) a cada 112. A primeira leitura de cada raiz é só a janela mais recente (360 dias; a API recusa período maior que 365) e o histórico até a Lei 14.133 entra depois, uma janela mais antiga por visita, com o orçamento que sobra, da faixa A para a C. Por item: contratação, unidade e UF do órgão, CNPJ do órgão, quantidade, valor
   total homologado, situação (Informado ou Cancelado) e data do resultado. Em segundo plano, o detalhe de cada contratação (órgão, esfera, município, modalidade, objeto resumido) e a tabela de unidades de compra (UASG) com o município do órgão.
   Só fornecedor pessoa jurídica; nada de pessoa física, servidor ou representante.'
@@ -55,7 +55,7 @@ campos:
   - contratos → contratos/operadoras.json.gz#cobertura
 - nome: compras[numero]
   tipo: dict
-  significado: 'Detalhe da contratação: órgão (razão social e CNPJ), esfera (federal, estadual, municipal, distrital, como informado no PNCP), UF, município do órgão (nome e código IBGE), modalidade e objeto resumido (300 caracteres).'
+  significado: 'Detalhe da contratação: órgão (razão social e CNPJ), esfera (federal, estadual, municipal, distrital, como informado na fonte), UF, município do órgão (nome e código IBGE), modalidade e objeto resumido (300 caracteres).'
   tratamento: Um GET por contratação, em ordem de valor, dentro do orçamento da rodada; o que ainda não foi enriquecido fica sem esses campos (o produto declara a cobertura).
   publicado_em:
   - contratos → contratos/operadoras.json.gz#operadoras
@@ -70,7 +70,7 @@ campos:
   significado: Faixa (A, B ou C) de cada raiz do universo e a medição da última rodada (fornecedores lidos, requisições, segundos, motivo da parada, raízes sem leitura).
   publicado_em:
   - contratos → contratos/operadoras.json.gz#cobertura
-limites: Resultado de item publicado no PNCP não é contrato assinado nem pagamento. Só a Lei 14.133 (o legado pré-2021 do SIASG fica de fora); a API recusa período maior que 365 dias, então a consulta é fatiada em janelas de 360 dias e a primeira leitura de cada raiz volta 3 janelas (~3 anos); universo = outorgas e SICI (20.879 raízes) mais a faixa C, CNAE 61 principal ativo (~44 mil), não o recorte da Receita com CNAE 61 em qualquer posição (584.906); só a matriz de cada raiz (filial não); só órgão que publica no PNCP; o município é o do órgão
+limites: Resultado de item não é contrato assinado nem pagamento. Só a Lei 14.133 (o legado pré-2021 do SIASG fica de fora); a API recusa período maior que 365 dias, então a consulta é fatiada em janelas de 360 dias e a primeira leitura de cada raiz volta 3 janelas (~3 anos); universo = outorgas e SICI (20.879 raízes) mais a faixa C, CNAE 61 principal ativo (~44 mil), não o recorte da Receita com CNAE 61 em qualquer posição (584.906); só a matriz de cada raiz (filial não); só contratação realizada no sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam), e a publicada no PNCP por outra plataforma não aparece; o município é o do órgão
   comprador, não o do local de entrega.
 retencao:
   normalizado: 52 semanas

@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Contratos públicos (Compras.gov.br / PNCP) no dataset sintético.
+"""Contratos públicos (Compras.gov.br) no dataset sintético.
 
 Operadoras 1 a 4 (na ordem de `market.operators`): a 1ª tem três contratações (federal e municipal, detalhadas; um item cancelado que não conta no valor) e a leitura da faixa A; a 2ª tem uma contratação
 SEM detalhe (esfera desconhecida) cujo município vem só da tabela de unidades (UASG); a 3ª foi lida e não teve resultado (ausência registrada, não zero); a 4ª é da faixa B, lida há 30 dias. As demais
