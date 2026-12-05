@@ -46,4 +46,4 @@ Regras escolhidas por decisão editorial e ajustadas a uma amostra de objetos ro
 
 ## Quem usa
 
-- **Produtos:** `contratos`
+- **Produtos:** `contratos`, `contratos_servicos`

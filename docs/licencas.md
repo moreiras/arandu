@@ -48,6 +48,7 @@
 | [curada_bgp_communities](fontes/curada_bgp_communities.md) | curada | Curadoria do projeto (dados factuais; fontes citadas) | nao_verificado | nao_verificado | sim | aberta | — |
 | [curada_cdns](fontes/curada_cdns.md) | curada | Curadoria do projeto (dados factuais; fontes citadas) | nao_verificado | nao_verificado | sim | aberta | — |
 | [curada_contratos_classes](fontes/curada_contratos_classes.md) | curada | Curadoria do projeto (regras de método, sem dado de terceiros) | permitido | permitido | sim | aberta | — |
+| [curada_contratos_servicos](fontes/curada_contratos_servicos.md) | curada | Curadoria do projeto (parâmetros de método, sem dado de terceiros) | permitido | permitido | sim | aberta | — |
 | [curada_ixps](fontes/curada_ixps.md) | curada | Curadoria do projeto (dados factuais; fontes citadas) | nao_verificado | nao_verificado | sim | aberta | — |
 | [curada_marcas_operadoras](fontes/curada_marcas_operadoras.md) | curada | Curadoria do projeto (dados públicos; nada de pessoa física) | permitido | permitido | sim | aberta | — |
 | [curada_peeringdb_ixps](fontes/curada_peeringdb_ixps.md) | curada | Curadoria do projeto (dados factuais; fontes citadas) | nao_verificado | nao_verificado | sim | aberta | — |
@@ -104,5 +105,5 @@
 ## Totais (uso comercial efetivo)
 
 - `nao_verificado`: 47
-- `permitido`: 27
+- `permitido`: 28
 - `restrito`: 18

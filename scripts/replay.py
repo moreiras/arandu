@@ -420,6 +420,10 @@ def _run_stages(work: Path, date: str, stages: tuple[str, ...], log, original: P
                 from products.adesao_ptt import build as adesao
 
                 adesao.publicar_adesao(work, date, log)
+            if original is None or (original / "contratos" / "servicos.json.gz").exists():      # contratos de telecom por classe, UF e esfera (lê o normalizado de siasg_contratos copiado para o work)
+                from products.contratos_servicos import build as contratos_servicos
+
+                contratos_servicos.publicar_contratos_servicos(work, date, log)
             coleta_checks.refresh_manifest(work, date, log, checksums=True)
     return timings
 

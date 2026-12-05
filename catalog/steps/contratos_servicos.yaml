@@ -1,0 +1,19 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: contratos_servicos
+nome: Contratos públicos de telecom por classe de serviço, UF, região e esfera
+ordem: -41
+modulo: products.contratos_servicos.build
+aceita_force: true
+memoria_mb: 600   # estimativa: o normalizado de siasg_contratos e os documentos de ASN ficam em memória; medir no snapshot real e ajustar
+produtos:
+- contratos_servicos
+depois_de:
+- contratos
+- sici
+- asn_indice
+- ixp_indice
+- grupos_societarios
+politica_falha: opcional
+replay: true
+replay_se_publicado: contratos/servicos.json.gz
+descricao: 'Passo do build do snapshot: quem vende conectividade e telecom ao poder público, por classe de serviço (inferida do objeto), UF, região e esfera, em contagens de contratações (não participação de mercado), com o que só este projeto cruza: ASN do titular, sessão própria em PTT do IX.br, acessos SICI na UF e grupo econômico (as contagens só com vínculo forte saem ao lado). Lê o normalizado de `siasg_contratos` e, do publicado, grupos, ASNs, PTTs e SICI; sem o normalizado não gera nada. Ausência não é zero; sem valor por fornecedor.'

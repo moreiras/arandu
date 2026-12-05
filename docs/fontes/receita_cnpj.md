@@ -56,7 +56,7 @@ Uma passada pelos Estabelecimentos (e a contagem de contatos, em todas as linhas
 ## Quem usa
 
 - **Fontes derivadas:** `siasg_contratos`, `socios_grupos`, `vinculos_contato`
-- **Produtos:** `cadastro_empresas`, `contratos`, `interno`
+- **Produtos:** `cadastro_empresas`, `contratos`, `contratos_servicos`, `interno`
 
 ## Pendências (nao_verificado)
 
