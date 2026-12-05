@@ -8,7 +8,7 @@
 Entrada: `normalized/{date}/summary/siasg_contratos.json.gz` (resultados de itens da Lei 14.133 do Compras.gov.br, por raiz de CNPJ, em rodízio) e, só para o nome da empresa, `receita_cnpj.json.gz`
 (que já não traz razão social de empresário individual).
 
-Por raiz de CNPJ: itens e contratações (valor homologado, sem os itens cancelados, que são contados à parte), órgãos, UF, ano, esfera, modalidade e objeto resumido (o normalizado guarda o objeto inteiro; a publicação o resume em `siasg.OBJETO_MAX` caracteres). Linguagem de evidência:
+Por raiz de CNPJ: itens e contratações (valor homologado, sem os itens cancelados, que são contados à parte), órgãos, UF, ano, esfera, modalidade e objeto resumido (o normalizado guarda o objeto inteiro; a publicação o resume em `siasg.OBJETO_MAX` caracteres). A classe da contratação (`core.contratos_classes`, regras sobre o objeto inteiro, inferida) separa telecom de fora de telecom em todo total. Linguagem de evidência:
 "resultado de item do Compras.gov.br, consultado em <data>". Não é contrato assinado nem pagamento; sem adjetivo e sem ranking de fornecedor no resumo nacional. Ausência não é zero: a raiz
 sem leitura não aparece, a lida sem resultado diz isso com a data, e esfera e município só existem para o que foi enriquecido (cobertura declarada).
 
@@ -23,7 +23,7 @@ from datetime import date as _date
 from pathlib import Path
 from typing import Optional
 
-from core import siasg
+from core import contratos_classes, siasg
 from core.common import configure_logging, data_dir, normalized_path, now_iso, published_path, today_str
 from core.jsonio import carregar_json_gz, gravar_json_gz
 
@@ -57,9 +57,48 @@ def _contratacoes(itens: list[dict], compras: dict[str, dict], uasg: dict[str, d
     for numero, c in por.items():
         d = compras.get(numero) or {}
         u = uasg.get(c["un"] or "") or {}
+        cl = contratos_classes.classificar(d.get("objeto"))
+        c.update({"classe": cl["classe"], "classes": cl["classes"], "marcadores": cl["marcadores"]})
         c.update({"detalhada": bool(d), "orgao": d.get("orgao"), "esfera": d.get("esfera"), "modalidade": d.get("modalidade"), "objeto": d.get("objeto"), "uf": c["uf"] or d.get("uf") or u.get("uf"),
                   "ibge": d.get("ibge") or u.get("ibge"), "municipio": d.get("municipio") or u.get("municipio"), "unidade": u.get("nome")})
     return por
+
+
+class _Classes:
+    """Soma por classe principal, e os totais telecom, fora de telecom, sem objeto lido e conectividade (alguma das `classes` no grupo)."""
+
+    def __init__(self) -> None:
+        self.por: dict[str, dict] = {}
+        self.tot = {k: {"itens": 0, "contratacoes": 0, "valor": 0.0} for k in ("telecom", "fora_telecom", "nao_classificada", "conectividade")}
+
+    def add(self, c: dict) -> None:
+        classe = c["classe"]
+        alvos = [self.por.setdefault(classe, {"itens": 0, "contratacoes": 0, "valor": 0.0})]
+        alvos.append(self.tot["telecom" if contratos_classes.eh_telecom(classe) else classe])
+        if contratos_classes.eh_conectividade(c["classes"]):
+            alvos.append(self.tot["conectividade"])
+        for a in alvos:
+            a["itens"] += c["itens"]
+            a["contratacoes"] += 1
+            a["valor"] += c["valor"]
+
+    def por_classe(self) -> list[dict]:
+        return [{"classe": k, **self._f(v)} for k, v in sorted(self.por.items())]
+
+    def totais(self, *nomes: str) -> dict:
+        return {n: self._f(self.tot[n]) for n in nomes}
+
+    @staticmethod
+    def _f(v: dict) -> dict:
+        return {"itens": v["itens"], "contratacoes": v["contratacoes"], "valor": _r2(v["valor"])}
+
+
+def _telecom_conect(grupo: dict, c: dict) -> None:
+    """Contagens de telecom e de conectividade somadas a um grupo (UF, esfera)."""
+    tel = contratos_classes.eh_telecom(c["classe"])
+    grupo["contratacoes_telecom"] += 1 if tel else 0
+    grupo["valor_telecom"] += c["valor"] if tel else 0.0
+    grupo["contratacoes_conectividade"] += 1 if contratos_classes.eh_conectividade(c["classes"]) else 0
 
 
 def _soma(grupos: dict, chave) -> list[dict]:
@@ -77,7 +116,9 @@ def operadora(raiz: str, reg: dict, faixa: Optional[str], compras: dict, uasg: d
     por = _contratacoes(validos, compras, uasg)
     ano, uf, esfera = (defaultdict(lambda: {"itens": 0, "contratacoes": 0, "valor": 0.0}) for _ in range(3))
     orgaos: dict[str, dict] = {}
+    classes = _Classes()
     for numero, c in por.items():
+        classes.add(c)
         for grupo, k in ((ano, (c["data"] or "s/d")[:4]), (uf, c["uf"] or "s/d"), (esfera, c["esfera"] or "nao_detalhada")):
             grupo[k]["itens"] += c["itens"]
             grupo[k]["contratacoes"] += 1
@@ -92,12 +133,13 @@ def operadora(raiz: str, reg: dict, faixa: Optional[str], compras: dict, uasg: d
     return {**base, "resultado": "com_resultado", "itens": len(validos), "itens_cancelados": len(itens) - len(validos), "contratacoes": len(por), "orgaos": len(orgaos),
             "valor_homologado": _r2(sum(c["valor"] for c in por.values())), "primeiro_resultado": min(datas, default=None), "ultimo_resultado": max(datas, default=None),
             "contratacoes_detalhadas": sum(1 for c in por.values() if c["detalhada"]),
+            "por_classe": classes.por_classe(), **classes.totais("telecom", "fora_telecom", "nao_classificada", "conectividade"),
             "por_ano": [{"ano": x["chave"], **{k: x[k] for k in ("itens", "contratacoes", "valor")}} for x in _soma(ano, lambda kv: kv[0])],
             "por_uf": [{"uf": x["chave"], **{k: x[k] for k in ("itens", "contratacoes", "valor")}} for x in _soma(uf, lambda kv: (-kv[1]["valor"], kv[0]))],
             "por_esfera": [{"esfera": x["chave"], **{k: x[k] for k in ("itens", "contratacoes", "valor")}} for x in _soma(esfera, lambda kv: (-kv[1]["valor"], kv[0]))],
             "orgaos_principais": [{**o, "valor": _r2(o["valor"])} for o in sorted(orgaos.values(), key=lambda o: (-o["valor"], o["org"] or ""))[:TOP_ORGAOS]],
             "recentes": [{"contratacao": n, "data": c["data"], "orgao": c["orgao"] or c["unidade"], "orgao_detalhado": bool(c["orgao"]), "esfera": c["esfera"], "uf": c["uf"], "municipio": c["municipio"], "ibge": c["ibge"],
-                          "modalidade": c["modalidade"], "objeto": None if c["objeto"] is None else siasg.objeto_resumido(c["objeto"]), "itens": c["itens"], "valor": _r2(c["valor"])} for n, c in recentes]}, por
+                          "classe": c["classe"], "marcadores": c["marcadores"], "modalidade": c["modalidade"], "objeto": None if c["objeto"] is None else siasg.objeto_resumido(c["objeto"]), "itens": c["itens"], "valor": _r2(c["valor"])} for n, c in recentes]}, por
 
 
 def calcular(doc: dict, nomes: dict[str, str], hoje: str) -> tuple[dict, dict, dict]:
@@ -105,7 +147,9 @@ def calcular(doc: dict, nomes: dict[str, str], hoje: str) -> tuple[dict, dict, d
     compras, uasg, faixas = doc.get("compras") or {}, doc.get("uasg") or {}, doc.get("faixas") or {}
     ops: dict[str, dict] = {}
     municipios: dict[str, dict] = {}
-    nac_ano, nac_uf, nac_esfera = (defaultdict(lambda: {"itens": 0, "contratacoes": 0, "valor": 0.0}) for _ in range(3))
+    nac_ano = defaultdict(lambda: {"itens": 0, "contratacoes": 0, "valor": 0.0})
+    nac_uf, nac_esfera = (defaultdict(lambda: {"itens": 0, "contratacoes": 0, "valor": 0.0, "contratacoes_telecom": 0, "valor_telecom": 0.0, "contratacoes_conectividade": 0}) for _ in range(2))
+    nac_classes = _Classes()
     itens_total = contratacoes_total = detalhadas = com_municipio = 0
     for raiz, reg in sorted((doc.get("fornecedores") or {}).items()):
         res, por = operadora(raiz, reg, faixas.get(raiz), compras, uasg, nomes.get(raiz), hoje)
@@ -114,22 +158,31 @@ def calcular(doc: dict, nomes: dict[str, str], hoje: str) -> tuple[dict, dict, d
             itens_total += c["itens"]
             contratacoes_total += 1
             detalhadas += 1 if c["detalhada"] else 0
+            nac_classes.add(c)
+            _telecom_conect(nac_uf[c["uf"] or "s/d"], c)
+            _telecom_conect(nac_esfera[c["esfera"] or "nao_detalhada"], c)
             for grupo, k in ((nac_ano, (c["data"] or "s/d")[:4]), (nac_uf, c["uf"] or "s/d"), (nac_esfera, c["esfera"] or "nao_detalhada")):
                 grupo[k]["itens"] += c["itens"]
                 grupo[k]["contratacoes"] += 1
                 grupo[k]["valor"] += c["valor"]
             if c["ibge"]:
                 com_municipio += 1
-                m = municipios.setdefault(c["ibge"], {"municipio": c["municipio"], "uf": c["uf"], "itens": 0, "contratacoes": 0, "valor": 0.0, "fornecedores": {}})
+                m = municipios.setdefault(c["ibge"], {"municipio": c["municipio"], "uf": c["uf"], "itens": 0, "contratacoes": 0, "valor": 0.0, "fornecedores": {}, "_classes": _Classes()})
+                m["_classes"].add(c)
                 m["itens"] += c["itens"]
                 m["contratacoes"] += 1
                 m["valor"] += c["valor"]
-                f = m["fornecedores"].setdefault(raiz, {"raiz": raiz, "cnpj": reg.get("cnpj"), "nome": nomes.get(raiz), "itens": 0, "contratacoes": 0, "valor": 0.0})
+                f = m["fornecedores"].setdefault(raiz, {"raiz": raiz, "cnpj": reg.get("cnpj"), "nome": nomes.get(raiz), "itens": 0, "contratacoes": 0, "valor": 0.0, "contratacoes_telecom": 0, "contratacoes_conectividade": 0})
+                f["contratacoes_telecom"] += 1 if contratos_classes.eh_telecom(c["classe"]) else 0
+                f["contratacoes_conectividade"] += 1 if contratos_classes.eh_conectividade(c["classes"]) else 0
                 f["itens"] += c["itens"]
                 f["contratacoes"] += 1
                 f["valor"] += c["valor"]
     for m in municipios.values():
         m["valor"] = _r2(m["valor"])
+        cls = m.pop("_classes")
+        m["por_classe"] = cls.por_classe()
+        m.update(cls.totais("telecom", "conectividade"))
         m["fornecedores"] = [{**f, "valor": _r2(f["valor"])} for f in sorted(m["fornecedores"].values(), key=lambda f: (-f["valor"], f["raiz"]))[:TOP_FORNECEDORES_MUNICIPIO]]
     leituras = sorted(r["lida_em"] for r in ops.values() if r.get("lida_em"))
     universo = len(faixas)
@@ -138,9 +191,13 @@ def calcular(doc: dict, nomes: dict[str, str], hoje: str) -> tuple[dict, dict, d
                  "leitura_mais_antiga": leituras[0] if leituras else None, "leitura_mais_recente": leituras[-1] if leituras else None, "janela_inicio": doc.get("janela_inicio"),
                  "itens": itens_total, "contratacoes": contratacoes_total, "contratacoes_com_detalhe": detalhadas, "contratacoes_com_municipio": com_municipio,
                  "municipios_com_contratacao": len(municipios)}
+    def fmt_loc(g: dict, nome: str) -> list[dict]:
+        return [{nome: k, **{x: (_r2(v[x]) if x in ("valor", "valor_telecom") else v[x]) for x in ("itens", "contratacoes", "valor", "contratacoes_telecom", "valor_telecom", "contratacoes_conectividade")}}
+                for k, v in sorted(g.items(), key=lambda kv: kv[0])]
     fmt = lambda g, nome, chave: [{nome: k, **{x: (_r2(v[x]) if x == "valor" else v[x]) for x in ("itens", "contratacoes", "valor")}} for k, v in sorted(g.items(), key=chave)]      # noqa: E731
-    resumo = {"cobertura": cobertura, "por_ano": fmt(nac_ano, "ano", lambda kv: kv[0]), "por_uf": fmt(nac_uf, "uf", lambda kv: kv[0]), "por_esfera": fmt(nac_esfera, "esfera", lambda kv: kv[0]),
-              "valor_homologado": _r2(sum(v["valor"] for v in nac_ano.values()))}
+    resumo = {"cobertura": cobertura, "por_ano": fmt(nac_ano, "ano", lambda kv: kv[0]), "por_uf": fmt_loc(nac_uf, "uf"), "por_esfera": fmt_loc(nac_esfera, "esfera"),
+              "valor_homologado": _r2(sum(v["valor"] for v in nac_ano.values())),
+              "por_classe": nac_classes.por_classe(), **nac_classes.totais("telecom", "fora_telecom", "nao_classificada", "conectividade")}
     return ops, municipios, resumo
 
 
@@ -158,7 +215,7 @@ def publicar_contratos(base: Path, date_str: str, log) -> dict:
     meta = {"snapshot_date": date_str, "generated_at": now_iso(), "coletado_em": doc.get("fetched_at"), "natureza": "fato_publicado",
             "fonte": {"nome": "Compras.gov.br (dados abertos), Lei 14.133", "url": doc.get("fonte") or siasg.FONTE_URL, "api": doc.get("api"), "licenca": siasg.LICENCA,
                       "consultado_em": (doc.get("fetched_at") or "")[:10] or date_str},
-            "licenca": siasg.LICENCA, "aviso": AVISO, "limites": LIMITES, "cobertura": resumo["cobertura"]}
+            "licenca": siasg.LICENCA, "aviso": AVISO, "limites": LIMITES, "cobertura": resumo["cobertura"], "classificacao": contratos_classes.metadados()}
     destino = published_path(base, date_str) / "contratos"
     destino.mkdir(parents=True, exist_ok=True)
     gravar_json_gz(destino / "operadoras.json.gz", {**meta, "operadoras": ops})

@@ -3649,6 +3649,57 @@
       "uso_comercial_efetivo": "nao_verificado"
     },
     {
+      "id": "curada_contratos_classes",
+      "nome": "Regras de classificação do objeto das contratações (config/contratos_classes.yaml)",
+      "tipo": "curada",
+      "ativa": true,
+      "arquivo": "config/contratos_classes.yaml",
+      "publicavel": true,
+      "exposicao": "aberta",
+      "descricao": "Regras (expressões regulares sobre o texto do objeto), exclusões, precedência entre classes, grupo \"conectividade\", rótulos de exibição e medição de avaliação do produto `contratos`. A classificação é inferida por regra, sem modelo de linguagem e sem rede.",
+      "origem": {
+        "formato": "YAML mantido à mão em config/",
+        "licenca": "Curadoria do projeto (regras de método, sem dado de terceiros)",
+        "uso_comercial": "permitido",
+        "nota": "Escolha editorial do mantenedor. Mudança aqui muda a série e sobe `metodo_versao`."
+      },
+      "cadencia": {
+        "fonte_atualiza": "irregular",
+        "coleta": "sob_demanda",
+        "coleta_atual": "sob_demanda",
+        "frescor_maximo": "800d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [],
+      "campos": [
+        {
+          "nome": "metodo_versao / classes / marcadores / conectividade / avaliacao / limites",
+          "tipo": "int / dict / dict / list / dict / str",
+          "significado": "Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada à mão e limites do método.",
+          "publicado_em": [
+            "contratos → contratos/operadoras.json.gz#classificacao",
+            "contratos → contratos/municipios.json.gz#classificacao",
+            "contratos → contratos/resumo.json.gz#classificacao"
+          ],
+          "sensivel": false
+        }
+      ],
+      "limites": "Regras escolhidas por decisão editorial e ajustadas a uma amostra de objetos rotulada à mão; não são reajustadas a cada snapshot, e a classe resultante erra.",
+      "retencao": {
+        "normalizado": "git"
+      },
+      "pendencias": [],
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "permitido"
+    },
+    {
       "id": "curada_ixps",
       "nome": "Localidades do IX.br (config/ixps.yaml)",
       "tipo": "curada",
@@ -10791,6 +10842,9 @@
         },
         {
           "source": "receita_cnpj"
+        },
+        {
+          "source": "curada_contratos_classes"
         }
       ],
       "chaves_de_juncao": [
@@ -10838,6 +10892,50 @@
             "contratos → contratos/resumo.json.gz#por_ano",
             "contratos → contratos/resumo.json.gz#por_uf",
             "contratos → contratos/resumo.json.gz#por_esfera"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "classe / classes / marcadores",
+          "tipo": "str / list / list",
+          "significado": "Classe do objeto de cada contratação, por regras sobre o texto inteiro do objeto (`core/contratos_classes.py`, `config/contratos_classes.yaml`): `classe` é a principal, `classes` são todas as que casam (principal primeiro) e `marcadores` (`bgp_as`, `anti_ddos`) são características independentes da classe. Contratação sem detalhe ou sem objeto: `nao_classificada`. Entre as 13 classes, `fora_telecom` é o que não é telecomunicações.",
+          "tratamento": "Inferido, não declarado pela fonte: a regra erra, objeto truncado ou genérico cai em classe menos específica e um pacote de serviços conta na classe principal. Visível por contratação em `operadoras[raiz].recentes[]` (`classe`, `marcadores`).",
+          "publicado_em": [
+            "contratos → contratos/operadoras.json.gz#operadoras.recentes.classe",
+            "contratos → contratos/operadoras.json.gz#operadoras.recentes.marcadores"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "por_classe / telecom / fora_telecom / nao_classificada / conectividade",
+          "tipo": "list / dict",
+          "significado": "Soma (itens, contratações e valor homologado) por classe principal e os totais separados em telecom, fora de telecom e sem objeto lido; `conectividade` soma as contratações em que alguma das `classes` está no grupo conectividade (internet dedicada, banda larga, acesso à Internet sem tipo, transporte de dados, trânsito IP e satélite). Por raiz, por município (`por_classe`, `telecom`, `conectividade`) e no resumo nacional; por fornecedor do município, `contratacoes_telecom` e `contratacoes_conectividade`; em `por_uf` e `por_esfera` do resumo, `contratacoes_telecom`, `valor_telecom` e `contratacoes_conectividade`.",
+          "tratamento": "Telecom, fora de telecom e sem objeto lido somam o total; conectividade é um recorte (uma contratação pode ter classe principal fora do grupo e ainda assim entrar nele por uma classe secundária). Todo total é inferido.",
+          "publicado_em": [
+            "contratos → contratos/operadoras.json.gz#operadoras.por_classe",
+            "contratos → contratos/operadoras.json.gz#operadoras.telecom",
+            "contratos → contratos/operadoras.json.gz#operadoras.fora_telecom",
+            "contratos → contratos/operadoras.json.gz#operadoras.nao_classificada",
+            "contratos → contratos/operadoras.json.gz#operadoras.conectividade",
+            "contratos → contratos/municipios.json.gz#municipios.por_classe",
+            "contratos → contratos/municipios.json.gz#municipios.telecom",
+            "contratos → contratos/municipios.json.gz#municipios.conectividade",
+            "contratos → contratos/resumo.json.gz#por_classe",
+            "contratos → contratos/resumo.json.gz#telecom",
+            "contratos → contratos/resumo.json.gz#fora_telecom",
+            "contratos → contratos/resumo.json.gz#nao_classificada",
+            "contratos → contratos/resumo.json.gz#conectividade"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "classificacao",
+          "tipo": "dict",
+          "significado": "Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `avaliacao` (medição sobre amostra rotulada à mão, nula enquanto não houver) e limites.",
+          "publicado_em": [
+            "contratos → contratos/operadoras.json.gz#classificacao",
+            "contratos → contratos/municipios.json.gz#classificacao",
+            "contratos → contratos/resumo.json.gz#classificacao"
           ],
           "sensivel": false
         },

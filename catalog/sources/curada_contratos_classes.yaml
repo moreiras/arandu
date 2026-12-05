@@ -1,0 +1,34 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: curada_contratos_classes
+nome: Regras de classificação do objeto das contratações (config/contratos_classes.yaml)
+tipo: curada
+ativa: true
+arquivo: config/contratos_classes.yaml
+publicavel: true
+descricao: Regras (expressões regulares sobre o texto do objeto), exclusões, precedência entre classes, grupo "conectividade", rótulos de exibição e medição de avaliação do
+  produto `contratos`. A classificação é inferida por regra, sem modelo de linguagem e sem rede.
+origem:
+  formato: YAML mantido à mão em config/
+  licenca: Curadoria do projeto (regras de método, sem dado de terceiros)
+  uso_comercial: permitido
+  nota: Escolha editorial do mantenedor. Mudança aqui muda a série e sobe `metodo_versao`.
+cadencia:
+  fonte_atualiza: irregular
+  coleta: sob_demanda
+  coleta_atual: sob_demanda
+  frescor_maximo: 800d
+politica_falha: opcional
+entradas: []
+saidas: {}
+chaves: []
+campos:
+- nome: metodo_versao / classes / marcadores / conectividade / avaliacao / limites
+  tipo: int / dict / dict / list / dict / str
+  significado: Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada à mão e limites do método.
+  publicado_em:
+  - contratos → contratos/operadoras.json.gz#classificacao
+  - contratos → contratos/municipios.json.gz#classificacao
+  - contratos → contratos/resumo.json.gz#classificacao
+limites: Regras escolhidas por decisão editorial e ajustadas a uma amostra de objetos rotulada à mão; não são reajustadas a cada snapshot, e a classe resultante erra.
+retencao:
+  normalizado: git

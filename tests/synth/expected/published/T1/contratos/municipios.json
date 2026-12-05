@@ -1,5 +1,40 @@
 {
  "aviso": "Cada linha é um resultado de item de contratação da Lei 14.133 realizado no sistema Compras.gov.br (e também publicado no PNCP), consultado na data indicada para o CNPJ de matriz da empresa; não é, por si, contrato assinado nem pagamento. O valor é o homologado no resultado do item, sem correção. Itens cancelados ficam fora dos valores e são contados à parte.",
+ "classificacao": {
+  "avaliacao": null,
+  "classes": {
+   "banda_larga": "Banda larga",
+   "fora_telecom": "Fora de telecomunicações",
+   "internet_dedicada": "Internet dedicada",
+   "internet_nao_especificada": "Acesso à Internet, tipo não informado",
+   "nao_classificada": "Sem objeto lido",
+   "nuvem_datacenter": "Nuvem e datacenter",
+   "outros_telecom": "Outros serviços de telecomunicações",
+   "satelite": "Satélite",
+   "seguranca_ddos": "Segurança de rede e mitigação de DDoS",
+   "telefonia_fixa": "Telefonia fixa",
+   "telefonia_movel": "Telefonia móvel",
+   "transito_ip": "Trânsito IP",
+   "transporte_l2": "Transporte de dados e redes privadas",
+   "tv": "TV por assinatura"
+  },
+  "conectividade": [
+   "internet_dedicada",
+   "banda_larga",
+   "internet_nao_especificada",
+   "transporte_l2",
+   "transito_ip",
+   "satelite"
+  ],
+  "limites": "A classe vem de regra automática sobre o texto do objeto da contratação e erra. Objeto truncado ou genérico cai em classe menos específica, e um pacote de serviços conta na classe principal (as demais ficam em `classes`).",
+  "marcadores": {
+   "anti_ddos": "Com proteção contra DDoS",
+   "bgp_as": "Com BGP ou sistema autônomo"
+  },
+  "metodo": "regras sobre o objeto da contratação",
+  "metodo_versao": 1,
+  "natureza": "inferido"
+ },
  "cobertura": {
   "contratacoes": 4,
   "contratacoes_com_detalhe": 3,
@@ -29,11 +64,18 @@
  "limites": "Só a Lei 14.133 (o legado do SIASG anterior a 2021 não entra); só o CNPJ de matriz da raiz (contrato em nome de filial não aparece); só contratação realizada no sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam); contratação publicada no PNCP por outra plataforma não aparece. A coleta é um rodízio de dias: cada raiz tem a data da sua leitura (faixa A, que declara acessos no SICI, até ~7 dias; faixa B até ~56) e raiz ainda não lida não tem número, o que não quer dizer zero. Esfera, município do órgão e objeto só existem para as contratações já detalhadas (`cobertura.contratacoes_com_detalhe`); o município é o do órgão comprador, não o do local de entrega. A esfera é a informada na fonte e pode estar inconsistente.",
  "municipios": {
   "9900001": {
+   "conectividade": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 1500.0
+   },
    "contratacoes": 2,
    "fornecedores": [
     {
      "cnpj": "90000001000129",
      "contratacoes": 2,
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
      "itens": 2,
      "nome": "Provedor 01 Telecom Ltda",
      "raiz": "90000001",
@@ -42,15 +84,41 @@
    ],
    "itens": 2,
    "municipio": "Arandurápolis",
+   "por_classe": [
+    {
+     "classe": "fora_telecom",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 250000.0
+    },
+    {
+     "classe": "internet_nao_especificada",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 1500.0
+    }
+   ],
+   "telecom": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 1500.0
+   },
    "uf": "SP",
    "valor": 251500.0
   },
   "9900002": {
+   "conectividade": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 4000.25
+   },
    "contratacoes": 1,
    "fornecedores": [
     {
      "cnpj": "90000001000129",
      "contratacoes": 1,
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
      "itens": 1,
      "nome": "Provedor 01 Telecom Ltda",
      "raiz": "90000001",
@@ -59,15 +127,35 @@
    ],
    "itens": 1,
    "municipio": "Tupãnópolis",
+   "por_classe": [
+    {
+     "classe": "internet_dedicada",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 4000.25
+    }
+   ],
+   "telecom": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 4000.25
+   },
    "uf": "RJ",
    "valor": 4000.25
   },
   "9900003": {
+   "conectividade": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
    "contratacoes": 1,
    "fornecedores": [
     {
      "cnpj": "90000002000173",
      "contratacoes": 1,
+     "contratacoes_conectividade": 0,
+     "contratacoes_telecom": 0,
      "itens": 1,
      "nome": "Provedor 02 Telecom Ltda",
      "raiz": "90000002",
@@ -76,6 +164,19 @@
    ],
    "itens": 1,
    "municipio": "Guaraniópolis",
+   "por_classe": [
+    {
+     "classe": "nao_classificada",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 777.0
+    }
+   ],
+   "telecom": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
    "uf": "PR",
    "valor": 777.0
   }
