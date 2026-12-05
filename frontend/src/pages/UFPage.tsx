@@ -9,10 +9,10 @@ import { useParams } from 'react-router-dom'
 import { Link } from '../components/layout/LinkDatado'
 import { EntityHeader } from '../components/entidade'
 import { EntityPage } from '../features/entidade/EntityPage'
-import { EstadoDados } from '../components/ui/EstadoDados'
+import { EstadoDados, ehErroDeAcessoOuFalha } from '../components/ui/EstadoDados'
 import type { MunicipioUf, UfCtx } from '../features/uf/contexto'
 import '../features/uf'
-import { useCadastroMercadoUf, useFontes, useUfPerfil } from '../hooks/entidades'
+import { useCadastroMercadoUf, useContratosUf, useFontes, useUfPerfil } from '../hooks/entidades'
 import { ApresentacaoRecolhida } from '../components/ui/FontesEDatas'
 import { useActiveDate } from '../hooks/useSnapshot'
 import { UFS, nomeUf } from '../lib/ufs'
@@ -29,6 +29,7 @@ export function UFPage() {
   const { fontes } = useFontes()
   const perfilQ = useUfPerfil(valida ? uf : undefined)
   const cadastroQ = useCadastroMercadoUf(valida ? uf : undefined)
+  const contratosQ = useContratosUf(valida ? uf : undefined)
   const perfil = perfilQ.data
 
   const municipios = useMemo<MunicipioUf[]>(() => (perfil?.municipios ?? []).map((m) => ({
@@ -54,6 +55,9 @@ export function UFPage() {
   const ctx: UfCtx = {
     uf,
     cadastro: cadastroQ.data ?? null,
+    contratos: contratosQ.data ?? null,
+    // UF sem contratação nas leituras (204) some em silêncio; orçamento anônimo esgotado ou falha de rede viram aviso dentro do bloco
+    contratosErro: contratosQ.isError && ehErroDeAcessoOuFalha(contratosQ.error) ? contratosQ.error : null,
     ixps: perfil?.ixps ?? [],
     municipios,
     semCentroides: municipios.every((m) => m.kmPtt == null),

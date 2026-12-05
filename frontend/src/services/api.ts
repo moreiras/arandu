@@ -43,6 +43,8 @@ import type { BrasilIndicadores,
   FinanciamentoOperadora,
   ContratosOperadora,
   ContratosMunicipio,
+  ContratosResumo,
+  ContratosUf,
   CadastroMercadoUf,
   RankingOperadoras,
   SegurancaAsn,
@@ -927,8 +929,8 @@ const ESQUEMA_VINCULO_ASN = 2
 
 /** `esquema` 3 nas rotas de grupo: o grupo só se forma por sócio com participação, tem `nome` por regra visível, `grupo_id` estável (menor CNPJ básico; id antigo
  *  redireciona) e `grupo_societario` na resposta de `/grupos/empresa`. `esquema` 4 (P8): S.A. com `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler`
- *  (o quadro da Receita de S.A. não traz acionistas). `esquema` 5 (PT-26): `indicadores.eventos` no município (sem declaração desde, primeira declaração). `esquema` 6 (PT-23): `municipios_detalhe` da operadora ganhou `municipio_acessos`, `share`, `municipio_operadores`, `municipio_hhi` e `avisos_hhi`. O mesmo `?date=` servia a versão antiga do cache imutável. */
-const ESQUEMA_GRUPOS = 6
+ *  (o quadro da Receita de S.A. não traz acionistas). `esquema` 5 (PT-26): `indicadores.eventos` no município (sem declaração desde, primeira declaração). `esquema` 6 (PT-23): `municipios_detalhe` da operadora ganhou `municipio_acessos`, `share`, `municipio_operadores`, `municipio_hhi` e `avisos_hhi`. `esquema` 7: o bloco `contratos` do grupo ganhou a quebra por classe de serviço (`por_classe`, `telecom`, `fora_telecom`, `nao_classificada`, `conectividade`) e `somas_fortes`. O mesmo `?date=` servia a versão antiga do cache imutável. */
+const ESQUEMA_GRUPOS = 7
 
 /** Perfil consolidado da operadora (SCM, SMP, STFC e SeAC, ASNs e rede) numa chamada; 204 = CNPJ sem informação. */
 export function fetchOperadoraPerfil(cnpj: string, date?: string, historicoCompleto = false): Promise<PerfilOperadora | null> {
@@ -1018,14 +1020,28 @@ export function fetchFinanciamentoOperadora(cnpj: string, date?: string): Promis
   return get(`/api/v1/financiamento/operadoras/${cnpj}`, { date, opcional: true })
 }
 
+// `esquema` 2: as respostas de contratos ganharam a classe de serviço (`classificacao`, `por_classe`, `telecom`, `conectividade`, `classe` e `marcadores` das contratações) e
+// a rota `/contratos/ufs/{uf}` nasceu; o `?date=` é imutável no cache, então um snapshot já servido só mostra os campos novos com a URL nova.
+const ESQUEMA_CONTRATOS = 2
+
 /** Contratos públicos da operadora (Compras.gov.br). `opcional`: 204 (sem erro no console) se a raiz ainda não foi lida pelo rodízio. */
 export function fetchContratosOperadora(cnpj: string, date?: string): Promise<ContratosOperadora> {
-  return get(`/api/v1/contratos/operadoras/${cnpj}`, { date, opcional: true })
+  return get(`/api/v1/contratos/operadoras/${cnpj}`, { date, opcional: true, esquema: ESQUEMA_CONTRATOS })
 }
 
 /** Operadoras com contratação de órgão sediado no município. `opcional`: 204 se não há contratação nas leituras. */
 export function fetchContratosMunicipio(ibge: string, date?: string): Promise<ContratosMunicipio> {
-  return get(`/api/v1/contratos/municipios/${ibge}`, { date, opcional: true })
+  return get(`/api/v1/contratos/municipios/${ibge}`, { date, opcional: true, esquema: ESQUEMA_CONTRATOS })
+}
+
+/** Contratos públicos da UF do órgão comprador: fornecedores de telecom (em ordem alfabética, 100 por vez) e grupos econômicos. `offset` > 0 ou `limit` > 100 exigem login (401 abre o modal). `opcional`: 204 se a UF não tem contratação nas leituras. */
+export function fetchContratosUf(uf: string, p: { date?: string; limit?: number; offset?: number } = {}): Promise<ContratosUf> {
+  return get(`/api/v1/contratos/ufs/${uf}`, { date: p.date, limit: p.limit, offset: p.offset, opcional: true, esquema: ESQUEMA_CONTRATOS })
+}
+
+/** Cobertura e totais dos contratos lidos; o bloco do grupo só usa a `classificacao` (rótulos das classes). */
+export function fetchContratosResumo(date?: string): Promise<ContratosResumo> {
+  return get('/api/v1/contratos/resumo', { date, opcional: true, esquema: ESQUEMA_CONTRATOS })
 }
 
 /** Empresas de telecom da UF: entradas e baixas por ano e as ativas. */

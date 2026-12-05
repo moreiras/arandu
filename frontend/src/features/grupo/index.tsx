@@ -18,6 +18,8 @@ import { useOrdenacao } from '../../lib/ordenacao'
 import { ThOrdenavel } from '../../components/ui/ThOrdenavel'
 import { ComoLer } from '../../components/ui/ComoLer'
 import { palavra } from '../../lib/sintese'
+import { QuebraPorClasse, temQuebra } from '../contratos/classes'
+import { useContratosClassificacao } from '../../hooks/entidades'
 import { DESCRICAO_GRAU, listaDeTipos, resumoDoGrau, ROTULO_TIPO_LIGACAO } from './graus'
 import { SeloGrau } from './SeloGrau'
 
@@ -172,8 +174,10 @@ function Sancoes({ dados }: BlocoProps<GrupoCtx>) {
   )
 }
 
-function Contratos({ dados }: BlocoProps<GrupoCtx>) {
+export function GrupoContratosBloco({ dados }: BlocoProps<GrupoCtx>) {
   const c = dados.grupo.contratos
+  // os rótulos das classes vêm da classificação publicada com os dados (a resposta do grupo traz só os totais)
+  const { data: classificacao } = useContratosClassificacao(temQuebra(c))
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -181,6 +185,7 @@ function Contratos({ dados }: BlocoProps<GrupoCtx>) {
         <Kpi rotulo="Valor homologado" valor={reais(c.valor_homologado)} selo="inferido" fonte="Compras.gov.br, empresas do grupo" dataRef={dados.grupo.snapshot_date} />
         <Kpi rotulo="Empresas lidas no rodízio" valor={`${n(c.empresas_lidas)} de ${n(dados.grupo.empresas)}`} selo="inferido" fonte="Compras.gov.br, empresas do grupo" dataRef={dados.grupo.snapshot_date} />
       </div>
+      {temQuebra(c) && <QuebraPorClasse soma={c} fortes={c.somas_fortes} classificacao={classificacao} testId="grupo-contratos-quebra" />}
       <p className="text-xs text-gray-500">{c.natureza}. Empresa ainda não lida pelo rodízio não é empresa sem contratos.</p>
     </div>
   )
@@ -206,7 +211,7 @@ def({ id: 'credito-publico', aba: 'regulatorio', titulo: 'Crédito público (BND
 def({ id: 'sancoes', aba: 'regulatorio', titulo: 'Sanções (CEIS e CNEP) somadas', ordem: 50, depende: ['useGrupoDetalhe'], fontes: ['cgu_ceis_cnep'], selo: 'fato',
   nota: 'registro do órgão sancionador na data do arquivo da CGU; não é julgamento', Componente: Sancoes })
 def({ id: 'contratos', aba: 'regulatorio', titulo: 'Contratos públicos (Compras.gov.br) somados', ordem: 60, depende: ['useGrupoDetalhe'], fontes: ['siasg_contratos'], selo: 'fato',
-  nota: 'resultados de itens do Compras.gov.br, em rodízio de leitura; não são contratos assinados nem pagamentos', Componente: Contratos })
+  nota: 'resultados de itens do Compras.gov.br, em rodízio de leitura; não são contratos assinados nem pagamentos', Componente: GrupoContratosBloco })
 
 def({ id: 'serie-posicao', aba: 'mercado', titulo: 'Posição e evolução no mercado fixo', ordem: 22, depende: ['useGrupoMercado'], fontes: ['anatel_sici', 'receita_socios'], selo: 'inferido',
   nota: 'acessos declarados à Anatel (fato) somados por um agrupamento inferido do quadro societário', Componente: SeriePosicaoBloco })

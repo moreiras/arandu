@@ -9,7 +9,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AccessError,
   fetchASN, fetchASNPerfil, fetchGruposSocietarios, fetchIXP, fetchIXPPerfil, fetchMunicipioPerfil,
-  fetchCadastroMercadoUf, fetchCadastroOperadora, fetchContratosMunicipio, fetchContratosOperadora, fetchFinanciamentoOperadora, fetchGrupo, fetchGrupoBloco, fetchGrupoMercado, fetchOperadoraPerfil, fetchRegiao, fetchSnapshot, fetchUfPerfil, fetchUfs,
+  fetchCadastroMercadoUf, fetchCadastroOperadora, fetchContratosMunicipio, fetchContratosOperadora, fetchContratosResumo, fetchContratosUf, fetchFinanciamentoOperadora, fetchGrupo, fetchGrupoBloco, fetchGrupoMercado, fetchOperadoraPerfil, fetchRegiao, fetchSnapshot, fetchUfPerfil, fetchUfs,
 } from '../../services/api'
 import { useActiveDate } from '../useSnapshot'
 import { useAuth } from '../../auth/AuthContext'
@@ -229,6 +229,32 @@ export function useContratosMunicipio(ibge: string | undefined) {
     queryKey: ['contratos-municipio', ibge, date] as const,
     queryFn: () => fetchContratosMunicipio(ibge!, date ?? undefined),
     enabled: !!ibge && /^\d{7}$/.test(ibge) && !!date,
+    ...IMUTAVEL,
+    retry: false,
+  })
+}
+
+/** Contratos públicos da UF (primeira página de 100 fornecedores): UF sem contratação nas leituras é 404 (204 na rede) e o bloco não aparece. */
+export function useContratosUf(uf: string | undefined) {
+  const date = useActiveDate()
+  const sigla = uf?.toUpperCase()
+  return useQuery({
+    queryKey: ['contratos-uf', sigla, date] as const,
+    queryFn: () => fetchContratosUf(sigla!, { date: date ?? undefined }),
+    enabled: !!sigla && !!date,
+    ...IMUTAVEL,
+    retry: false,
+  })
+}
+
+/** Rótulos das classes de serviço (vêm da `classificacao` que a API publica); só busca quando `ativo`. */
+export function useContratosClassificacao(ativo: boolean) {
+  const date = useActiveDate()
+  return useQuery({
+    queryKey: ['contratos-resumo', date] as const,
+    queryFn: () => fetchContratosResumo(date ?? undefined),
+    enabled: ativo && !!date,
+    select: (r) => r?.classificacao ?? null,
     ...IMUTAVEL,
     retry: false,
   })

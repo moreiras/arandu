@@ -3,7 +3,7 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import type { RedeTerritorioUf, MercadoGruposUf, CeticEstimativasUf, DemandaOfertaUf, ErbsUf, FustUf, QualidadeUf, ReclamacoesUf, ConsumidorUf, TransitoUf, RadarUf, ExposicaoUf, ProntidaoUf, HistoricoBloco, TerritorioUf, IXPIndexEntry, OperadoraRow, OperadoraPresenteUf, PerfilUf , CadastroMercadoUf, IndicadoresUf } from '../../types/api'
+import type { RedeTerritorioUf, MercadoGruposUf, CeticEstimativasUf, DemandaOfertaUf, ErbsUf, FustUf, QualidadeUf, ReclamacoesUf, ConsumidorUf, TransitoUf, RadarUf, ExposicaoUf, ProntidaoUf, HistoricoBloco, TerritorioUf, IXPIndexEntry, OperadoraRow, OperadoraPresenteUf, PerfilUf , CadastroMercadoUf, IndicadoresUf, ContratosUf } from '../../types/api'
 
 export const RAIO_SEM_PTT_KM = 100
 
@@ -68,4 +68,8 @@ export interface UfCtx {
   consumidor?: ConsumidorUf | null
   /** Empresas de telecom da UF (`/empresas/mercado?uf=`). */
   cadastro?: CadastroMercadoUf | null
+  /** Fornecedores de telecom e grupos nas contratações de órgãos da UF, primeira página (`/contratos/ufs/{uf}`); ausente quando a UF não tem contratação nas leituras. */
+  contratos?: ContratosUf | null
+  /** Erro de acesso (login, orçamento anônimo) ou de rede ao buscar `contratos`; 404 não conta. */
+  contratosErro?: unknown
 }
