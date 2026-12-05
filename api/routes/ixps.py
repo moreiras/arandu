@@ -522,9 +522,11 @@ def ixp_estimated_users(
     "/ixps/{code}/potential",
     summary="Indicadores de potencial de crescimento de um PTT",
     description="""
-Indicadores de quanto um PTT do IX.br ainda pode crescer. O raio vem em `raio_km`, com a origem em `raio_origem`: é único e
-nacional, a mediana, entre os PTTs do IX.br, de `mediana_operadora_km` (distância mediana das operadoras diretamente conectadas, sem ponderar por acessos) da visão `alcance_diretos` de `/ixps/{code}/area-influencia` (`mediana_operadora_alcance_diretos`);
-sem esse produto na data vale 80 km (`padrao_80km`).
+Indicadores de quanto um PTT do IX.br ainda pode crescer. O raio vem em `raio_km`, com a origem em `raio_origem`. Quando o snapshot tem os grupos com sessão própria por distância
+(`/ixps/{code}/adesao`) e o PTT tem pelo menos 5 grupos econômicos com sessão, o raio é o do PTT: o P80 da distância do município atendido mais próximo desses grupos, no mínimo 25 km
+(`p80_diretos_do_ptt`). Senão vale o raio único e nacional, a mediana, entre os PTTs do IX.br, de `mediana_operadora_km` (distância mediana das operadoras diretamente conectadas, sem ponderar por acessos) da
+visão `alcance_diretos` de `/ixps/{code}/area-influencia` (`mediana_operadora_alcance_diretos`); sem esse produto na data vale 80 km (`padrao_80km`). Com raio de centenas de quilômetros o
+potencial passa a cobrir regiões inteiras: é um teto de alcance, não uma previsão.
 
 - `nearby_asn_count` — ASes com sede ou prefixos anunciados a até `raio_km` de
   algum PIX do PTT que ainda não participam diretamente nem originam
@@ -643,7 +645,7 @@ Para o PTT `code`, lista os ASes cujos prefixos BR geolocalizados estão a ≤ `
 `sessao_rs` (tem sessão com o route server do PTT), campos independentes: há AS cadastrado sem sessão e AS com sessão fora do cadastro.
 `status`, por precedência: `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` (só origina via terceiros), `absent`.
 **Obsoletos**: `status_legado` (`direct` = cadastro, `origin`, `absent`) e `summary.direct` (= cadastro); use `cadastro`/`sessao_rs`. É o detalhamento por AS
-do que `/ixps/{code}/potential` resume (`radius_km`, padrão 80 km; o potencial usa o raio único nacional de `raio_km`); `/analytics/ixps/{code}/nearby` é o alias antigo.
+do que `/ixps/{code}/potential` resume (`radius_km`, padrão 80 km; o potencial usa o raio de `raio_km`, o do PTT ou o nacional, conforme `raio_origem`); `/analytics/ixps/{code}/nearby` é o alias antigo.
 """,
 )
 def ixp_nearby_do_ptt(

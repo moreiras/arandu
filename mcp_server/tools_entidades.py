@@ -391,8 +391,9 @@ def ixp_potential(code: str, date: Optional[str] = None) -> dict:
     nearby_asn_count (ASes a ≤ raio_km de um PIX que ainda não participam),
     v4_prefixes_24 / v6_prefixes_48 (prefixos anunciados ∪ geolocalizados a ≤ raio_km),
     estimated_users_total (usuários estimados sobre a union do potencial).
-    O raio (raio_km, com raio_origem) é único para todos os PTTs: a mediana nacional da distância mediana das operadoras diretamente conectadas
-    (área de influência), ou 80 km quando esse produto não existe na data.
+    O raio (raio_km, com raio_origem) é o do PTT quando há grupos com sessão própria por distância (ixp_adesao) e pelo menos 5 grupos com sessão: o P80 da
+    distância desses grupos, no mínimo 25 km (p80_diretos_do_ptt). Senão é o raio nacional: a mediana da distância mediana das operadoras diretamente
+    conectadas (área de influência), ou 80 km quando esse produto não existe na data.
 
     Args:
         code: Código do IXP (ex.: "sp").

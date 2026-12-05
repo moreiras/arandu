@@ -1653,6 +1653,23 @@
    "status": 200,
    "tipo": "objeto"
   },
+  "GET /api/v1/ixps/adesao": {
+   "chaves": [
+    "fontes",
+    "insumos",
+    "limites",
+    "metodo",
+    "metodo_versao",
+    "natureza",
+    "parametros",
+    "ptts",
+    "situacoes",
+    "snapshot_date",
+    "totais"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
   "GET /api/v1/ixps/area-influencia": {
    "chaves": [
     "detail"
@@ -1701,6 +1718,39 @@
     "uf",
     "v4",
     "v6"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/ixps/{code}/adesao": {
+   "chaves": [
+    "code",
+    "fontes",
+    "insumos",
+    "limites",
+    "lista_total",
+    "metodo",
+    "metodo_versao",
+    "natureza",
+    "parametros",
+    "ptt",
+    "situacoes",
+    "snapshot_date"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/ixps/{code}/adesao/grupos": {
+   "chaves": [
+    "code",
+    "grupos",
+    "limit",
+    "lista_max",
+    "offset",
+    "situacao",
+    "snapshot_date",
+    "total",
+    "total_na_lista"
    ],
    "status": 200,
    "tipo": "objeto"

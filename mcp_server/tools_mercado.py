@@ -756,3 +756,51 @@ def ixp_influencia(code: Optional[str] = None, ibge: Optional[str] = None, limit
     r.pop("campos_municipio")
     r["municipios_total"] = len(r.pop("municipios"))
     return r
+
+
+@mcp.tool()
+def ixp_adesao(code: Optional[str] = None, lista: bool = False, situacao: Optional[str] = None, limit: int = 25, offset: int = 0, date: Optional[str] = None) -> dict:
+    """Grupos com sessão própria nos PTTs do IX.br, por distância (INFERIDO: contagem medida na data, não previsão de adesão).
+
+    A unidade é o grupo econômico das operadoras com acessos de banda larga fixa no SICI (membros fortes e prováveis; sem grupo, a raiz de CNPJ). Tem sessão no PTT
+    quem tem algum ASN vizinho direto do route server. A distância é em linha reta do centroide do município ao PIX mais próximo, em duas medidas: o município atendido
+    mais próximo (`mais_proximo`) e a mediana dos acessos (`mediana`). `fortes` repete as contagens só com vínculo de grupo de fato e de grau forte. Situação do grupo
+    no PTT: `com_sessao`; `por_terceiros` (sem sessão, com prefixo que chega ao PTT por outro participante); `sessao_em_outro_ptt`; `em_nenhum_ptt`; `sem_asn`.
+
+    Sem `code`: totais e o resumo de todos os PTTs (membros, CDNs, sessões, P50/P80/P90 da distância dos grupos com sessão), sem perfil nem faixas. Com `code`: o PTT inteiro,
+    com `perfil` (fração acumulada dos grupos com sessão até cada distância) e `faixas` (por faixa de distância, os grupos em cada situação), e `lista_total` (grupos sem sessão do PTT).
+    Com `lista=True` (e `code`): também `grupos`, a lista nominal dos grupos sem sessão, do mais próximo ao mais distante (`cnpj` e `empresa` do maior do grupo, `empresas`, `asns`,
+    `acessos`, `km_mais_proximo`, `km_mediana`, `situacao`, `vinculo_provavel`); o arquivo guarda só os `lista_max` mais próximos, `total` é o total do PTT e `total_na_lista` o
+    do filtro. Titular pessoa natural sai pelo nome público; contatos não entram (asn_contatos e operadora_contatos). Só dados e comparações, sem juízo sobre quem aderiu ou não.
+
+    Args:
+        code: Código do PTT (minúsculo; ex.: "sp", "rj", "vix"). Omita para o resumo de todos.
+        lista: Com `code`, inclui a lista nominal dos grupos sem sessão.
+        situacao: Filtra a lista: "por_terceiros", "sessao_em_outro_ptt" ou "em_nenhum_ptt".
+        limit: Grupos por página da lista (1..300; sem login ou chave, até 100).
+        offset: Grupos a pular na lista (acima de 0 só com login ou chave).
+        date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
+    """
+    from api.services import adesao as ad
+
+    d = _resolve(date)
+    doc = _store.adesao_doc(d)
+    if not doc:
+        raise ValueError(f"Grupos com sessão própria por distância não publicados no snapshot {d}.")
+    if situacao and situacao not in ad.SITUACOES_LISTA:
+        raise ValueError(f"situacao {situacao!r} inválida; válidas: {list(ad.SITUACOES_LISTA)}.")
+    if not code:
+        if lista:
+            raise ValueError("A lista nominal é de um PTT: informe `code`.")
+        return ad.nacional(doc)
+    code = code.lower()
+    gdoc = _store.adesao_grupos_doc(d)
+    r = ad.por_ptt(doc, code, gdoc)
+    if r is None:
+        raise ValueError(f"PTT '{code}' sem grupos com sessão própria por distância no snapshot {d}.")
+    if lista:
+        g = ad.grupos(gdoc, code, max(1, min(limit, 300)), max(0, offset), situacao) if gdoc else None
+        if g is None:
+            raise ValueError(f"PTT '{code}' sem lista de grupos no snapshot {d}.")
+        r["grupos"] = {k: g[k] for k in ("total", "total_na_lista", "lista_max", "limit", "offset", "situacao", "grupos")}
+    return r

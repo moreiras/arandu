@@ -61,6 +61,8 @@ _OPEN_PATTERNS: Sequence[str] = (
     r"/ixps/[^/]+/area-influencia",   # a mesma, recortada por PTT (bloco da página do PTT)
     r"/ixps/influencia",              # influência estimada dos PTTs por município (aba do mapa de /ixps); leve, lê só o artefato publicado
     r"/ixps/[^/]+/influencia",        # a mesma, recortada por PTT (bloco da página do PTT)
+    r"/ixps/adesao",                  # grupos com sessão própria nos PTTs, por distância (página de todos os PTTs); leve, lê só o artefato publicado
+    r"/ixps/[^/]+/adesao",            # os mesmos, de um PTT (bloco da página do PTT); a lista nominal `/adesao/grupos` é paginada, abaixo
     r"/ixps/[^/]+/hilbert/v4/detail",
     r"/external-ixps",                # a lista com contagens; o detalhe `/external-ixps/{code}` é `metered`
     r"/asns/ix-presence",
@@ -105,7 +107,7 @@ _PAGED_PATTERNS: Sequence[str] = (r"/asns", r"/scms", r"/smps", r"/stfcs", r"/se
 # Listas de alto valor em páginas avançadas: a prévia continua `metered` (a página
 # é medida); só ampliar (limit/page acima da prévia) exige login.
 # `/omissao-sici` é o alias (nome antigo, D12) de `/sem-declaracao-sici`: mesma classe de acesso
-_PAGED_METERED_PATTERNS: Sequence[str] = (r"/acessos/divergencias", r"/acessos/divergencias/scm", r"/ranking/operadoras", r"/ranking/municipios", r"/sem-declaracao-sici", r"/omissao-sici", r"/territorio/ranking", r"/seguranca/resumo", r"/ranking/route-servers", r"/communities", r"/ixps/[^/]+/rejeicoes", r"/asns/[^/]+/prefixos-ptt", r"/ixps/[^/]+/participantes", r"/grupos/[^/]+/municipios", r"/ipv4/transferencias", r"/ipv4/espaco", r"/ipv4/uso-por-terceiros", r"/multas/empresas", r"/espectro/faixas", r"/satelites/direitos", r"/prontidao/asns", r"/reclamacoes/marcas", r"/consumidor/marcas", r"/facilities")
+_PAGED_METERED_PATTERNS: Sequence[str] = (r"/acessos/divergencias", r"/acessos/divergencias/scm", r"/ranking/operadoras", r"/ranking/municipios", r"/sem-declaracao-sici", r"/omissao-sici", r"/territorio/ranking", r"/seguranca/resumo", r"/ranking/route-servers", r"/communities", r"/ixps/[^/]+/rejeicoes", r"/asns/[^/]+/prefixos-ptt", r"/ixps/[^/]+/participantes", r"/ixps/[^/]+/adesao/grupos", r"/grupos/[^/]+/municipios", r"/ipv4/transferencias", r"/ipv4/espaco", r"/ipv4/uso-por-terceiros", r"/multas/empresas", r"/espectro/faixas", r"/satelites/direitos", r"/prontidao/asns", r"/reclamacoes/marcas", r"/consumidor/marcas", r"/facilities")
 
 # ── Login: contatos e o que é de alto valor ──────────────────────────────────
 # `/snapshots` e `/snapshots/{data}` (D9): a lista inteira de datas e o resumo de qualquer data. As páginas de entrada usam `/brasil/snapshots`.
@@ -277,7 +279,8 @@ def classify(
     if paged_open or _matches(_PAGED_METERED, rel):
         page = _int(query.get("page"), 1)
         limit = _int(query.get("limit"), PREVIEW_LIMIT)
-        if page is None or limit is None or page > 1 or limit > PREVIEW_LIMIT:
+        offset = _int(query.get("offset"), 0)
+        if page is None or limit is None or offset is None or page > 1 or limit > PREVIEW_LIMIT or offset > 0:
             return Classification(LOGIN, "lista-expandida")
         if paged_open:
             return Classification(OPEN, "lista-previa")

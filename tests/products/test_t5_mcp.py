@@ -493,7 +493,7 @@ def test_nomes_por_dominio_e_aliases_ocultos(srv):
     dominios = ("asn_", "ixp_", "rota_", "operadora_", "municipio_", "uf_", "outorga_", "infra_", "historico_", "geo_", "cdn_", "facility_", "grupo_")
     fora = sorted(n for n in visiveis if not n.startswith(dominios) and n not in {"query", "describe_schema", "viz"})
     assert fora == [], f"tool visível sem nome de domínio: {fora}"
-    assert len(visiveis) <= 60, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia; +1: ixp_influencia)
+    assert len(visiveis) <= 61, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia; +1: ixp_influencia; +1: ixp_adesao)
     todas = set(srv.mcp._tool_manager._tools)
     assert set(srv.mcp.ocultas) == todas - visiveis
     for antigo in sorted(srv.mcp.ocultas):
@@ -569,9 +569,10 @@ def test_instrucoes_nao_aumentaram(srv):
     # +tabela dos 40 códigos de PTT e as 49 collections do
     # `query`, que os modelos menores não achavam; em troca as descrições das tools caíram de ~42 mil para ~11 mil caracteres (teto do total abaixo)
     # +100: a regra 5 distingue ixp_influencia (acessos repartidos, estimado) de ixp_area_influencia (alcance observado)
-    assert len(srv.mcp.instructions) <= 6600
+    # +60: ixp_adesao na lista de tarefas e na regra 5 (grupos com sessão própria por distância)
+    assert len(srv.mcp.instructions) <= 6660
     descricoes = sum(len(srv.mcp._tool_manager._tools[n].description or "") for n in tools_of(srv))
-    assert len(srv.mcp.instructions) + descricoes <= 18550, descricoes      # +350: ixp_influencia e a regra 5 que a distingue de ixp_area_influencia
+    assert len(srv.mcp.instructions) + descricoes <= 18900, descricoes      # +350: ixp_influencia e a regra 5 que a distingue de ixp_area_influencia; +350: ixp_adesao
 
 
 def test_describe_schema_liga_tarefas_e_collections_a_tools(srv):

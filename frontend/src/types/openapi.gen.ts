@@ -2528,6 +2528,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ixps/adesao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grupos com sessão nos PTTs, por distância (todos os PTTs)
+         * @description Os metadados do cálculo, `totais` do país e, em `ptts`, o resumo de cada PTT: `nome`, `uf`, `membros`, `cdns`, `sessoes`, `distancia` e `fortes` (grupos e distância só com vínculo forte).
+         *     Sem `perfil` e sem `faixas` (vêm em `/ixps/{code}/adesao`). Cacheada por snapshot.
+         *
+         *     **Contagem medida na data do snapshot, não previsão de adesão.** A unidade é o grupo econômico das operadoras com acessos de banda larga fixa no SICI (membros fortes e prováveis; operadora
+         *     sem grupo é a própria raiz de CNPJ). O grupo tem sessão própria no PTT quando algum dos seus ASNs é vizinho direto do route server ali. A distância é em linha reta do centroide do município
+         *     ao PIX mais próximo do PTT, em duas medidas por grupo: a do município atendido mais próximo (`mais_proximo`, entre os que têm a parcela mínima dos acessos do grupo) e a mediana dos acessos
+         *     (`mediana`). O grupo econômico é inferido e tem grau: `fortes` repete as contagens só com vínculo de fato e de grau forte.
+         *
+         *     Metadados: `natureza` (`inferido`), `metodo_versao`, `metodo`, `limites`, `situacoes` (a ordem das situações de cada faixa), `parametros`, `fontes` e `insumos` (o que havia de cada insumo opcional na data).
+         *     `situacoes` de um grupo em um PTT: `com_sessao`; `por_terceiros` (sem sessão, mas com prefixo que chega ao PTT por outro participante); `sessao_em_outro_ptt` (nada neste PTT, sessão própria em outro);
+         *     `em_nenhum_ptt`; `sem_asn` (não tem como abrir sessão).
+         *
+         *     Por PTT: `membros` e `cdns`; `sessoes` (ASNs com sessão, quantos são de grupos com acessos declarados, quantos não e `grupos`, o número de grupos com sessão); `distancia` (P50, P80 e P90 em km das duas medidas, entre
+         *     os grupos com sessão); `perfil` (fração acumulada dos grupos com sessão até cada distância); `faixas` (por faixa de distância do município mais próximo, os grupos em cada situação).
+         */
+        get: operations["adesao_nacional_api_v1_ixps_adesao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ixps/area-influencia": {
         parameters: {
             query?: never;
@@ -2646,6 +2679,63 @@ export interface paths {
          *     Consulte `/api/v1/ixps` para a lista completa.
          */
         get: operations["get_ixp_api_v1_ixps__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ixps/{code}/adesao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grupos com sessão num PTT, por distância
+         * @description Os metadados do cálculo, `code`, `ptt` (o PTT completo, com `perfil`, `faixas` e `fortes`) e `lista_total` (o total de grupos sem sessão do PTT no arquivo da lista nominal, ou `null` se ele não existe;
+         *     a lista está em `/ixps/{code}/adesao/grupos`). PTT que não consta no artefato: 404. Cacheada por snapshot.
+         *
+         *     **Contagem medida na data do snapshot, não previsão de adesão.** A unidade é o grupo econômico das operadoras com acessos de banda larga fixa no SICI (membros fortes e prováveis; operadora
+         *     sem grupo é a própria raiz de CNPJ). O grupo tem sessão própria no PTT quando algum dos seus ASNs é vizinho direto do route server ali. A distância é em linha reta do centroide do município
+         *     ao PIX mais próximo do PTT, em duas medidas por grupo: a do município atendido mais próximo (`mais_proximo`, entre os que têm a parcela mínima dos acessos do grupo) e a mediana dos acessos
+         *     (`mediana`). O grupo econômico é inferido e tem grau: `fortes` repete as contagens só com vínculo de fato e de grau forte.
+         *
+         *     Metadados: `natureza` (`inferido`), `metodo_versao`, `metodo`, `limites`, `situacoes` (a ordem das situações de cada faixa), `parametros`, `fontes` e `insumos` (o que havia de cada insumo opcional na data).
+         *     `situacoes` de um grupo em um PTT: `com_sessao`; `por_terceiros` (sem sessão, mas com prefixo que chega ao PTT por outro participante); `sessao_em_outro_ptt` (nada neste PTT, sessão própria em outro);
+         *     `em_nenhum_ptt`; `sem_asn` (não tem como abrir sessão).
+         *
+         *     Por PTT: `membros` e `cdns`; `sessoes` (ASNs com sessão, quantos são de grupos com acessos declarados, quantos não e `grupos`, o número de grupos com sessão); `distancia` (P50, P80 e P90 em km das duas medidas, entre
+         *     os grupos com sessão); `perfil` (fração acumulada dos grupos com sessão até cada distância); `faixas` (por faixa de distância do município mais próximo, os grupos em cada situação).
+         */
+        get: operations["adesao_ptt_api_v1_ixps__code__adesao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ixps/{code}/adesao/grupos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grupos econômicos sem sessão num PTT, do mais próximo ao mais distante
+         * @description Lista nominal dos grupos econômicos com acessos de banda larga fixa e ASN que ainda não têm sessão própria no PTT, em ordem de distância do município atendido mais próximo (`km_mais_proximo`) e,
+         *     em empate, de acessos. Cada item: `cnpj` e `empresa` (a maior empresa do grupo), `empresas` (quantas o grupo tem), `asns` (até 20), `acessos`, `km_mais_proximo`, `km_mediana`, `situacao`
+         *     (`por_terceiros`, `sessao_em_outro_ptt` ou `em_nenhum_ptt`) e `vinculo_provavel` (o grupo tem membro de grau provável). `total` é o total de grupos sem sessão do PTT; o arquivo guarda só os `lista_max`
+         *     mais próximos, e `total_na_lista` conta os que passam pelo filtro `situacao` dentro do que ele guarda. Titular pessoa natural (empresário individual, MEI) sai pelo nome público.
+         *     Até 100 itens por página (`limit`), sem `offset`, sem login; mais que isso exige login. Inferido: só dados e comparações, sem juízo sobre quem aderiu ou não.
+         */
+        get: operations["adesao_grupos_api_v1_ixps__code__adesao_grupos_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2941,7 +3031,7 @@ export interface paths {
          *     `sessao_rs` (tem sessão com o route server do PTT), campos independentes: há AS cadastrado sem sessão e AS com sessão fora do cadastro.
          *     `status`, por precedência: `sessao_rs`, `cadastro` (cadastrado sem sessão), `origin` (só origina via terceiros), `absent`.
          *     **Obsoletos**: `status_legado` (`direct` = cadastro, `origin`, `absent`) e `summary.direct` (= cadastro); use `cadastro`/`sessao_rs`. É o detalhamento por AS
-         *     do que `/ixps/{code}/potential` resume (`radius_km`, padrão 80 km; o potencial usa o raio único nacional de `raio_km`); `/analytics/ixps/{code}/nearby` é o alias antigo.
+         *     do que `/ixps/{code}/potential` resume (`radius_km`, padrão 80 km; o potencial usa o raio de `raio_km`, o do PTT ou o nacional, conforme `raio_origem`); `/analytics/ixps/{code}/nearby` é o alias antigo.
          */
         get: operations["ixp_nearby_do_ptt_api_v1_ixps__code__nearby_get"];
         put?: never;
@@ -3043,9 +3133,11 @@ export interface paths {
         };
         /**
          * Indicadores de potencial de crescimento de um PTT
-         * @description Indicadores de quanto um PTT do IX.br ainda pode crescer. O raio vem em `raio_km`, com a origem em `raio_origem`: é único e
-         *     nacional, a mediana, entre os PTTs do IX.br, de `mediana_operadora_km` (distância mediana das operadoras diretamente conectadas, sem ponderar por acessos) da visão `alcance_diretos` de `/ixps/{code}/area-influencia` (`mediana_operadora_alcance_diretos`);
-         *     sem esse produto na data vale 80 km (`padrao_80km`).
+         * @description Indicadores de quanto um PTT do IX.br ainda pode crescer. O raio vem em `raio_km`, com a origem em `raio_origem`. Quando o snapshot tem os grupos com sessão própria por distância
+         *     (`/ixps/{code}/adesao`) e o PTT tem pelo menos 5 grupos econômicos com sessão, o raio é o do PTT: o P80 da distância do município atendido mais próximo desses grupos, no mínimo 25 km
+         *     (`p80_diretos_do_ptt`). Senão vale o raio único e nacional, a mediana, entre os PTTs do IX.br, de `mediana_operadora_km` (distância mediana das operadoras diretamente conectadas, sem ponderar por acessos) da
+         *     visão `alcance_diretos` de `/ixps/{code}/area-influencia` (`mediana_operadora_alcance_diretos`); sem esse produto na data vale 80 km (`padrao_80km`). Com raio de centenas de quilômetros o
+         *     potencial passa a cobrir regiões inteiras: é um teto de alcance, não uma previsão.
          *
          *     - `nearby_asn_count` — ASes com sede ou prefixos anunciados a até `raio_km` de
          *       algum PIX do PTT que ainda não participam diretamente nem originam
@@ -10100,6 +10192,40 @@ export interface operations {
             };
         };
     };
+    adesao_nacional_api_v1_ixps_adesao_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     area_influencia_nacional_api_v1_ixps_area_influencia_get: {
         parameters: {
             query?: {
@@ -10227,6 +10353,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IXPDocumentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adesao_ptt_api_v1_ixps__code__adesao_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adesao_grupos_api_v1_ixps__code__adesao_grupos_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+                /** @description Itens por página (até 100 sem login). */
+                limit?: number;
+                /** @description Itens a pular (qualquer valor acima de 0 exige login). */
+                offset?: number;
+                /** @description Filtra por situação do grupo no PTT. */
+                situacao?: ("por_terceiros" | "sessao_em_outro_ptt" | "em_nenhum_ptt") | null;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
