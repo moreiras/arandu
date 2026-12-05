@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""T1 — área de influência dos PTTs: percentis ponderados, atribuição ao PTT mais próximo, PIX sem coordenada, CNPJ com vários ASNs e diretos ⊆ todos."""
+"""T1 — alcance observado dos PTTs: percentis ponderados, alcance sem disputa, PIX sem coordenada, CNPJ com vários ASNs, diretos ⊆ todos e as visões com disputa aposentadas."""
 import json
 
 from products.area_influencia_ptt.build import calcular, montar, participacao_por_visao, percentil, posicionar_pix
@@ -24,49 +24,51 @@ def test_percentil_pondera_por_acessos_e_pega_o_primeiro_que_alcanca_a_fracao():
     assert percentil([(5.0, 1.0), (50.0, 99.0)], 0.5) == 50.0                 # um município grande puxa o P50 (por acessos), ao contrário da mediana por operadora
 
 
-def test_acessos_vao_para_o_ptt_mais_proximo_entre_os_que_a_operadora_enxerga():
+def test_calcular_so_devolve_as_visoes_de_alcance():
+    muns = {"A": _mun(X=(100, [1]))}
+    part = {"diretos": {1: {"p1"}}, "todos": {1: {"p1"}}}
+    assert set(calcular(muns, CEN, part, PIX)) == {"alcance_diretos", "alcance_todos"}
+
+
+def test_alcance_nao_disputa_entre_ptts():
     muns = {"A": _mun(X=(100, [1])), "C": _mun(X=(300, [1])), "D": _mun(Y=(50, [2]))}
     part = {"diretos": {1: {"p1", "p2"}, 2: {"p1"}}, "todos": {1: {"p1", "p2"}, 2: {"p1"}}}
-    r = calcular(muns, CEN, part, PIX)["diretos"]
-    assert r["ptts"]["p1"]["acessos"] == 150 and r["ptts"]["p2"]["acessos"] == 300      # C está a 1° de p2 e a 2° de p1; D só enxerga p1
-    assert r["ptts"]["p1"]["municipios"] == 2 and r["ptts"]["p2"]["municipios"] == 1
-    assert r["total"]["acessos"] == 450 and r["total"]["acessos_atribuidos"] == 450 and r["total"]["acessos_sem_ptt"] == 0
-    assert r["municipios"]["C"][:2] == ["p2", 1]
+    r = calcular(muns, CEN, part, PIX)
+    p1, p2 = r["alcance_diretos"]["ptts"]["p1"], r["alcance_diretos"]["ptts"]["p2"]
+    assert (p1["municipios"], p1["acessos"], p1["operadoras"]) == (3, 450, 2)          # X em A, C e D; Y em D
+    assert (p2["municipios"], p2["acessos"], p2["operadoras"]) == (2, 400, 1)          # só X, em A e C: Y não enxerga o p2
+    assert "municipios" not in r["alcance_diretos"] and "total" not in r["alcance_diretos"]       # sem índice nacional nem totais
 
 
-def test_operadora_que_so_enxerga_um_ptt_longe_nao_vai_para_o_mais_proximo_da_outra():
-    muns = {"C": _mun(X=(100, [1]), Y=(100, [2]))}
-    part = {"diretos": {1: {"p1", "p2"}, 2: {"p1"}}, "todos": {1: {"p1", "p2"}, 2: {"p1"}}}
-    r = calcular(muns, CEN, part, PIX)["diretos"]
-    assert r["ptts"]["p2"]["acessos"] == 100 and r["ptts"]["p1"]["acessos"] == 100
-    assert r["municipios"]["C"][0] == "p1" and r["municipios"]["C"][3] == 200 and r["municipios"]["C"][4] == 2      # empate de acessos: o código menor; dois PTTs recebem do município
+def test_municipio_aparece_no_alcance_de_dois_ptts_e_cada_acesso_conta_em_cada_um():
+    muns = {"C": _mun(X=(100, [1]))}
+    part = {"diretos": {1: {"p1", "p2"}}, "todos": {1: {"p1", "p2"}}}
+    r = calcular(muns, CEN, part, PIX)["alcance_diretos"]["ptts"]
+    assert r["p1"]["municipios_faixa"]["C"][0] == 100 and r["p2"]["municipios_faixa"]["C"][0] == 100
+    assert r["p1"]["p50_km"] > r["p2"]["p50_km"] > 0                                   # a distância é a de cada PTT
 
 
-def test_cnpj_com_varios_asns_une_os_ptts_e_conta_os_acessos_uma_vez():
+def test_cnpj_com_varios_asns_une_os_ptts_e_conta_os_acessos_uma_vez_em_cada():
     muns = {"A": _mun(X=(100, [1, 2])), "D": _mun(X=(70, [1, 2]))}
-    part = {"diretos": {1: {"p1"}, 2: {"p2"}}, "todos": {1: {"p1"}, 2: {"p2"}}}
-    r = calcular(muns, CEN, part, PIX)["todos"]
-    assert r["total"]["acessos_atribuidos"] == 170 and r["total"]["cnpjs_com_varios_asns"] == 1
-    assert sum(p["acessos"] for p in r["ptts"].values()) == 170                    # sem contar em dobro
-    assert r["ptts"]["p1"]["acessos"] == 100 and r["ptts"]["p2"]["acessos"] == 70       # A fica com p1; D (5°) está a 2° de p2 e a 5° de p1
-    assert r["ptts"]["p1"]["operadoras"] == 1 and r["ptts"]["p2"]["operadoras"] == 1       # a operadora conta nos dois PTTs, cada um com os seus acessos
+    part = {"diretos": {1: {"p1"}, 2: {"p2"}}, "todos": {1: {"p1", "p2"}, 2: {"p2"}}}
+    r = calcular(muns, CEN, part, PIX)["alcance_todos"]["ptts"]
+    assert r["p1"]["acessos"] == 170 and r["p2"]["acessos"] == 170 and r["p1"]["operadoras"] == r["p2"]["operadoras"] == 1
 
 
-def test_operadora_sem_ptt_visivel_e_municipio_sem_centroide_ficam_fora_com_a_contagem():
+def test_operadora_sem_ptt_visivel_e_municipio_sem_centroide_ficam_fora_do_alcance():
     muns = {"A": _mun(X=(100, [1]), Z=(40, [])), "Q": _mun(X=(10, [1]))}
     part = {"diretos": {1: {"p1"}}, "todos": {1: {"p1"}}}
-    t = calcular(muns, CEN, part, PIX)["diretos"]["total"]
-    assert t == {"acessos": 150, "acessos_atribuidos": 100, "acessos_sem_ptt": 40, "acessos_sem_centroide": 10, "cnpjs_com_varios_asns": 0}
+    r = calcular(muns, CEN, part, PIX)["alcance_diretos"]["ptts"]
+    assert set(r) == {"p1"} and r["p1"]["acessos"] == 100 and set(r["p1"]["municipios_faixa"]) == {"A"}
 
 
-def test_ptt_sem_pix_posicionado_nao_recebe_acessos():
+def test_ptt_sem_pix_posicionado_nao_entra():
     muns = {"A": _mun(X=(100, [1]))}
     part = {"diretos": {1: {"pz"}}, "todos": {1: {"pz"}}}
-    r = calcular(muns, CEN, part, PIX)["todos"]
-    assert r["ptts"] == {} and r["total"]["acessos_sem_ptt"] == 100
+    assert calcular(muns, CEN, part, PIX)["alcance_todos"]["ptts"] == {}
 
 
-def test_visoes_diretos_esta_contido_em_todos_e_mudam_a_atribuicao():
+def test_participacao_diretos_esta_contida_em_todos():
     def doc(direct, prefixos):
         return {"ixp_presence": {p: {"v4": {"direct": direct.get(p, False), "origin": True, "prefixes": prefixos.get(p, [])}, "v6": {"direct": direct.get(p, False), "origin": False, "prefixes": []}} for p in ("p1", "p2", "p3")}}
 
@@ -76,22 +78,15 @@ def test_visoes_diretos_esta_contido_em_todos_e_mudam_a_atribuicao():
             (9, doc({"p1": True}, {"p1": ["198.18.9.0/24"]}))]                                   # fora do conjunto pedido
     part = participacao_por_visao(iter(docs), {1, 2, 3})
     assert part["diretos"] == {1: {"p1"}, 3: {"p2"}} and part["todos"] == {1: {"p1", "p2"}, 3: {"p2"}}
-    assert all(part["diretos"][a] <= part["todos"][a] for a in part["diretos"])
-    muns = {"C": _mun(X=(100, [1]))}
-    assert calcular(muns, CEN, part, PIX)["diretos"]["municipios"]["C"][0] == "p1"      # só enxerga o p1 como direto
-    assert calcular(muns, CEN, part, PIX)["todos"]["municipios"]["C"][0] == "p2"         # com o p2 na visão, é o mais próximo
-
-
-def test_prefixo_so_no_v6_conta_e_direct_so_no_v6_tambem():
-    doc = {"ixp_presence": {"p1": {"v4": {"direct": False, "prefixes": []}, "v6": {"direct": True, "prefixes": ["2001:db8::/32"]}}}}
-    assert participacao_por_visao(iter([(1, doc)]), {1}) == {"diretos": {1: {"p1"}}, "todos": {1: {"p1"}}}
+    r = calcular({"C": _mun(X=(100, [1]))}, CEN, part, PIX)
+    assert set(r["alcance_diretos"]["ptts"]) == {"p1"} and set(r["alcance_todos"]["ptts"]) == {"p1", "p2"}
 
 
 def test_faixas_por_municipio_seguem_o_p50_e_o_p80_do_ptt():
     cen = {str(i): (float(i), 0.0) for i in range(1, 11)}
     muns = {str(i): _mun(X=(10, [1])) for i in range(1, 11)}          # 10 municípios a 1°..10° do PIX em 0°, 10 acessos cada
     part = {"diretos": {1: {"p"}}, "todos": {1: {"p"}}}
-    r = calcular(muns, cen, part, {"p": [(0.0, 0.0, "coordenada")]})["todos"]["ptts"]["p"]
+    r = calcular(muns, cen, part, {"p": [(0.0, 0.0, "coordenada")]})["alcance_todos"]["ptts"]["p"]
     assert r["acessos"] == 100 and r["municipios"] == 10
     assert abs(r["p50_km"] - 5 * 111.2) < 1 and abs(r["p80_km"] - 8 * 111.2) < 1 and abs(r["p90_km"] - 9 * 111.2) < 1
     assert r["faixas"] == {"ate_p50": {"municipios": 5, "acessos": 50}, "p50_a_p80": {"municipios": 3, "acessos": 30}, "alem_p80": {"municipios": 2, "acessos": 20}}
@@ -102,9 +97,14 @@ def test_mediana_por_operadora_conta_cada_operadora_uma_vez():
     cen = {"1": (1.0, 0.0), "2": (2.0, 0.0), "9": (9.0, 0.0)}
     muns = {"1": _mun(P=(10, [1]), Q=(10, [2])), "2": _mun(R=(10, [3])), "9": _mun(G=(1000, [4]))}      # G é uma operadora grande e distante
     part = {"diretos": {a: {"p"} for a in (1, 2, 3, 4)}, "todos": {a: {"p"} for a in (1, 2, 3, 4)}}
-    r = calcular(muns, cen, part, {"p": [(0.0, 0.0, "coordenada")]})["todos"]["ptts"]["p"]
+    r = calcular(muns, cen, part, {"p": [(0.0, 0.0, "coordenada")]})["alcance_todos"]["ptts"]["p"]
     assert abs(r["p50_km"] - 9 * 111.2) < 1                                          # por acessos, G domina
     assert abs(r["mediana_operadora_km"] - 1 * 111.2) < 1 and r["operadoras"] == 4      # por operadora, a metade está a até 1°
+
+
+def test_prefixo_so_no_v6_conta_e_direct_so_no_v6_tambem():
+    doc = {"ixp_presence": {"p1": {"v4": {"direct": False, "prefixes": []}, "v6": {"direct": True, "prefixes": ["2001:db8::/32"]}}}}
+    assert participacao_por_visao(iter([(1, doc)]), {1}) == {"diretos": {1: {"p1"}}, "todos": {1: {"p1"}}}
 
 
 def test_pix_sem_coordenada_vai_para_o_municipio_do_endereco_e_depois_para_a_sede():
@@ -123,46 +123,6 @@ def test_pix_sem_coordenada_vai_para_o_municipio_do_endereco_e_depois_para_a_sed
 def test_ptt_sem_pix_no_cadastro_usa_a_sede():
     pix = posicionar_pix({}, {"p1": {"name": "Cidade B", "uf": "AA"}}, CEN, {("CIDADE B", "AA"): "B"})
     assert pix == {"p1": [(0.0, 1.0, "sede")]}
-
-
-def test_documento_publicado_so_tem_contagens_e_marca_o_pix_aproximado():
-    sici = {"mes_referencia": "2026-08", "municipios": {"A": {"nome": "Cidade A", "uf": "AA", **_mun(**{"12345678000199": (100, [1])})},
-                                                       "C": {"nome": "Cidade C", "uf": "AA", **_mun(**{"12345678000199": (50, [1])})}}}
-    idx = [{"code": "p1", "name": "Cidade A", "uf": "AA"}, {"code": "p2", "name": "Cidade C", "uf": "AA"}]
-    cadastro = {"p1": [{"name": "PIX Fulano Sicrano", "address": "", "lat": 0.0, "lon": 0.0}], "p2": [{"name": "[PIX X]", "address": "Rua A, 1"}]}
-    part = {"diretos": {1: {"p1", "p2"}}, "todos": {1: {"p1", "p2"}}}
-    doc = montar("2026-11-22", sici, idx, cadastro, CEN, {}, part)
-    texto = json.dumps(doc, ensure_ascii=False)
-    assert "12345678000199" not in texto and "Fulano" not in texto and "[PIX X]" not in texto and '"cnpj"' not in texto           # nem CNPJ nem nome de operadora ou de PIX
-    assert doc["ptts_com_pix_aproximado"] == ["p2"] and doc["ptts"]["p1"]["pix"]["aproximado"] is False
-    assert doc["ptts"]["p2"]["pix"]["sede"] == 1 and doc["natureza"] == "inferido" and doc["fontes"]["sici"] == "2026-08"
-    assert doc["ptts"]["p1"]["visoes"]["todos"]["acessos"] == 100 and doc["ptts"]["p2"]["visoes"]["todos"]["acessos"] == 50
-    assert doc["municipios_nomes"] == {"A": "Cidade A/AA", "C": "Cidade C/AA"}
-
-
-def test_alcance_nao_disputa_e_contem_a_influencia_provavel_do_mesmo_ptt():
-    muns = {"A": _mun(X=(100, [1])), "C": _mun(X=(300, [1])), "D": _mun(Y=(50, [2]))}
-    part = {"diretos": {1: {"p1", "p2"}, 2: {"p1"}}, "todos": {1: {"p1", "p2"}, 2: {"p1"}}}
-    r = calcular(muns, CEN, part, PIX)
-    for base, alc in (("diretos", "alcance_diretos"), ("todos", "alcance_todos")):
-        for ptt, prov in r[base]["ptts"].items():
-            a = r[alc]["ptts"][ptt]
-            assert set(prov["municipios_faixa"]) <= set(a["municipios_faixa"]) and a["acessos"] >= prov["acessos"] and a["operadoras"] >= prov["operadoras"]
-            assert all(a["municipios_faixa"][i][0] >= x[0] for i, x in prov["municipios_faixa"].items())
-    p1, p2 = r["alcance_diretos"]["ptts"]["p1"], r["alcance_diretos"]["ptts"]["p2"]
-    assert (p1["municipios"], p1["acessos"], p1["operadoras"]) == (3, 450, 2)          # X em A, C e D; Y em D
-    assert (p2["municipios"], p2["acessos"], p2["operadoras"]) == (2, 400, 1)          # só X, em A e C: Y não enxerga o p2
-    assert "municipios" not in r["alcance_diretos"] and "total" not in r["alcance_diretos"]       # sem índice nacional nem totais
-
-
-def test_municipio_aparece_no_alcance_de_dois_ptts_e_cada_acesso_conta_em_cada_um():
-    muns = {"C": _mun(X=(100, [1]))}
-    part = {"diretos": {1: {"p1", "p2"}}, "todos": {1: {"p1", "p2"}}}
-    r = calcular(muns, CEN, part, PIX)
-    assert r["diretos"]["ptts"]["p2"]["acessos"] == 100 and "p1" not in r["diretos"]["ptts"]       # influência provável: só o mais próximo (p2)
-    assert r["alcance_diretos"]["ptts"]["p1"]["municipios_faixa"]["C"][0] == 100                  # alcance: C nos dois PTTs
-    assert r["alcance_diretos"]["ptts"]["p2"]["municipios_faixa"]["C"][0] == 100
-    assert r["alcance_diretos"]["ptts"]["p1"]["p50_km"] > r["alcance_diretos"]["ptts"]["p2"]["p50_km"] > 0       # a distância é a de cada PTT
 
 
 def test_alcance_diretos_esta_contido_em_alcance_todos_e_usa_a_participacao_da_visao():
@@ -188,15 +148,31 @@ def test_alcance_pondera_percentis_pelos_acessos_do_alcance_total_e_conta_cnpj_c
     assert r["faixas"]["ate_p50"] == {"municipios": 5, "acessos": 50}
 
 
-def test_documento_publicado_traz_as_quatro_visoes_por_ptt_e_o_indice_nacional_so_as_duas():
+def test_documento_publicado_so_tem_contagens_e_marca_o_pix_aproximado():
+    sici = {"mes_referencia": "2026-08", "municipios": {"A": {"nome": "Cidade A", "uf": "AA", **_mun(**{"12345678000199": (100, [1])})},
+                                                       "C": {"nome": "Cidade C", "uf": "AA", **_mun(**{"12345678000199": (50, [1])})}}}
+    idx = [{"code": "p1", "name": "Cidade A", "uf": "AA"}, {"code": "p2", "name": "Cidade C", "uf": "AA"}]
+    cadastro = {"p1": [{"name": "PIX Fulano Sicrano", "address": "", "lat": 0.0, "lon": 0.0}], "p2": [{"name": "[PIX X]", "address": "Rua A, 1"}]}
+    part = {"diretos": {1: {"p1", "p2"}}, "todos": {1: {"p1", "p2"}}}
+    doc = montar("2026-11-22", sici, idx, cadastro, CEN, {}, part)
+    texto = json.dumps(doc, ensure_ascii=False)
+    assert "12345678000199" not in texto and "Fulano" not in texto and "[PIX X]" not in texto and '"cnpj"' not in texto           # nem CNPJ nem nome de operadora ou de PIX
+    assert doc["ptts_com_pix_aproximado"] == ["p2"] and doc["ptts"]["p1"]["pix"]["aproximado"] is False
+    assert doc["ptts"]["p2"]["pix"]["sede"] == 1 and doc["natureza"] == "inferido" and doc["fontes"]["sici"] == "2026-08"
+    assert doc["ptts"]["p1"]["visoes"]["alcance_todos"]["acessos"] == 150 and doc["ptts"]["p2"]["visoes"]["alcance_todos"]["acessos"] == 150
+    assert doc["municipios_nomes"] == {"A": "Cidade A/AA", "C": "Cidade C/AA"}
+
+
+def test_documento_publicado_traz_so_as_visoes_de_alcance_e_marca_as_aposentadas():
     sici = {"mes_referencia": "2026-08", "municipios": {"A": {"nome": "Cidade A", "uf": "AA", **_mun(**{"12345678000199": (100, [1])})},
                                                        "C": {"nome": "Cidade C", "uf": "AA", **_mun(**{"12345678000199": (50, [1])})}}}
     idx = [{"code": "p1", "name": "Cidade A", "uf": "AA"}, {"code": "p2", "name": "Cidade C", "uf": "AA"}]
     cadastro = {"p1": [{"name": "x", "address": "", "lat": 0.0, "lon": 0.0}], "p2": [{"name": "y", "address": "", "lat": 0.0, "lon": 2.0}]}
     part = {"diretos": {1: {"p1", "p2"}}, "todos": {1: {"p1", "p2"}}}
     doc = montar("2026-11-22", sici, idx, cadastro, CEN, {}, part)
-    assert set(doc["ptts"]["p1"]["visoes"]) == {"diretos", "todos", "alcance_diretos", "alcance_todos"}
-    assert set(doc["municipios"]) == {"diretos", "todos"} and set(doc["totais"]) == {"diretos", "todos"}
-    assert doc["ptts"]["p1"]["visoes"]["diretos"]["acessos"] == 100 and doc["ptts"]["p1"]["visoes"]["alcance_diretos"]["acessos"] == 150     # p1 perde C para o p2 na disputa
-    assert doc["ptts"]["p2"]["visoes"]["alcance_diretos"]["municipios"] == 2
+    assert set(doc["ptts"]["p1"]["visoes"]) == {"alcance_diretos", "alcance_todos"}
+    assert doc["visoes_aposentadas"] == ["diretos", "todos"] and doc["municipios"] == {} and doc["totais"] == {}
+    assert "influencia_ptt" in doc["limites"] and "influencia_ptt" in doc["metodo"]["visoes_aposentadas"]
+    assert doc["ptts"]["p1"]["visoes"]["alcance_diretos"]["acessos"] == 150 and doc["ptts"]["p2"]["visoes"]["alcance_diretos"]["municipios"] == 2
+    assert doc["ptts"]["p1"]["visoes"]["alcance_diretos"]["mediana_operadora_km"] >= 0                     # o raio do Potencial lê este campo
     assert "12345678000199" not in json.dumps(doc)
