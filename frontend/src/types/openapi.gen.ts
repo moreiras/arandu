@@ -1638,6 +1638,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contratos/servicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contratações do poder público por classe de serviço, região e UF (Compras.gov.br)
+         * @description Contagens de contratações realizadas no sistema Compras.gov.br por **classe de serviço** do objeto (`por_classe`), com o recorte `nacional` em `telecom`, `conectividade`, `fora_telecom` e `nao_classificada`
+         *     (contratações, itens, órgãos, fornecedores, grupos econômicos e `grupos_fortes`, valor homologado e valor mediano por contratação), os `marcadores` (proteção contra DDoS, BGP ou sistema autônomo no objeto),
+         *     `por_regiao` e `por_uf` (conectividade). Sem `linhas`; a tabela plana classe × UF × esfera sai com `linhas=1`.
+         *
+         *     **Inferido, contagem de contratações, não participação de mercado.** A classe vem de regra automática sobre o texto do objeto; `classificacao.avaliacao` traz a medição do classificador em amostra
+         *     (acurácia da classe, precisão e revocação de telecom e de conectividade). A cobertura é só a do Compras.gov.br (contratação publicada no PNCP por outra plataforma não aparece) e parcial (rodízio): `cobertura`
+         *     diz quantas raízes de CNPJ do universo de telecom já foram lidas. Só dados e comparações, sem juízo sobre fornecedor ou órgão. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).
+         */
+        get: operations["contratos_servicos_api_v1_contratos_servicos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos/ufs/{uf}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fornecedores de telecom e grupos nas contratações do poder público de uma UF (Compras.gov.br)
+         * @description Para uma UF (sigla, maiúsculas ou minúsculas), o `resumo` das contratações de telecomunicações de órgãos da UF (por classe de serviço e por esfera), os `fornecedores` (raiz de CNPJ com ao menos uma contratação de telecom
+         *     de órgão da UF; `cnpj`, `empresa`, `grupo_id`, `vinculo_provavel`, `asns`, `ptts`, `acessos_uf`, contagens, esferas, classes e marcadores) e os `grupos` econômicos com mais de um fornecedor ou membro (`fortes` repete as contagens só com
+         *     vínculo de grau forte). A ordem dos fornecedores é a publicada (`ordem`: alfabética pelo nome da empresa), **não é ranking**. `total_fornecedores` é o total da UF; `limit` e `offset` paginam.
+         *
+         *     Inferido; contagem de contratações realizadas no Compras.gov.br, não participação de mercado nem prova de que o fornecedor atende a UF. O órgão é o da UF do comprador, não o local de entrega. Titular pessoa natural
+         *     (empresário individual, MEI) sai pelo nome público. Até 100 fornecedores por página (`limit`), sem `offset`, sem login; mais que isso exige login. UF sem contratação nas leituras: 404 (204 com `?opcional=1`).
+         */
+        get: operations["contratos_uf_api_v1_contratos_ufs__uf__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/empresas/mercado": {
         parameters: {
             query?: never;
@@ -2044,7 +2095,7 @@ export interface paths {
          *     (`ind_<cnpj básico>` para empresa individual).
          *     O grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):
          *     a ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas
-         *     são prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Empresa `sem_outorga` é a que está no grupo sem
+         *     são prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Em `contratos`, a soma traz também a quebra por classe de serviço (`por_classe`, `telecom`, `fora_telecom`, `nao_classificada`, `conectividade`, inferida por regra sobre o objeto; `null` em snapshot anterior à classificação) e `somas_fortes` repete a soma só com as empresas de grau forte. Empresa `sem_outorga` é a que está no grupo sem
          *     outorga da Anatel (titular de ASN no Registro.br, holding). A evidência sai só pelo tipo; contato, nome de pessoa e documento não saem.
          *     Sociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas; em snapshots anteriores ao plano de vínculos ela não liga empresas e a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo).
          *     Um `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.
@@ -8776,6 +8827,82 @@ export interface operations {
             };
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contratos_servicos_api_v1_contratos_servicos_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+                /** @description Inclui `linhas`, a tabela plana classe × UF × esfera. */
+                linhas?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contratos_uf_api_v1_contratos_ufs__uf__get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+                /** @description Fornecedores por página (até 100 sem login). */
+                limit?: number;
+                /** @description Fornecedores a pular (qualquer valor acima de 0 exige login). */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                uf: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

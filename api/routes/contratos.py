@@ -8,7 +8,9 @@ Contratos públicos de operadoras (Compras.gov.br, Lei 14.133).
 
   * `GET /contratos/operadoras/{cnpj}` — resultados de itens do Compras.gov.br (também publicados no PNCP) para a raiz do CNPJ: valor, órgãos, UF, ano, esfera e contratações recentes.
   * `GET /contratos/municipios/{ibge}` — operadoras com contratação de órgão sediado no município.
-  * `GET /contratos/resumo?uf=` — cobertura do rodízio e totais por ano, UF e esfera.
+  * `GET /contratos/resumo?uf=` — cobertura do rodízio e totais por ano, UF, esfera e classe de serviço.
+  * `GET /contratos/servicos` — contratações por classe de serviço, região e UF (nacional).
+  * `GET /contratos/ufs/{uf}` — uma UF: resumo, fornecedores de telecom (página) e grupos econômicos.
 
 Registro de resultado publicado, não contrato assinado nem pagamento; sem ranking de fornecedor; ausência não é zero (rodízio: cada raiz tem a data da sua leitura).
 """
@@ -19,6 +21,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from api.services import contratos as s
+from api.services import contratos_servicos as cs
 from api.services.empresas import EmpresasErro
 
 router = APIRouter()
@@ -84,5 +87,52 @@ def contratos_resumo(request: Request, uf: Optional[str] = Query(None, descripti
     doc = _doc(request, date, "resumo")
     try:
         return s.resumo(doc, uf)
+    except EmpresasErro as e:
+        raise HTTPException(e.status, e.mensagem)
+
+
+@router.get(
+    "/contratos/servicos",
+    summary="Contratações do poder público por classe de serviço, região e UF (Compras.gov.br)",
+    description="""
+Contagens de contratações realizadas no sistema Compras.gov.br por **classe de serviço** do objeto (`por_classe`), com o recorte `nacional` em `telecom`, `conectividade`, `fora_telecom` e `nao_classificada`
+(contratações, itens, órgãos, fornecedores, grupos econômicos e `grupos_fortes`, valor homologado e valor mediano por contratação), os `marcadores` (proteção contra DDoS, BGP ou sistema autônomo no objeto),
+`por_regiao` e `por_uf` (conectividade). Sem `linhas`; a tabela plana classe × UF × esfera sai com `linhas=1`.
+
+**Inferido, contagem de contratações, não participação de mercado.** A classe vem de regra automática sobre o texto do objeto; `classificacao.avaliacao` traz a medição do classificador em amostra
+(acurácia da classe, precisão e revocação de telecom e de conectividade). A cobertura é só a do Compras.gov.br (contratação publicada no PNCP por outra plataforma não aparece) e parcial (rodízio): `cobertura`
+diz quantas raízes de CNPJ do universo de telecom já foram lidas. Só dados e comparações, sem juízo sobre fornecedor ou órgão. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).
+""",
+)
+def contratos_servicos(
+    request: Request,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    linhas: bool = Query(False, description="Inclui `linhas`, a tabela plana classe × UF × esfera."),
+) -> dict:
+    return cs.nacional(_doc(request, date, "servicos"), linhas)
+
+
+@router.get(
+    "/contratos/ufs/{uf}",
+    summary="Fornecedores de telecom e grupos nas contratações do poder público de uma UF (Compras.gov.br)",
+    description="""
+Para uma UF (sigla, maiúsculas ou minúsculas), o `resumo` das contratações de telecomunicações de órgãos da UF (por classe de serviço e por esfera), os `fornecedores` (raiz de CNPJ com ao menos uma contratação de telecom
+de órgão da UF; `cnpj`, `empresa`, `grupo_id`, `vinculo_provavel`, `asns`, `ptts`, `acessos_uf`, contagens, esferas, classes e marcadores) e os `grupos` econômicos com mais de um fornecedor ou membro (`fortes` repete as contagens só com
+vínculo de grau forte). A ordem dos fornecedores é a publicada (`ordem`: alfabética pelo nome da empresa), **não é ranking**. `total_fornecedores` é o total da UF; `limit` e `offset` paginam.
+
+Inferido; contagem de contratações realizadas no Compras.gov.br, não participação de mercado nem prova de que o fornecedor atende a UF. O órgão é o da UF do comprador, não o local de entrega. Titular pessoa natural
+(empresário individual, MEI) sai pelo nome público. Até 100 fornecedores por página (`limit`), sem `offset`, sem login; mais que isso exige login. UF sem contratação nas leituras: 404 (204 com `?opcional=1`).
+""",
+)
+def contratos_uf(
+    request: Request,
+    uf: str,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    limit: int = Query(100, ge=1, le=500, description="Fornecedores por página (até 100 sem login)."),
+    offset: int = Query(0, ge=0, description="Fornecedores a pular (qualquer valor acima de 0 exige login)."),
+) -> dict:
+    try:
+        sig = cs.sigla(uf)
+        return cs.uf(_doc(request, date, "ufs"), sig, limit, offset)
     except EmpresasErro as e:
         raise HTTPException(e.status, e.mensagem)

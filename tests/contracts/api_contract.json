@@ -993,6 +993,7 @@
   "GET /api/v1/contratos/municipios/{ibge}": {
    "chaves": [
     "aviso",
+    "classificacao",
     "cobertura",
     "coletado_em",
     "conectividade",
@@ -1018,6 +1019,7 @@
   "GET /api/v1/contratos/operadoras/{cnpj}": {
    "chaves": [
     "aviso",
+    "classificacao",
     "cnpj_consultado",
     "cobertura",
     "coletado_em",
@@ -1059,17 +1061,71 @@
   "GET /api/v1/contratos/resumo": {
    "chaves": [
     "aviso",
+    "classificacao",
     "cobertura",
     "coletado_em",
+    "conectividade",
     "fonte",
+    "fora_telecom",
     "licenca",
     "limites",
+    "nao_classificada",
     "natureza",
     "por_ano",
+    "por_classe",
     "por_esfera",
     "por_uf",
     "snapshot_date",
+    "telecom",
     "valor_homologado"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/contratos/servicos": {
+   "chaves": [
+    "aviso",
+    "classificacao",
+    "cobertura",
+    "coletado_em",
+    "fonte",
+    "insumos",
+    "licenca",
+    "limites",
+    "marcadores",
+    "metodo",
+    "metodo_versao",
+    "nacional",
+    "natureza",
+    "por_classe",
+    "por_regiao",
+    "por_uf",
+    "regioes",
+    "snapshot_date"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/contratos/ufs/{uf}": {
+   "chaves": [
+    "aviso",
+    "classificacao",
+    "cobertura",
+    "criterio_fornecedor",
+    "fonte",
+    "fornecedores",
+    "grupos",
+    "licenca",
+    "limit",
+    "limites",
+    "natureza",
+    "offset",
+    "ordem",
+    "regiao",
+    "resumo",
+    "snapshot_date",
+    "total_fornecedores",
+    "uf"
    ],
    "status": 200,
    "tipo": "objeto"

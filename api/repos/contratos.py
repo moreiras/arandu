@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Contratos públicos publicados: `contratos/operadoras.json.gz`, `municipios.json.gz` e `resumo.json.gz`."""
+"""Contratos públicos publicados: `contratos/operadoras.json.gz`, `municipios.json.gz`, `resumo.json.gz`, `servicos.json.gz` e `ufs.json.gz`."""
 from __future__ import annotations
 
 from typing import Optional
@@ -20,3 +20,11 @@ class ContratosRepo(ArtifactRepo):
 
     def resumo_doc(self, date_str: str) -> Optional[dict]:
         return self.ler(date_str, "contratos/resumo.json.gz")
+
+    def servicos_doc(self, date_str: str) -> Optional[dict]:
+        """`contratos/servicos.json.gz`: contratações por classe de serviço, região e UF (nacional), com a tabela plana `linhas`."""
+        return self.ler(date_str, "contratos/servicos.json.gz")
+
+    def ufs_doc(self, date_str: str) -> Optional[dict]:
+        """`contratos/ufs.json.gz`: por UF, o resumo, os fornecedores de telecom (com `cnpj` e `empresa`) e os grupos econômicos."""
+        return self.ler(date_str, "contratos/ufs.json.gz")

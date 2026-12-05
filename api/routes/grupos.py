@@ -21,6 +21,7 @@ from threading import Lock
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from api.store import Store
+from api.services import contratos as contratos_servico
 from api.services import grupo_mercado as gm
 
 router = APIRouter()
@@ -110,7 +111,7 @@ municípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CE
 (`ind_<cnpj básico>` para empresa individual).
 O grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):
 a ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas
-são prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Empresa `sem_outorga` é a que está no grupo sem
+são prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Em `contratos`, a soma traz também a quebra por classe de serviço (`por_classe`, `telecom`, `fora_telecom`, `nao_classificada`, `conectividade`, inferida por regra sobre o objeto; `null` em snapshot anterior à classificação) e `somas_fortes` repete a soma só com as empresas de grau forte. Empresa `sem_outorga` é a que está no grupo sem
 outorga da Anatel (titular de ASN no Registro.br, holding). A evidência sai só pelo tipo; contato, nome de pessoa e documento não saem.
 Sociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas; em snapshots anteriores ao plano de vínculos ela não liga empresas e a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo).
 Um `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.
@@ -143,6 +144,8 @@ def get_grupo(
     con_doc = store.contratos_operadoras_doc(date_str) or {}
     con_ops = con_doc.get("operadoras") or {}
     lidas = [con_ops[r] for r in raizes if con_ops.get(r)]
+    fortes = {m.get("cnpj_basico") for m in g["membros"] if m.get("grau") == "forte"} if g.get("membros") else set(raizes)      # sem graus, todo membro é forte (recuo do documento antigo)
+    lidas_fortes = [con_ops[r] for r in raizes if con_ops.get(r) and r in fortes]
     vinculados = store.asns_do_grupo(date_str, [c["cnpj"] for c in g["cnpjs"]])
     asns = [v["asn"] for v in sorted(vinculados, key=lambda v: v["asn"])]
     resposta = {
@@ -185,7 +188,15 @@ def get_grupo(
             "itens": int(_soma(c.get("itens") for c in lidas)),
             "contratacoes": int(_soma(c.get("contratacoes") for c in lidas)),
             "valor_homologado": _soma(c.get("valor_homologado") for c in lidas),
-            "natureza": "resultados de itens do Compras.gov.br (publicados também no PNCP), não contratos assinados nem pagamentos; coleta em rodízio, só o CNPJ de matriz e só a Lei 14.133 realizada no Compras.gov.br",
+            **contratos_servico.soma_por_classe(lidas),
+            "somas_fortes": {
+                "empresas_lidas": len(lidas_fortes),
+                "itens": int(_soma(c.get("itens") for c in lidas_fortes)),
+                "contratacoes": int(_soma(c.get("contratacoes") for c in lidas_fortes)),
+                "valor_homologado": _soma(c.get("valor_homologado") for c in lidas_fortes),
+                **contratos_servico.soma_por_classe(lidas_fortes),
+            },
+            "natureza": "resultados de itens do Compras.gov.br (publicados também no PNCP), não contratos assinados nem pagamentos; coleta em rodízio, só o CNPJ de matriz e só a Lei 14.133 realizada no Compras.gov.br. A classe de serviço (`por_classe`, `telecom`, `fora_telecom`, `nao_classificada`, `conectividade`) é inferida por regra sobre o objeto; `somas_fortes` soma só as empresas de grau forte",
         },
         "limites": "Soma das empresas do grupo que têm o dado; as contagens `empresas_*` dizem quantas têm. A composição do grupo é inferida: reúne participação societária (quadro da Receita), administração em comum, titular, contato, domínio, site e vínculos curados. Cada ligação entre duas empresas é direta, e o grupo reúne as empresas ligadas em cadeia (duas podem estar no grupo sem ligação direta entre si). Empresas de grau provável entram no grupo e nas somas, sempre rotuladas, porque a ligação tem menos evidência e pode haver homonímia ou contato compartilhado; `somas_fortes` mostra o recorte só com as de grau forte. Nomes de pessoas, contatos e endereços não são públicos: a evidência sai só pelo tipo.",
     }

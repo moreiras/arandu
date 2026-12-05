@@ -1,0 +1,227 @@
+{
+ "snapshot_date": "2026-09-20",
+ "grupo_id": "grp_90000011",
+ "redirecionado_de": null,
+ "nome": "Provedor 12 Telecom Ltda",
+ "nome_regra": "maior_acesso_sici",
+ "nome_regra_texto": "nome do CNPJ do grupo com mais acessos fixos declarados ao SICI",
+ "nome_base": "90000012000109",
+ "classificacao": "total",
+ "tamanho": 2,
+ "sociedades_anonimas": 0,
+ "assinantes": 19848,
+ "usuarios_apnic": 69471,
+ "visibilidade_bgp": true,
+ "cnpjs": [
+  {
+   "cnpj": "90000012000109",
+   "empresa": "Provedor 12 Telecom Ltda",
+   "assinantes": 10354,
+   "asns": [
+    64507
+   ],
+   "has_scm": true,
+   "has_smp": false,
+   "has_stfc": false,
+   "has_seac": false
+  },
+  {
+   "cnpj": "90000011000164",
+   "empresa": "Provedor 11 Telecom Ltda",
+   "assinantes": 9494,
+   "asns": [
+    64506
+   ],
+   "has_scm": true,
+   "has_smp": false,
+   "has_stfc": false,
+   "has_seac": false
+  }
+ ],
+ "membros": [
+  {
+   "cnpj_basico": "90000011",
+   "cnpjs": [
+    "90000011000164"
+   ],
+   "grau": "forte",
+   "sem_outorga": false,
+   "empresa": "Provedor 11 Telecom Ltda",
+   "tipos": [
+    {
+     "tipo": "societaria",
+     "rotulo": "participação societária"
+    }
+   ],
+   "asns": [
+    64506
+   ]
+  },
+  {
+   "cnpj_basico": "90000012",
+   "cnpjs": [
+    "90000012000109"
+   ],
+   "grau": "forte",
+   "sem_outorga": false,
+   "empresa": "Provedor 12 Telecom Ltda",
+   "tipos": [
+    {
+     "tipo": "societaria",
+     "rotulo": "participação societária"
+    }
+   ],
+   "asns": [
+    64507
+   ]
+  }
+ ],
+ "graus": {
+  "forte": 2,
+  "provavel": 0
+ },
+ "somas_fortes": {
+  "assinantes": 19848,
+  "usuarios_apnic": 69471,
+  "asns": 2,
+  "municipios": 2,
+  "empresas": 2
+ },
+ "asns": [
+  64506,
+  64507
+ ],
+ "asns_vinculados": [
+  {
+   "asn": 64506,
+   "vinculo": "cnpj",
+   "selo": "fato",
+   "grau": "forte",
+   "cnpj_registro": "90000011000164"
+  },
+  {
+   "asn": 64507,
+   "vinculo": "cnpj",
+   "selo": "fato",
+   "grau": "forte",
+   "cnpj_registro": "90000012000109"
+  }
+ ],
+ "regra_vinculo": "ASNs do grupo: os registrados no Registro.br com o CNPJ de uma das empresas (`vinculo` = `cnpj`, fato) e os registrados em outro CNPJ da mesma raiz de 8 dígitos, como uma filial que não declara (`raiz`, inferido). Cada ASN traz o `grau` da empresa que o registra no grupo (`forte` ou `provavel`). Marca curada não liga ASN a grupo. Somas de usuários e visibilidade usam cada ASN uma vez; `somas_fortes` conta só as empresas de grau forte.",
+ "municipios": [
+  {
+   "ibge": "9900012",
+   "nome": "Pindorama Alta",
+   "uf": "GO",
+   "acessos": 10354,
+   "pf": 9318,
+   "pj": 1036
+  },
+  {
+   "ibge": "9900011",
+   "nome": "Jaguarão de Cima",
+   "uf": "RS",
+   "acessos": 9494,
+   "pf": 8544,
+   "pj": 950
+  }
+ ],
+ "empresas": 2,
+ "credito_publico": {
+  "empresas_com_registro": 0,
+  "operacoes": 0,
+  "contratado": 0,
+  "desembolsado": 0,
+  "natureza": "operações diretas e não automáticas do BNDES, em valores nominais da data da contratação; ausência não é prova de que nunca houve crédito"
+ },
+ "sancoes": {
+  "empresas_com_registro": 0,
+  "vigentes": 0,
+  "futuras": 0,
+  "encerradas": 0,
+  "natureza": "registro do órgão sancionador na data do arquivo da CGU (CEIS e CNEP); pode já ter sido suspenso ou anulado; não é julgamento"
+ },
+ "contratos": {
+  "empresas_lidas": 2,
+  "empresas_com_resultado": 2,
+  "itens": 3,
+  "contratacoes": 3,
+  "valor_homologado": 13000.0,
+  "por_classe": [
+   {
+    "classe": "internet_dedicada",
+    "contratacoes": 2,
+    "itens": 2,
+    "valor": 10000.0
+   },
+   {
+    "classe": "telefonia_fixa",
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 3000.0
+   }
+  ],
+  "telecom": {
+   "contratacoes": 3,
+   "itens": 3,
+   "valor": 13000.0
+  },
+  "fora_telecom": {
+   "contratacoes": 0,
+   "itens": 0,
+   "valor": 0
+  },
+  "nao_classificada": {
+   "contratacoes": 0,
+   "itens": 0,
+   "valor": 0
+  },
+  "conectividade": {
+   "contratacoes": 2,
+   "itens": 2,
+   "valor": 10000.0
+  },
+  "somas_fortes": {
+   "empresas_lidas": 2,
+   "itens": 3,
+   "contratacoes": 3,
+   "valor_homologado": 13000.0,
+   "por_classe": [
+    {
+     "classe": "internet_dedicada",
+     "contratacoes": 2,
+     "itens": 2,
+     "valor": 10000.0
+    },
+    {
+     "classe": "telefonia_fixa",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 3000.0
+    }
+   ],
+   "telecom": {
+    "contratacoes": 3,
+    "itens": 3,
+    "valor": 13000.0
+   },
+   "fora_telecom": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0
+   },
+   "nao_classificada": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0
+   },
+   "conectividade": {
+    "contratacoes": 2,
+    "itens": 2,
+    "valor": 10000.0
+   }
+  },
+  "natureza": "resultados de itens do Compras.gov.br (publicados também no PNCP), não contratos assinados nem pagamentos; coleta em rodízio, só o CNPJ de matriz e só a Lei 14.133 realizada no Compras.gov.br. A classe de serviço (`por_classe`, `telecom`, `fora_telecom`, `nao_classificada`, `conectividade`) é inferida por regra sobre o objeto; `somas_fortes` soma só as empresas de grau forte"
+ },
+ "limites": "Soma das empresas do grupo que têm o dado; as contagens `empresas_*` dizem quantas têm. A composição do grupo é inferida: reúne participação societária (quadro da Receita), administração em comum, titular, contato, domínio, site e vínculos curados. Cada ligação entre duas empresas é direta, e o grupo reúne as empresas ligadas em cadeia (duas podem estar no grupo sem ligação direta entre si). Empresas de grau provável entram no grupo e nas somas, sempre rotuladas, porque a ligação tem menos evidência e pode haver homonímia ou contato compartilhado; `somas_fortes` mostra o recorte só com as de grau forte. Nomes de pessoas, contatos e endereços não são públicos: a evidência sai só pelo tipo."
+}
