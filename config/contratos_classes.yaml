@@ -1,0 +1,110 @@
+# Classificação por regras do objeto das contratações públicas (fonte `siasg_contratos`, produto `contratos`).
+# Lida uma vez por `core/contratos_classes.py`. Texto casado: minúsculas e sem acento. Mudança aqui muda a série e sobe `metodo_versao`.
+metodo_versao: 1
+
+# Medição do método sobre amostra rotulada à mão, preenchida pelo mantenedor (nulo enquanto não houver medição de teste).
+avaliacao: null
+
+# Uma contratação é de conectividade se alguma de suas `classes` está neste grupo.
+conectividade: [internet_dedicada, banda_larga, internet_nao_especificada, transporte_l2, transito_ip, satelite]
+
+rotulos:
+  classes:
+    internet_dedicada: Internet dedicada
+    banda_larga: Banda larga
+    internet_nao_especificada: Acesso à Internet, tipo não informado
+    transporte_l2: Transporte de dados e redes privadas
+    transito_ip: Trânsito IP
+    satelite: Satélite
+    telefonia_fixa: Telefonia fixa
+    telefonia_movel: Telefonia móvel
+    nuvem_datacenter: Nuvem e datacenter
+    seguranca_ddos: Segurança de rede e mitigação de DDoS
+    tv: TV por assinatura
+    outros_telecom: Outros serviços de telecomunicações
+    fora_telecom: Fora de telecomunicações
+    nao_classificada: Sem objeto lido
+  marcadores:
+    bgp_as: Com BGP ou sistema autônomo
+    anti_ddos: Com proteção contra DDoS
+
+# Quando a classe principal é a de menor especificidade: a principal é a que aparece primeiro no texto, salvo estas, que só são principais se forem as únicas.
+principal_por_ultimo: [outros_telecom]
+
+# Só entram como classe se nenhuma classe de conectividade casou (nelas, o termo é só característica do serviço).
+suprimida_por_conectividade: [seguranca_ddos]
+
+# Trechos que não são o que parecem: trocados por espaços antes de qualquer regra.
+exclusoes:
+  - {nome: hotel de trânsito, padrao: '\b(hotel|alojamento|casa) de transito\b'}
+  - {nome: trânsito de veículos, padrao: '\b(infracoes?|multas?|agentes?|seguranca|fiscalizacao|orgao|departamento|secretaria|guarda|policia|senatran|detran|cet|sestran)\W+(?:\w+\W+){0,3}transito\b|\btransito (urbano|publico|de veiculos|rodoviario)'}
+  - {nome: certificado digital em nuvem, padrao: '\ba[13] (em )?nuvem\b|\bcertificad\w+[^.;]{0,100}\bnuvem\b|\bassinatura\w* (digital )?(em )?nuvem\b'}
+  - {nome: telefonia em nuvem não é datacenter, padrao: '\b(?:pabx|pbx|central telefonica|ramais?|telefonia|voip)\b[^.;]{0,50}\b(?P<x>nuvem)\b'}
+  - {nome: nuvem de segurança de rede, padrao: '\b(?P<x>em nuvem) (para|de) (protecao|seguranca|mitigacao)\b'}
+  - {nome: móvel-fixo de chamadas, padrao: '\b(movel|fixo|fixa)\s*-\s*(movel|fixo|fixa)\b'}
+  - {nome: utilidades, padrao: '\b(agua|energia|luz)\b[^.;]{0,30}\btelefon\w*'}
+  - {nome: rastreamento e telemetria veicular, padrao: '\b(rastreamento|rastreador|monitoramento|telemetria)\b[^.;]{0,40}\b(veicul\w*|frota)\b[^.]*'}
+  - {nome: garantia de equipamento, padrao: '\b(extensao d[ae] )?garantia (e suporte|estendida|tecnica|dos? equipamentos|da solucao)\b[^.]*'}
+  - {nome: sistema ou licença de software, padrao: '\b(desenvolvimento e sustentacao de sistemas|sustentacao de sistemas|fabrica de software|licenciamento (perpetuo|de uso)|licenca de uso)\b[^.]*'}
+  - {nome: compra de equipamento, padrao: '\b(aquisicao|compra) d[eoa]s? (equipamentos?|switch\w*|roteadores?|computadores?|notebooks?|cameras?|estacoes|monitores?|impressoras?|nobreaks?|aparelhos?|smartphones?|celulares?|tablets?|antenas?|radios?)\b[^.]*'}
+
+# Regras em ordem. `consome`: o trecho casado sai do texto para as regras seguintes. `absorve`: classes que a regra tira do resultado.
+# A regra `internet` é tratada à parte (ver `internet:`).
+estagios:
+  - {classe: satelite, nome: satélite composto, consome: true, absorve: [internet_dedicada, banda_larga, internet_nao_especificada, telefonia_fixa, telefonia_movel],
+     padroes: ['\b(internet|comunicacao|comunicacoes|telecomunicacao|telecomunicacoes|conectividade|dados|telefonia|link|links)\W+(?:\w+\W+){0,3}satelit\w*', '\bstarlink\b', '\bvsat\b']}
+  - {classe: outros_telecom, nome: manutenção de rede e telefonia, consome: true,
+     padroes: ['\b(reparo|reparos|manutencao|assistencia tecnica|conserto)\b[^.;]{0,80}?\b(pabx|pbx|central telefonica|sistema de telefonia|telefonia)\b',
+               '\bfaturas? d[aeo]s? (telefonica|vivo|claro|oi|tim|embratel|algar)\b']}
+  - {classe: outros_telecom, nome: manutenção de rede,
+     padroes: ['\b(reparo|reparos|manutencao|assistencia tecnica|conserto)\b[^.;]{0,80}?\b(antenas?|radios?|rede|redes|cabeamento|fibra|enlace|roteador\w*)\b']}
+  - {classe: telefonia_movel, consome: true,
+     padroes: ['\btelefonia (movel|celular)\b', '\bsmp\b', '\bservico movel pessoal\b', '\bchips?\b', '\bsim ?cards?\b', '\besim\b', '\bdados moveis\b', '\binternet movel\b',
+               '\blinhas? (avulsas? )?(de dados |telefonicas )?(moveis|celulares|para tablets?)\b', '\bconectividade movel\b', '\bcelulares?\b', '\bsmartphones?\b', '\bdados patrocinados\b', '\b[345]g\b', '\bfixa? e movel\b', '\bfixo e movel\b']}
+  - {classe: telefonia_fixa, consome: true,
+     padroes: ['\bstfc\b', '\bservico telefonico fixo\b', '\btelefonia fixa\b', '\btelefone fixo\b', '\bfixo comutado\b', '\bvoip\b', '\bvoz sobre ip\b', '\btronco\w*', '\bentroncamento\b', '\b0800\b',
+               '\bpabx\b', '\bpbx\b', '\bcentral telefonica\b', '\blinhas? (telefonicas?|analogicas?|digitais)\b', '\bramais\b', '\bligacoes (locais|telefonicas|ilimitadas|nacionais|de longa distancia)\b',
+               '\btelefonia\b', '\btelefonicos?\b', '\btelefones?\b', '\bpcm\b', '\brede unica de voz\b', '\bsip trunk\b', '\bservico de voz\b']}
+  - {interno: internet}
+  - {classe: transito_ip, consome: true, marcadores: [bgp_as],
+     padroes: ['\btransito ip\b', '\bip transit\b', '\btransito de (trafego|dados|internet|ip)\b', '\bservico de transito (de )?(internet|ip|dados)\b']}
+  - {classe: transporte_l2,
+     padroes: ['\bponto[ -]a[ -]ponto\b', '\blan[ -]to[ -]lan\b', '\bclear ?channel\b', '\bcircuitos? (de dados|dedicados?)\b', '\bmpls\b', '\bvpn\b', '\bwan\b', '\bsd-?wan\b', '\brede metropolitana\b', '\bmetro ?ethernet\b',
+               '\bfibras? apagadas?\b', '\bfibra escura\b', '\benlaces?\b', '\btransporte de dados\b', '\bcomunicacao de dados\b(?!\s+(dedicad\w+\s+)?(de |a |para |da )?(internet|banda larga))', '\brede corporativa\b', '\bintranet\b', '\brede privada\b', '\bepl\b',
+               '\bethernet private\b', '\brede fixa dedicada\b', '\bcomunicacao entre (as |os )?(unidades|sedes|predios|filiais|agencias)\b',
+               '\binterligacao (de|entre|das|dos|da|do)\b[^.;]{0,40}\b(unidades?|sedes?|predios?|campus|filiais|agencias|ambientes?|cameras?|redes?)\b', '\binterligar\b[^.;]{0,40}\b(unidades?|sedes?|predios?|campus|filiais|agencias)\b']}
+  - {classe: seguranca_ddos, marcadores: [anti_ddos],
+     padroes: ['\bddos\b', '\bmitigacao de ataques\b', '\bprotecao de borda\b', '\bwaf\b', '\bseguranca de rede\b', '\bfirewall (como servico|gerenciado)\b']}
+  - {classe: nuvem_datacenter,
+     padroes: ['\bnuvem\b', '\bcloud\b', '\bmulticloud\b', '\bmultinuvem\b', '\bdata ?cent(er|re)s?\b', '\bcolocation\b', '\bhospedagem de (servidores|sites|dados|sistemas)\b']}
+  - {classe: tv,
+     padroes: ['\btv (por|a) (assinatura|cabo)\b', '\btelevisao (por|a) (assinatura|cabo)\b', '\bacesso a tv\b', '\bseac\b', '\biptv\b', '\btv digital por assinatura\b']}
+  - {classe: satelite, nome: satélite simples, padroes: ['\bsatelit\w*', '\bvsat\b']}
+  - {classe: outros_telecom,
+     padroes: ['\brede interna\b', '\bcabeamento\b', '\bwi-?fi\b', '\brede sem fio\b', '\blancamento de (cabos? de )?fibra\b', '\bradiocomunicacao\b', '\bradio ?enlace\b', '\bcabo de fibra\b', '\bservicos? de telecomunicacoes?\b']}
+
+# Só valem se nada mais casou: termos genéricos de rede e telecomunicações.
+reserva_outros_telecom: ['\bfibra (otica|optica)\b', '\bscm\b', '\bcomunicacao multimidia\b', '\btelecomunicacoes?\b', '\bconectividade\b']
+
+# Acesso à Internet: contexto, tipos e a regra de contradição ("dedicado" junto de "banda larga").
+internet:
+  contexto: ['\binternet\b', '\bacesso ip\b', '\bconectividade ip\b', '\blinks? (de )?ip\b', '\btrafego ip\b', '\brede mundial de computadores\b', '\bacesso a rede mundial\b', '\bconexao (a|com|de) internet\b',
+             '\blinks? (de )?(acesso|conexao|comunicacao de dados)\b', '\blinks? (redundante|principal|secundario|de redundancia)\b', '\bacesso corporativo\b']
+  # Sinais que bastam sozinhos para "dedicada".
+  dedicada_propria: ['\blinks? dedicad\w+', '\bacesso dedicado\b', '\bips? dedicados?\b', '\bblocos? de ip dedicados?\b', '\bconexoes? dedicadas?\b', '\bacesso (ip )?(permanente, )?dedicado\b',
+                     '\bacesso corporativo a internet\b', '\bsimetric\w+', '\bfull[ -]?du\w+', '\bbanda garantida\b', '\bgarantia de banda\b', '\b\d+ ?% (da|de) banda\b']
+  # Valem só com contexto de Internet no texto.
+  dedicada_contextual: ['\bdedicad[oa]s?\b']
+  dedicada_perto_de: ['link', 'acesso', 'ip', 'internet', 'conexao', 'banda', 'canal']
+  banda_larga: ['\bbanda larga\b', '\badsl\b', '\bvdsl\b', '\blinks? compartilhad\w+', '\binternet compartilhad\w+']
+  # Entre um sinal dedicado e um de banda larga, isto indica dois serviços (pacote); sem isto, é contradição.
+  separador: '\b(e|ou|bem como)\s+(o |um |uma |1 |01 |um servico de )?(servico|internet|link|links|banda|acesso)\b|[,;]\s*(servico|internet|link|links|banda|acesso)\b'
+  janela_contradicao: 250
+
+marcadores:
+  bgp_as: ['\bbgp\b', '\bsistema autonomo\b', '\basn\b', '\bnumero de as\b', '\banuncio de prefixos\b', '\broteamento bgp\b']
+  anti_ddos: ['\bddos\b', '\bmitigacao de ataques\b', '\bprotecao contra ataques\b']
+
+limites: >-
+  A classe vem de regra automática sobre o texto do objeto da contratação e erra. Objeto truncado ou genérico cai em classe menos específica,
+  e um pacote de serviços conta na classe principal (as demais ficam em `classes`).
