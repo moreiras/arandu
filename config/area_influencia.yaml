@@ -1,0 +1,30 @@
+# Parâmetros da influência estimada dos PTTs (produto `influencia_ptt`, repartição por conteúdo).
+# Os valores vêm da calibração contra o tráfego medido dos PTTs e de decisões do mantenedor (2026-12-04). São fixos: o pipeline não
+# os reajusta a cada snapshot. Mudança aqui muda a série: suba `metodo_versao` e registre no CHANGELOG.
+
+metodo_versao: 2
+
+# De quem são os ASNs que respondem pelos acessos de um CNPJ do SICI: `cnpj` (o próprio), `raiz` (mesma raiz de CNPJ), `forte`
+# (grupo econômico, só membros de grau forte) ou `grupo` (fortes e prováveis). Cada nível contém o anterior. A soma só com fato e
+# forte é publicada ao lado, em `somas_fortes`.
+vinculo: grupo
+# `uniao`: somam-se os ASNs de todos os membros do grupo (o grupo é tratado como uma rede só).
+combinacao: uniao
+
+lambda_km: 200          # decaimento exponencial da preferência por distância entre os PTTs viáveis
+tau: 0.25               # peso do prefixo que chega ao PTT só por terceiros, em relação ao anunciado em sessão própria
+omega: 0.05             # parcela do tráfego que não é das CDNs da lista (troca entre participantes), rateada pelo nº de membros do PTT
+alpha: 1.0              # expoente do nº de membros nesse rateio
+r0_km: 100              # raio do núcleo que regionaliza a visibilidade dos prefixos da operadora
+fracao_bloqueio: 0.5    # "no export to AS X" em pelo menos esta fração das rotas bloqueia a CDN X naquele PTT
+
+# Peso de cada CDN no tráfego, pelo nome usado em config/cdns.yaml. Escolha editorial do mantenedor: não há no sistema medida da
+# participação de cada CDN no tráfego. CDN fora das listas vale `peso_cdn_padrao`.
+peso_cdn_padrao: 1
+pesos_cdn:
+  4: [Google / YouTube, Meta / Facebook, Netflix]
+  3: [Akamai, Amazon / AWS, Microsoft / Azure, Cloudflare, ByteDance / TikTok, Globo / GloboCDN, Apple, Fastly, OpenCDN]
+
+# Saída
+ptts_por_municipio: 6                                              # quantos PTTs o índice por município guarda (os de maior parcela)
+perfil_km: [0, 25, 50, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 4000]   # eixo da curva de alcance de cada PTT
