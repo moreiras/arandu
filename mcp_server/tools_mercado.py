@@ -648,20 +648,21 @@ def ixp_assinantes(code: str, limit: int = 25, date: Optional[str] = None) -> di
 
 @mcp.tool()
 def ixp_area_influencia(code: Optional[str] = None, visao: Optional[str] = None, ibge: Optional[str] = None, limit: int = 25, date: Optional[str] = None) -> dict:
-    """Área de influência observada dos PTTs do IX.br: a que distância atuam as operadoras que aparecem em cada PTT (INFERIDO, não é cobertura de rede).
+    """Área de influência OBSERVADA dos PTTs do IX.br (alcance): a que distância atuam as operadoras que aparecem em cada PTT (INFERIDO, não é cobertura de rede).
+    Para a repartição dos acessos entre os PTTs (quanto de cada município vai a cada PTT), use `ixp_influencia`.
 
-    Os acessos de banda larga fixa do SICI de cada (município, operadora) vão para o PTT mais próximo entre os que a operadora enxerga na visão: `diretos`
-    (ASN com sessão própria no PTT e prefixo próprio visto nele) ou `todos` (ASN com prefixo próprio visto no PTT, com sessão ou levado por outro participante).
-    Só com `code` há ainda `alcance_diretos` e `alcance_todos`: as mesmas operadoras, sem disputa entre PTTs (todo município onde elas declaram acessos entra no alcance do PTT, mesmo
-    com outro PTT mais próximo; um município pode estar no alcance de vários PTTs).
-    Distância em linha reta do centroide do município ao PIX mais próximo. Sem `code` nem `ibge`: o resumo de todos os PTTs na visão. Com `code`: as quatro visões do PTT
-    (P50, P80 e P90 da distância ponderada por acessos, mediana por operadora, municípios por faixa; `municipios` traz os `limit` maiores). Com `ibge`: o PTT principal
-    do município e a faixa nele. Faixas: 1 até o P50, 2 até o P80, 3 além. Só contagens, sem nome de operadora. O mês do SICI difere da data do snapshot.
+    Com `code`, as visões de alcance `alcance_diretos` (ASN com sessão própria no PTT e prefixo próprio visto nele) e `alcance_todos` (ASN com prefixo próprio visto
+    no PTT, com sessão ou levado por outro participante): todo município onde essas operadoras declaram acessos no SICI entra no alcance do PTT, mesmo com outro PTT
+    mais próximo, e um município pode estar no alcance de vários PTTs. P50, P80 e P90 da distância ponderada por acessos, mediana por operadora, municípios por faixa
+    (`municipios_faixa` traz os `limit` maiores). Só nos snapshots ANTIGOS (sem `visoes_aposentadas`) há ainda as visões com disputa entre PTTs, `diretos` e `todos`
+    (cada acesso vai ao PTT mais próximo), o resumo nacional (sem `code`) e a linha do município (`ibge`); nos novos essas consultas devolvem erro que aponta `ixp_influencia`.
+    Distância em linha reta do centroide do município ao PIX mais próximo. Faixas: 1 até o P50, 2 até o P80, 3 além. Só contagens, sem nome de operadora. O mês do SICI
+    difere da data do snapshot.
 
     Args:
         code: Código do PTT (minúsculo; ex.: "sp", "rj", "vix").
-        visao: "diretos" ou "todos"; com `code` também "alcance_diretos" e "alcance_todos". Omita para todas as visões do PTT (com `code`), as duas do município (com `ibge`) ou use "todos" no resumo.
-        ibge: Código IBGE de 7 dígitos de um município.
+        visao: Com `code`, "alcance_diretos" ou "alcance_todos" (e, só em snapshots antigos, "diretos" ou "todos"). Omita para todas as visões do PTT.
+        ibge: Código IBGE de 7 dígitos de um município (só snapshots antigos).
         limit: Quantos municípios listar por visão com `code` (1..200).
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
     """
@@ -674,6 +675,13 @@ def ixp_area_influencia(code: Optional[str] = None, visao: Optional[str] = None,
     doc = _store.area_influencia_doc(d)
     if not doc:
         raise ValueError(f"Área de influência dos PTTs não publicada no snapshot {d}.")
+    aposentadas = ai.aposentadas(doc)
+    if aposentadas and not code:
+        raise ValueError(f"No snapshot {d} as visões com disputa entre PTTs ({', '.join(aposentadas)}) foram aposentadas: o resumo nacional e a linha do município "
+                         "estão em ixp_influencia (influência estimada). Aqui, só o alcance por PTT, com `code`.")
+    if visao in aposentadas:
+        raise ValueError(f"visao {visao!r} aposentada no snapshot {d}; válidas: {[v for v in ai.VISOES_PTT if v not in aposentadas]}. "
+                         f"A repartição dos acessos entre os PTTs está em ixp_influencia(code=\"{code.lower()}\").")
     limit = max(1, min(limit, 200))
     if code:
         r = ai.por_ptt(doc, code.lower(), visao)
@@ -693,5 +701,58 @@ def ixp_area_influencia(code: Optional[str] = None, visao: Optional[str] = None,
         return {"snapshot_date": d, "ibge": ibge, "natureza": doc["natureza"], "limites": doc["limites"], "faixas": doc["faixas"], "fontes": doc["fontes"],
                 "campos": ["ptt_principal", "faixa", "acessos_principal", "acessos_municipio", "ptts"], "visoes": linhas}
     r = ai.nacional(doc, visao or "todos")
+    r["municipios_total"] = len(r.pop("municipios"))
+    return r
+
+
+@mcp.tool()
+def ixp_influencia(code: Optional[str] = None, ibge: Optional[str] = None, limit: int = 25, date: Optional[str] = None) -> dict:
+    """Influência ESTIMADA dos PTTs do IX.br: os acessos de banda larga fixa do SICI repartidos entre os PTTs (INFERIDO, não é medida de tráfego por município nem cobertura de rede).
+
+    Para cada município e operadora, os acessos vão aos PTTs pelo roteamento observado: a fração do espaço de endereços do grupo econômico da operadora que aparece
+    em cada PTT (com peso maior para prefixos geolocalizados perto do município), a distância do centroide do município ao PIX mais próximo, as CDNs presentes no PTT e
+    os bloqueios por community. O que não chega a PTT nenhum fica "fora do IX.br", por motivo (`campos_fora`: sem ASN, sem espaço anunciado, prefixo fora dos PTTs,
+    conteúdo sem PTT viável); não quer dizer que esses usuários não tenham Internet, só que o roteamento observado no IX.br não os liga a um PTT. `somas_fortes` e
+    `acessos_atribuidos_fortes` repetem as somas só com vínculo de grupo de fato ou de grau forte. `trafego.medido_sobre_explicado` compara o tráfego médio medido no
+    PTT com o explicado pelo modelo (acessos atribuídos × `calibracao.kappa_bps_por_acesso`): acima de 1, o medido supera o explicado (o modelo não vê trânsito, rede
+    móvel nem conteúdo fora da lista de CDNs); abaixo de 1, fica aquém. Serve de conferência, não de correção.
+
+    Sem `code` nem `ibge`: totais, calibração e o resumo de todos os PTTs (acessos atribuídos, P50/P80/P90 da distância, origem, tráfego), com `municipios_total`.
+    Com `code`: o PTT com os `limit` municípios de maior parcela em acessos (`municipios_parcela`: ibge → [acessos atribuídos ao PTT, fração dos acessos do município])
+    e `municipios_total`. Com `ibge`: o município (acessos, atribuídos, `n_efetivo` = número efetivo de PTTs, `fora` por motivo e os PTTs com a parcela de cada um).
+    Só contagens, sem nome de operadora. O mês do SICI difere da data do snapshot. Para o alcance observado sem repartição, `ixp_area_influencia`.
+
+    Args:
+        code: Código do PTT (minúsculo; ex.: "sp", "rj", "vix").
+        ibge: Código IBGE de 7 dígitos de um município.
+        limit: Quantos municípios listar com `code` (1..200).
+        date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
+    """
+    from api.services import influencia as inf
+
+    d = _resolve(date)
+    doc = _store.influencia_doc(d)
+    if not doc:
+        raise ValueError(f"Influência estimada dos PTTs não publicada no snapshot {d}.")
+    limit = max(1, min(limit, 200))
+    if code:
+        r = inf.por_ptt(doc, code.lower())
+        if r is None:
+            raise ValueError(f"PTT '{code}' sem influência estimada no snapshot {d}.")
+        p = dict(r["ptt"])
+        muns = p.pop("municipios_parcela", None) or {}
+        p["municipios_total"] = len(muns)
+        p["municipios_parcela"] = dict(sorted(muns.items(), key=lambda kv: -kv[1][0])[:limit])
+        r["ptt"] = p
+        r["municipios_nomes"] = {i: n for i, n in r["municipios_nomes"].items() if i in p["municipios_parcela"]}
+        return r
+    if ibge:
+        ibge = ibge.strip()
+        m = inf.municipio(doc, ibge)
+        if m is None:
+            raise ValueError(f"Município '{ibge}' sem acessos repartidos no snapshot {d}.")
+        return {**{k: doc.get(k) for k in ("snapshot_date", "natureza", "metodo_versao", "limites", "fontes")}, **m}
+    r = inf.nacional(doc)
+    r.pop("campos_municipio")
     r["municipios_total"] = len(r.pop("municipios"))
     return r

@@ -23,6 +23,10 @@ class TerritorioRepo(ArtifactRepo):
         """`territorio/area_influencia_ptt.json.gz`: área de influência observada de cada PTT, por visão, e o índice por município."""
         return self.ler(date_str, "territorio/area_influencia_ptt.json.gz")
 
+    def influencia_doc(self, date_str: str) -> Optional[dict]:
+        """`territorio/influencia_ptt.json.gz`: influência estimada dos PTTs (acessos do SICI repartidos entre os PTTs) e o índice por município."""
+        return self.ler(date_str, "territorio/influencia_ptt.json.gz")
+
     def regiao_doc(self, date_str: str) -> Optional[dict]:
         """`territorio/regiao.json.gz`: ASNs por município e a tabela de fatos por ASN."""
         return self.ler(date_str, "territorio/regiao.json.gz")

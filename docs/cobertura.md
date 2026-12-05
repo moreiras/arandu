@@ -4,9 +4,9 @@ Gerado por `python3 scripts/gen_cobertura.py` a partir do OpenAPI, do MCP, do fr
 Não edite à mão. Rota nova precisa de uma entrada em `serve/capabilities/_manuais.yaml` (ou de uma capacidade declarada); lacuna
 sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rotas que os substituem.
 
-- Rotas de dados (GET, não deprecated): **182**; com tool no MCP: **145**; consumidas pela interface: **149**.
+- Rotas de dados (GET, não deprecated): **184**; com tool no MCP: **147**; consumidas pela interface: **151**.
 - Pendências marcadas (`pendente:`): **0**; lacunas sem justificativa: **0**.
-- Tools do MCP geradas de capacidade declarada: **2** de 59.
+- Tools do MCP geradas de capacidade declarada: **2** de 60.
 
 | Rota | MCP | UI | Observação |
 |---|---|---|---|
@@ -111,6 +111,7 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /ixps` | `ixp_lista` | ✔ |  |
 | `GET /ixps/area-influencia` | `ixp_area_influencia` | ✔ |  |
 | `GET /ixps/estimated-users` | `ixp_usuarios` | ✔ |  |
+| `GET /ixps/influencia` | `ixp_influencia` | ✔ |  |
 | `GET /ixps/{code}` | `ixp_detalhe` | ✔ |  |
 | `GET /ixps/{code}/area-influencia` | `ixp_area_influencia` | ✔ |  |
 | `GET /ixps/{code}/assinantes` | `ixp_assinantes` | ✔ |  |
@@ -120,6 +121,7 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /ixps/{code}/hilbert/v4` | `viz` | ✔ |  |
 | `GET /ixps/{code}/hilbert/v4/detail` | `viz` | ✔ |  |
 | `GET /ixps/{code}/hilbert/v6` | `viz` | ✔ |  |
+| `GET /ixps/{code}/influencia` | `ixp_influencia` | ✔ |  |
 | `GET /ixps/{code}/members` | `ixp_participantes` | ✔ |  |
 | `GET /ixps/{code}/nearby` | `ixp_proximos` | — | UI: a interface usa /ixps/{code}/potential; a rota atende o MCP e clientes externos |
 | `GET /ixps/{code}/participantes` | — | ✔ | MCP: tabela de apresentação da página de PTT que junta cadastro, sessão com o route server, rejeição e CDNs; o MCP tem ixp_participantes (membros e peers), ixp_rejeicoes e query(collection=rs_sessoes) com os mesmos dados por consulta |

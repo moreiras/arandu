@@ -706,6 +706,9 @@ class Store:
     def area_influencia_doc(self, date_str: str) -> Optional[dict]:
         return self._territorio.area_influencia_doc(date_str)
 
+    def influencia_doc(self, date_str: str) -> Optional[dict]:
+        return self._territorio.influencia_doc(date_str)
+
     def regiao_doc(self, date_str: str) -> Optional[dict]:
         return self._territorio.regiao_doc(date_str)
 

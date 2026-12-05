@@ -52,7 +52,8 @@
    "/api/v1/external-ixps",
    "/api/v1/ixps",
    "/api/v1/ixps/area-influencia",
-   "/api/v1/ixps/estimated-users"
+   "/api/v1/ixps/estimated-users",
+   "/api/v1/ixps/influencia"
   ],
   "/operadoras": [
    "/api/v1/acessos/municipio/${ibge}",

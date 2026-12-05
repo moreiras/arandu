@@ -920,7 +920,8 @@
     "snapshot_date",
     "totais",
     "uf",
-    "visoes"
+    "visoes",
+    "visoes_aposentadas"
    ],
    "tipo": "objeto"
   },
@@ -997,6 +998,25 @@
     "redes",
     "redes_br",
     "snapshot_date"
+   ],
+   "tipo": "objeto"
+  },
+  "ixp_influencia": {
+   "chaves": [
+    "calibracao",
+    "campos_fora",
+    "fontes",
+    "insumos",
+    "ixp",
+    "limites",
+    "metodo",
+    "metodo_versao",
+    "municipios_nomes",
+    "natureza",
+    "parametros",
+    "ptt",
+    "snapshot_date",
+    "totais"
    ],
    "tipo": "objeto"
   },
@@ -1736,6 +1756,15 @@
     "code",
     "country",
     "date"
+   ]
+  },
+  "ixp_influencia": {
+   "obrigatorios": [],
+   "parametros": [
+    "code",
+    "date",
+    "ibge",
+    "limit"
    ]
   },
   "ixp_lista": {

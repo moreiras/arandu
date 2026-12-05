@@ -104,7 +104,12 @@ DESCRICOES: dict[str, str] = {
         'Args: code, limit.'
     ),
     'ixp_area_influencia': (
-        'Até onde atuam as operadoras de um PTT (inferido, não é cobertura): P50/P80/P90 por acessos SICI, em duas visões e, por PTT, duas de alcance sem disputa entre PTTs. Args: code, visao, ibge.'
+        'Alcance observado das operadoras de um PTT (inferido, não é cobertura): P50/P80/P90 por acessos SICI. Visões com disputa, país e ibge só em '
+        'snapshots antigos (hoje: ixp_influencia). Args: code, visao, ibge.'
+    ),
+    'ixp_influencia': (
+        'Acessos SICI repartidos entre os PTTs pelo roteamento observado (estimado, não é tráfego medido) e o que fica fora do IX.br. Sem argumento, o '
+        'país; code, um PTT; ibge, um município. Args: code, ibge, limit.'
     ),
     'ixp_communities': (
         'Communities dos route servers do IX.br: significado e quem usa. community exata (ex.: "65535:666") ou busca q '

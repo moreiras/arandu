@@ -2536,14 +2536,19 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Área de influência observada dos PTTs, por município (país)
-         * @description Para cada município, o PTT principal (o que recebe mais acessos do município), a faixa do município nesse PTT, os acessos atribuídos a ele e no município e o número de PTTs que recebem acessos do município,
+         * Área de influência observada dos PTTs, por município (país; só snapshots antigos)
+         * @deprecated
+         * @description **Obsoleta:** só responde nos snapshots anteriores à aposentadoria das visões `diretos` e `todos`; nos novos devolve 404 (204 com `?opcional=1`) e a influência dos PTTs por município está em
+         *     `/ixps/influencia`.
+         *
+         *     Para cada município, o PTT principal (o que recebe mais acessos do município), a faixa do município nesse PTT, os acessos atribuídos a ele e no município e o número de PTTs que recebem acessos do município,
          *     na visão pedida (`visao`: `diretos` ou `todos`, padrão `todos`). Traz também o resumo de cada PTT na visão (P50, P80 e P90 da distância ponderada por acessos, mediana por operadora, faixas) e os PTTs com PIX
          *     posicionado por aproximação. Os `municipios` são listas na ordem de `campos_municipio`. Cacheada por snapshot.
          *
          *     **Inferência, não cobertura de rede.** Os acessos de banda larga fixa declarados ao SICI por município e operadora (CNPJ) são atribuídos ao PTT mais próximo entre os que a operadora enxerga na visão
          *     (`diretos`: ASN com sessão própria no PTT e prefixo próprio visto nele; `todos`: ASN com prefixo próprio visto no PTT, com sessão ou levado por outro participante). A distância é em linha reta do centroide do município
-         *     ao PIX mais próximo do PTT. Por PTT há ainda duas visões de **alcance** (`alcance_diretos`, `alcance_todos`), sem disputa entre PTTs: todo município onde as operadoras do PTT declaram acessos entra no alcance dele,
+         *     ao PIX mais próximo do PTT. **`diretos` e `todos` só existem nos snapshots anteriores à aposentadoria dessas visões** (o documento traz `visoes_aposentadas`
+         *     a partir dela); nos novos, a repartição dos acessos entre os PTTs está em `/ixps/influencia` e `/ixps/{code}/influencia` (influência estimada). Por PTT há ainda duas visões de **alcance** (`alcance_diretos`, `alcance_todos`), sem disputa entre PTTs: todo município onde as operadoras do PTT declaram acessos entra no alcance dele,
          *     mesmo que exista PTT mais próximo, e um município pode estar no alcance de vários PTTs. Não há exclusão de operadoras, e o produto não traz nome de operadora, só contagens. O mês do SICI difere da data do snapshot. Faixas: 1 até o P50, 2 acima do P50 até o P80, 3 acima do P80.
          */
         get: operations["area_influencia_nacional_api_v1_ixps_area_influencia_get"];
@@ -2569,6 +2574,45 @@ export interface paths {
          *     Cacheado por snapshot — use `staleTime: Infinity`.
          */
         get: operations["all_ixp_estimated_users_api_v1_ixps_estimated_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ixps/influencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Influência estimada dos PTTs, por município (país)
+         * @description Os metadados do cálculo, `totais`, `calibracao`, o resumo de cada PTT em `ptts` (tudo do PTT menos a lista de municípios; `ponto` é a média dos PIX, `pix_total` quantos PIX entraram e
+         *     `pix_aproximado` diz se algum foi posicionado no centroide do município do endereço ou da sede) e o índice por município. Para poupar bytes, cada município em `municipios` é uma lista na ordem de
+         *     `campos_municipio`: acessos do SICI no município, acessos atribuídos a algum PTT, número efetivo de PTTs (1 dividido pela soma dos quadrados das parcelas), os acessos que ficam fora na ordem de
+         *     `campos_fora` e os PTTs de maior parcela como `[código, parcela]`, em que a parcela é a fração dos acessos do município que o PTT recebe. Não traz os nomes dos municípios (a malha do mapa já os tem;
+         *     a rota por PTT traz os dos municípios dele). Cacheada por snapshot.
+         *
+         *     **Inferência, não medida de tráfego por município nem cobertura de rede.** Os acessos de banda larga fixa declarados ao SICI por município e operadora são repartidos entre os PTTs pelo roteamento
+         *     observado: a fração do espaço de endereços do grupo econômico da operadora que aparece em cada PTT (com peso maior para os prefixos geolocalizados perto do município), a distância em linha reta do
+         *     centroide do município ao PIX mais próximo, as CDNs presentes em cada PTT e os bloqueios por community nos route servers. A parte que não chega a PTT nenhum não é atribuída e aparece em `fora`.
+         *     O grupo econômico é inferido e tem grau: `totais.somas_fortes` e `acessos_atribuidos_fortes` repetem as somas só com vínculo de fato e de grau forte. Peering privado, cache dentro da rede da operadora
+         *     e trânsito não aparecem; só banda larga fixa entra. O mês do SICI (`fontes.sici`) difere da data do snapshot. Nenhum nome de operadora, CNPJ ou grupo é publicado, só contagens.
+         *
+         *     Metadados: `natureza` (`inferido`), `metodo_versao`, `limites`, `metodo` (o cálculo em texto), `parametros`, `fontes`, `insumos` (o que havia de cada insumo opcional na data) e `campos_fora`
+         *     (a ordem dos motivos de acesso não atribuído: sem ASN, sem espaço anunciado, prefixo fora dos PTTs, conteúdo sem PTT viável). `totais`: acessos do país, atribuídos e fora por motivo.
+         *     `calibracao`: constante de bps por acesso (`kappa_bps_por_acesso`) e a qualidade do ajuste, só para conferência.
+         *
+         *     Por PTT: `membros`; `acessos_atribuidos`; `operadoras` e `municipios` que recebem pelo menos meio acesso; `municipios_80` (quantos municípios somam 80% dos acessos); `p50_km`, `p80_km` e `p90_km`
+         *     (distância pesada pelos acessos atribuídos); `origem` (parte por prefixo em sessão própria e parte só por terceiros); `perfil_km` (fração acumulada dos acessos até cada distância); `cdns` (quantas CDNs
+         *     da lista estão no PTT); `trafego` (`medio_bps` medido, `explicado_bps` = acessos atribuídos × κ, e `medido_sobre_explicado`: acima de 1, o tráfego medido no PTT supera o que os acessos atribuídos explicam
+         *     pelo modelo, que não vê trânsito, redes móveis nem conteúdo fora da lista de CDNs; abaixo de 1, fica aquém).
+         */
+        get: operations["influencia_nacional_api_v1_ixps_influencia_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2619,13 +2663,15 @@ export interface paths {
         };
         /**
          * Área de influência observada de um PTT
-         * @description Para o PTT, nas quatro visões (`diretos`, `todos`, `alcance_diretos`, `alcance_todos`; ou só na pedida em `visao`): operadoras (CNPJs), municípios e acessos atribuídos; P50, P80 e P90 da distância em km (peso por acessos); a mediana por operadora (cada operadora conta 1,
+         * @description Para o PTT, nas visões que o snapshot publica (`alcance_diretos` e `alcance_todos`; nos snapshots antigos também `diretos` e `todos`), ou só na pedida em `visao`: operadoras (CNPJs), municípios e acessos atribuídos; P50, P80 e P90 da distância em km (peso por acessos); a mediana por operadora (cada operadora conta 1,
          *     outra população que o P50); municípios e acessos por faixa; e, por município, os acessos atribuídos e a faixa. `pix` diz quantos PIX têm coordenada, quantos foram posicionados no centroide do município do
-         *     endereço ou da sede, e os pontos usados no cálculo. Visão sem nenhuma operadora atribuída ao PTT vem `null`. Cacheada por snapshot.
+         *     endereço ou da sede, e os pontos usados no cálculo. Visão sem nenhuma operadora atribuída ao PTT vem `null`. Nos snapshots novos a resposta traz `visoes_aposentadas`, e pedir uma delas em `visao` devolve 404 com o
+         *     caminho da influência estimada. Cacheada por snapshot.
          *
          *     **Inferência, não cobertura de rede.** Os acessos de banda larga fixa declarados ao SICI por município e operadora (CNPJ) são atribuídos ao PTT mais próximo entre os que a operadora enxerga na visão
          *     (`diretos`: ASN com sessão própria no PTT e prefixo próprio visto nele; `todos`: ASN com prefixo próprio visto no PTT, com sessão ou levado por outro participante). A distância é em linha reta do centroide do município
-         *     ao PIX mais próximo do PTT. Por PTT há ainda duas visões de **alcance** (`alcance_diretos`, `alcance_todos`), sem disputa entre PTTs: todo município onde as operadoras do PTT declaram acessos entra no alcance dele,
+         *     ao PIX mais próximo do PTT. **`diretos` e `todos` só existem nos snapshots anteriores à aposentadoria dessas visões** (o documento traz `visoes_aposentadas`
+         *     a partir dela); nos novos, a repartição dos acessos entre os PTTs está em `/ixps/influencia` e `/ixps/{code}/influencia` (influência estimada). Por PTT há ainda duas visões de **alcance** (`alcance_diretos`, `alcance_todos`), sem disputa entre PTTs: todo município onde as operadoras do PTT declaram acessos entra no alcance dele,
          *     mesmo que exista PTT mais próximo, e um município pode estar no alcance de vários PTTs. Não há exclusão de operadoras, e o produto não traz nome de operadora, só contagens. O mês do SICI difere da data do snapshot. Faixas: 1 até o P50, 2 acima do P50 até o P80, 3 acima do P80.
          */
         get: operations["area_influencia_ptt_api_v1_ixps__code__area_influencia_get"];
@@ -2812,6 +2858,43 @@ export interface paths {
          *     (originados pelo peer) de prefixos de terceiros (repassados pelo peer).
          */
         get: operations["ixp_hilbert_v6_endpoint_api_v1_ixps__code__hilbert_v6_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ixps/{code}/influencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Influência estimada de um PTT
+         * @description Os metadados do cálculo, `totais` e `calibracao` do país, `ixp` e, em `ptt`, o PTT completo: os campos do resumo nacional, `pix` (`total`, `aproximado` e os pontos usados, cada um
+         *     `[lat, lon, origem]`) e `municipios_parcela`, que dá, por código IBGE, `[acessos atribuídos ao PTT, parcela]`, com a parcela como fração dos acessos do município. `municipios_nomes` traz
+         *     "Nome/UF" só dos municípios do PTT. PTT que não consta no artefato: 404. Cacheada por snapshot.
+         *
+         *     **Inferência, não medida de tráfego por município nem cobertura de rede.** Os acessos de banda larga fixa declarados ao SICI por município e operadora são repartidos entre os PTTs pelo roteamento
+         *     observado: a fração do espaço de endereços do grupo econômico da operadora que aparece em cada PTT (com peso maior para os prefixos geolocalizados perto do município), a distância em linha reta do
+         *     centroide do município ao PIX mais próximo, as CDNs presentes em cada PTT e os bloqueios por community nos route servers. A parte que não chega a PTT nenhum não é atribuída e aparece em `fora`.
+         *     O grupo econômico é inferido e tem grau: `totais.somas_fortes` e `acessos_atribuidos_fortes` repetem as somas só com vínculo de fato e de grau forte. Peering privado, cache dentro da rede da operadora
+         *     e trânsito não aparecem; só banda larga fixa entra. O mês do SICI (`fontes.sici`) difere da data do snapshot. Nenhum nome de operadora, CNPJ ou grupo é publicado, só contagens.
+         *
+         *     Metadados: `natureza` (`inferido`), `metodo_versao`, `limites`, `metodo` (o cálculo em texto), `parametros`, `fontes`, `insumos` (o que havia de cada insumo opcional na data) e `campos_fora`
+         *     (a ordem dos motivos de acesso não atribuído: sem ASN, sem espaço anunciado, prefixo fora dos PTTs, conteúdo sem PTT viável). `totais`: acessos do país, atribuídos e fora por motivo.
+         *     `calibracao`: constante de bps por acesso (`kappa_bps_por_acesso`) e a qualidade do ajuste, só para conferência.
+         *
+         *     Por PTT: `membros`; `acessos_atribuidos`; `operadoras` e `municipios` que recebem pelo menos meio acesso; `municipios_80` (quantos municípios somam 80% dos acessos); `p50_km`, `p80_km` e `p90_km`
+         *     (distância pesada pelos acessos atribuídos); `origem` (parte por prefixo em sessão própria e parte só por terceiros); `perfil_km` (fração acumulada dos acessos até cada distância); `cdns` (quantas CDNs
+         *     da lista estão no PTT); `trafego` (`medio_bps` medido, `explicado_bps` = acessos atribuídos × κ, e `medido_sobre_explicado`: acima de 1, o tráfego medido no PTT supera o que os acessos atribuídos explicam
+         *     pelo modelo, que não vê trânsito, redes móveis nem conteúdo fora da lista de CDNs; abaixo de 1, fica aquém).
+         */
+        get: operations["influencia_ptt_api_v1_ixps__code__influencia_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10020,7 +10103,7 @@ export interface operations {
     area_influencia_nacional_api_v1_ixps_area_influencia_get: {
         parameters: {
             query?: {
-                /** @description `diretos` ou `todos`. */
+                /** @description `diretos` ou `todos` (só snapshots antigos). */
                 visao?: "diretos" | "todos";
                 /** @description Data do snapshot (YYYY-MM-DD). */
                 date?: string | null;
@@ -10054,6 +10137,40 @@ export interface operations {
         };
     };
     all_ixp_estimated_users_api_v1_ixps_estimated_users_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    influencia_nacional_api_v1_ixps_influencia_get: {
         parameters: {
             query?: {
                 /** @description Data do snapshot (YYYY-MM-DD). */
@@ -10126,7 +10243,7 @@ export interface operations {
     area_influencia_ptt_api_v1_ixps__code__area_influencia_get: {
         parameters: {
             query?: {
-                /** @description `diretos`, `todos`, `alcance_diretos` ou `alcance_todos`; sem o parâmetro vêm as quatro. */
+                /** @description `alcance_diretos` ou `alcance_todos`; `diretos` e `todos` só nos snapshots antigos. Sem o parâmetro vêm todas as que o snapshot publica. */
                 visao?: ("diretos" | "todos" | "alcance_diretos" | "alcance_todos") | null;
                 /** @description Data do snapshot (YYYY-MM-DD). */
                 date?: string | null;
@@ -10389,6 +10506,42 @@ export interface operations {
             query?: {
                 /** @description ASN do peer para filtrar (opcional) */
                 peer?: number | null;
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    influencia_ptt_api_v1_ixps__code__influencia_get: {
+        parameters: {
+            query?: {
                 /** @description Data do snapshot (YYYY-MM-DD). */
                 date?: string | null;
             };

@@ -94,6 +94,8 @@
   mcp: ixp_area_influencia
 - http: GET /ixps/estimated-users
   mcp: ixp_usuarios
+- http: GET /ixps/influencia
+  mcp: ixp_influencia
 - http: GET /ixps/{code}
   mcp: ixp_detalhe
 - http: GET /ixps/{code}/area-influencia
@@ -110,6 +112,8 @@
   mcp: viz
 - http: GET /ixps/{code}/hilbert/v6
   mcp: viz
+- http: GET /ixps/{code}/influencia
+  mcp: ixp_influencia
 - http: GET /ixps/{code}/members
   mcp: ixp_participantes
 - http: GET /ixps/{code}/nearby
