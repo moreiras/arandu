@@ -6,6 +6,7 @@ modulo: products.contratos.build
 entradas:
 - source: siasg_contratos
 - source: receita_cnpj
+- source: curada_contratos_classes
 chaves_de_juncao:
 - cnpj
 - ibge
@@ -36,6 +37,38 @@ campos:
   - contratos → contratos/resumo.json.gz#por_ano
   - contratos → contratos/resumo.json.gz#por_uf
   - contratos → contratos/resumo.json.gz#por_esfera
+- nome: classe / classes / marcadores
+  tipo: str / list / list
+  significado: 'Classe do objeto de cada contratação, por regras sobre o texto inteiro do objeto (`core/contratos_classes.py`, `config/contratos_classes.yaml`): `classe` é a principal, `classes` são todas as que casam (principal primeiro) e `marcadores` (`bgp_as`, `anti_ddos`) são características independentes da classe. Contratação sem detalhe ou sem objeto: `nao_classificada`. Entre as 13 classes, `fora_telecom` é o que não é telecomunicações.'
+  tratamento: 'Inferido, não declarado pela fonte: a regra erra, objeto truncado ou genérico cai em classe menos específica e um pacote de serviços conta na classe principal. Visível por contratação em `operadoras[raiz].recentes[]` (`classe`, `marcadores`).'
+  publicado_em:
+  - contratos → contratos/operadoras.json.gz#operadoras.recentes.classe
+  - contratos → contratos/operadoras.json.gz#operadoras.recentes.marcadores
+- nome: por_classe / telecom / fora_telecom / nao_classificada / conectividade
+  tipo: list / dict
+  significado: 'Soma (itens, contratações e valor homologado) por classe principal e os totais separados em telecom, fora de telecom e sem objeto lido; `conectividade` soma as contratações em que alguma das `classes` está no grupo conectividade (internet dedicada, banda larga, acesso à Internet sem tipo, transporte de dados, trânsito IP e satélite). Por raiz, por município (`por_classe`, `telecom`, `conectividade`) e no resumo nacional; por fornecedor do município, `contratacoes_telecom` e `contratacoes_conectividade`; em `por_uf` e `por_esfera` do resumo, `contratacoes_telecom`, `valor_telecom` e `contratacoes_conectividade`.'
+  tratamento: 'Telecom, fora de telecom e sem objeto lido somam o total; conectividade é um recorte (uma contratação pode ter classe principal fora do grupo e ainda assim entrar nele por uma classe secundária). Todo total é inferido.'
+  publicado_em:
+  - contratos → contratos/operadoras.json.gz#operadoras.por_classe
+  - contratos → contratos/operadoras.json.gz#operadoras.telecom
+  - contratos → contratos/operadoras.json.gz#operadoras.fora_telecom
+  - contratos → contratos/operadoras.json.gz#operadoras.nao_classificada
+  - contratos → contratos/operadoras.json.gz#operadoras.conectividade
+  - contratos → contratos/municipios.json.gz#municipios.por_classe
+  - contratos → contratos/municipios.json.gz#municipios.telecom
+  - contratos → contratos/municipios.json.gz#municipios.conectividade
+  - contratos → contratos/resumo.json.gz#por_classe
+  - contratos → contratos/resumo.json.gz#telecom
+  - contratos → contratos/resumo.json.gz#fora_telecom
+  - contratos → contratos/resumo.json.gz#nao_classificada
+  - contratos → contratos/resumo.json.gz#conectividade
+- nome: classificacao
+  tipo: dict
+  significado: 'Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `avaliacao` (medição sobre amostra rotulada à mão, nula enquanto não houver) e limites.'
+  publicado_em:
+  - contratos → contratos/operadoras.json.gz#classificacao
+  - contratos → contratos/municipios.json.gz#classificacao
+  - contratos → contratos/resumo.json.gz#classificacao
 - nome: fonte / licenca / aviso / limites / coletado_em / natureza
   tipo: dict
   significado: Fonte (Compras.gov.br), licença (`nao_verificado`), avisos e limites, instante da coleta e a natureza do dado (fato publicado), repetidos nos três arquivos.

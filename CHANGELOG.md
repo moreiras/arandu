@@ -1,5 +1,28 @@
 # Notas de versão
 
+## v2.2.99 (contratos públicos: campos guardados e classe de serviço, 2026-12-05)
+
+- **Coletor `siasg_contratos`:** passa a guardar o que a resposta já trazia e era descartado: o valor unitário homologado de cada item
+  (`unit`) e, no detalhe da contratação, o objeto inteiro, `srp` (registro de preço), o valor total estimado (só quando a fonte diz "Compra
+  sem sigilo"), o valor total homologado e a situação, com o marcador de formato `v: 2`. Os detalhes já lidos no formato antigo são
+  relidos aos poucos, depois das contratações sem detalhe, dentro do orçamento diário (`contratacoes_em_formato_antigo` na medição da
+  rodada). O corte do objeto em 300 caracteres saiu do coletor e ficou na publicação: o que é publicado não muda.
+- **Classe de serviço por regras (`core/contratos_classes.py`, parâmetros em `config/contratos_classes.yaml`):** o objeto de cada
+  contratação é classificado em 13 classes (Internet dedicada, banda larga, acesso à Internet de tipo não informado, transporte de dados e
+  redes privadas, trânsito IP, satélite, telefonia fixa, telefonia móvel, nuvem e datacenter, segurança de rede e mitigação de DDoS, TV,
+  outros serviços de telecomunicações e fora de telecomunicações), com os marcadores `bgp_as` e `anti_ddos`. INFERIDO, sem modelo de
+  linguagem em tempo de execução.
+- **Medição do método**, numa metade de teste que não orientou as regras (149 objetos reais, rotulados por leitura por modelo de
+  linguagem, sem revisão humana; `tests/fixtures/classificacao_contratos/`): classe principal certa em 85,2%; quatro níveis
+  (conectividade, voz, outros de telecom, fora de telecom) em 90,6%; "é telecom" com precisão de 97,5% e revocação de 96,7%; "é
+  conectividade" com 95,6% e 94,2%. A classe fina erra mais em transporte de dados (precisão de 41,7%), outros de telecom e nuvem.
+  Trânsito IP e mitigação de DDoS como objeto principal não tiveram nenhum caso na metade de teste. A medição sai publicada com o
+  método (`classificacao.avaliacao`).
+- **Produto `contratos`:** os três arquivos ganham `por_classe`, `telecom`, `fora_telecom`, `nao_classificada` e `conectividade`, e o
+  bloco `classificacao` (método, rótulos, medição e limites); `recentes` ganha `classe` e `marcadores`; no resumo, `por_uf` e
+  `por_esfera` ganham as contagens de telecom e de conectividade. Nenhum campo foi removido nem renomeado. Os snapshots já publicados
+  não mudam.
+
 ## v2.2.98 (cobertura dos contratos públicos descrita como é, 2026-12-05)
 
 - **Contratos públicos, descrição da cobertura:** a fonte era descrita como "espelho do PNCP". A API de dados abertos consultada só devolve as

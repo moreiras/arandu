@@ -43,7 +43,7 @@ chaves:
 campos:
 - nome: fornecedores[raiz].itens[]
   tipo: lista
-  significado: 'Resultados de itens do CNPJ de matriz da raiz: chave do item, contratação (número de controle do PNCP), unidade e UF do órgão, CNPJ do órgão, quantidade, valor total homologado (R$), situação e data do resultado.'
+  significado: 'Resultados de itens do CNPJ de matriz da raiz: chave do item, contratação (número de controle do PNCP), unidade e UF do órgão, CNPJ do órgão, quantidade, valor unitário homologado (`unit`, R$; ausente nos itens lidos antes dessa chave), valor total homologado (R$), situação e data do resultado.'
   tratamento: Mesclados pela chave do item a cada leitura (janela incremental de 45 dias de sobreposição); só fornecedor com CNPJ de 14 dígitos. Filial não é consultada.
   publicado_em:
   - contratos → contratos/operadoras.json.gz#operadoras
@@ -55,8 +55,8 @@ campos:
   - contratos → contratos/operadoras.json.gz#cobertura
 - nome: compras[numero]
   tipo: dict
-  significado: 'Detalhe da contratação: órgão (razão social e CNPJ), esfera (federal, estadual, municipal, distrital, como informado na fonte), UF, município do órgão (nome e código IBGE), modalidade e objeto resumido (300 caracteres).'
-  tratamento: Um GET por contratação, em ordem de valor, dentro do orçamento da rodada; o que ainda não foi enriquecido fica sem esses campos (o produto declara a cobertura).
+  significado: 'Detalhe da contratação: órgão (razão social e CNPJ), esfera (federal, estadual, municipal, distrital, como informado na fonte), UF, município do órgão (nome e código IBGE), modalidade, objeto inteiro (só com os espaços normalizados; a publicação o resume em 300 caracteres), SRP (sim, não ou vazio), valor total estimado (só se o orçamento não é sigiloso), valor total homologado e situação da contratação no PNCP. O marcador `v: 2` indica este formato; registro sem `v` é o formato antigo (objeto truncado em 300 caracteres, sem os campos novos).'
+  tratamento: Um GET por contratação, em ordem de valor, dentro do orçamento da rodada; o que ainda não foi enriquecido fica sem esses campos (o produto declara a cobertura). Depois das contratações sem detalhe, o detalhe em formato antigo é relido, também por valor e dentro do mesmo orçamento; se a releitura falha, o detalhe antigo fica (`ultima_execucao.contratacoes_em_formato_antigo` conta as que faltam).
   publicado_em:
   - contratos → contratos/operadoras.json.gz#operadoras
 - nome: uasg[codigo]

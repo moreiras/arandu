@@ -1,5 +1,119 @@
 {
  "aviso": "Cada linha é um resultado de item de contratação da Lei 14.133 realizado no sistema Compras.gov.br (e também publicado no PNCP), consultado na data indicada para o CNPJ de matriz da empresa; não é, por si, contrato assinado nem pagamento. O valor é o homologado no resultado do item, sem correção. Itens cancelados ficam fora dos valores e são contados à parte.",
+ "classificacao": {
+  "avaliacao": {
+   "acuracia_4_niveis": 0.906,
+   "acuracia_4_niveis_aleatorio": 0.913,
+   "acuracia_classe": 0.852,
+   "acuracia_classe_aleatorio": 0.874,
+   "amostra": "149 objetos de contratações do Compras.gov.br (103 sorteados e 46 escolhidos por termos de classes raras), rotulados por leitura por modelo de linguagem, sem revisão humana",
+   "conectividade": {
+    "precisao": 0.956,
+    "revocacao": 0.942
+   },
+   "leitura": "A separação entre telecom e fora de telecom e a marca de conectividade erram em cerca de 1 objeto a cada 20. A classe fina erra mais, em especial transporte de dados e redes privadas, outros serviços de telecomunicações e nuvem e datacenter, em que cerca de metade das atribuições não confere com a leitura. A amostra é pequena: cada número por classe tem margem larga.",
+   "medida_em": "2026-12-05",
+   "n": 149,
+   "n_aleatorio": 103,
+   "por_classe": {
+    "banda_larga": {
+     "n": 16,
+     "precisao": 1.0,
+     "revocacao": 0.875
+    },
+    "fora_telecom": {
+     "n": 28,
+     "precisao": 0.862,
+     "revocacao": 0.893
+    },
+    "internet_dedicada": {
+     "n": 16,
+     "precisao": 1.0,
+     "revocacao": 0.688
+    },
+    "internet_nao_especificada": {
+     "n": 19,
+     "precisao": 0.818,
+     "revocacao": 0.947
+    },
+    "nuvem_datacenter": {
+     "n": 5,
+     "precisao": 0.571,
+     "revocacao": 0.8
+    },
+    "outros_telecom": {
+     "n": 6,
+     "precisao": 0.5,
+     "revocacao": 0.5
+    },
+    "satelite": {
+     "n": 9,
+     "precisao": 1.0,
+     "revocacao": 1.0
+    },
+    "telefonia_fixa": {
+     "n": 25,
+     "precisao": 0.96,
+     "revocacao": 0.96
+    },
+    "telefonia_movel": {
+     "n": 13,
+     "precisao": 1.0,
+     "revocacao": 0.846
+    },
+    "transporte_l2": {
+     "n": 9,
+     "precisao": 0.417,
+     "revocacao": 0.556
+    },
+    "tv": {
+     "n": 3,
+     "precisao": 1.0,
+     "revocacao": 1.0
+    }
+   },
+   "sem_medida": [
+    "transito_ip",
+    "seguranca_ddos"
+   ],
+   "telecom": {
+    "precisao": 0.975,
+    "revocacao": 0.967
+   }
+  },
+  "classes": {
+   "banda_larga": "Banda larga",
+   "fora_telecom": "Fora de telecomunicações",
+   "internet_dedicada": "Internet dedicada",
+   "internet_nao_especificada": "Acesso à Internet, tipo não informado",
+   "nao_classificada": "Sem objeto lido",
+   "nuvem_datacenter": "Nuvem e datacenter",
+   "outros_telecom": "Outros serviços de telecomunicações",
+   "satelite": "Satélite",
+   "seguranca_ddos": "Segurança de rede e mitigação de DDoS",
+   "telefonia_fixa": "Telefonia fixa",
+   "telefonia_movel": "Telefonia móvel",
+   "transito_ip": "Trânsito IP",
+   "transporte_l2": "Transporte de dados e redes privadas",
+   "tv": "TV por assinatura"
+  },
+  "conectividade": [
+   "internet_dedicada",
+   "banda_larga",
+   "internet_nao_especificada",
+   "transporte_l2",
+   "transito_ip",
+   "satelite"
+  ],
+  "limites": "A classe vem de regra automática sobre o texto do objeto da contratação e erra. Objeto truncado ou genérico cai em classe menos específica, e um pacote de serviços conta na classe principal (as demais ficam em `classes`).",
+  "marcadores": {
+   "anti_ddos": "Com proteção contra DDoS",
+   "bgp_as": "Com BGP ou sistema autônomo"
+  },
+  "metodo": "regras sobre o objeto da contratação",
+  "metodo_versao": 1,
+  "natureza": "inferido"
+ },
  "cobertura": {
   "contratacoes": 4,
   "contratacoes_com_detalhe": 3,
@@ -30,15 +144,30 @@
  "operadoras": {
   "90000001": {
    "cnpj_consultado": "90000001000129",
+   "conectividade": {
+    "contratacoes": 2,
+    "itens": 2,
+    "valor": 5500.25
+   },
    "contratacoes": 3,
    "contratacoes_detalhadas": 3,
    "desde": "2021-04-01",
    "faixa": "A",
+   "fora_telecom": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 250000.0
+   },
    "idade_dias": 0,
    "incompleto": false,
    "itens": 3,
    "itens_cancelados": 1,
    "lida_em": "2026-09-20",
+   "nao_classificada": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
    "nome": "Provedor 01 Telecom Ltda",
    "orgaos": 2,
    "orgaos_principais": [
@@ -75,6 +204,26 @@
      "valor": 5500.25
     }
    ],
+   "por_classe": [
+    {
+     "classe": "fora_telecom",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 250000.0
+    },
+    {
+     "classe": "internet_dedicada",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 4000.25
+    },
+    {
+     "classe": "internet_nao_especificada",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 1500.0
+    }
+   ],
    "por_esfera": [
     {
      "contratacoes": 2,
@@ -107,11 +256,13 @@
    "raiz": "90000001",
    "recentes": [
     {
+     "classe": "internet_dedicada",
      "contratacao": "11000000000272-1-000002/2026",
      "data": "2026-08-03",
      "esfera": "municipal",
      "ibge": "9900002",
      "itens": 1,
+     "marcadores": [],
      "modalidade": "Dispensa",
      "municipio": "Tupãnópolis",
      "objeto": "Link dedicado (sintético)",
@@ -121,11 +272,13 @@
      "valor": 4000.25
     },
     {
+     "classe": "internet_nao_especificada",
      "contratacao": "11000000000191-1-000001/2026",
      "data": "2026-02-10",
      "esfera": "federal",
      "ibge": "9900001",
      "itens": 1,
+     "marcadores": [],
      "modalidade": "Pregão - Eletrônico",
      "municipio": "Arandurápolis",
      "objeto": "Contratação de acesso à Internet (sintético)",
@@ -135,11 +288,13 @@
      "valor": 1500.0
     },
     {
+     "classe": "fora_telecom",
      "contratacao": "11000000000353-1-000003/2025",
      "data": "2025-11-20",
      "esfera": "federal",
      "ibge": "9900001",
      "itens": 1,
+     "marcadores": [],
      "modalidade": "Pregão - Eletrônico",
      "municipio": "Arandurápolis",
      "objeto": "Rede de dados (sintético)",
@@ -150,20 +305,40 @@
     }
    ],
    "resultado": "com_resultado",
+   "telecom": {
+    "contratacoes": 2,
+    "itens": 2,
+    "valor": 5500.25
+   },
    "ultimo_resultado": "2026-08-03",
    "valor_homologado": 255500.25
   },
   "90000002": {
    "cnpj_consultado": "90000002000173",
+   "conectividade": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
    "contratacoes": 1,
    "contratacoes_detalhadas": 0,
    "desde": "2021-04-01",
    "faixa": "A",
+   "fora_telecom": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
    "idade_dias": 0,
    "incompleto": false,
    "itens": 1,
    "itens_cancelados": 0,
    "lida_em": "2026-09-20",
+   "nao_classificada": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 777.0
+   },
    "nome": "Provedor 02 Telecom Ltda",
    "orgaos": 1,
    "orgaos_principais": [
@@ -180,6 +355,14 @@
    "por_ano": [
     {
      "ano": "2026",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 777.0
+    }
+   ],
+   "por_classe": [
+    {
+     "classe": "nao_classificada",
      "contratacoes": 1,
      "itens": 1,
      "valor": 777.0
@@ -205,11 +388,13 @@
    "raiz": "90000002",
    "recentes": [
     {
+     "classe": "nao_classificada",
      "contratacao": "11000000000434-1-000004/2026",
      "data": "2026-09-01",
      "esfera": null,
      "ibge": "9900003",
      "itens": 1,
+     "marcadores": [],
      "modalidade": null,
      "municipio": "Guaraniópolis",
      "objeto": null,
@@ -220,6 +405,11 @@
     }
    ],
    "resultado": "com_resultado",
+   "telecom": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
    "ultimo_resultado": "2026-09-01",
    "valor_homologado": 777.0
   },

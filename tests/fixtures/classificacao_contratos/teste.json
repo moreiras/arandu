@@ -1,0 +1,1821 @@
+[
+ {
+  "id": "00059311000126-1-000024/2024",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de Telefonia e Internet para Sede da CR e CTLS jurisdicionadas",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa",
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "'Telefonia' sem dizer se fixa ou movel"
+ },
+ {
+  "id": "00059311000126-1-000387/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de serviço de acesso à internet banda larga fixa, por fibra óptica, com velocidade contratada de 300 Mbps para download e upload, de forma simétrica, sem franquia ou limitação de tráfego de dados, incluindo instalação, habilitação, ativação, configuração, suporte técnico, manutenção prev…",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "00082024000137-1-000227/2025",
+  "estrato": "aleatorio",
+  "objeto": "Aquisição de reagentes para laboratório na forma do Sistema de Registro de Preços – SRP.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394429000100-1-000374/2023",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de solução de tecnologia da informação e comunicação de empresa especializada em prestação de serviço de fornecimento de um Link de Internet Ponto a Ponto.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "'Link de Internet Ponto a Ponto': dedicada ou transporte"
+ },
+ {
+  "id": "00394429000100-1-000745/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviços contínuos de telefonia móvel pessoal (SMP)",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394429000100-1-001474/2022",
+  "estrato": "enriquecido",
+  "objeto": "Instalação e fixação de equipamentos de rádio enlace.",
+  "classe": "outros_telecom",
+  "classes": [
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394429000100-1-003894/2025",
+  "estrato": "aleatorio",
+  "objeto": "INFOVIA - SERPRO, Gerenciamento de conexões e internet",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2",
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "Infovia SERPRO: rede de dados com acesso a Internet, texto curto"
+ },
+ {
+  "id": "00394452000103-1-005739/2026",
+  "estrato": "aleatorio",
+  "objeto": "ACESSO A INTERNET - STFC (BANDA LAGA)",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "cita STFC junto de acesso banda larga"
+ },
+ {
+  "id": "00394452000103-1-006078/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviços de telefonia móvel para o 1º Grupo de Artilharia Antiaérea (1º GAAAe)",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394452000103-1-010752/2026",
+  "estrato": "enriquecido",
+  "objeto": "Acesso a Internet Via Cabo - Fornecimento de solução completa e contínua de telecomunicações, englobando Serviço de Acesso à Internet Banda Larga, por meio de link dedicado de Fibra Óptica, , sendo 2 (dois) links de internet, um para cada sede, com 36 pontos, com velocidade mínima de 1 Gbps (Gigabit…",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": "'Banda Larga por meio de link dedicado'"
+ },
+ {
+  "id": "00394452000103-1-014136/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de Conexão BBI entre o 7º CTA e 21º CT, serviço de conectividade dedicada, ponto a ponto em camada 2, para o transporte de quaisquer tipos de dados por meio de fibra óptica, em velocidade de 500 Mbps, entre o 21º CT, situado em Belo Horizonte-MG e o 7º Centro de Telemática de Área, situa…",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "00394452000103-1-014908/2023",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviço de fornecimento de Metro-Ethernet (conexão ponto-a-ponto dedicada de camada dois) para transmissão de dados via canal de comunicação digital e de serviço de fornecimento de enlace dedicado de Internet para as Organizações Militares (OM) do Comando Militar do Sul (CMS) para ate…",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2",
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394452000103-1-015408/2026",
+  "estrato": "enriquecido",
+  "objeto": "Serviço de acesso à internet banda larga via satélite de órbita baixa (solução Starlink)",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394452000103-1-016486/2026",
+  "estrato": "aleatorio",
+  "objeto": "O objeto da presente licitação é a contratação de solução de tecnologia da informação e comunicação de Contratação de serviços de conexão para tráfego de dados corporativos de 1Gbps entre Organizações Militares (OM) do Exército Brasileiro (EB) a serem ligados ao 11° Centro de Telemática (11º CT)– Cu…",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "00394452000103-1-016610/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de link de internet BANDA LARGA para as Organizações Militares apoiadas pelo 4º Centro de Telemática de Área (4º CTA).",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394452000103-1-023848/2026",
+  "estrato": "enriquecido",
+  "objeto": "CONTRATAÇÃO DO SERVIÇO DE INTERNET VIA SÁTELITIE PARA ANTENA V4 STARLINK: 1 Contratação de plano terrestre/regional ILIMITADO para internet via satélite 3ª geração. Modelo: Antena Starlink V4 Aparelhos compatíveis: Todos os aparelhos com conexão wi-fi ou cabeada de internet. Características especiai…",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394460000141-1-001146/2022",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de prestação de serviços de banda larga para acesso à internet, através de link empresarial, com velocidades mínimas definidas e capacidade de tráfego ilimitado para a Inspetoria da Receita Federal do Brasil em Santana do Livramento/RS.",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394502000144-1-001635/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa(s) para fornecimento de serviço de TV por assinatura para o Navio-Patrulha Oceânico “AMAZONAS”.",
+  "classe": "tv",
+  "classes": [
+   "tv"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394502000144-1-002217/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de aumento de banda na solução integrada de tecnologia da informação, fornecida pela empresa Claro S.A., consistindo em serviços de transmissão e recepção de dados – modo bidirecional (MPLS) para atendimento às demandas do Hospital Naval de Salvador - HNSa e Ambulatório Naval da Barragem…",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394502000144-1-006477/2026",
+  "estrato": "aleatorio",
+  "objeto": "Serviço de link via satélite de baixa órbita marítima para a Fragata Liberal",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394502000144-1-007109/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para execução de serviços de lançamento de fibra óptica, recuperação e manutenção de rede óptica existente, visando atender às necessidades operacionais e de infraestrutura de tecnologia da informação da Base Naval de Aratu.",
+  "classe": "outros_telecom",
+  "classes": [
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394502000144-1-007477/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de Serviço de Telefonia Digital e Plano de Internet, com portabilidade de linha já existente, para atender a demanda da Agência Fluvial de Porto Murtinho, por um período de 12 (doze) meses.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa",
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "'Telefonia Digital' com portabilidade: fixa ou movel"
+ },
+ {
+  "id": "00394502000144-1-009769/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa especializada para prestação de serviços contínuos de telefonia, internet e interligações, via rádio e fibra óptica, para a Capitania Fluvial do Pantanal",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa",
+   "internet_nao_especificada",
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "pacote de telefonia, internet e interligacoes sem predominancia"
+ },
+ {
+  "id": "00394502000144-1-010898/2026",
+  "estrato": "aleatorio",
+  "objeto": "A presente demanda objetiva a contratação de empresa especializada na prestação de serviço de internet via satélite de órbita terrestre baixa.",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394502000144-1-011513/2026",
+  "estrato": "enriquecido",
+  "objeto": "O objeto da presente licitação é eventual contratação de serviço contínuo de TV por assinatura, conforme condições, quantidades e exigências estabelecidas neste Edital e seus anexos.",
+  "classe": "tv",
+  "classes": [
+   "tv"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394502000144-1-013284/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de serviço de acesso contínuo à Internet via satélite de baixa órbita marítima, com banda mínima de 200 Mbps para download e 25 Mbps para upload, cobertura no Atlântico Sul e nas áreas marítimas navegadas pelo Navio, pelo período de 12 (doze) meses, tendo como referência o Starlink Plano…",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "00394502000144-1-016715/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de serviço de fornecimento de link para Internet-MPLS",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada",
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "'link para Internet-MPLS': Internet, MPLS ou ambos"
+ },
+ {
+  "id": "00394536000139-1-000190/2026",
+  "estrato": "aleatorio",
+  "objeto": "Certificado digital em nuvem junto a SERPRO - Sistema Nuvem A3 1 ano.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00394536000139-1-000384/2024",
+  "estrato": "aleatorio",
+  "objeto": "Prestação de serviço de telefonia fixa",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00396895000125-1-000746/2024",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada no fornecimento de link de internet, através de fibra óptica , incluindo o serviços de suporte e manutenção necessários e adequados à execução dos serviços nas dependências da Base Física da Estação Quarentenária de Cananéia - EQC-SP",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00399857000126-1-000606/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa para fornecimento de serviço de acesso à internet banda larga, visando atender a demanda da 3ª Superintendência Regional da CODEVASF.",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00489828000155-1-000162/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviços de assinatura dos jornais \"Estado de Minas\" e \"Valor Econômico\", ambos em formato digital, a fim de atender demanda da Procuradoria Regional da Fazenda Nacional em Minas Gerais - PRFN 6a Região",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00508903000188-1-000206/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada na prestação de serviços de Acesso à Internet para a Seção Judiciária de Goiás em Goiânia",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00508903000188-1-000580/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviços continuados de telefonia fixa local e longa distância, com utilização de tecnologia SIP (VOIP), para atendimento às necessidades da Justiça Federal de Primeiro Grau – Seção Judiciária do Espírito Santo.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00508903000188-1-001016/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa para a prestação de SERVIÇO DE TELEFONIA FIXA COMUTADA – STFC -, conforme especificações e requisitos constantes no anexo I do edital.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00508903000188-1-001691/2023",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviço de conexão dedicada à internet com largura de banda de 2.400 (dois mil e quatrocentos) Mbps para a Seção Judiciária de Alagoas e de Serviço de interconexão para a Seção Judiciária de Alagoas e as Subseções judiciárias de Arapiraca, União dos palmares e Santana do Ipanema.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada",
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "00509018000113-1-001213/2026",
+  "estrato": "enriquecido",
+  "objeto": "Registro de preços para eventual e futura contratação de empresas de telecomunicações objetivando a prestação de serviços de acesso móvel à Internet, para transmissão e recepção de sinais de dados, com tecnologia 3G ou superior, em banda larga, com limite de volume de tráfego de, no mínimo, 40GB, se…",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00509968000148-1-000085/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa para o fornecimento de produtos e prestação de serviços postais, através de Contrato Múltiplo, o qual prevê: envio de CARTAS REGISTRADAS, com ou sem aviso de recebimento, CARTA SIMPLES, TELEGRAMAS, IMPRESSOS, SEDEX, SERVIÇOS INTERNACIONAIS e E-CARTA.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00509968000148-1-001464/2023",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para prover 151 acessos à internet móvel 4G/5G, com fornecimento de modems (usb), em regime de comodato.",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00509968000148-1-003633/2025",
+  "estrato": "aleatorio",
+  "objeto": "Registro de preços para futura aquisição de itens de hardware e software compatíveis com o PABX Alcatel OmniPCX Enterprise",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "aquisicao de hardware e software de PABX, nao servico"
+ },
+ {
+  "id": "00509968000148-1-004105/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa(s) especializada(s) na prestação de serviços de telecomunicações de dados, por meio de redes IP (Internet Protocol) multisserviços, com gerenciamento pró-ativo, para prover tráfego de dados, voz e vídeo entre as unidades e a Sede do Tribunal Regional do Trabalho da 13ª Região …",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "00530279000115-1-000331/2025",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de 1 (um) canal de comunicação (enlace) entre a rede do Senado Federal e o backbone da Internet brasileira e internacional, para a prestação de serviço de conectividade para a rede WI-FI, protegido por mecanismo integrado de Anti-DDoS, incluindo, instalação, suporte e manutenção.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [
+   "anti_ddos"
+  ],
+  "capacidade": false,
+  "duvida": "enlace ao backbone da Internet; 'dedicado' nao escrito"
+ },
+ {
+  "id": "00530279000115-1-000342/2025",
+  "estrato": "enriquecido",
+  "objeto": "Contratação da empresa EMBRATEL TV SAT TELECOMUNICAÇÕES SA, para a prestação de serviço de cessão de segmento espacial de 4,5 MHz, no satélite Star One D2 – Banda C, para uso exclusivo do Senado Federal, com o objetivo de efetuar transmissões dos sinais de vídeo e áudio associados, gerados pela TV S…",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "01578070000194-1-000009/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa especializada para prestação de serviços de locação de solução integrada de telefonia virtual IP em nuvem, com aparelhos, linhas SIP e ramais IP (incluindo configuração, treinamento e suporte técnico) e o plano de telefonia VOIP para atender as necessidades da Câmara Municipal…",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "01611666000149-1-000015/2025",
+  "estrato": "aleatorio",
+  "objeto": "Serviço de comunicação de dados, via cabo, internet dedicada, para manutenção das atividades da Câmara Municipal de Marituba.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "03005378000176-1-000002/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada no fornecimento de servidor dedicado, para dispo-nibilização dos serviços on-line CRCMT e sistemas Web, durante o período de 12 meses, para o Conselho Regional de Contabilidade de Mato Grosso.",
+  "classe": "nuvem_datacenter",
+  "classes": [
+   "nuvem_datacenter"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "03183937000138-1-000001/2025",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa para aquisição de equipamentos de informática: Dispositivos Móveis Portáteis - Tablet (5G) e serviço de pacote de dados (banda larga) para auxiliar nas atividades externa da AFEAM.",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "aquisicao de tablets com pacote de dados; equipamento pode predominar"
+ },
+ {
+  "id": "03204421000122-1-000125/2025",
+  "estrato": "aleatorio",
+  "objeto": "Acesso dedicado à Internet, de velocidade fixa, bidirecional, síncrono, simétrico e permanente, com largura mínima de banda de 400 Mbps Full-Duplex (400 Mbps de download e 400 Mbps de upload), sem limite de franquia e fornecimento de 1 endereço Ip Fixo.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "03204421000122-1-000295/2024",
+  "estrato": "enriquecido",
+  "objeto": "Serviço de fornecimento de internet banda larga em fibra óptica, com provimento de link com velocidade nominal de 100 Mbps, disponibilidade do serviço 24 (vinte e quatro) horas por dia e 7 (sete) dias da semana, sem franquia ou limite de tráfego, equipamentos em regime de comodato, pelo período de 1…",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "03353358000196-1-000055/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviço continuado de adesão, captação, instalação e distribuição de sinal de TV por assinatura, abrangendo 30 (trinta) pontos de acesso, destinados a atender às necessidades do Ministério da Integração e do Desenvolvimento Regional (MIDR) e do Ministério das Cidades (MCID), conforme …",
+  "classe": "tv",
+  "classes": [
+   "tv"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "03495116000137-1-000005/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada em prestação de serviço de fornecimento de acesso à internet, por meio de link dedicado principal e redundante, visando atender as necessidades do Conselho Regional de Medicina do Distrito Federal - CRMDF, conforme condições, especificações e exigências estabelec…",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "03755472000142-1-000005/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa especializada para a prestação de Serviço Telefônico Fixo Comutado – STFC, por meio de solução tecnológica de telefonia baseada em PABX Virtual hospedada em nuvem, com tráfego ilimitado para ligações locais e nacionais, fixo-fixo e fixo-móvel, e também a prestação de serviços …",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "04092672000125-1-000078/2026",
+  "estrato": "enriquecido",
+  "objeto": "Locação de Infraestrutura Física Completa de Data Center, a ser instalada em ambiente próprio da Prefeitura Municipal de Ji-Paraná-RO, através da Secretaria Municipal de Administração – SEMAD, conforme condições, quantidades e exigências estabelecidas no Edital e seus anexos.",
+  "classe": "nuvem_datacenter",
+  "classes": [
+   "nuvem_datacenter"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "locacao de infraestrutura fisica de datacenter no predio do orgao"
+ },
+ {
+  "id": "04378626000197-1-000043/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para fornecimento de materiais, instalação, conectorização, testes e certificação de enlace de rede em fibra óptica, visando a interligação da infraestrutura de rede de dados entre o bloco principal do Instituto de Natureza e Cultura (INC) e a Residência Universi…",
+  "classe": "outros_telecom",
+  "classes": [
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "obra de enlace de fibra com fornecimento de material; poderia ser fora_telecom"
+ },
+ {
+  "id": "04789665000187-1-000017/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa para fornecimento de serviços de telefonia móvel pessoal (SMP), na modalidade pós-pago 2 e fornecimento dos serviços de telefonia fixo comutado (STFC), e para 256 ramais, em regime de comodato.",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel",
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "04892707000100-1-000005/2026",
+  "estrato": "aleatorio",
+  "objeto": "Fonte de alimentação para o STORAGE UNITY 400, part number 071-000-611-01",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "04892707000100-1-000111/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contrato Múltiplo de Adesão de Prestação de Serviços e Venda de Produtos a Órgãos Públicos entre o DNIT e a Empresa Brasileira de Correios e Telégrafos (ECT), com o objetivo de viabilizar a expedição das notificações decorrentes da lavratura dos autos de infração à legislação de trânsito de competên…",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "05054929000117-1-000087/2025",
+  "estrato": "aleatorio",
+  "objeto": "A Contratação de empresa especializada no fornecimento/prestação de serviço de Links Dedicados com acesso à internet na velocidade mínima de 50Mbps (megabits por segundo) por fibra ótica.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "05054994000142-1-000029/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada na Prestação de serviço de locação de infraestrutura de telecomunicações, compreendendo o fornecimento, entrega, instalação, ativação, operação assistida e manutenção corretiva/preventiva de Kits de Terminais Satelitais de Órbita Baixa (LEO) e ativos de rede loca…",
+  "classe": "satelite",
+  "classes": [
+   "satelite",
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "05149083000107-1-000018/2026",
+  "estrato": "aleatorio",
+  "objeto": "CONTRATAÇÃO De OBRAS E SERVIÇOS DE ENGENHARIA PARA A EXECUÇÃO DE PAVIMENTAÇÃO ASFÁLTICA DA RUA DO CEMITÉRIO E RUA DO TRAIRINHA, SITUADO NA ZONA URBANA DO MUNICÍPIO DE BONITO/PA, EM ATENDIMENTO AO PLANO DE AÇÃO Nº 09032026-093471, ORIUNDO DA EMENDA PARLAMENTAR Nº 202644570006",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "05196548000172-1-000006/2026",
+  "estrato": "aleatorio",
+  "objeto": "Registro de Preços para CONTRATAÇÃO DE SERVIÇOS DE FORNECIMENTO DE LINK DEDICADO À REDE MUNDIAL DE COMPUTADORES – INTERNET BANDA LARGA ILIMITADA, OBJETIVANDO ATENDER AS NECESSIDADES DA PREFEITURA MUNICIPAL, SECRETARIAS E FUNDOS MUNICIPAIS DE ACARÁ/PA.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "'link dedicado' com 'Internet banda larga ilimitada'"
+ },
+ {
+  "id": "05245375000135-1-000042/2024",
+  "estrato": "aleatorio",
+  "objeto": "Serviço Telefônico Fixo Comutado STFC, contínuo, por meio de linhas diretas individuais não residenciais, com serviço de instalação, gerenciamento e manutenção, por empresas especializadas e devidamente autorizadas, destinados ao tráfego de chamadas locais e de longa distância (nacional e internacio…",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "05599253000147-1-000007/2026",
+  "estrato": "aleatorio",
+  "objeto": "Prestação, pelo SERPRO, dos serviços da plataforma Avisa BR, solução multicanal destinada ao envio de notificações por e-mail e SMS, com uso facultativo de base de dados local, para atendimento às necessidades da da Secretaria de Estado de Finanças de Rondônia – SEFIN/RO, pelo período de 12 (doze) m…",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "plataforma de notificacao por e-mail e SMS"
+ },
+ {
+  "id": "05888813000183-1-000001/2024",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa especializada na prestação dos Serviços de transmissão de dados/internet, preferencialmente em tecnologia de Fibra Óptica (na falta da mesma, poderá ser aceito outras tecnologias, tais como: ADSL2+, Via Rádio ou via satélite) com Link de internet de no mínimo 400Mbps (Mbps – M…",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": "aceita ADSL, radio ou satelite; nao diz se e dedicado"
+ },
+ {
+  "id": "05888813000183-1-000071/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para a prestação continuada de serviços de transmissão de dados/Internet, preferencialmente em tecnologia de fibra óptica, para atendimento aos escritórios da EMATER-RO em Buritis, Calama, Colorado D'Oeste, Campo Novo, União Bandeirantes e Centro Gerencial de Por…",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "06553481000300-1-000003/2025",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de uma empresa especializada para provimento de serviços de colaboração em nuvem incluindo serviços de telefonia PBX, reuniões on-line, eventos em videoconferência, doravante denominado “Colaboração como Serviço”, implantação, configuração, treinamento, operação assistida, manutenção e s…",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa",
+   "nuvem_datacenter"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "colaboracao como servico (UCaaS) com PBX em nuvem e videoconferencia"
+ },
+ {
+  "id": "07223670000116-1-000003/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviço telefônico fixo comutado – STFC e de serviço móvel pessoal - SMP com transmissão de dados a ser executado de forma contínua, conforme Termo de Referência e demais condições deste Edital e seus Anexos.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa",
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "07954480000179-1-023225/2026",
+  "estrato": "enriquecido",
+  "objeto": "Prestação dos Serviços de apoio ao DETRAN/CE na manutenção e operação de trânsito através da utilização de soluções integradas nas vias sob sua jurisdição, nas condições estabelecidas neste edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "07954480000179-1-025895/2025",
+  "estrato": "aleatorio",
+  "objeto": "O objeto da licitação é a prestação dos Serviços de links de comunicação fibra ótica dedicados/full, para o Metrô de Sobral, na cidade de Sobral - CE, nas condições estabelecidas neste edital e seus anexos.",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "'links de comunicacao dedicados/full' sem dizer se sao de Internet"
+ },
+ {
+  "id": "08027948000142-1-000020/2024",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de serviço de Link Dedicado de Internet Banda Larga, via fibra ótica, e demais equipamentos a serem usados durante o evento XVIII Encontro Norte-Rio-Grandense de Ciências Contábeis – ENCC.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "'Link Dedicado de Internet Banda Larga' para evento"
+ },
+ {
+  "id": "08241754000145-1-000404/2025",
+  "estrato": "aleatorio",
+  "objeto": "prestação de serviços de envio e entrega de malotes e correspondências - pacote de serviços Platinum - sem cota mínima.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "08334385000135-1-000101/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa prestadora de serviço para o fornecimento de solução de conectividade envolvendo comunicação de dados móvel através de SIM card em tecnologia GPRS, 3G (WCDMA/HSPA) e 4G (LTE), com APN privada, VPN com IP fixo, portal web de gestão de linhas móveis e suporte técnico pelo prazo …",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "09283185000163-1-000072/2025",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa para ampliação e manutenção dos serviços de computação em nuvem.",
+  "classe": "nuvem_datacenter",
+  "classes": [
+   "nuvem_datacenter"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "09529215000179-1-000010/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa especializada para fornecimento de serviço de acesso à internet banda larga, por meio de fibra óptica, com velocidade mínima pelo menos de 600 Mbps, destinado à sede do Conselho Regional de Administração do Ceará – CRA-CE.",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "10091510000175-1-000040/2025",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa especializada no fornecimento de acesso à internet banda larga, incluindo a instalação de equipamentos em regime de comodato e suporte técnico especializado. O objetivo é atender às demandas das secretarioas, pelo período de 12 (doze) meses.",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "10260222000105-1-000196/2024",
+  "estrato": "aleatorio",
+  "objeto": "Serviço de rede de internet, solicitadas pela Secretaria de Educação, Esportes e Tecnologia.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "10517563000105-1-000041/2026",
+  "estrato": "aleatorio",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA FORNECIMENTO DE LINK DE ACESSO À INTERNET, INCLUINDO INSTALAÇÃO DE PONTOS, DISPONIBILIZAÇÃO DE EQUIPAMENTOS, CONFIGURAÇÃO, GERENCIAMENTO E MANUTENÇÃO PREVENTIVA E CORRETIVA, DE INTERESSE DA SECRETARIA DE ADMINISTRAÇÃO DO MUNICÍPIO DE MIRAÍMA/CE",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "10635424000186-1-000143/2026",
+  "estrato": "enriquecido",
+  "objeto": "Aquisição de certificados digitais em nuvem (serproID) destinados ao acesso e utilização de sistemas governamentais pelos servidores e unidades do IFC.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "10735145000194-1-000353/2025",
+  "estrato": "enriquecido",
+  "objeto": "01(um) Link (enlace) de acesso dedicado à internet Banda Larga para o Campus Pedreiras, com a finalidade de proporcionar escalabilidade, gerenciamento, performance, confiabilidade e continuidade e segurança no acesso e utilização das aplicações para os seus usuários, configurado para suportar o tráf…",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "'acesso dedicado' e 'Banda Larga' no mesmo texto"
+ },
+ {
+  "id": "10784782000150-1-000569/2025",
+  "estrato": "aleatorio",
+  "objeto": "Aquisição de material de rede",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "10882594000165-1-000637/2024",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de link de internet e de serviço de enlace de comunicação, no formato Lan-to-Lan, para interconexão das duas unidades do Instituto Federal de Educação, Ciência e Tecnologia de São Paulo (IFSP) - Campus Barretos.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada",
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "10979446000163-1-000133/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviços de telemetria e rastreamento veicular via GPS com tecnologia OBD II, para veículos locados pela Casa Civil",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "12176046000145-1-000041/2026",
+  "estrato": "aleatorio",
+  "objeto": "Aquisição direta de equipamentos para monitoramento de qualidade da água do Projeto Pilares II",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "12474705000120-1-000278/2026",
+  "estrato": "aleatorio",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE TELEFONIA FIXA COMUTADA - STFC A SEREM EXECUTADAS DE FORMA CONTÍNUA, PARA O HOSPITAL DAS CLÍNICAS DA FACULDADE DE MEDICINA DE BOTUCATU - HCFMB",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "12511093000106-1-000001/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada na prestação de serviços de telecomunicações – link de dados dedicado usando infraestrutura de fibra óptica de 1.200 (mil e duzentos) mbps, para atender as necessidades da prefeitura municiapl de Santa Luzia do Paruá.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": "'link de dados dedicado' para prefeitura: Internet ou transporte"
+ },
+ {
+  "id": "14674303000102-1-000035/2025",
+  "estrato": "enriquecido",
+  "objeto": "Constitui objeto da presente licitação a prestação de serviços de provimento de links de acesso corporativo à internet, com mecanismos de proteção Anti-DDOS, divididos em 2 (dois) lotes, conforme as especificações técnicas detalhadas no Anexo I – Termo de Referência.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [
+   "anti_ddos"
+  ],
+  "capacidade": false,
+  "duvida": "'acesso corporativo' sem 'dedicado' escrito"
+ },
+ {
+  "id": "14829126000188-1-000002/2024",
+  "estrato": "aleatorio",
+  "objeto": "Telefonia e Internet fixa para sede do conselho em Natal/RN, e internet fixa para sede do conselho em Mossoró/RN conforme especificações e quantidades descritas no Termo de Referência.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa",
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "14896759000109-1-000022/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresas para prestação de serviços de telefonia móvel para todas as bases e sede administrativa do CIRUSPAR/SAMU 192 Sudoeste do Paraná.",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "15126437000305-1-001533/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de pessoa jurídica especializada na prestação de serviço de natureza continuada sem dedicação exclusiva de mão de obra para o Serviço Telefônico Fixo Comutado (STFC), nas modalidades Local, Longa Distância Nacional (LDN) e Longa Distância Internacional (LDI), destinado ao atendimento das…",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "15126437000305-1-003921/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de Serviço Telefônico Fixo Comutado (STFC), Fixo-Fixo e Fixo-Móvel, nas modalidades de Ligação Local, Longa Distância Nacional (LDN) e Longa Distância Internacional (LDI), destinada ao atendimento das necessidades do Hospital Universitário da Universidade Federal do Piauí/ HU Brasil.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "15848351000124-1-000011/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de serviço continuado de acesso à internet via satélite, mediante assinatura mensal, para utilização na antena móvel já pertencente ao CREMERO, destinada ao atendimento das atividades de fiscalização e demais ações institucionais realizadas em localidades com cobertura limitada ou inexis…",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "16958425000148-1-000210/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para fornecimento de links de de acesso à internet, do tipo dedicado, incluindo instalação, equipamentos e suporte, para atender as Unidades Socioeducativas na Capital e interior do Estado, no âmbito do Instituto Socioeducativo do Estado do Acre.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "26461699000180-1-000119/2025",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de solução de comunicação de dados SD-WAN (Software-defined Networking in a Wide Area Network) capaz de prover a interconexão das unidades da Companhia Nacional de Abastecimento em âmbito nacional, incluindo a Matriz, as superintendências regionais, as unidades armazenadoras e o centro d…",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "26474056000171-1-000216/2026",
+  "estrato": "enriquecido",
+  "objeto": "Serviços em telefonia através da Solução Centralizada de VOIP, com estrutura de comunicações unificadas e PABX virtual em nuvem, com 75 ramais, 5 canais de comunicação e funcionamento em ambiente Android, IOS e Windows através de aplicativo próprio que atenda à tecnologia utilizada, além do fornecim…",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "26989715000102-1-001390/2026",
+  "estrato": "aleatorio",
+  "objeto": "Aquisição de diversos materiais com as seguintes classificações contábeis: Material de Expediente, Material de Copa e Cozinha e Material para Manutenção de Bens Móveis, conforme condições, quantidades e especificações estabelecidas neste Aviso de Dispensa Eletrônica e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "27080530000143-1-001910/2024",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviços para acesso à rede de internet banda larga + firewall UTM Integrado + Sistema de Hotspot para atender toda estrutura Administrativa da Prefeitura Municipal de Brejetuba e seus Órgãos.Todos os pontos a serem contratados deverão ser entregues em sua totalidade com a tecnologia …",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga",
+   "seguranca_ddos",
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "27104363000123-1-000047/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de softwares como serviço mediante cessões de licenças de uso das soluções tecnológicas, englobando migração, implantação, conversão de dados, instalação e integração com outros sistemas utilizados, suporte técnico e manutenção, treinamento, customização e provimento de Data Center desti…",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "SaaS de sistemas com provimento de datacenter; predomina software"
+ },
+ {
+  "id": "27149095000166-1-000014/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa especializada para a prestação de serviços de comunicação de dados com proteção contra ataques distribuídos de negação de serviço (DDoS na sigla em inglês), por meio de link de acesso à Internet dedicado",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [
+   "anti_ddos"
+  ],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "28741080000155-1-000010/2026",
+  "estrato": "aleatorio",
+  "objeto": "Serviço de consulta CPF e CNPJ nos sistemas da RFB por meio do sistema PCAD",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "29138328000150-1-000150/2025",
+  "estrato": "aleatorio",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA O FORNECIMENTO DE SERVIÇO DE ACESSO À INTERNET DEDICADA, COM CONEXÃO ESTÁVEL, CONTÍNUA E DE ALTA QUALIDADE, VISANDO ATENDER ÀS NECESSIDADES OPERACIONAIS E ADMINISTRATIVAS DA SECRETARIA MUNICIPAL DE SAÚDE, conforme especificações e quantidades estabelecidas n…",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "29507878000108-1-000007/2026",
+  "estrato": "aleatorio",
+  "objeto": "SERPRO - SERVIÇO DE EMISSÃO DE CERTIFICADOS DIGITAIS",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "32479123000143-1-000090/2026",
+  "estrato": "aleatorio",
+  "objeto": "Aquisição de certificados digitais",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "33004540000100-1-000023/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviços de link de internet dedicado, destinados a atender às necessidades dos Campus de Sinop, Araguaia (unidade I e II) e a Base Avançada de Pesquisa do Pantanal (BAPP) da Fundação Universidade Federal de Mato Grosso (FUFMT).",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "33781055000135-1-001549/2026",
+  "estrato": "aleatorio",
+  "objeto": "Aquisição de MATERIAL DE EXPEDIENTE",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "33787094000140-1-000012/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de de empresa especializada para prestação de serviço contínuo de conexão à internet, por meio de Serviço de Comunicação Multimídia (SCM) do tipo banda larga providos através de meio físico terrestre (cabo metálico ou fibra ótica), incluindo a instalação e o fornecimento de equipamentos …",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "33787094000140-1-000036/2023",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa para fornecimento de serviço de comunicação multimídia (internet banda larga), pelo período de 02 (dois) meses, para atender as necessidades da agência do IBGE em Paulistana/PI.",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "33787094000140-1-000060/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviço para fornecimento de links de internet para atender plenamente às demandas das agências e supervisões alocadas no Edifício Acaiaca em Belo Horizonte/MG",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "33787094000140-1-000101/2023",
+  "estrato": "aleatorio",
+  "objeto": "Aquisição de serviço de comunicação multimídia para a agência do IBGE em Naviraí/MS, por dispensa direta emergencial. este processo é um anexo do 03650.000065/2023-93.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "SCM sem qualificacao"
+ },
+ {
+  "id": "33787094000140-1-000155/2023",
+  "estrato": "aleatorio",
+  "objeto": "Aquisição de Serviço de Internet via cabo para agências da Superintendência Estadual do IBGE em Minas Gerais.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "'Internet via cabo' sugere banda larga, sem dizer"
+ },
+ {
+  "id": "33787094000140-1-000346/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de Serviço de Comunicação Multimídia (SCM - Internet Banda Larga), para as unidades do IBGE na Paraíba.",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "35834377000120-1-000004/2027",
+  "estrato": "aleatorio",
+  "objeto": "Fornecimento de internet banda larga",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "37753638000103-1-000019/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada na prestação de serviços de apoio logístico na produção de eventos, sob demanda, compreendendo o planejamento, a organização, a promoção, a execução e o acompanhamento de organização de eventos e serviços correlatos, para atender demanda da Telebras.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "38299379000155-1-000040/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação do Serviço Federal de Processamento de Dados – SERPRO para prestação do serviço SERPRO MultiCloud, compreendendo a disponibilização de serviços de computação em nuvem por meio de Cloud Services Brokerage – CSB, bem como a prestação, sob demanda, de serviços profissionais especializados d…",
+  "classe": "nuvem_datacenter",
+  "classes": [
+   "nuvem_datacenter"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "42354068000119-1-000081/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de prestação de serviço móvel pessoal - SMP, a ser executado de forma contínua, com fornecimento dos aparelhos telefônicos móveis, que possibilite efetuar e receber ligações locais e de longa distância em todo o território nacional, e que tenha acesso à internet; e de equipamento de inte…",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "42357483000126-1-000037/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de serviço de link dedicado de velocidade de 200 Mbps de download e 200Mbps de Upload, com entrega em fibra óptica, IP público designado à CBTU, delegação de DNS reverso, proteção contra DDoS, operação compatível com SD-WAN e suporte técnico 24x7, para atendimento das necessidades da Adm…",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [
+   "anti_ddos"
+  ],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "43052497000102-1-000103/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação direta para prestação de serviços de telefonia fixa para as Unidades da Sede da CGR.12.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "43052497000102-1-000108/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de telefonia fixa",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "43076702000161-1-000004/2022",
+  "estrato": "aleatorio",
+  "objeto": "ARP de Serviços para contratação de empresas ou consórcio de empresas especializadas, com a finalidade principal de Prestação de Serviços de Conectividade intranet e internet com Segurança, Filtro de Conteúdo e funcionalidades de SD-WAN, utilizando um equipamento CPE com um Link de Conectividade Sim…",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2",
+   "internet_nao_especificada",
+   "seguranca_ddos"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "pacote SD-WAN com intranet, Internet e seguranca; truncado"
+ },
+ {
+  "id": "46068425000133-1-002123/2025",
+  "estrato": "aleatorio",
+  "objeto": "Aquisição de equipamentos para rede de dados",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "46319000000150-1-000146/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresas para o evento \"Experimenta 2026\" com fornecimento de alimentação em sistema self-service, locação de backdrop, banner e assessoria técnica especializada para organização, facilitação, mentoria e sistematização de Hackathon",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "46319000000150-1-000191/2024",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviço de telefonia móvel, com fornecimento de aparelhos novos e acessórios - DEMAIS ESPECIFICAÇÕES CONFORME EDITAL.",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "46374500000194-1-001199/2025",
+  "estrato": "aleatorio",
+  "objeto": "Serviço de Manutenção de PABX",
+  "classe": "outros_telecom",
+  "classes": [
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "manutencao de PABX: outros_telecom ou telefonia_fixa"
+ },
+ {
+  "id": "46377800000127-1-001027/2024",
+  "estrato": "aleatorio",
+  "objeto": "Serviço de Telefonia Móvel Pessoal - SMP - Pacote de serviços SMP (voz, dados, SMS, etc.)",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "46377800000127-1-001722/2026",
+  "estrato": "enriquecido",
+  "objeto": "Aquisição de atualização tecnológica do ambiente da segurança da informação (FIREWALL - Tecnologia Fortinet) do Datacenter da Policia Civil do Estado de São Paulo.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "aquisicao de atualizacao de firewall (produto), nao servico gerenciado"
+ },
+ {
+  "id": "46377800000127-1-003054/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviços de telefonia fixa comutada",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "46384111000140-1-000451/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de prestação de serviços contínuos de telefonia fixo comutada – STFC, nas modalidades fixo-fixo e fixo-móvel, para chamadas locais, interurbanas, intraestaduais e interestaduais.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "47784477000179-1-000083/2026",
+  "estrato": "aleatorio",
+  "objeto": "Locação de Solução de Sistemas de Gestão de Bens Móveis, Imóveis e Intangíveis (patrimônio), próprios, cedidos e locados e Gestão de Almoxarifado Físico e Virtual de bens de consumo, com acesso via web para gerenciamento, administração e fiscalização de ativos e materiais de uso comum do Tribunal Re…",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "47865597000109-1-000003/2027",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para prestação de Serviços de Telefonia Fixa Comutada – STFC, destinados ao tráfego de chamadas locais e de longa distância (LDN – Nacional e LDI - Internacional) entre a rede pública de telefonia e os Edifícios CIDADE I e CIDADE IV,",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "48031918000124-1-000780/2026",
+  "estrato": "aleatorio",
+  "objeto": "Serviço de telefonia móvel, quatro linhas, plano para empresa, com ligações ilimitadas para outro móvel ou fixo no Brasil, internet móvel individual de 10 GB no mínimo, com aplicativos de mensagens, ou de redes sociais, e de mobilidade inclusos sem desconto na franquia, serviços de segurança de cont…",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "48813638000178-1-000037/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para o fornecimento, a implantação, a configuração e a manutenção de serviços de integração telefônica, incluindo: (18) 3279-8010, (18) 3279-9760 e (18) 3279-1545 PABX IP local, interligação entre os demais PABXs IP já existentes utilizando meio óptico de forma t…",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa",
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "integracao de PABX IP com interligacao optica; parte e equipamento"
+ },
+ {
+  "id": "56089790000188-1-000441/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviço de acesso à Internet, por meio de Banda Larga para o Cetras de Registro",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "56319882000107-1-000024/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada na prestação de serviços de acesso à internet dedicada, com fornecimento de link de 100 Mbps e IP fixo (dedicado), bem como de equipamentos para distribuição de sinal de rede sem fio (Wi-Fi), visando atender às demandas de conectividade da sede do Conselho Region…",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada",
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "61697546000138-1-000001/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para prestação de serviço de data center/cloud computing, hospedagem de site, conectividade, segurança de rede, replicação, backup (cópia de segurança) e contas de e-mails corporativo, incluindo todos os serviços de garantia de funcionamento, licenças e suporte t…",
+  "classe": "nuvem_datacenter",
+  "classes": [
+   "nuvem_datacenter",
+   "seguranca_ddos"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "62463005000108-1-000037/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de Serviço de Telefonia Fixa para atender a Unidade do ETSP _ Entreposto Terminal São Paulo da CEAGESP – Companhia de Entrepostos e Armazéns Gerais de São Paulo, conforme quantidade e especificações constantes do ANEXO I – TERMO DE REFERÊNCIA.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "63002141000163-1-000053/2024",
+  "estrato": "aleatorio",
+  "objeto": "Prestação de Serviços de envio de Short Message Service - SMS (Descrição dos serviços contidas no Termo de Referência)",
+  "classe": "outros_telecom",
+  "classes": [
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": "envio de SMS em massa: servico de valor adicionado sobre SMP"
+ },
+ {
+  "id": "69555019000109-1-000017/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada no fornecimento eventual e futuro de equipamentos de informática.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "72229982000107-1-000008/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para prestação de serviço de telefonia fixa comutada (STFC/SIP), com franquia ilimitada para discagens fixo/fixo, fixo/móvel, local a DDD; incluso infraestrutura de PABX virtual (central IP SIP), eventual locação de aparelhos VOIP e configuração de telefones VOIP…",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "76161181000108-1-000023/2024",
+  "estrato": "enriquecido",
+  "objeto": "Serviço de acesso a internet de link dedicado com redundância por meio de 2 (duas) conexões distintas entre o ponto de presença da empresa e o data center da Prefeitura do Município de Palmas-PR, simétricos e com 100% de garantia de banda, com total de no mínimo 300 Mbps, garantia de serviço com SLA…",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": ""
+ },
+ {
+  "id": "76161181000108-1-000144/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada no fornecimento de serviço de acesso à Internet, por meio de link via fibra óptica, com velocidade mínima de 800 Mbps de Download e 400 Mbps de Upload, com disponibilidade de 24 (vinte e quatro) horas por dia, 7 (sete) dias por semana, a partir da data de ativaçã…",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": "800/400 Mbps assimetrico sugere banda larga, mas nao esta escrito; truncado"
+ },
+ {
+  "id": "76206499000150-1-000241/2025",
+  "estrato": "aleatorio",
+  "objeto": "Escolha da proposta mais vantajosa para a Contratação de serviços de internet de fibra óptica, conforme condições, quantidades e exigências estabelecidas neste edital de dispensa eletrônica e seus anexos.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "76235753000148-1-000050/2025",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de pessoa jurídica para prestação de serviço de fornecimento de acesso a internet via fibra ótica para diversos edifícios do município de bandeirantes-pr.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "76995422000106-1-000062/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa especializada para prestação de serviços de acesso à internet banda larga e transporte de dados entre os diversos departamentos e secretarias do Município de São João/PR, conforme condições, quantidades e exigências estabelecidas no Edital, Termo de Referência e anexos.",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga",
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "77926509000194-1-000045/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de empresa especializada para prestação de serviços de telecomunicações, mediante fornecimento, gerenciamento, monitoramento, manutenção e suporte de solução de rede sem fio (Wi-Fi) nas dependências do prédio da Câmara Municipal de Maringá, conforme especificações e quantidades estabelec…",
+  "classe": "outros_telecom",
+  "classes": [
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "78680337000770-1-000517/2024",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa especializada na prestação de serviços de Telefonia Fixa Comutada (STFC), baseada em tecnologia SIP com valor fixo para ligações locais ilimitadas e nacionais ilimitadas, e valor sob demanda para ligações internacionais, e serviço de banda larga com contrato pelo prazo de 12 (…",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa",
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "80874100000186-1-000112/2025",
+  "estrato": "aleatorio",
+  "objeto": "Constitui objeto deste Pregão o Registro de preços para futuras e eventuais aquisições de material de informática e eletrônicos de acordo com os termos e especificações deste edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "83900969000146-1-000001/2024",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de serviços serviço de Internet banda larga (Acesso à Internet), para uso interno do Conselho Regional de Farmácia do Estado de Santa Catarina- CRF/SC, com instalação na Sede e nas Seccionais do CRF/SC, nos termos da tabela abaixo, conforme condições e exigências estabelecidas neste inst…",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "90893439000183-1-000085/2025",
+  "estrato": "aleatorio",
+  "objeto": "1 - Contratação e instalação de Internet com velocidade de 1 Giga de download e 500 Mb de upload, com fornecimento de 3 roteadores e 1 Switch 8 portas, IP Fixo, internet ilimitada. 2 - Com instalação interna e externa.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "capacidade": true,
+  "duvida": "1 Giga/500 Mb assimetrico com IP fixo, sem garantia escrita"
+ },
+ {
+  "id": "95719373000123-1-000047/2026",
+  "estrato": "enriquecido",
+  "objeto": "Contratação de empresa para locação de antenas móveis Starlink Mini, com equipamentos, instalação e suporte técnico, incluindo plano mensal de internet via satélite para garantir conectividade contínua em áreas urbanas, rurais e remotas durante deslocamentos de veículos oficiais integrantes da frota…",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ },
+ {
+  "id": "96291141000180-1-004152/2026",
+  "estrato": "aleatorio",
+  "objeto": "Contratação de serviços de telefonia móvel pessoal (SMP) por canal de transmissão de voz e dados pela rede celular, com disponibilização de SIM Cards em regime de comodato para utilização nesta Coordenadoria de Execução Penal da Região do Vale do Paraíba e Litoral e nas Unidades Prisionais vinculada…",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "capacidade": false,
+  "duvida": ""
+ }
+]
