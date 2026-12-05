@@ -1,0 +1,841 @@
+{
+ "calibracao": {
+  "dispersao_log10": 2.607,
+  "inclinacao": null,
+  "kappa_bps_por_acesso": 260616,
+  "ptts_usados": 2,
+  "r2": null
+ },
+ "campos_fora": [
+  "sem_asn",
+  "sem_espaco_anunciado",
+  "prefixo_fora_dos_ptts",
+  "conteudo_sem_ptt_viavel"
+ ],
+ "fontes": {
+  "cdns": "cdns",
+  "centroides": "IBGE",
+  "geo": "geolocalização dos prefixos (tabela global e documentos de ASN)",
+  "grupos": "grupos_societarios",
+  "pix": "cadastro de PIX do IX.br (config/pix.yaml)",
+  "politica": "rs_policy",
+  "prefixos": "prefixos_ptt",
+  "sici": "2026-08",
+  "trafego_lido_em": "2026-09-20"
+ },
+ "insumos": {
+  "asns_com_prefixos": 27,
+  "cdns": 0,
+  "geo_global": 84,
+  "grupos_societarios": true,
+  "rs_policy": true,
+  "trafego": 2
+ },
+ "limites": "Inferência, não medida de tráfego por município nem cobertura de rede. Os acessos de banda larga fixa declarados ao SICI (mês de referência diferente da data do snapshot) são repartidos entre os PTTs pelo que se observa do roteamento: os prefixos que o grupo econômico da operadora anuncia em cada PTT, as CDNs presentes em cada um e os bloqueios por community. O grupo econômico é inferido e tem grau; a soma só com vínculo de fato e de grau forte vem ao lado. A lista de CDNs e os pesos são curados. A geolocalização dos prefixos erra de cidade com frequência, e por isso entra com um raio largo. Peering privado, cache dentro da rede da operadora e trânsito não aparecem. Só banda larga fixa: a rede móvel não entra. Distância em linha reta, do centroide do município ao PIX mais próximo. O tráfego medido de cada PTT serve de conferência: a razão entre o medido e o explicado é publicada por PTT e passa de 2 em vários deles.",
+ "metodo": {
+  "afinidade": "(fração em sessão própria + τ × fração só por terceiros) × exp(−distância ao PTT / λ).",
+  "calibracao": "κ é a média geométrica, entre os PTTs com tráfego lido, de tráfego médio ÷ acessos atribuídos. Tráfego explicado = acessos atribuídos × κ. Os parâmetros não são reajustados a cada snapshot.",
+  "conteudo": "Para cada CDN, os PTTs viáveis são aqueles em que ela está, em que a operadora tem prefixo visível e em que não há bloqueio a ela (num grupo, o bloqueio de um ASN desconta só a parte do espaço visível que é dele). A parcela de cada PTT viável é proporcional à afinidade; a soma é limitada pela maior fração visível entre os viáveis. Cada CDN pesa conforme a lista curada.",
+  "demais_trafego": "A parcela ω do tráfego, que não é das CDNs da lista, é rateada pela afinidade vezes o número de membros do PTT elevado a α, limitada pela fração visível em algum PTT.",
+  "distancia": "Linha reta (geodésica) do centroide do município ao PIX mais próximo do PTT. P50, P80 e P90 pesam pelos acessos atribuídos.",
+  "fora": "Não se atribui a PTT: operadora sem ASN (nem no grupo), ASN sem espaço anunciado, a parte do espaço que não aparece em PTT nenhum e o conteúdo sem PTT viável.",
+  "fracao_visivel": "Parte do espaço de endereços desses ASNs (em /24 de IPv4; em /48 de IPv6 quando não há IPv4 anunciado) que aparece no PTT, com peso 1 / (1 + (d / r0)²) pela distância do prefixo geolocalizado ao município; prefixo sem coordenada entra com o peso médio dos localizados.",
+  "n_efetivo": "Número efetivo de PTTs de um município: 1 ÷ soma dos quadrados das parcelas de cada PTT entre os acessos atribuídos.",
+  "vinculo": "Os ASNs que respondem pelos acessos de um CNPJ do SICI são os do titular com o mesmo CNPJ, com a mesma raiz de CNPJ ou de outro membro do grupo econômico (graus forte e provável). `somas_fortes` repete as somas só com CNPJ, raiz e membros de grau forte."
+ },
+ "metodo_versao": 2,
+ "municipios": {
+  "9900001": {
+   "acessos": 34854,
+   "atribuidos": 666,
+   "fora": [
+    0,
+    21540,
+    0,
+    12648
+   ],
+   "n_efetivo": 1.32,
+   "ptts": [
+    [
+     "za",
+     0.0165
+    ],
+    [
+     "zb",
+     0.0017
+    ],
+    [
+     "zc",
+     0.0009
+    ]
+   ]
+  },
+  "9900002": {
+   "acessos": 36849,
+   "atribuidos": 723,
+   "fora": [
+    0,
+    22397,
+    0,
+    13729
+   ],
+   "n_efetivo": 1.59,
+   "ptts": [
+    [
+     "zb",
+     0.0148
+    ],
+    [
+     "za",
+     0.0048
+    ]
+   ]
+  },
+  "9900003": {
+   "acessos": 26438,
+   "atribuidos": 165,
+   "fora": [
+    0,
+    23143,
+    0,
+    3130
+   ],
+   "n_efetivo": 1.67,
+   "ptts": [
+    [
+     "za",
+     0.0045
+    ],
+    [
+     "zb",
+     0.0017
+    ]
+   ]
+  },
+  "9900004": {
+   "acessos": 41990,
+   "atribuidos": 894,
+   "fora": [
+    0,
+    24101,
+    0,
+    16995
+   ],
+   "n_efetivo": 1.24,
+   "ptts": [
+    [
+     "za",
+     0.019
+    ],
+    [
+     "zb",
+     0.0023
+    ],
+    [
+     "zc",
+     0.0
+    ]
+   ]
+  },
+  "9900005": {
+   "acessos": 45259,
+   "atribuidos": 1017,
+   "fora": [
+    0,
+    24922,
+    0,
+    19320
+   ],
+   "n_efetivo": 2.12,
+   "ptts": [
+    [
+     "za",
+     0.0132
+    ],
+    [
+     "zc",
+     0.0079
+    ],
+    [
+     "zb",
+     0.0014
+    ]
+   ]
+  },
+  "9900006": {
+   "acessos": 41852,
+   "atribuidos": 775,
+   "fora": [
+    600,
+    25753,
+    0,
+    14724
+   ],
+   "n_efetivo": 1.93,
+   "ptts": [
+    [
+     "zb",
+     0.0112
+    ],
+    [
+     "za",
+     0.0072
+    ],
+    [
+     "zc",
+     0.0001
+    ]
+   ]
+  },
+  "9900007": {
+   "acessos": 49602,
+   "atribuidos": 1116,
+   "fora": [
+    600,
+    26676,
+    0,
+    21210
+   ],
+   "n_efetivo": 1.82,
+   "ptts": [
+    [
+     "zc",
+     0.015
+    ],
+    [
+     "za",
+     0.0074
+    ],
+    [
+     "zb",
+     0.0002
+    ]
+   ]
+  },
+  "9900008": {
+   "acessos": 52292,
+   "atribuidos": 1207,
+   "fora": [
+    600,
+    27545,
+    0,
+    22940
+   ],
+   "n_efetivo": 2.16,
+   "ptts": [
+    [
+     "za",
+     0.0141
+    ],
+    [
+     "zc",
+     0.0064
+    ],
+    [
+     "zb",
+     0.0025
+    ]
+   ]
+  },
+  "9900009": {
+   "acessos": 19722,
+   "atribuidos": 956,
+   "fora": [
+    0,
+    600,
+    0,
+    18166
+   ],
+   "n_efetivo": 1.74,
+   "ptts": [
+    [
+     "zb",
+     0.0338
+    ],
+    [
+     "za",
+     0.0144
+    ],
+    [
+     "zc",
+     0.0003
+    ]
+   ]
+  },
+  "9900010": {
+   "acessos": 24514,
+   "atribuidos": 1196,
+   "fora": [
+    600,
+    0,
+    0,
+    22718
+   ],
+   "n_efetivo": 1.71,
+   "ptts": [
+    [
+     "zb",
+     0.0345
+    ],
+    [
+     "za",
+     0.014
+    ],
+    [
+     "zc",
+     0.0002
+    ]
+   ]
+  },
+  "9900011": {
+   "acessos": 29871,
+   "atribuidos": 1464,
+   "fora": [
+    600,
+    0,
+    0,
+    27807
+   ],
+   "n_efetivo": 2.36,
+   "ptts": [
+    [
+     "za",
+     0.024
+    ],
+    [
+     "zc",
+     0.0205
+    ],
+    [
+     "zb",
+     0.0045
+    ]
+   ]
+  },
+  "9900012": {
+   "acessos": 31014,
+   "atribuidos": 1551,
+   "fora": [
+    0,
+    0,
+    0,
+    29463
+   ],
+   "n_efetivo": 1.87,
+   "ptts": [
+    [
+     "za",
+     0.034
+    ],
+    [
+     "zb",
+     0.0131
+    ],
+    [
+     "zc",
+     0.0029
+    ]
+   ]
+  }
+ },
+ "municipios_nomes": {
+  "9900001": "Arandurápolis/SP",
+  "9900002": "Tupãnópolis/RJ",
+  "9900003": "Guaraniópolis/PR",
+  "9900004": "Itapuãzinho/SP",
+  "9900005": "Curumim do Sul/RS",
+  "9900006": "Ybyrapé/MG",
+  "9900007": "Mbaracayú Novo/PR",
+  "9900008": "Tabajara do Norte/AM",
+  "9900009": "Potiguara/RN",
+  "9900010": "Caeté Velho/BA",
+  "9900011": "Jaguarão de Cima/RS",
+  "9900012": "Pindorama Alta/GO"
+ },
+ "natureza": "inferido",
+ "parametros": {
+  "alpha": 1.0,
+  "combinacao": "uniao",
+  "fracao_bloqueio": 0.5,
+  "lambda_km": 200,
+  "omega": 0.05,
+  "peso_cdn_padrao": 1,
+  "pesos_cdn": {
+   "3": [
+    "Akamai",
+    "Amazon / AWS",
+    "Microsoft / Azure",
+    "Cloudflare",
+    "ByteDance / TikTok",
+    "Globo / GloboCDN",
+    "Apple",
+    "Fastly",
+    "OpenCDN"
+   ],
+   "4": [
+    "Google / YouTube",
+    "Meta / Facebook",
+    "Netflix"
+   ]
+  },
+  "r0_km": 100,
+  "tau": 0.25,
+  "vinculo": "grupo"
+ },
+ "ptts": {
+  "za": {
+   "acessos_atribuidos": 6074,
+   "acessos_atribuidos_fortes": 6074,
+   "cdns": 0,
+   "membros": 32,
+   "municipios": 12,
+   "municipios_80": 8,
+   "municipios_parcela": {
+    "9900001": [
+     576,
+     0.0165
+    ],
+    "9900002": [
+     177,
+     0.0048
+    ],
+    "9900003": [
+     119,
+     0.0045
+    ],
+    "9900004": [
+     797,
+     0.019
+    ],
+    "9900005": [
+     599,
+     0.0132
+    ],
+    "9900006": [
+     303,
+     0.0072
+    ],
+    "9900007": [
+     367,
+     0.0074
+    ],
+    "9900008": [
+     737,
+     0.0141
+    ],
+    "9900009": [
+     283,
+     0.0144
+    ],
+    "9900010": [
+     344,
+     0.014
+    ],
+    "9900011": [
+     717,
+     0.024
+    ],
+    "9900012": [
+     1054,
+     0.034
+    ]
+   },
+   "nome": "Arandurápolis",
+   "operadoras": 26,
+   "origem": {
+    "sessao_propria": 1.0,
+    "terceiros": 0.0
+   },
+   "p50_km": 812.0,
+   "p80_km": 1466.0,
+   "p90_km": 2686.0,
+   "perfil_km": [
+    [
+     0.0,
+     0.0948
+    ],
+    [
+     25.0,
+     0.0948
+    ],
+    [
+     50.0,
+     0.0948
+    ],
+    [
+     100.0,
+     0.2261
+    ],
+    [
+     150.0,
+     0.2261
+    ],
+    [
+     200.0,
+     0.2261
+    ],
+    [
+     300.0,
+     0.2261
+    ],
+    [
+     400.0,
+     0.2749
+    ],
+    [
+     600.0,
+     0.3247
+    ],
+    [
+     800.0,
+     0.3851
+    ],
+    [
+     1200.0,
+     0.7753
+    ],
+    [
+     1600.0,
+     0.832
+    ],
+    [
+     2400.0,
+     0.8786
+    ],
+    [
+     4000.0,
+     1.0
+    ]
+   ],
+   "pix": {
+    "aproximado": false,
+    "pontos": [
+     [
+      -23.6,
+      -46.7,
+      "coordenada"
+     ]
+    ],
+    "total": 1
+   },
+   "ponto": [
+    -23.6,
+    -46.7
+   ],
+   "trafego": {
+    "explicado_bps": 1583003098,
+    "medido_sobre_explicado": 404.295,
+    "medio_bps": 640000000000.0
+   },
+   "uf": "SP"
+  },
+  "zb": {
+   "acessos_atribuidos": 3475,
+   "acessos_atribuidos_fortes": 3475,
+   "cdns": 0,
+   "membros": 23,
+   "municipios": 12,
+   "municipios_80": 5,
+   "municipios_parcela": {
+    "9900001": [
+     60,
+     0.0017
+    ],
+    "9900002": [
+     545,
+     0.0148
+    ],
+    "9900003": [
+     46,
+     0.0017
+    ],
+    "9900004": [
+     96,
+     0.0023
+    ],
+    "9900005": [
+     63,
+     0.0014
+    ],
+    "9900006": [
+     468,
+     0.0112
+    ],
+    "9900007": [
+     8,
+     0.0002
+    ],
+    "9900008": [
+     133,
+     0.0025
+    ],
+    "9900009": [
+     667,
+     0.0338
+    ],
+    "9900010": [
+     847,
+     0.0345
+    ],
+    "9900011": [
+     135,
+     0.0045
+    ],
+    "9900012": [
+     408,
+     0.0131
+    ]
+   },
+   "nome": "Tupãnópolis",
+   "operadoras": 21,
+   "origem": {
+    "sessao_propria": 0.9911,
+    "terceiros": 0.0089
+   },
+   "p50_km": 1219.9,
+   "p80_km": 2093.2,
+   "p90_km": 2093.2,
+   "perfil_km": [
+    [
+     0.0,
+     0.1569
+    ],
+    [
+     25.0,
+     0.1569
+    ],
+    [
+     50.0,
+     0.1569
+    ],
+    [
+     100.0,
+     0.1569
+    ],
+    [
+     150.0,
+     0.1569
+    ],
+    [
+     200.0,
+     0.1569
+    ],
+    [
+     300.0,
+     0.1569
+    ],
+    [
+     400.0,
+     0.3364
+    ],
+    [
+     600.0,
+     0.3364
+    ],
+    [
+     800.0,
+     0.3496
+    ],
+    [
+     1200.0,
+     0.4872
+    ],
+    [
+     1600.0,
+     0.7698
+    ],
+    [
+     2400.0,
+     0.9617
+    ],
+    [
+     4000.0,
+     1.0
+    ]
+   ],
+   "pix": {
+    "aproximado": true,
+    "pontos": [
+     [
+      -22.95,
+      -43.25,
+      "coordenada"
+     ],
+     [
+      -22.95,
+      -43.25,
+      "sede"
+     ]
+    ],
+    "total": 2
+   },
+   "ponto": [
+    -22.95,
+    -43.25
+   ],
+   "trafego": {
+    "explicado_bps": 905620798,
+    "medido_sobre_explicado": 0.002,
+    "medio_bps": 2240000.0
+   },
+   "uf": "RJ"
+  },
+  "zc": {
+   "acessos_atribuidos": 2180,
+   "acessos_atribuidos_fortes": 2180,
+   "cdns": 0,
+   "membros": 11,
+   "municipios": 10,
+   "municipios_80": 4,
+   "municipios_parcela": {
+    "9900001": [
+     30,
+     0.0009
+    ],
+    "9900004": [
+     1,
+     0.0
+    ],
+    "9900005": [
+     356,
+     0.0079
+    ],
+    "9900006": [
+     5,
+     0.0001
+    ],
+    "9900007": [
+     742,
+     0.015
+    ],
+    "9900008": [
+     337,
+     0.0064
+    ],
+    "9900009": [
+     6,
+     0.0003
+    ],
+    "9900010": [
+     5,
+     0.0002
+    ],
+    "9900011": [
+     611,
+     0.0205
+    ],
+    "9900012": [
+     89,
+     0.0029
+    ]
+   },
+   "nome": "Guaraniópolis",
+   "operadoras": 12,
+   "origem": {
+    "sessao_propria": 0.9897,
+    "terceiros": 0.0103
+   },
+   "p50_km": 608.9,
+   "p80_km": 1015.7,
+   "p90_km": 2523.5,
+   "perfil_km": [
+    [
+     0.0,
+     0.3402
+    ],
+    [
+     25.0,
+     0.3402
+    ],
+    [
+     50.0,
+     0.3402
+    ],
+    [
+     100.0,
+     0.3402
+    ],
+    [
+     150.0,
+     0.3402
+    ],
+    [
+     200.0,
+     0.3402
+    ],
+    [
+     300.0,
+     0.3402
+    ],
+    [
+     400.0,
+     0.3402
+    ],
+    [
+     600.0,
+     0.3402
+    ],
+    [
+     800.0,
+     0.5174
+    ],
+    [
+     1200.0,
+     0.8405
+    ],
+    [
+     1600.0,
+     0.8405
+    ],
+    [
+     2400.0,
+     0.8428
+    ],
+    [
+     4000.0,
+     1.0
+    ]
+   ],
+   "pix": {
+    "aproximado": true,
+    "pontos": [
+     [
+      -24.95,
+      -53.45,
+      "endereco"
+     ]
+    ],
+    "total": 1
+   },
+   "ponto": [
+    -24.95,
+    -53.45
+   ],
+   "trafego": {
+    "explicado_bps": 568141168,
+    "medido_sobre_explicado": null,
+    "medio_bps": null
+   },
+   "uf": "PR"
+  }
+ },
+ "snapshot_date": "2026-09-20",
+ "totais": {
+  "acessos": 434257,
+  "atribuidos": 11729,
+  "conteudo_sem_ptt_viavel": 222851,
+  "operadoras_modeladas": 28,
+  "pares_modelados": 28,
+  "prefixo_fora_dos_ptts": 0,
+  "sem_asn": 3000,
+  "sem_centroide": 0,
+  "sem_espaco_anunciado": 196677,
+  "somas_fortes": {
+   "atribuidos": 11729,
+   "conteudo_sem_ptt_viavel": 222851,
+   "prefixo_fora_dos_ptts": 0,
+   "sem_asn": 3000,
+   "sem_espaco_anunciado": 196677
+  }
+ }
+}

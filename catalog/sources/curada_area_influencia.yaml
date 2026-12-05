@@ -1,0 +1,39 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: curada_area_influencia
+nome: Parâmetros da influência estimada dos PTTs (config/area_influencia.yaml)
+tipo: curada
+ativa: true
+arquivo: config/area_influencia.yaml
+publicavel: true
+descricao: Parâmetros fixos do produto `influencia_ptt` (nível de vínculo, decaimentos por distância, pesos de sessão própria e de terceiros, parcela que não é das CDNs,
+  fração mínima de bloqueio) e o peso de cada CDN no tráfego, escolhidos na calibração contra o tráfego medido dos PTTs e por decisão do mantenedor.
+origem:
+  formato: YAML mantido à mão em config/
+  licenca: Curadoria do projeto (parâmetros de método, sem dado de terceiros)
+  uso_comercial: permitido
+  nota: Escolha editorial do mantenedor (2026-12-04). Não há no sistema medida da participação de cada CDN no tráfego; mudança aqui muda a série e sobe `metodo_versao`.
+cadencia:
+  fonte_atualiza: irregular
+  coleta: sob_demanda
+  coleta_atual: sob_demanda
+  frescor_maximo: 800d
+politica_falha: opcional
+entradas: []
+saidas: {}
+chaves:
+- asn
+campos:
+- nome: vinculo / lambda_km / tau / omega / alpha / r0_km / fracao_bloqueio
+  tipo: str / float
+  significado: Parâmetros do método de repartição.
+  publicado_em:
+  - influencia_ptt → territorio/influencia_ptt.json.gz#parametros
+- nome: pesos_cdn / peso_cdn_padrao
+  tipo: dict / float
+  significado: Peso de cada CDN no tráfego, pelo nome usado em config/cdns.yaml.
+  tratamento: Escolha editorial, não medida.
+  publicado_em:
+  - influencia_ptt → territorio/influencia_ptt.json.gz#parametros
+limites: Parâmetros escolhidos por calibração e por decisão editorial; não são reajustados a cada snapshot.
+retencao:
+  normalizado: git

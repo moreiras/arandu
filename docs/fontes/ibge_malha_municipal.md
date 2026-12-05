@@ -48,7 +48,7 @@ Geometria simplificada (tolerância de 1 pixel do zoom, até o zoom 7), serve pa
 
 ## Quem usa
 
-- **Produtos:** `area_influencia_ptt`
+- **Produtos:** `area_influencia_ptt`, `influencia_ptt`
 
 ## Pendências (nao_verificado)
 

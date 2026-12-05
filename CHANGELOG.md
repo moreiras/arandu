@@ -1,5 +1,38 @@
 # Notas de versão
 
+## v2.2.93 (influência estimada dos PTTs, 2026-12-05)
+
+- **Produto novo `influencia_ptt`** (`territorio/influencia_ptt.json.gz`): os acessos de banda larga fixa do SICI de cada par (município,
+  operadora) passam a ser **repartidos** entre os PTTs do IX.br, em vez de entregues inteiros ao PTT mais próximo. A repartição segue o
+  roteamento observado: a fração do espaço de endereços que o grupo econômico da operadora anuncia em cada PTT (`prefixos_ptt`, com peso
+  maior para os prefixos geolocalizados perto do município), as CDNs presentes em cada PTT (`cdns`), os bloqueios por community
+  (`rs_policy`, proporcionais ao espaço do ASN que bloqueia) e a distância, como preferência suave entre os PTTs viáveis. O que não aparece
+  em PTT nenhum é publicado como tal: operadora sem ASN nem no grupo, ASN sem espaço anunciado, prefixo fora dos PTTs e conteúdo sem PTT
+  viável. INFERIDO; nenhum nome de operadora, CNPJ ou grupo sai no arquivo.
+- **Conferência com o tráfego medido:** o produto publica a constante de bps por acesso e, por PTT, o tráfego explicado e a razão medido ÷
+  explicado. No snapshot de 2026-12-01 do ambiente de teste: 33.500.182 acessos atribuídos (57,7% do SICI), dispersão de 0,59 em log10 e
+  R² de 0,78 nos 39 PTTs com tráfego lido. A razão passa de 2 em vários PTTs (9,3 em Manaus), e isso fica à vista.
+- **Parâmetros fixos em `config/area_influencia.yaml`** (fonte curada `curada_area_influencia`), por decisão do mantenedor de 2026-12-04:
+  vínculo pelo grupo econômico, com a união dos ASNs dos membros e a soma só com vínculo de fato e de grau forte ao lado (`somas_fortes`);
+  peso 4 para Google, Meta e Netflix, peso 3 para Akamai, Amazon, Microsoft, Cloudflare, ByteDance, Globo, Apple, Fastly e OpenCDN, e 1
+  para as demais CDNs. O pipeline não reajusta os parâmetros a cada snapshot.
+- **Visões `diretos` e `todos` aposentadas** em `area_influencia_ptt` (decisão do mantenedor, 2026-12-04): os snapshots novos trazem só
+  `alcance_diretos` e `alcance_todos`, com `visoes_aposentadas`, e `municipios` e `totais` vazios. O raio do Potencial não muda. Os
+  snapshots já publicados continuam com as quatro visões e são servidos como antes.
+- **API:** `GET /ixps/influencia` (país, com o índice por município em listas na ordem de `campos_municipio`) e
+  `GET /ixps/{code}/influencia` (um PTT, com os municípios), abertas como as de alcance; 204 com `?opcional=1` nos snapshots sem o
+  arquivo. Em snapshot novo, `GET /ixps/area-influencia` responde 404 e fica marcada como obsoleta, e `visao=diretos|todos` em
+  `GET /ixps/{code}/area-influencia` responde 404; as duas mensagens apontam as rotas novas.
+- **MCP:** tool nova `ixp_influencia` (resumo nacional, um PTT ou um município). `ixp_area_influencia` continua, para o alcance e para os
+  snapshots antigos.
+- **Interface:** em `/ixps`, a aba que abre passa a ser "Influência estimada" quando o snapshot traz o dado, com mapa por município em
+  três leituras (PTT principal, parcela de um PTT, fora do IX.br), tabela por PTT e a conferência com o tráfego. Na página do PTT, a visão
+  nova traz o mapa de parcela com os anéis de P50 e P80, a curva de alcance e a composição por origem. Glossário com quatro termos novos.
+- **Dependência nova na imagem de produção: numpy** (só o worker o importa). A imagem precisa ser reconstruída na implantação.
+- **Retropreenchimento:** `python -m products.influencia_ptt.build --retropreencher` gera o arquivo nos snapshots já publicados que têm
+  `prefixos_ptt` e ainda não o têm (aditivo: não reescreve nada nem toca no `manifest.json`). No worker, com `scripts/arandu-exclusivo.sh`.
+  Medido no ambiente de teste: de 32 a 49 s por data e pico de 585 MiB. Data sem leitura de tráfego sai sem calibração.
+
 ## v2.2.92 (permissões dos SQLite e checksums dos snapshots antigos, 2026-12-05)
 
 - **`oauth.db` sem escrita para a API.** Em 2026-11-29 o `scripts/espelhar-dados.sh` abriu os bancos de `data/auth` no host (`mode=ro`);

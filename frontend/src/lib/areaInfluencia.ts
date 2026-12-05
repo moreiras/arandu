@@ -42,23 +42,24 @@ function haversine(a: [number, number], b: [number, number]): number {
 
 /**
  * Matiz de cada PTT, de modo que PTTs vizinhos não repitam o matiz: gulosa, dos PTTs com mais municípios aos menores, cada um com o matiz
- * menos usado entre os 6 PTTs mais próximos já coloridos (desempate: o menos usado no total, depois a ordem da lista). Determinística.
+ * menos usado entre os 6 PTTs mais próximos já coloridos (desempate: o menos usado no total, depois a ordem da lista). Determinística. `paleta` troca
+ * os matizes (a influência estimada usa uma sem verde).
  */
-export function matizesPorPtt(ptts: Record<string, { ponto: [number, number] | null; municipios: number }>): Record<string, number> {
+export function matizesPorPtt(ptts: Record<string, { ponto: [number, number] | null; municipios: number }>, paleta: readonly number[] = MATIZES): Record<string, number> {
   const codigos = Object.keys(ptts).sort((a, b) => ptts[b].municipios - ptts[a].municipios || a.localeCompare(b))
   const dado: Record<string, number> = {}
-  const uso = MATIZES.map(() => 0)
+  const uso = paleta.map(() => 0)
   for (const c of codigos) {
     const ponto = ptts[c].ponto
     const vizinhos = ponto
       ? Object.keys(dado).filter((o) => ptts[o].ponto).sort((x, y) => haversine(ponto, ptts[x].ponto!) - haversine(ponto, ptts[y].ponto!) || x.localeCompare(y)).slice(0, 6)
       : []
     let melhor = 0, melhorCusto = Infinity
-    MATIZES.forEach((m, i) => {
+    paleta.forEach((m, i) => {
       const custo = vizinhos.reduce((s, o, k) => s + (dado[o] === m ? 100 / (k + 1) : 0), 0) + uso[i] / 1000
       if (custo < melhorCusto) { melhorCusto = custo; melhor = i }
     })
-    dado[c] = MATIZES[melhor]; uso[melhor] += 1
+    dado[c] = paleta[melhor]; uso[melhor] += 1
   }
   return dado
 }

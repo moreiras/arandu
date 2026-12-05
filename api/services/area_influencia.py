@@ -19,8 +19,17 @@ ROTULOS_VISAO_PTT = {**ROTULOS_VISAO, "alcance_diretos": "Alcance dos diretament
 _RESUMO = ("operadoras", "municipios", "acessos", "p50_km", "p80_km", "p90_km", "mediana_operadora_km", "faixas")
 
 
+class VisaoAposentada(LookupError):
+    """Visão pedida que o snapshot já não publica (`visoes_aposentadas`): a rota responde 404 e o MCP, erro, os dois apontando a influência estimada."""
+
+
+def aposentadas(doc: dict) -> list:
+    """As visões que o documento declara aposentadas (`diretos` e `todos` a partir dos snapshots com `influencia_ptt`); vazio nos antigos."""
+    return list(doc.get("visoes_aposentadas") or [])
+
+
 def _meta(doc: dict) -> dict:
-    return {"snapshot_date": doc["snapshot_date"], "natureza": doc["natureza"], "limites": doc["limites"], "metodo": doc["metodo"], "fontes": doc["fontes"], "faixas": doc["faixas"]}
+    return {k: doc.get(k) for k in ("snapshot_date", "natureza", "limites", "metodo", "fontes", "faixas")}
 
 
 def _ponto(pontos: list) -> Optional[list]:
@@ -29,19 +38,33 @@ def _ponto(pontos: list) -> Optional[list]:
 
 
 def por_ptt(doc: dict, code: str, visao: Optional[str] = None) -> Optional[dict]:
-    """As quatro visões (ou a pedida) de um PTT, com o posicionamento dos PIX. `None` se o PTT não consta no artefato."""
+    """As visões que o documento tem (ou a pedida) de um PTT, com o posicionamento dos PIX. `None` se o PTT não consta no artefato.
+
+    Nos snapshots com `visoes_aposentadas`, só vêm as de alcance; pedir uma aposentada levanta `VisaoAposentada`."""
+    fora = aposentadas(doc)
+    if visao in fora:
+        raise VisaoAposentada(f"Visão '{visao}' aposentada a partir deste snapshot; a influência estimada está em /ixps/{code}/influencia.")
     p = (doc.get("ptts") or {}).get(code)
     if p is None:
         return None
-    visoes = {v: p["visoes"].get(v) for v in VISOES_PTT if visao in (None, v)}
+    pv = p.get("visoes") or {}
+    visoes = {v: pv.get(v) for v in VISOES_PTT if v not in fora and visao in (None, v)}
     nomes_doc = doc.get("municipios_nomes") or {}
-    nomes = {i: nomes_doc[i] for x in visoes.values() if x for i in x["municipios_faixa"] if i in nomes_doc}
-    return {**_meta(doc), "ixp": code, "nome": p["nome"], "uf": p["uf"], "pix": p["pix"], "totais": {v: doc["totais"][v] for v in visoes if v in doc["totais"]}, "visoes": visoes, "municipios_nomes": nomes}
+    nomes = {i: nomes_doc[i] for x in visoes.values() if x for i in x.get("municipios_faixa") or {} if i in nomes_doc}
+    totais = doc.get("totais") or {}
+    r = {**_meta(doc), "ixp": code, "nome": p.get("nome"), "uf": p.get("uf"), "pix": p.get("pix"), "totais": {v: totais[v] for v in visoes if v in totais}, "visoes": visoes, "municipios_nomes": nomes}
+    if fora:
+        r["visoes_aposentadas"] = fora
+    return r
 
 
 def nacional(doc: dict, visao: str) -> dict:
-    """Uma visão no país: por município (PTT principal, faixa nele, acessos) e o resumo de cada PTT, sem as listas de municípios."""
+    """Uma visão no país: por município (PTT principal, faixa nele, acessos) e o resumo de cada PTT, sem as listas de municípios.
+
+    Só existe nos snapshots anteriores à aposentadoria de `diretos` e `todos`; nos novos levanta `VisaoAposentada`."""
+    if visao in aposentadas(doc) or visao not in (doc.get("totais") or {}):
+        raise VisaoAposentada(f"Visão '{visao}' aposentada a partir deste snapshot; a influência estimada dos PTTs por município está em /ixps/influencia.")
     ptts = {c: {"nome": p["nome"], "uf": p["uf"], "pix_aproximado": p["pix"]["aproximado"], "ponto": _ponto(p["pix"]["pontos"]), **{k: p["visoes"][visao][k] for k in _RESUMO}}
             for c, p in sorted(doc["ptts"].items()) if p["visoes"].get(visao)}
     return {**_meta(doc), "visao": visao, "rotulo_visao": ROTULOS_VISAO[visao], "campos_municipio": ["ptt_principal", "faixa", "acessos_principal", "acessos_municipio", "ptts"],
-            "total": doc["totais"][visao], "ptts_com_pix_aproximado": doc["ptts_com_pix_aproximado"], "ptts": ptts, "municipios": doc["municipios"][visao]}
+            "total": doc["totais"][visao], "ptts_com_pix_aproximado": doc.get("ptts_com_pix_aproximado") or [], "ptts": ptts, "municipios": (doc.get("municipios") or {}).get(visao) or {}}

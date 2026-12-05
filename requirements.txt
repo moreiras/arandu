@@ -36,3 +36,6 @@ mrtparse==2.2.0
 
 # Geolocalização
 maxminddb==2.6.3
+
+# numpy: cálculo matricial do produto influencia_ptt (só o worker o importa)
+numpy==2.5.5

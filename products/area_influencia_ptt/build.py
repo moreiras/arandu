@@ -3,28 +3,30 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Área de influência observada de cada PTT do IX.br: a que distância atuam as operadoras que aparecem nele.
+"""Alcance observado de cada PTT do IX.br: a que distância atuam as operadoras que aparecem nele.
 
 Entradas em `published/{date}/`: `sici_municipios.json.gz` (acessos fixos por município e CNPJ, com os ASNs de cada CNPJ), `ixps/index.json` (PTTs) e os
 documentos de ASN (`ixp_presence`: sessão direta e prefixos próprios vistos em cada PTT); em `config/`, `pix.yaml` (locais dos PIX) e
 `municipios-centroides.json`. Saída: `territorio/area_influencia_ptt.json.gz`.
 
-Quatro visões por PTT. Duas da participação de um ASN no PTT (com disputa entre PTTs):
-  * `diretos`: o ASN tem sessão própria no PTT E prefixo próprio visto nele;
-  * `todos`: o ASN tem prefixo próprio visto no PTT, com sessão ou levado por outro participante. `diretos` está contido em `todos`.
+Duas visões por PTT, sem disputa entre PTTs, cada uma com uma participação do ASN no PTT:
+  * `alcance_diretos`: o ASN tem sessão própria no PTT E prefixo próprio visto nele (participação `diretos`);
+  * `alcance_todos`: o ASN tem prefixo próprio visto no PTT, com sessão ou levado por outro participante (participação `todos`, que contém `diretos`).
+
+As visões com disputa (`diretos` e `todos`: cada par ia ao PTT mais próximo) foram aposentadas por decisão do mantenedor (2026-12-04) e
+substituídas pelo produto `influencia_ptt` (`territorio/influencia_ptt.json.gz`). Os snapshots novos trazem `visoes_aposentadas` e deixam
+`municipios` e `totais` vazios; os já publicados continuam com as quatro visões.
 
 Método (INFERIDO, não é cobertura de rede):
   * a operadora é o CNPJ do SICI; ela enxerga os PTTs de todos os ASNs ligados ao CNPJ (a ligação é a do SICI, `operadores[].asns`). A unidade de contagem é o
-    par (município, CNPJ): um CNPJ com vários ASNs soma os PTTs deles e conta os acessos uma vez só;
-  * os acessos de cada par (município, CNPJ) vão para o PTT mais próximo entre os que a operadora enxerga na visão (cada acesso conta uma vez);
+    par (município, CNPJ): um CNPJ com vários ASNs soma os PTTs deles e conta os acessos uma vez só em cada PTT;
+  * todo par (município, CNPJ) cuja operadora está no PTT na visão entra no alcance dele, ainda que outro PTT seja mais próximo. Os acessos de um município
+    contam em cada PTT de alcance (não se somam entre PTTs);
   * distância: linha reta (geodésica) do centroide do município ao PIX mais próximo do PTT. PIX sem coordenada em `config/pix.yaml` vai para o centroide do município do
     endereço; sem endereço reconhecível, para o da sede do PTT (o produto diz quais PTTs caíram nessa regra);
   * sem exclusão de operadoras;
-  * P50, P80 e P90 da distância ponderados por acessos, por PTT e visão; ao lado, a mediana por operadora (cada operadora conta 1), que mede outra população;
-  * faixas por município em cada PTT: 1 = até o P50, 2 = acima do P50 até o P80, 3 = acima do P80;
-  * visões de alcance, só por PTT e fora do índice nacional: `alcance_diretos` e `alcance_todos` usam a mesma participação de `diretos` e `todos`, mas sem disputa. Todo par (município, CNPJ)
-    cuja operadora está no PTT entra no alcance dele, ainda que outro PTT seja mais próximo; os percentis e as faixas pesam pelos acessos desse alcance total. Os acessos de um município
-    contam em cada PTT de alcance (não se somam entre PTTs). O alcance de um PTT contém a influência provável dele na mesma visão.
+  * P50, P80 e P90 da distância ponderados pelos acessos do alcance, por PTT e visão; ao lado, a mediana por operadora (cada operadora conta 1), que mede outra população;
+  * faixas por município em cada PTT: 1 = até o P50, 2 = acima do P50 até o P80, 3 = acima do P80.
 
 Uso:
     python -m products.area_influencia_ptt.build --date 2026-11-22
@@ -51,27 +53,28 @@ from core.jsonio import carregar_json_gz
 
 _CONFIG = Path(__file__).resolve().parent.parent.parent / "config"
 RAIO_TERRA_KM = 6371.0088
-VISOES = ("diretos", "todos")
-VISOES_ALCANCE = ("alcance_diretos", "alcance_todos")                    # só por PTT (não entram no índice nacional por município)
-VISOES_PTT = VISOES + VISOES_ALCANCE
+VISOES = ("diretos", "todos")                                           # participações do ASN no PTT, base das visões de alcance
+VISOES_ALCANCE = ("alcance_diretos", "alcance_todos")
+VISOES_PTT = VISOES_ALCANCE
+VISOES_APOSENTADAS = VISOES                                             # com disputa entre PTTs: substituídas por `influencia_ptt` (2026-12-04)
 _BASE_ALCANCE = {"alcance_diretos": "diretos", "alcance_todos": "todos"}
 QUANTIS = (("p50_km", 0.50), ("p80_km", 0.80), ("p90_km", 0.90))
 FAIXAS = {1: "ate_p50", 2: "p50_a_p80", 3: "alem_p80"}
 ORIGENS_PIX = ("coordenada", "endereco", "sede")
 LIMITES = (
-    "Inferência, não cobertura de rede. Mostra onde as operadoras que aparecem no PTT declaram acessos de banda larga fixa ao SICI (mês de referência diferente da data do snapshot), "
-    "com cada par (município, operadora) atribuído ao PTT mais próximo entre os que ela enxerga na visão. Não diz que a rede da operadora chega ao município nem que o tráfego passe pelo PTT. "
-    "As visões de alcance (`alcance_diretos`, `alcance_todos`) não disputam: cada município onde uma operadora do PTT declara acessos entra no alcance do PTT, mesmo que exista PTT mais próximo, e o mesmo município pode estar no alcance de vários PTTs; nelas o P50, o P80 e o P90 pesam pelos acessos do alcance total. "
+    "Inferência, não cobertura de rede. Mostra onde as operadoras que aparecem no PTT declaram acessos de banda larga fixa ao SICI (mês de referência diferente da data do snapshot). "
+    "Não diz que a rede da operadora chega ao município nem que o tráfego passe pelo PTT. "
+    "As visões de alcance (`alcance_diretos`, `alcance_todos`) não disputam: cada município onde uma operadora do PTT declara acessos entra no alcance do PTT, mesmo que exista PTT mais próximo, e o mesmo município pode estar no alcance de vários PTTs; o P50, o P80 e o P90 pesam pelos acessos do alcance total. "
+    "As visões com disputa entre PTTs (`diretos`, `todos`) foram aposentadas: a influência de cada PTT, com os acessos repartidos entre eles, está no produto `influencia_ptt` (`territorio/influencia_ptt.json.gz`). "
     "A distância é em linha reta, do centroide do município ao PIX mais próximo; PIX sem coordenada foi posicionado no centroide do município do endereço ou da sede do PTT. "
     "O CNPJ liga-se aos ASNs pelo cadastro do SICI (CNPJ do registro do ASN); operadora sem ASN ligado não entra, e um CNPJ com vários ASNs conta os acessos uma vez. Não há exclusão de operadoras. "
     "O P50, o P80 e o P90 pesam por acessos; a mediana por operadora conta cada operadora uma vez e mede outra população."
 )
 METODO = {
-    "diretos": "ASN com sessão própria no PTT e prefixo próprio visto nele.",
-    "todos": "ASN com prefixo próprio visto no PTT, com sessão ou levado por outro participante (inclui os diretos).",
-    "alcance_diretos": "Alcance total, sem disputa entre PTTs: todos os municípios onde as operadoras diretamente conectadas a este PTT declaram acessos ao SICI, mesmo que haja outro PTT mais próximo onde elas também estão.",
-    "alcance_todos": "Alcance total, sem disputa entre PTTs: o mesmo para todas as operadoras com prefixo próprio visto no PTT (diretas e indiretas). Um município pode estar no alcance de vários PTTs.",
-    "atribuicao": "Os acessos de cada par (município, CNPJ) vão para o PTT mais próximo entre os que o CNPJ enxerga na visão (união dos PTTs dos ASNs ligados a ele); cada acesso conta uma vez.",
+    "alcance_diretos": "Alcance total, sem disputa entre PTTs: todos os municípios onde as operadoras diretamente conectadas a este PTT (ASN com sessão própria e prefixo próprio visto nele) declaram acessos ao SICI, mesmo que haja outro PTT mais próximo onde elas também estão.",
+    "alcance_todos": "Alcance total, sem disputa entre PTTs: o mesmo para todas as operadoras com prefixo próprio visto no PTT, com sessão ou levado por outro participante (inclui as diretas). Um município pode estar no alcance de vários PTTs.",
+    "operadora": "A operadora (CNPJ do SICI) enxerga a união dos PTTs dos ASNs ligados a ela; num PTT, os acessos de um par (município, CNPJ) contam uma vez.",
+    "visoes_aposentadas": "As visões com disputa (`diretos` e `todos`), em que cada par (município, CNPJ) ia ao PTT mais próximo, foram substituídas pelo produto `influencia_ptt` (territorio/influencia_ptt.json.gz), que reparte os acessos entre os PTTs pelo roteamento observado.",
     "distancia": "Linha reta (geodésica) do centroide do município ao PIX mais próximo do PTT.",
     "percentis": "Menor distância cujo acumulado de acessos atinge a fração do total do PTT (P50, P80, P90).",
     "mediana_operadora": "Mediana, entre as operadoras do PTT, da distância mediana (por acessos) de cada uma; cada operadora conta 1.",
@@ -233,9 +236,9 @@ def _resumir_ptt(ptt: str, o: list[tuple[float, int, str, str]], dist) -> tuple[
 
 def calcular(municipios: dict[str, dict], centroides: dict[str, tuple[float, float]], participacao: dict[str, dict[int, set[str]]],
              pix: dict[str, list[tuple[float, float, str]]]) -> dict:
-    """Atribui os acessos de cada (município, CNPJ) ao PTT mais próximo da visão e resume por PTT e por município.
+    """Alcance de cada PTT nas duas visões: todo par (município, CNPJ) cuja operadora está no PTT entra nele, sem disputa entre PTTs.
 
-    `municipios`: `municipios` de sici_municipios (cada um com `operadores`: cnpj, acessos, asns). Devolve `{visao: {"ptts": {...}, "municipios": {...}, "total": {...}}}`."""
+    `municipios`: `municipios` de sici_municipios (cada um com `operadores`: cnpj, acessos, asns). Devolve `{visao: {"ptts": {...}}}`."""
     dist_cache: dict[tuple[str, str], float] = {}
 
     def dist(ibge: str, ptt: str) -> float:
@@ -246,54 +249,9 @@ def calcular(municipios: dict[str, dict], centroides: dict[str, tuple[float, flo
         return dist_cache[k]
 
     saida: dict[str, dict] = {}
-    for visao in VISOES:
-        part = participacao.get(visao) or {}
-        obs: dict[str, list[tuple[float, int, str, str]]] = defaultdict(list)       # ptt -> [(km, acessos, ibge, cnpj)]
-        total = {"acessos": 0, "acessos_atribuidos": 0, "acessos_sem_ptt": 0, "acessos_sem_centroide": 0}
-        multi_asn: set[str] = set()
-        for ibge, m in municipios.items():
-            for op in m.get("operadores") or []:
-                acessos = int(op.get("acessos") or 0)
-                if acessos <= 0:
-                    continue
-                total["acessos"] += acessos
-                if ibge not in centroides:
-                    total["acessos_sem_centroide"] += acessos
-                    continue
-                asns = op.get("asns") or []
-                if len(asns) > 1:
-                    multi_asn.add(op["cnpj"])
-                candidatos: set[str] = set()
-                for a in asns:
-                    candidatos |= part.get(int(a), set())
-                candidatos = {p for p in candidatos if p in pix}
-                if not candidatos:
-                    total["acessos_sem_ptt"] += acessos
-                    continue
-                km, ptt = min((dist(ibge, p), p) for p in candidatos)
-                obs[ptt].append((km, acessos, ibge, op["cnpj"]))
-                total["acessos_atribuidos"] += acessos
-        total["cnpjs_com_varios_asns"] = len(multi_asn)
-
-        ptts: dict[str, dict] = {}
-        por_mun: dict[str, dict[str, int]] = defaultdict(dict)                       # ibge -> {ptt: acessos}
-        faixa_de: dict[tuple[str, str], int] = {}
-        for ptt, o in sorted(obs.items()):
-            r, muns = _resumir_ptt(ptt, o, dist)
-            for ibge, (ac, f) in muns.items():
-                faixa_de[(ibge, ptt)] = f
-                por_mun[ibge][ptt] = ac
-            ptts[ptt] = r
-
-        indice: dict[str, list] = {}
-        for ibge, d in por_mun.items():
-            principal = min(d, key=lambda p: (-d[p], p))
-            indice[ibge] = [principal, faixa_de[(ibge, principal)], d[principal], sum(d.values()), len(d)]
-        saida[visao] = {"ptts": ptts, "municipios": dict(sorted(indice.items())), "total": total}
-
     for alcance, base in _BASE_ALCANCE.items():
         part = participacao.get(base) or {}
-        obs_a: dict[str, list[tuple[float, int, str, str]]] = defaultdict(list)
+        obs_a: dict[str, list[tuple[float, int, str, str]]] = defaultdict(list)       # ptt -> [(km, acessos, ibge, cnpj)]
         for ibge, m in municipios.items():
             if ibge not in centroides:
                 continue
@@ -313,7 +271,7 @@ def calcular(municipios: dict[str, dict], centroides: dict[str, tuple[float, flo
 
 def montar(date_str: str, sici: dict, ptts_idx: list[dict], cadastro: dict[str, list[dict]], centroides: dict[str, tuple[float, float]],
            referencia: dict[str, tuple[str, str]], participacao: dict[str, dict[int, set[str]]]) -> dict:
-    """O documento publicado: cabeçalho, PTTs (com as duas visões e o posicionamento dos PIX) e o índice nacional por município."""
+    """O documento publicado: cabeçalho e PTTs (com as duas visões de alcance e o posicionamento dos PIX). `municipios` e `totais` ficam vazios desde a aposentadoria das visões com disputa."""
     municipios = sici.get("municipios") or {}
     ptts = {e["code"]: e for e in ptts_idx if e.get("code")}
     por_nome: dict[tuple[str, str], str] = {}
@@ -336,15 +294,16 @@ def montar(date_str: str, sici: dict, ptts_idx: list[dict], cadastro: dict[str, 
                     "pontos": [[round(a, 4), round(b, 4), o] for a, b, o in pix.get(code, [])]},
             "visoes": {v: r[v]["ptts"].get(code) for v in VISOES_PTT},
         }
-    ibges_nomes = {i for v in VISOES for i in r[v]["municipios"]} | {i for p in saida_ptts.values() for v in VISOES_ALCANCE if p["visoes"][v] for i in p["visoes"][v]["municipios_faixa"]}
+    ibges_nomes = {i for p in saida_ptts.values() for v in VISOES_ALCANCE if p["visoes"][v] for i in p["visoes"][v]["municipios_faixa"]}
     return {
         "snapshot_date": date_str, "generated_at": now_iso(), "natureza": "inferido", "limites": LIMITES, "metodo": METODO,
         "fontes": {"sici": sici.get("mes_referencia"), "ptts": "looking glasses do IX.br (snapshot)", "pix": "cadastro de PIX do IX.br (config/pix.yaml)", "centroides": "IBGE"},
         "faixas": {str(k): v for k, v in FAIXAS.items()},
         "ptts_com_pix_aproximado": aproximados,
-        "totais": {v: r[v]["total"] for v in VISOES},
+        "visoes_aposentadas": list(VISOES_APOSENTADAS),
+        "totais": {},
         "ptts": saida_ptts,
-        "municipios": {v: r[v]["municipios"] for v in VISOES},
+        "municipios": {},
         "municipios_nomes": {i: f"{municipios[i].get('nome', '')}/{municipios[i].get('uf', '')}" for i in sorted(ibges_nomes)},
     }
 
@@ -374,13 +333,13 @@ def publicar_area_influencia(base: Path, date_str: str, log) -> dict:
     doc = montar(date_str, sici, ptts_idx, carregar_pix(), carregar_centroides(), carregar_referencia(), part)
     _gravar_atomico(pub / "territorio" / "area_influencia_ptt.json.gz", doc)
     n = {v: sum(1 for p in doc["ptts"].values() if p["visoes"][v]) for v in VISOES_PTT}
-    log.info("area_influencia_ptt written", ptts_diretos=n["diretos"], ptts_todos=n["todos"], ptts_alcance_diretos=n["alcance_diretos"], ptts_alcance_todos=n["alcance_todos"], municipios=len(doc["municipios"]["todos"]),
+    log.info("area_influencia_ptt written", ptts_alcance_diretos=n["alcance_diretos"], ptts_alcance_todos=n["alcance_todos"], municipios=len(doc["municipios_nomes"]),
              pix_aproximado=len(doc["ptts_com_pix_aproximado"]))
-    return {"ptts": len(doc["ptts"]), "ptts_com_area": n, "municipios": {v: len(doc["municipios"][v]) for v in VISOES}}
+    return {"ptts": len(doc["ptts"]), "ptts_com_area": n, "municipios": len(doc["municipios_nomes"])}
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Área de influência observada dos PTTs do IX.br")
+    p = argparse.ArgumentParser(description="Alcance observado dos PTTs do IX.br")
     p.add_argument("--date", default=today_str())
     p.add_argument("--force", action="store_true", help="aceito por compatibilidade com o executor; o produto é sempre recalculado")
     a = p.parse_args(argv)
@@ -388,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         publicar_area_influencia(data_dir(), a.date, log)
     except Exception:
-        log.exception("falha no cálculo da área de influência dos PTTs")
+        log.exception("falha no cálculo do alcance dos PTTs")
         return 1
     return 0
 

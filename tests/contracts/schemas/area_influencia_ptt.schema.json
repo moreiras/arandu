@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "Área de influência observada dos PTTs do IX.br",
- "description": "Contrato T3 do artefato publicado territorio/area_influencia_ptt.json.gz (produto area_influencia_ptt). Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Nenhum campo traz CNPJ ou nome de operadora.",
+ "description": "Contrato T3 do artefato publicado territorio/area_influencia_ptt.json.gz (produto area_influencia_ptt). Escrito à mão e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Nenhum campo traz CNPJ ou nome de operadora. Desde 2026-12-04 as visões com disputa (diretos, todos) não são publicadas (`visoes_aposentadas`; `municipios` e `totais` vazios); os snapshots anteriores, imutáveis, continuam com elas, e o esquema aceita os dois formatos.",
  "type": "object",
  "required": [
   "faixas",
@@ -26,9 +26,9 @@
   "faixas": {"type": "object", "additionalProperties": {"type": "string"}},
   "fontes": {"type": "object", "required": ["sici"], "properties": {"sici": {"type": ["string", "null"]}}},
   "ptts_com_pix_aproximado": {"type": "array", "items": {"type": "string"}},
+  "visoes_aposentadas": {"type": "array", "items": {"enum": ["diretos", "todos"]}},
   "totais": {
    "type": "object",
-   "required": ["diretos", "todos"],
    "additionalProperties": {
     "type": "object",
     "required": ["acessos", "acessos_atribuidos", "acessos_sem_ptt", "acessos_sem_centroide", "cnpjs_com_varios_asns"],
@@ -66,7 +66,7 @@
      },
      "visoes": {
       "type": "object",
-      "required": ["diretos", "todos", "alcance_diretos", "alcance_todos"],
+      "required": ["alcance_diretos", "alcance_todos"],
       "additionalProperties": {
        "oneOf": [
         {"type": "null"},
@@ -100,7 +100,6 @@
   },
   "municipios": {
    "type": "object",
-   "required": ["diretos", "todos"],
    "additionalProperties": {
     "type": "object",
     "additionalProperties": {"type": "array", "prefixItems": [{"type": "string"}, {"enum": [1, 2, 3]}, {"type": "integer"}, {"type": "integer"}, {"type": "integer"}], "minItems": 5, "maxItems": 5}

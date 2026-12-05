@@ -53,7 +53,7 @@ Medida do IX.br, lida de um gráfico: a legenda tem 3 a 4 algarismos significati
 
 ## Quem usa
 
-- **Produtos:** `ixp_docs`
+- **Produtos:** `influencia_ptt`, `ixp_docs`
 
 ## Pendências (nao_verificado)
 

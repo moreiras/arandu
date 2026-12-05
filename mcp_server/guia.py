@@ -20,7 +20,7 @@ TAREFAS: list[tuple[str, tuple[str, ...], str]] = [
     ("Achar um AS pelo nome ou buscar vários de uma vez", ("asn_lista", "asn_lote"), "`asn_lista(q=)`; `asn_lote` aceita até 100 ASNs e `fields`."),
     ("Snapshots disponíveis ou resumo de um", ("historico_snapshots",), ""),
     ("Evolução no tempo e o que mudou", ("historico_serie", "historico_mudancas"), "escopo asn:N, ixp:código, operadora:cnpj, uf:XX, brasil."),
-    ("Dados de um IXP", ("ixp_participantes", "ixp_potencial", "ixp_proximos", "ixp_usuarios", "ixp_assinantes", "ixp_area_influencia", "ixp_externo", "ixp_lista"),
+    ("Dados de um IXP", ("ixp_participantes", "ixp_potencial", "ixp_proximos", "ixp_usuarios", "ixp_assinantes", "ixp_influencia", "ixp_area_influencia", "ixp_externo", "ixp_lista"),
      "`ixp_proximos` = ASes a ≤ raio km do PTT (sessao_rs/cadastro/origin/absent); `ixp_externo` = PeeringDB."),
     ("Um AS nos IXPs ou no mapa", ("asn_rede", "geo_localizar", "cdn_presenca"), ""),
     ("Alcance de um operador (usuários nos PTTs)", ("operadora_resolver", "operadora_alcance"),
@@ -112,7 +112,8 @@ COMO ESCOLHER (pela pergunta):
    direto, sessões ausentes), asn_bloqueios (OONI), asn_radar (Cloudflare Radar), asn_exposicao (Shodan), asn_rede (AS_PATH),
    rota_estabilidade (BGP ruidoso; modo="carga": mais updates em semanas), geo_localizar (coordenadas).
 5. Pergunta temática sobre um PTT → ixp_participantes (membros), ixp_proximos (ASes num raio), ixp_potencial,
-   ixp_usuarios (usuários APNIC alcançáveis), ixp_assinantes (assinantes SICI alcançáveis), ixp_rejeicoes, ixp_communities, ixp_lista,
+   ixp_usuarios (usuários APNIC alcançáveis), ixp_assinantes (assinantes SICI alcançáveis), ixp_influencia (acessos repartidos
+   entre PTTs, estimado), ixp_area_influencia (alcance observado), ixp_rejeicoes, ixp_communities, ixp_lista,
    ixp_externo/ixp_portas (PTTs fora do IX.br), cdn_presenca (CDNs nos PTTs).
 6. Operadora e mercado (Anatel) → operadora_acessos (assinantes de uma), operadora_ranking (maiores), historico_acessos (série mensal),
    municipio_banda_larga (quem atende a cidade), operadora_divergencia (APNIC × Anatel), operadora_grupo/grupo_perfil (grupo econômico),

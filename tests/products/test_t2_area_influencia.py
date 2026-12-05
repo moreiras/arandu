@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""T2 — área de influência dos PTTs: invariantes do artefato publicado sobre o dataset sintético (contas fecham com o SICI, percentis, PIX aproximado, privacidade)."""
+"""T2 — alcance observado dos PTTs: invariantes do artefato publicado sobre o dataset sintético (contas fecham com o SICI, visões com disputa aposentadas, percentis, PIX aproximado, privacidade)."""
 import gzip
 import json
 
@@ -20,20 +20,29 @@ def _sici(base):
     return json.loads(gzip.open(base / "published" / T1 / "sici_municipios.json.gz", "rt", encoding="utf-8").read())["municipios"]
 
 
-def test_contas_fecham_com_o_sici_e_cada_acesso_conta_uma_vez(pipeline):
+def test_alcance_conta_cada_operadora_uma_vez_por_ptt_e_fecha_com_o_sici(pipeline):
     base, _ = pipeline
     d, sici = _doc(base), _sici(base)
-    total_sici = sum(op["acessos"] for m in sici.values() for op in m["operadores"])
-    for v in ("diretos", "todos"):
-        t = d["totais"][v]
-        assert t["acessos"] == total_sici
-        assert t["acessos_atribuidos"] + t["acessos_sem_ptt"] + t["acessos_sem_centroide"] == t["acessos"]
-        assert sum((p["visoes"][v] or {}).get("acessos", 0) for p in d["ptts"].values()) == t["acessos_atribuidos"]       # nenhum acesso em dobro
-        assert sum(x[3] for x in d["municipios"][v].values()) == t["acessos_atribuidos"]
-        for ibge, (principal, faixa, ac_principal, ac_mun, n) in d["municipios"][v].items():
-            assert faixa in (1, 2, 3) and ac_principal <= ac_mun and 1 <= n <= len(d["ptts"])
-            assert d["ptts"][principal]["visoes"][v]["municipios_faixa"][ibge] == [ac_principal, faixa]
-    assert d["totais"]["todos"]["cnpjs_com_varios_asns"] >= 1                            # cenário 3: um CNPJ com dois ASNs
+    for v in ("alcance_diretos", "alcance_todos"):
+        for code, p in d["ptts"].items():
+            r = p["visoes"][v]
+            if not r:
+                continue
+            assert sum(x[0] for x in r["municipios_faixa"].values()) == r["acessos"]
+            for ibge, (ac, _) in r["municipios_faixa"].items():
+                assert ac <= sum(op["acessos"] for op in sici[ibge]["operadores"])        # nenhum município passa dos acessos declarados
+    for code, p in d["ptts"].items():
+        if p["visoes"]["alcance_diretos"]:
+            assert p["visoes"]["alcance_todos"]["acessos"] >= p["visoes"]["alcance_diretos"]["acessos"]
+
+
+def test_visoes_com_disputa_aposentadas(pipeline):
+    base, _ = pipeline
+    d = _doc(base)
+    assert d["visoes_aposentadas"] == ["diretos", "todos"] and d["municipios"] == {} and d["totais"] == {}
+    assert all(set(p["visoes"]) == {"alcance_diretos", "alcance_todos"} for p in d["ptts"].values())
+    assert "influencia_ptt" in d["limites"] and "influencia_ptt" in d["metodo"]["visoes_aposentadas"]
+    assert set(d["municipios_nomes"]) == {i for p in d["ptts"].values() for r in p["visoes"].values() if r for i in r["municipios_faixa"]}
 
 
 def test_percentis_em_ordem_e_faixas_somam_o_ptt(pipeline):
@@ -48,7 +57,7 @@ def test_percentis_em_ordem_e_faixas_somam_o_ptt(pipeline):
             assert {f for _, f in r["municipios_faixa"].values()} <= {1, 2, 3}
 
 
-def test_diretos_nunca_enxerga_mais_do_que_todos_e_os_pix_aproximados_ficam_registrados(pipeline):
+def test_pix_aproximados_ficam_registrados(pipeline):
     base, _ = pipeline
     d = _doc(base)
     assert d["ptts_com_pix_aproximado"] == ["zb", "zc"]                                   # zb com um PIX sem endereço (sede), zc só com endereço
@@ -56,23 +65,16 @@ def test_diretos_nunca_enxerga_mais_do_que_todos_e_os_pix_aproximados_ficam_regi
     assert d["ptts"]["zb"]["pix"]["sede"] == 1 and d["ptts"]["zb"]["pix"]["coordenada"] == 1
     assert d["ptts"]["zc"]["pix"]["endereco"] == 1 and d["ptts"]["zc"]["pix"]["pontos"][0][:2] == [-24.95, -53.45]     # centroide de Mbaracayú Novo
     ops = lambda v: sum((p["visoes"][v] or {}).get("operadoras", 0) for p in d["ptts"].values())
-    assert d["totais"]["diretos"]["acessos_atribuidos"] <= d["totais"]["todos"]["acessos_atribuidos"]
-    assert ops("diretos") > 0 and ops("todos") > 0
+    assert 0 < ops("alcance_diretos") <= ops("alcance_todos")
 
 
-def test_alcance_contem_a_influencia_provavel_e_diretos_cabe_em_todos(pipeline):
+def test_alcance_diretos_cabe_em_alcance_todos(pipeline):
     base, _ = pipeline
-    d = _doc(base)
-    for code, p in d["ptts"].items():
+    for code, p in _doc(base)["ptts"].items():
         v = p["visoes"]
-        for prov, alc in (("diretos", "alcance_diretos"), ("todos", "alcance_todos")):
-            if v[prov]:
-                assert v[alc] and set(v[prov]["municipios_faixa"]) <= set(v[alc]["municipios_faixa"])
-                assert v[alc]["acessos"] >= v[prov]["acessos"] and v[alc]["operadoras"] >= v[prov]["operadoras"]
-                assert all(v[alc]["municipios_faixa"][i][0] >= x[0] for i, x in v[prov]["municipios_faixa"].items())
         if v["alcance_diretos"]:
             assert v["alcance_todos"] and set(v["alcance_diretos"]["municipios_faixa"]) <= set(v["alcance_todos"]["municipios_faixa"])
-    assert set(d["municipios"]) == {"diretos", "todos"} and set(d["totais"]) == {"diretos", "todos"}              # o alcance não entra no índice nacional
+            assert all(v["alcance_todos"]["municipios_faixa"][i][0] >= x[0] for i, x in v["alcance_diretos"]["municipios_faixa"].items())
 
 
 def test_artefato_nao_traz_cnpj_nem_nome_de_operadora(pipeline):

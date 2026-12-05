@@ -7,7 +7,7 @@
  * Fonte única dos verbetes do glossário (`/glossario`). Escrito para leigos e jornalistas sem perder a precisão que um técnico aceita.
  * Os termos próprios do site ("No site:") repetem regras que estão no código; ao mudar uma regra, mude o verbete junto:
  * `lib/universos.ts` e `docs/glossario-contagens.md` (universos de contagem), `core/em_operacao.py` (em operação, provedor ativo),
- * `products/area_influencia_ptt/build.py` (área de influência, alcance), `api/services/ixp_potencial.py` (potencial), `products/prontidao/`
+ * `products/area_influencia_ptt/build.py` (área de influência, alcance), `products/influencia_ptt/` (influência estimada), `api/services/ixp_potencial.py` (potencial), `products/prontidao/`
  * (prontidão), `components/entidade/proveniencia.ts` (selos), `core/pessoa_natural.py` (pessoa natural), `products/transito/build.py` (cone).
  * O `id` é a âncora (`/glossario#rov`): estável, sem acento; renomear quebra links de fora.
  */
@@ -248,9 +248,28 @@ export const VERBETES: Verbete[] = [
     veja: ['usuarios-estimados', 'originador', 'universo-de-contagem'] },
   { id: 'area-de-influencia', termo: 'Área de influência observada', categoria: 'interconexao',
     definicao: 'Os municípios cujos acessos de banda larga são atribuídos a um PTT, e a que distância eles ficam.',
-    noSite: 'Para cada operadora (CNPJ do SICI) e município, os acessos vão para o PTT mais próximo entre os PTTs onde a operadora aparece; cada acesso conta uma vez. A distância é em linha reta, do centro do município ao PIX mais próximo, com faixas até a mediana, até o percentil 80 e além. É inferência e não descreve a cobertura da rede.',
+    noSite: 'Para cada operadora (CNPJ do SICI) e município, os acessos vão para o PTT mais próximo entre os PTTs onde a operadora aparece; cada acesso conta uma vez. A distância é em linha reta, do centro do município ao PIX mais próximo, com faixas até a mediana, até o percentil 80 e além. É inferência e não descreve a cobertura da rede. Nos snapshots com a influência estimada, esta atribuição ao PTT mais próximo sai e fica só o alcance.',
     link: { to: '/ixps', rotulo: 'PTTs (aba Geografia de cada PTT)' },
-    veja: ['alcance', 'potencial', 'pix'] },
+    veja: ['acesso-atribuido', 'alcance', 'potencial', 'pix'] },
+  { id: 'acesso-atribuido', termo: 'Acesso atribuído', categoria: 'interconexao',
+    definicao: 'Acesso de banda larga fixa que o modelo de influência estimada liga a um PTT do IX.br. Os acessos de cada operadora e município são repartidos entre os PTTs onde os prefixos da operadora aparecem e onde há conteúdo, com preferência pelos mais próximos.',
+    noSite: 'Um acesso pode ser dividido entre vários PTTs, em frações; a soma dos PTTs dá o total de acessos atribuídos, que não passa do total do SICI. O vínculo entre operadora e ASN usa o grupo econômico, e as somas trazem ao lado a versão só com vínculos fortes. É inferência e não descreve a cobertura da rede.',
+    link: { to: '/ixps', rotulo: 'PTTs (aba Influência estimada)' },
+    veja: ['fora-do-ixbr', 'numero-efetivo-de-ptts', 'medido-sobre-explicado', 'acesso', 'grupo-economico'] },
+  { id: 'fora-do-ixbr', termo: 'Fora do IX.br', categoria: 'interconexao',
+    definicao: 'A parte dos acessos de banda larga fixa que o modelo de influência estimada não liga a nenhum PTT do IX.br, por falta de caminho observável pelos PTTs.',
+    noSite: 'Soma quatro motivos: operadora sem ASN ligado a ela nem ao grupo econômico; ASN sem prefixo anunciado na tabela global; prefixo que não aparece em nenhum PTT; conteúdo ausente em todos os PTTs onde a operadora aparece. A expressão descreve o roteamento observado e não avalia a operadora.',
+    link: { to: '/ixps', rotulo: 'PTTs (aba Influência estimada)' },
+    veja: ['acesso-atribuido', 'originador', 'cdn'] },
+  { id: 'numero-efetivo-de-ptts', termo: 'Número efetivo de PTTs', categoria: 'interconexao',
+    definicao: 'Por quantos PTTs os acessos de um município se repartem, contando o peso de cada um. Se tudo vai a um PTT, o número é 1; se vai metade a cada um de dois PTTs, é 2.',
+    noSite: 'É 1 dividido pela soma dos quadrados das parcelas de cada PTT entre os acessos atribuídos do município. Município sem acesso atribuído fica sem valor.',
+    veja: ['acesso-atribuido', 'fora-do-ixbr'] },
+  { id: 'medido-sobre-explicado', termo: 'Medido ÷ explicado', categoria: 'metodo',
+    definicao: 'Razão entre o tráfego médio medido num PTT e o tráfego que o modelo de influência estimada explica com os acessos atribuídos a ele. Perto de 1, o modelo acompanha a medida; acima, passa pelo PTT mais tráfego que o explicado; abaixo, menos.',
+    noSite: 'O tráfego explicado é o número de acessos atribuídos vezes uma constante única, ajustada com os PTTs que têm tráfego lido. O tráfego medido é a média semanal do gráfico do IX.br. A razão de cada PTT é publicada como está.',
+    link: { to: '/ixps', rotulo: 'PTTs (aba Influência estimada)' },
+    veja: ['acesso-atribuido', 'ptt'] },
   { id: 'alcance', termo: 'Alcance de um PTT', categoria: 'interconexao',
     definicao: 'Todos os municípios onde atua alguma operadora presente num PTT, mesmo que outro PTT fique mais perto.',
     noSite: 'Mesma conta da área de influência, sem disputa entre PTTs: os acessos de um município contam em cada PTT cujo alcance o inclui, e por isso não se somam entre PTTs. O alcance contém a área de influência do mesmo PTT.',

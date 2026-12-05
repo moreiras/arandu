@@ -1,0 +1,152 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Influência estimada dos PTTs do IX.br",
+ "description": "Contrato T3 do artefato publicado territorio/influencia_ptt.json.gz (produto influencia_ptt). Escrito à mão a partir de `python -m tests.contracts.infer` e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Nenhum campo traz CNPJ, grupo ou nome de operadora.",
+ "type": "object",
+ "required": [
+  "calibracao",
+  "campos_fora",
+  "fontes",
+  "generated_at",
+  "insumos",
+  "limites",
+  "metodo",
+  "metodo_versao",
+  "municipios",
+  "municipios_nomes",
+  "natureza",
+  "parametros",
+  "ptts",
+  "snapshot_date",
+  "totais"
+ ],
+ "$defs": {
+  "contagem": {"type": "integer", "minimum": 0},
+  "fracao": {"type": "number", "minimum": 0, "maximum": 1},
+  "km": {"type": ["number", "null"], "minimum": 0}
+ },
+ "properties": {
+  "snapshot_date": {"type": "string"},
+  "generated_at": {"type": "string"},
+  "natureza": {"const": "inferido"},
+  "metodo_versao": {"type": ["integer", "null"]},
+  "limites": {"type": "string"},
+  "metodo": {"type": "object", "additionalProperties": {"type": "string"}},
+  "parametros": {"type": "object", "required": ["vinculo"], "properties": {"vinculo": {"enum": ["cnpj", "raiz", "forte", "grupo"]}, "pesos_cdn": {"type": "object"}}},
+  "fontes": {"type": "object", "required": ["sici"], "properties": {"sici": {"type": ["string", "null"]}, "trafego_lido_em": {"type": ["string", "null"]}}},
+  "insumos": {
+   "type": "object",
+   "required": ["grupos_societarios", "rs_policy", "cdns", "geo_global", "trafego", "asns_com_prefixos"],
+   "properties": {
+    "grupos_societarios": {"type": "boolean"},
+    "rs_policy": {"type": "boolean"},
+    "cdns": {"$ref": "#/$defs/contagem"},
+    "geo_global": {"$ref": "#/$defs/contagem"},
+    "trafego": {"$ref": "#/$defs/contagem"},
+    "asns_com_prefixos": {"$ref": "#/$defs/contagem"}
+   }
+  },
+  "campos_fora": {"const": ["sem_asn", "sem_espaco_anunciado", "prefixo_fora_dos_ptts", "conteudo_sem_ptt_viavel"]},
+  "totais": {
+   "type": "object",
+   "required": ["acessos", "atribuidos", "sem_asn", "sem_espaco_anunciado", "prefixo_fora_dos_ptts", "conteudo_sem_ptt_viavel", "sem_centroide", "pares_modelados", "operadoras_modeladas", "somas_fortes"],
+   "properties": {
+    "acessos": {"$ref": "#/$defs/contagem"},
+    "atribuidos": {"$ref": "#/$defs/contagem"},
+    "sem_asn": {"type": "integer"},
+    "sem_espaco_anunciado": {"type": "integer"},
+    "prefixo_fora_dos_ptts": {"type": "integer"},
+    "conteudo_sem_ptt_viavel": {"type": "integer"},
+    "sem_centroide": {"$ref": "#/$defs/contagem"},
+    "pares_modelados": {"$ref": "#/$defs/contagem"},
+    "operadoras_modeladas": {"$ref": "#/$defs/contagem"},
+    "somas_fortes": {
+     "type": "object",
+     "required": ["atribuidos", "sem_asn", "sem_espaco_anunciado", "prefixo_fora_dos_ptts", "conteudo_sem_ptt_viavel"],
+     "additionalProperties": {"type": "integer"}
+    }
+   }
+  },
+  "calibracao": {
+   "type": "object",
+   "required": ["kappa_bps_por_acesso", "ptts_usados", "dispersao_log10", "r2", "inclinacao"],
+   "properties": {
+    "kappa_bps_por_acesso": {"type": ["integer", "null"]},
+    "ptts_usados": {"$ref": "#/$defs/contagem"},
+    "dispersao_log10": {"type": ["number", "null"]},
+    "r2": {"type": ["number", "null"]},
+    "inclinacao": {"type": ["number", "null"]}
+   }
+  },
+  "ptts": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": ["nome", "uf", "ponto", "pix", "membros", "acessos_atribuidos", "acessos_atribuidos_fortes", "operadoras", "municipios", "municipios_80", "p50_km", "p80_km", "p90_km",
+                 "origem", "perfil_km", "cdns", "trafego", "municipios_parcela"],
+    "properties": {
+     "nome": {"type": "string"},
+     "uf": {"type": ["string", "null"]},
+     "ponto": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+     "pix": {
+      "type": "object",
+      "required": ["total", "aproximado", "pontos"],
+      "properties": {
+       "total": {"$ref": "#/$defs/contagem"},
+       "aproximado": {"type": "boolean"},
+       "pontos": {
+        "type": "array",
+        "items": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}, {"enum": ["coordenada", "endereco", "sede"]}], "minItems": 3, "maxItems": 3}
+       }
+      }
+     },
+     "membros": {"$ref": "#/$defs/contagem"},
+     "acessos_atribuidos": {"$ref": "#/$defs/contagem"},
+     "acessos_atribuidos_fortes": {"$ref": "#/$defs/contagem"},
+     "operadoras": {"$ref": "#/$defs/contagem"},
+     "municipios": {"$ref": "#/$defs/contagem"},
+     "municipios_80": {"$ref": "#/$defs/contagem"},
+     "p50_km": {"$ref": "#/$defs/km"},
+     "p80_km": {"$ref": "#/$defs/km"},
+     "p90_km": {"$ref": "#/$defs/km"},
+     "origem": {
+      "oneOf": [
+       {"type": "null"},
+       {"type": "object", "required": ["sessao_propria", "terceiros"], "properties": {"sessao_propria": {"type": "number"}, "terceiros": {"type": "number"}}}
+      ]
+     },
+     "perfil_km": {"type": "array", "items": {"type": "array", "prefixItems": [{"type": "number", "minimum": 0}, {"$ref": "#/$defs/fracao"}], "minItems": 2, "maxItems": 2}},
+     "cdns": {"$ref": "#/$defs/contagem"},
+     "trafego": {
+      "type": "object",
+      "required": ["medio_bps", "explicado_bps", "medido_sobre_explicado"],
+      "properties": {
+       "medio_bps": {"type": ["number", "null"]},
+       "explicado_bps": {"type": ["integer", "null"]},
+       "medido_sobre_explicado": {"type": ["number", "null"]}
+      }
+     },
+     "municipios_parcela": {
+      "type": "object",
+      "additionalProperties": {"type": "array", "prefixItems": [{"$ref": "#/$defs/contagem"}, {"$ref": "#/$defs/fracao"}], "minItems": 2, "maxItems": 2}
+     }
+    }
+   }
+  },
+  "municipios": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": ["acessos", "atribuidos", "n_efetivo", "fora", "ptts"],
+    "properties": {
+     "acessos": {"$ref": "#/$defs/contagem"},
+     "atribuidos": {"$ref": "#/$defs/contagem"},
+     "n_efetivo": {"type": ["number", "null"], "minimum": 1},
+     "fora": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4},
+     "ptts": {"type": "array", "items": {"type": "array", "prefixItems": [{"type": "string"}, {"$ref": "#/$defs/fracao"}], "minItems": 2, "maxItems": 2}}
+    }
+   }
+  },
+  "municipios_nomes": {"type": "object", "additionalProperties": {"type": "string"}}
+ }
+}

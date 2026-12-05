@@ -1,0 +1,25 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: influencia_ptt
+nome: Influência estimada dos PTTs
+ordem: -44
+modulo: products.influencia_ptt.build
+aceita_force: true
+memoria_mb: 700   # pico de 585 MiB medido no snapshot real (2026-12-04), com folga
+produtos:
+- influencia_ptt
+depois_de:
+- sici
+- asn_indice
+- ixp_indice
+- prefixos_ptt
+- rs_policy
+- cdns
+- grupos_societarios
+- mapas_geo
+- area_influencia_ptt
+politica_falha: opcional
+replay: true
+replay_se_publicado: territorio/influencia_ptt.json.gz
+descricao: 'Passo do build do snapshot: reparte os acessos de banda larga fixa do SICI de cada município e operadora entre os PTTs, pela fração do espaço de endereços do grupo
+  econômico visível em cada PTT, pela distância e pelas CDNs presentes, e publica por PTT os acessos atribuídos, os percentis da distância e a conferência com o tráfego
+  medido, e por município a parcela de cada PTT. Inferência; parâmetros fixos em config/area_influencia.yaml.'

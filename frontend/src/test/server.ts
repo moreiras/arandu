@@ -35,6 +35,9 @@ export const handlers = [
   http.get('*/api/v1/asns/:asn', () => HttpResponse.json(asnDetail)),
   http.get('*/api/v1/map/asns', () =>
     HttpResponse.json({ detail: 'Limite atingido', anon_limit_reached: true }, { status: 403, headers: { 'X-Anon-Limit-Reached': 'true' } })),
+  // influência estimada dos PTTs: snapshot anterior ao modelo na maioria dos testes (204 com `opcional=1`); antes de `/ixps/:code`, que a capturaria
+  http.get('*/api/v1/ixps/influencia', () => new HttpResponse(null, { status: 204 })),
+  http.get('*/api/v1/ixps/:code/influencia', () => new HttpResponse(null, { status: 204 })),
   http.get('*/api/v1/ixps/:code', () => new HttpResponse('boom', { status: 500 })),
   // cadastro de telecom: sem cadastro na maioria dos testes (204 com `opcional=1`); os que precisam sobrescrevem
   http.get('*/api/v1/empresas/*', () => new HttpResponse(null, { status: 204 })),

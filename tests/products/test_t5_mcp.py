@@ -365,32 +365,61 @@ def test_economic_group_por_cnpj_e_por_id_e_ixp_assinantes(srv, api, ctx):
         call(srv, "ixp_assinantes", {"code": "zz"})
 
 
-def test_ixp_area_influencia_bate_com_a_rota_e_recusa_visao_invalida(srv, api, ctx):
-    """Por PTT, por município e o resumo nacional são os mesmos números da REST; a lista de municípios é cortada em `limit`; sem nome de operadora."""
+def test_ixp_area_influencia_bate_com_a_rota_e_recusa_visao_invalida_ou_aposentada(srv, api, ctx):
+    """Por PTT, os mesmos números da REST e só o alcance (o sintético já tem as visões com disputa aposentadas); a lista de municípios é cortada em `limit`;
+    sem `code`, ou com uma visão aposentada, erro que aponta `ixp_influencia`; sem nome de operadora."""
     import pytest
     from mcp.server.fastmcp.exceptions import ToolError
     from tests.products.api_contract import ALLOWED
     code = ctx["code"]
     rota = api.get(f"/api/v1/ixps/{code}/area-influencia", params={"date": ctx["date"]}, headers=ALLOWED).json()
     t = call(srv, "ixp_area_influencia", {"code": code, "limit": 2})
-    assert t["ixp"] == code and t["pix"] == rota["pix"] and set(t["visoes"]) == {"diretos", "todos", "alcance_diretos", "alcance_todos"}
+    assert t["ixp"] == code and t["pix"] == rota["pix"] and set(t["visoes"]) == {"alcance_diretos", "alcance_todos"} and t["visoes_aposentadas"] == ["diretos", "todos"]
     for v, r in t["visoes"].items():
         if r:
             assert r["p50_km"] == rota["visoes"][v]["p50_km"] and r["municipios_total"] == len(rota["visoes"][v]["municipios_faixa"]) and len(r["municipios_faixa"]) <= 2
-    nac = api.get("/api/v1/ixps/area-influencia", params={"date": ctx["date"], "visao": "diretos"}, headers=ALLOWED).json()
-    ibge, linha = next(iter(nac["municipios"].items()))
-    m = call(srv, "ixp_area_influencia", {"ibge": ibge})
-    assert m["visoes"]["diretos"] == linha and "todos" in m["visoes"] and m["natureza"] == "inferido"
-    r = call(srv, "ixp_area_influencia", {"visao": "diretos"})
-    assert r["visao"] == "diretos" and r["municipios_total"] == len(nac["municipios"]) and r["ptts"] == nac["ptts"] and "municipios" not in r
-    assert '"cnpj"' not in json.dumps([t, m, r]) and '"empresa"' not in json.dumps([t, m, r])
+    assert '"cnpj"' not in json.dumps(t) and '"empresa"' not in json.dumps(t)
     for v in ("alcance_diretos", "alcance_todos"):
         a = call(srv, "ixp_area_influencia", {"code": code, "visao": v})
         assert set(a["visoes"]) == {v} and (not a["visoes"][v] or a["visoes"][v]["p50_km"] == rota["visoes"][v]["p50_km"])
+    for args in ({}, {"visao": "diretos"}, {"ibge": "9900001"}):
+        with pytest.raises(ToolError, match="ixp_influencia"):
+            call(srv, "ixp_area_influencia", args)
+    with pytest.raises(ToolError, match="aposentada.*ixp_influencia"):
+        call(srv, "ixp_area_influencia", {"code": code, "visao": "todos"})
     with pytest.raises(ToolError, match="visao inválida"):
         call(srv, "ixp_area_influencia", {"visao": "x"})
     with pytest.raises(ToolError, match="visao inválida"):
         call(srv, "ixp_area_influencia", {"visao": "alcance_todos"})                    # o alcance só existe por PTT
+
+
+def test_ixp_influencia_bate_com_as_rotas(srv, api, ctx):
+    """País, PTT e município com os mesmos números da REST; municípios do PTT cortados em `limit` pela maior parcela em acessos; sem CNPJ nem grupo."""
+    import pytest
+    from mcp.server.fastmcp.exceptions import ToolError
+    from tests.products.api_contract import ALLOWED
+    code = ctx["code"]
+    nac = api.get("/api/v1/ixps/influencia", params={"date": ctx["date"]}, headers=ALLOWED).json()
+    r = call(srv, "ixp_influencia", {})
+    assert r["ptts"] == nac["ptts"] and r["totais"] == nac["totais"] and r["calibracao"] == nac["calibracao"] and r["municipios_total"] == len(nac["municipios"])
+    assert "municipios" not in r and r["natureza"] == "inferido"
+    rota = api.get(f"/api/v1/ixps/{code}/influencia", params={"date": ctx["date"]}, headers=ALLOWED).json()
+    t = call(srv, "ixp_influencia", {"code": code.upper(), "limit": 2})
+    muns = rota["ptt"]["municipios_parcela"]
+    assert t["ixp"] == code and t["ptt"]["municipios_total"] == len(muns) and len(t["ptt"]["municipios_parcela"]) == min(2, len(muns))
+    maiores = sorted((a for a, _ in muns.values()), reverse=True)[:2]
+    assert sorted((a for a, _ in t["ptt"]["municipios_parcela"].values()), reverse=True) == maiores
+    assert set(t["municipios_nomes"]) <= set(t["ptt"]["municipios_parcela"]) and t["ptt"]["p50_km"] == rota["ptt"]["p50_km"]
+    ibge, linha = next(iter(nac["municipios"].items()))
+    m = call(srv, "ixp_influencia", {"ibge": ibge})
+    assert [m["acessos"], m["atribuidos"], m["n_efetivo"]] == linha[:3] and list(m["fora"]) == nac["campos_fora"] and list(m["fora"].values()) == linha[3]
+    assert [[p["ixp"], p["parcela"]] for p in m["ptts"]] == linha[4] and m["nome"]
+    texto = json.dumps([r, t, m])
+    assert '"cnpj"' not in texto and "grp_" not in texto
+    with pytest.raises(ToolError, match="Código de PTT desconhecido"):
+        call(srv, "ixp_influencia", {"code": "zz"})
+    with pytest.raises(ToolError, match="sem acessos repartidos"):
+        call(srv, "ixp_influencia", {"ibge": "0000000"})
 
 
 def test_get_prefix_por_ip_e_get_uf_sem_argumento_batem_com_as_rotas(srv, api, ctx):
@@ -464,7 +493,7 @@ def test_nomes_por_dominio_e_aliases_ocultos(srv):
     dominios = ("asn_", "ixp_", "rota_", "operadora_", "municipio_", "uf_", "outorga_", "infra_", "historico_", "geo_", "cdn_", "facility_", "grupo_")
     fora = sorted(n for n in visiveis if not n.startswith(dominios) and n not in {"query", "describe_schema", "viz"})
     assert fora == [], f"tool visível sem nome de domínio: {fora}"
-    assert len(visiveis) <= 59, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia)
+    assert len(visiveis) <= 60, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia; +1: ixp_influencia)
     todas = set(srv.mcp._tool_manager._tools)
     assert set(srv.mcp.ocultas) == todas - visiveis
     for antigo in sorted(srv.mcp.ocultas):
@@ -539,9 +568,10 @@ def test_instrucoes_nao_aumentaram(srv):
     """Tetos de tamanho para as instruções e as descrições das tools (tokens que o cliente paga em toda sessão)."""
     # +tabela dos 40 códigos de PTT e as 49 collections do
     # `query`, que os modelos menores não achavam; em troca as descrições das tools caíram de ~42 mil para ~11 mil caracteres (teto do total abaixo)
-    assert len(srv.mcp.instructions) <= 6500
+    # +100: a regra 5 distingue ixp_influencia (acessos repartidos, estimado) de ixp_area_influencia (alcance observado)
+    assert len(srv.mcp.instructions) <= 6600
     descricoes = sum(len(srv.mcp._tool_manager._tools[n].description or "") for n in tools_of(srv))
-    assert len(srv.mcp.instructions) + descricoes <= 18200, descricoes
+    assert len(srv.mcp.instructions) + descricoes <= 18550, descricoes      # +350: ixp_influencia e a regra 5 que a distingue de ixp_area_influencia
 
 
 def test_describe_schema_liga_tarefas_e_collections_a_tools(srv):

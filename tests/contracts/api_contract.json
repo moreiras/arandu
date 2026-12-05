@@ -1655,21 +1655,9 @@
   },
   "GET /api/v1/ixps/area-influencia": {
    "chaves": [
-    "campos_municipio",
-    "faixas",
-    "fontes",
-    "limites",
-    "metodo",
-    "municipios",
-    "natureza",
-    "ptts",
-    "ptts_com_pix_aproximado",
-    "rotulo_visao",
-    "snapshot_date",
-    "total",
-    "visao"
+    "detail"
    ],
-   "status": 200,
+   "status": 404,
    "tipo": "objeto"
   },
   "GET /api/v1/ixps/estimated-users": {
@@ -1677,6 +1665,26 @@
     "afi",
     "ixps",
     "snapshot_date"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/ixps/influencia": {
+   "chaves": [
+    "calibracao",
+    "campos_fora",
+    "campos_municipio",
+    "fontes",
+    "insumos",
+    "limites",
+    "metodo",
+    "metodo_versao",
+    "municipios",
+    "natureza",
+    "parametros",
+    "ptts",
+    "snapshot_date",
+    "totais"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -1711,7 +1719,8 @@
     "snapshot_date",
     "totais",
     "uf",
-    "visoes"
+    "visoes",
+    "visoes_aposentadas"
    ],
    "status": 200,
    "tipo": "objeto"
@@ -1784,6 +1793,26 @@
   "GET /api/v1/ixps/{code}/hilbert/v6": {
    "chaves": [
     "all"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/ixps/{code}/influencia": {
+   "chaves": [
+    "calibracao",
+    "campos_fora",
+    "fontes",
+    "insumos",
+    "ixp",
+    "limites",
+    "metodo",
+    "metodo_versao",
+    "municipios_nomes",
+    "natureza",
+    "parametros",
+    "ptt",
+    "snapshot_date",
+    "totais"
    ],
    "status": 200,
    "tipo": "objeto"

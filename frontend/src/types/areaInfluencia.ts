@@ -28,6 +28,8 @@ export interface AreaInfluenciaPtt extends AreaInfluenciaMeta {
   ixp: string; nome: string; uf: string; pix: AreaInfluenciaPix
   totais: Partial<Record<VisaoArea, AreaInfluenciaTotais>>
   visoes: Partial<Record<VisaoAreaPtt, AreaInfluenciaVisao | null>>
+  /** Snapshots com a influência estimada: as visões de influência provável saem do documento e são listadas aqui. */
+  visoes_aposentadas?: VisaoArea[]
   /** IBGE → "Nome/UF" dos municípios das listas. */
   municipios_nomes: Record<string, string>
 }
