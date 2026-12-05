@@ -258,7 +258,7 @@ export const VERBETES: Verbete[] = [
     veja: ['fora-do-ixbr', 'numero-efetivo-de-ptts', 'medido-sobre-explicado', 'acesso', 'grupo-economico'] },
   { id: 'fora-do-ixbr', termo: 'Fora do IX.br', categoria: 'interconexao',
     definicao: 'A parte dos acessos de banda larga fixa que o modelo de influência estimada não liga a nenhum PTT do IX.br, por falta de caminho observável pelos PTTs.',
-    noSite: 'Soma quatro motivos: operadora sem ASN ligado a ela nem ao grupo econômico; ASN sem prefixo anunciado na tabela global; prefixo que não aparece em nenhum PTT; conteúdo ausente em todos os PTTs onde a operadora aparece. A expressão descreve o roteamento observado e não avalia a operadora.',
+    noSite: 'Soma quatro motivos: operadora sem rede própria identificada; rede que não anuncia endereços na Internet; endereços que a operadora não anuncia em nenhum PTT; conteúdo ausente dos PTTs em que a operadora está. A expressão descreve o roteamento observado e não avalia a operadora.',
     link: { to: '/ixps', rotulo: 'PTTs (aba Influência estimada)' },
     veja: ['acesso-atribuido', 'originador', 'cdn'] },
   { id: 'numero-efetivo-de-ptts', termo: 'Número efetivo de PTTs', categoria: 'interconexao',

@@ -18,19 +18,27 @@ const n = (v: number) => v.toLocaleString('pt-BR')
 /** Os quatro motivos de "fora do IX.br", na ordem em que a API os publica quando `campos_fora` falta. */
 export const MOTIVOS_FORA: MotivoFora[] = ['sem_asn', 'sem_espaco_anunciado', 'prefixo_fora_dos_ptts', 'conteudo_sem_ptt_viavel']
 export const ROTULO_MOTIVO_FORA: Record<MotivoFora, string> = {
-  sem_asn: 'Operadora sem ASN ligado a ela nem ao grupo econômico',
-  sem_espaco_anunciado: 'ASN sem prefixo anunciado na tabela global',
-  prefixo_fora_dos_ptts: 'Prefixo que não aparece em nenhum PTT',
-  conteudo_sem_ptt_viavel: 'Conteúdo sem PTT viável',
+  sem_asn: 'Operadora sem rede própria identificada',
+  sem_espaco_anunciado: 'Rede que não anuncia endereços na Internet',
+  prefixo_fora_dos_ptts: 'Endereços que a operadora não anuncia em nenhum PTT',
+  conteudo_sem_ptt_viavel: 'Conteúdo ausente dos PTTs em que a operadora está',
 }
 export const ROTULO_MOTIVO_FORA_CURTO: Record<MotivoFora, string> = {
-  sem_asn: 'sem ASN', sem_espaco_anunciado: 'sem espaço anunciado', prefixo_fora_dos_ptts: 'prefixo fora dos PTTs', conteudo_sem_ptt_viavel: 'conteúdo sem PTT viável',
+  sem_asn: 'sem rede identificada', sem_espaco_anunciado: 'rede sem anúncio', prefixo_fora_dos_ptts: 'endereços fora dos PTTs', conteudo_sem_ptt_viavel: 'conteúdo ausente dos PTTs dela',
 }
+/** Forma em frase, depois de "O motivo mais comum é". */
 const CAUSA_MOTIVO: Record<MotivoFora, string> = {
-  sem_asn: 'a operadora não ter ASN ligado a ela nem ao grupo econômico',
-  sem_espaco_anunciado: 'o ASN da operadora não anunciar prefixo na tabela global',
-  prefixo_fora_dos_ptts: 'o prefixo da operadora não aparecer em nenhum PTT',
-  conteudo_sem_ptt_viavel: 'o conteúdo não estar em nenhum PTT onde a operadora aparece',
+  sem_asn: 'a operadora não ter rede própria identificada',
+  sem_espaco_anunciado: 'a rede da operadora não anunciar endereços na Internet',
+  prefixo_fora_dos_ptts: 'a operadora não anunciar parte dos endereços em nenhum PTT',
+  conteudo_sem_ptt_viavel: 'o conteúdo estar ausente dos PTTs em que a operadora está',
+}
+/** Explicação de cada motivo no "Como ler", com um exemplo. */
+export const EXPLICACAO_MOTIVO_FORA: Record<MotivoFora, string> = {
+  sem_asn: 'A operadora declara acessos à Anatel, mas o sistema não encontra um ASN dela nem do grupo econômico dela. Sem ASN, não há como ver por onde o tráfego dela passa. Exemplo: uma operadora pequena que contrata a Internet de um provedor maior e não tem número de sistema autônomo próprio.',
+  sem_espaco_anunciado: 'A operadora tem ASN, mas ele não origina nenhum prefixo na tabela global de rotas. Exemplo: um ASN registrado em nome da operadora que, na data do snapshot, não aparece como origem de nenhum prefixo.',
+  prefixo_fora_dos_ptts: 'A operadora anuncia parte dos endereços nos PTTs e parte não. Os assinantes dos endereços que não aparecem ficam fora. Exemplo: uma operadora que anuncia em um PTT só os prefixos da região dele.',
+  conteudo_sem_ptt_viavel: 'O tráfego com um provedor de conteúdo só passa por um PTT em que os dois estão. Exemplo: a operadora anuncia os prefixos só em um PTT regional, e um serviço de vídeo não está nele. O tráfego entre os dois não tem como passar pelo IX.br. Vale também quando o conteúdo está no PTT e a operadora bloqueia ali a troca com ele.',
 }
 
 /** Rótulos das chaves de `metodo` (texto da API) no "Como ler"; chave nova aparece com o próprio nome. */

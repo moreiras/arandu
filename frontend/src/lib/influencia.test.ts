@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { COR_SEM_DADO } from '../components/maps/coresCoropletico'
 import { INFLUENCIA_NACIONAL, INFLUENCIA_PTT, INFLUENCIA_PTT_VAZIO } from '../features/ptt/influencia.fixture'
 import {
-  concentracao, expressaoFora, expressaoParcela, expressaoPrincipalInfluencia, faixaRazao, foraDoIxbr, formatarRazao, frasesInfluenciaNacional, frasesInfluenciaPtt,
-  lerMunicipios, MATIZES_INFLUENCIA, matizesInfluencia, nivelConcentracao, parcelaFora, parcelasDoPtt, pctFracao, principaisPorPtt, rotuloMunicipio, rotulosClasses,
+  concentracao, EXPLICACAO_MOTIVO_FORA, expressaoFora, expressaoParcela, expressaoPrincipalInfluencia, faixaRazao, foraDoIxbr, formatarRazao, frasesInfluenciaNacional, frasesInfluenciaPtt,
+  lerMunicipios, MATIZES_INFLUENCIA, MOTIVOS_FORA, ROTULO_MOTIVO_FORA, ROTULO_MOTIVO_FORA_CURTO, matizesInfluencia, nivelConcentracao, parcelaFora, parcelasDoPtt, pctFracao, principaisPorPtt, rotuloMunicipio, rotulosClasses,
   semCarga, TONS_FORA, TONS_PARCELA,
 } from './influencia'
 
@@ -86,7 +86,7 @@ describe('formatação e frases', () => {
 
   it('tooltip do município com PTTs e motivos', () => {
     const t = rotuloMunicipio('Arandurápolis', 'SP', muns.get('9900001'), INFLUENCIA_NACIONAL.ptts)
-    expect(t).toBe('Arandurápolis/SP: 5.000 acessos, 70% atribuídos a PTTs; PTTs: Arandurápolis 60%, Tupãnópolis 10%; fora do IX.br: prefixo fora dos PTTs 22%, sem ASN 4%, conteúdo sem PTT viável 3%, sem espaço anunciado 1%')
+    expect(t).toBe('Arandurápolis/SP: 5.000 acessos, 70% atribuídos a PTTs; PTTs: Arandurápolis 60%, Tupãnópolis 10%; fora do IX.br: endereços fora dos PTTs 22%, sem rede identificada 4%, conteúdo ausente dos PTTs dela 3%, rede sem anúncio 1%')
     expect(rotuloMunicipio('X', 'AC', undefined, {})).toBe('X/AC: sem acessos de banda larga fixa no SICI')
   })
 
@@ -94,7 +94,7 @@ describe('formatação e frases', () => {
     const f = frasesInfluenciaNacional(INFLUENCIA_NACIONAL, muns)
     const t = f.map((x) => x.texto).join(' ')
     expect(t).toContain('Dos 10.000 acessos de banda larga fixa declarados ao SICI (mês 2026-09), o modelo atribui 6.000 (60%) a algum PTT do IX.br.')
-    expect(t).toContain('Ficam fora do IX.br 40% dos acessos. O motivo mais comum é o prefixo da operadora não aparecer em nenhum PTT (30% de todos os acessos).')
+    expect(t).toContain('Ficam fora do IX.br 40% dos acessos. O motivo mais comum é a operadora não anunciar parte dos endereços em nenhum PTT (30% de todos os acessos).')
     expect(t).toContain('O PTT com mais acessos atribuídos é o de Arandurápolis/SP, com 4.000 (66,7% dos atribuídos). Ele é o PTT principal de 1 dos 3 municípios')
     expect(t).toContain('3 dos 4 PTTs recebem algum acesso no modelo.')
     expect(t).not.toMatch(/[—–]|\(s\)/)
@@ -109,5 +109,16 @@ describe('formatação e frases', () => {
     expect(t).toContain('o medido equivale a 1,6 vez o explicado')
     expect(semCarga(INFLUENCIA_PTT_VAZIO.ptt)).toBe(true)
     expect(frasesInfluenciaPtt(INFLUENCIA_PTT_VAZIO)).toEqual([{ id: 'vazio', texto: 'O modelo não atribui nenhum acesso de banda larga fixa ao PTT Curumim.' }])
+  })
+})
+
+describe('rótulos dos motivos de fora do IX.br', () => {
+  it('os dicionários cobrem as quatro chaves, com texto não vazio', () => {
+    const chaves = ['sem_asn', 'sem_espaco_anunciado', 'prefixo_fora_dos_ptts', 'conteudo_sem_ptt_viavel']
+    expect([...MOTIVOS_FORA].sort()).toEqual([...chaves].sort())
+    for (const dic of [ROTULO_MOTIVO_FORA, ROTULO_MOTIVO_FORA_CURTO, EXPLICACAO_MOTIVO_FORA]) {
+      expect(Object.keys(dic).sort()).toEqual([...chaves].sort())
+      for (const k of chaves) expect((dic as Record<string, string>)[k].length).toBeGreaterThan(0)
+    }
   })
 })
