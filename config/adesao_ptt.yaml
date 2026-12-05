@@ -1,0 +1,19 @@
+# Parâmetros dos participantes diretos por distância (produto `adesao_ptt`). São fixos: mudança aqui muda a série, suba
+# `metodo_versao` e registre no CHANGELOG.
+
+metodo_versao: 1
+
+# A unidade é o grupo econômico: `grupo` (membros fortes e prováveis) ou `forte` (só fortes). Quem não tem grupo é a própria raiz
+# de CNPJ. A versão só com vínculos fortes sai ao lado, em `fortes`.
+vinculo: grupo
+
+# O município atendido mais próximo do PTT só conta se tiver pelo menos esta parcela dos acessos do grupo: evita que um punhado
+# de acessos distantes da operação defina a distância.
+parcela_minima_municipio: 0.01
+
+# Limites superiores, em km, das faixas de distância (a última faixa é aberta) e eixo da curva acumulada dos diretos.
+faixas_km: [25, 50, 100, 200, 400, 800, 1600]
+perfil_km: [0, 10, 25, 50, 75, 100, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 4000]
+
+# Quantos grupos sem sessão, os mais próximos, a lista nominal de cada PTT guarda.
+lista_max: 300
