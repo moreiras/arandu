@@ -1,5 +1,10 @@
 # Notas de versão
 
+## v2.2.95 (curva de alcance, 2026-12-05)
+
+- **Página do PTT, curva de alcance:** os rótulos "P50" e "P80" das linhas de referência eram desenhados sobre o título do gráfico. O
+  gráfico ganhou margem acima para eles.
+
 ## v2.2.94 (verificação pós-implantação com certificado e e2e local, 2026-12-05)
 
 - **`post-deploy-check` com certificado TLS de cliente:** `POST_DEPLOY_CERT` e `POST_DEPLOY_CERT_KEY`, no ambiente ou no `.env` (ou
