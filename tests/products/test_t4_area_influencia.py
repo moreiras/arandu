@@ -59,7 +59,7 @@ def test_snapshot_sem_o_arquivo_da_204_com_opcional_e_404_sem_ele_e_nunca_calcul
     assert api.get("/api/v1/ixps/area-influencia", headers=ALLOWED).status_code == 404
 
 
-def test_potencial_usa_o_raio_unico_mediana_da_mediana_das_operadoras_do_alcance_dos_diretos(api, pipeline):
+def test_potencial_sem_adesao_usa_o_raio_unico_mediana_da_mediana_das_operadoras_do_alcance_dos_diretos(api, pipeline, monkeypatch):
     import statistics
 
     base, _ = pipeline
@@ -67,6 +67,11 @@ def test_potencial_usa_o_raio_unico_mediana_da_mediana_das_operadoras_do_alcance
     medianas = [p["visoes"]["alcance_diretos"]["mediana_operadora_km"] for p in d["ptts"].values() if (p["visoes"].get("alcance_diretos") or {}).get("mediana_operadora_km") is not None]
     assert medianas, "o dataset sintético precisa ter alcance_diretos"
     code = next(iter(d["ptts"]))
+    store = api.app.state.store
+    servico = store._ixp_potencial
+    monkeypatch.setattr(store, "adesao_doc", lambda d: None)                          # sem o produto de grupos com sessão própria o raio é o nacional
+    monkeypatch.setattr(servico, "_raio_potencial_cache", {})
+    monkeypatch.setattr(servico, "_ixp_potential_cache", {})
     j = api.get(f"/api/v1/ixps/{code}/potential", headers=ALLOWED).json()
     assert j["raio_origem"] == "mediana_operadora_alcance_diretos" and j["raio_km"] == round(statistics.median(medianas), 1)
     outro = next(c for c in d["ptts"] if c != code)
@@ -79,6 +84,7 @@ def test_potencial_sem_area_de_influencia_mantem_80_km_e_diz_a_origem(api, pipel
     store = api.app.state.store
     servico = store._ixp_potencial
     monkeypatch.setattr(store, "area_influencia_doc", lambda d: None)
+    monkeypatch.setattr(store, "adesao_doc", lambda d: None)
     monkeypatch.setattr(servico, "_raio_potencial_cache", {})
     monkeypatch.setattr(servico, "_ixp_potential_cache", {})
     j = api.get(f"/api/v1/ixps/{code}/potential", headers=ALLOWED).json()

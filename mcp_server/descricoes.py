@@ -111,6 +111,10 @@ DESCRICOES: dict[str, str] = {
         'Acessos SICI repartidos entre os PTTs pelo roteamento observado (estimado, não é tráfego medido) e o que fica fora do IX.br. Sem argumento, o '
         'país; code, um PTT; ibge, um município. Args: code, ibge, limit.'
     ),
+    'ixp_adesao': (
+        'Grupos econômicos com sessão no route server de cada PTT, por distância (contagem medida, não previsão) e, com lista=true, os sem sessão do mais '
+        'próximo ao mais distante. Sem argumento, todos os PTTs; code, um PTT. Args: code, lista, situacao, limit, offset.'
+    ),
     'ixp_communities': (
         'Communities dos route servers do IX.br: significado e quem usa. community exata (ex.: "65535:666") ou busca q '
         '(trecho, rótulo ou ASN-alvo de "não exportar para"). Args: community, q, ixp, classe.'
@@ -135,7 +139,7 @@ DESCRICOES: dict[str, str] = {
         ' Args: code.'
     ),
     'ixp_potencial': (
-        'Indicadores de potencial de um PTT: ASes a ≤ raio_km (único e nacional) que não participam, prefixos e usuários do potencial. Raio livre:'
+        'Indicadores de potencial de um PTT: ASes a ≤ raio_km (P80 dos diretos do PTT, ou nacional) que não participam, prefixos e usuários do potencial. Raio livre:'
         ' ixp_proximos. Args: code.'
     ),
     'ixp_proximos': (

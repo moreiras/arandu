@@ -27,6 +27,14 @@ class TerritorioRepo(ArtifactRepo):
         """`territorio/influencia_ptt.json.gz`: influência estimada dos PTTs (acessos do SICI repartidos entre os PTTs) e o índice por município."""
         return self.ler(date_str, "territorio/influencia_ptt.json.gz")
 
+    def adesao_doc(self, date_str: str) -> Optional[dict]:
+        """`territorio/adesao_ptt.json.gz`: grupos com sessão própria em cada PTT, por distância (contagens, sem nome de ninguém)."""
+        return self.ler(date_str, "territorio/adesao_ptt.json.gz")
+
+    def adesao_grupos_doc(self, date_str: str) -> Optional[dict]:
+        """`territorio/adesao_ptt_grupos.json.gz`: por PTT, os grupos econômicos sem sessão mais próximos (com `cnpj` e `empresa`)."""
+        return self.ler(date_str, "territorio/adesao_ptt_grupos.json.gz")
+
     def regiao_doc(self, date_str: str) -> Optional[dict]:
         """`territorio/regiao.json.gz`: ASNs por município e a tabela de fatos por ASN."""
         return self.ler(date_str, "territorio/regiao.json.gz")

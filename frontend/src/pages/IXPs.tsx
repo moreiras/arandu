@@ -7,6 +7,7 @@ import { useActiveDate } from '../hooks/useSnapshot'
 import { IXPTable } from '../components/tables/IXPTable'
 import { ExternalIXPTable } from '../components/tables/ExternalIXPTable'
 import { SummaryTable } from '../components/tables/SummaryTable'
+import { AdesaoNacionalSecao } from '../features/ptt/AdesaoNacional'
 import { AreaInfluenciaAbas } from '../features/ptt/AreaInfluenciaAbas'
 import type { IXPIndexEntry, ExternalIXPIndexEntry, SnapshotSummary } from '../types/api'
 import { CoberturaIxbr } from '../features/panorama/CoberturaIxbr'
@@ -165,6 +166,8 @@ function IXPsLista() {
           <AreaInfluenciaAbas ixps={ixps} date={date ?? undefined} />
         )}
       </div>
+
+      {!loadingIXPs && <AdesaoNacionalSecao />}
 
       {summary?.global_table && summary?.ixp_aggregate && (
         <SummaryTable

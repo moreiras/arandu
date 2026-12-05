@@ -52,6 +52,7 @@ OVERRIDE = {
     "ixp_portas": lambda c: {"code": c["ext_code"]},
     "ixp_area_influencia": lambda c: {"code": c["code"]},
     "ixp_influencia": lambda c: {"code": c["code"]},
+    "ixp_adesao": lambda c: {"code": c["code"], "lista": True},
     "asn_peering": lambda c: {"asn": int(c["asn"])},
     "asn_bloqueios": lambda c: {"asn": int(c["asn_bloqueios"])},
     "asn_radar": lambda c: {"asn": int(c["asn_radar"])},

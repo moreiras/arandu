@@ -333,6 +333,12 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `meses[AAAA-MM].codigo / tamanho / resumo` | dict | Código da publicação (muda se o arquivo é republicado, o que dispara novo download), tamanho do zip e a contagem da leitura (linhas, linhas de telecom, segmentos, empresas, células). | — | — |
 | `resumo` | dict | Meses cobertos, mês inicial e final, quantos arquivos foram baixados nesta execução e o total de reclamações de telecom. | — | — |
 
+### [curada_adesao_ptt](fontes/curada_adesao_ptt.md) — Parâmetros dos grupos com sessão própria por distância (config/adesao_ptt.yaml)
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `vinculo / parcela_minima_municipio / faixas_km / perfil_km / lista_max` | str / float / list / int | Parâmetros do método (nível de vínculo, parcela mínima, faixas de distância, eixo da curva acumulada, tamanho da lista nominal). | — | adesao_ptt → territorio/adesao_ptt.json.gz#parametros |
+
 ### [curada_area_influencia](fontes/curada_area_influencia.md) — Parâmetros da influência estimada dos PTTs (config/area_influencia.yaml)
 
 | Campo | Tipo | Significado | Tratamento | Publicado em |
@@ -834,6 +840,17 @@ Todos os campos declarados no catálogo, por fonte e por produto. `⚠️` marca
 | `feodo_total_mundo / feodo_online_mundo / feodo_asns_br / feodo_c2_br` | int | Totais da lista no mundo e no Brasil. | — | abuso_agregado → abuso_agregado/asns.json.gz#feodo_total_mundo; abuso_agregado → abuso_agregado/asns.json.gz#feodo_online_mundo; abuso_agregado → abuso_agregado/asns.json.gz#feodo_asns_br; abuso_agregado → abuso_agregado/asns.json.gz#feodo_c2_br |
 | `fonte / urlhaus / limites / coletado_em` | dict | Fonte e licença, estado do URLhaus (indisponível), limitações e instante da coleta. | — | abuso_agregado → abuso_agregado/asns.json.gz#fonte; abuso_agregado → abuso_agregado/asns.json.gz#urlhaus; abuso_agregado → abuso_agregado/asns.json.gz#limites; abuso_agregado → abuso_agregado/asns.json.gz#coletado_em |
 | `snapshot_date / generated_at` | str | Data do snapshot e instante UTC de geração. | — | abuso_agregado → abuso_agregado/asns.json.gz#snapshot_date; abuso_agregado → abuso_agregado/asns.json.gz#generated_at |
+
+### [adesao_ptt](produtos/adesao_ptt.md) — Grupos com sessão própria nos PTTs do IX.br, por distância
+
+| Campo | Tipo | Significado | Tratamento | Publicado em |
+|---|---|---|---|---|
+| `ptts[code]` | dict | Por PTT com PIX posicionado e sessões lidas, o nome, a UF, o número de membros e de CDNs da lista presentes; as sessões (ASNs vizinhos diretos do route server, os de grupos com acessos declarados, os sem acessos declarados e quantos grupos têm sessão); a distância dos grupos com sessão (P50, P80 e P90 em km, pelo município atendido mais próximo e pela mediana dos acessos); a curva acumulada (`perfil`, fração dos grupos com sessão até cada distância, nas duas medidas); e as faixas de distância, cada uma com os grupos e a situação deles (com sessão, por terceiros, sessão em outro PTT, em nenhum PTT, sem ASN). | MEDIDO e INFERIDO. A sessão vem do route server; a distância é em linha reta do centroide do município ao PIX mais próximo do PTT; o grupo econômico é inferido e tem grau. O grupo entra na faixa da distância do município atendido mais próximo que tenha a parcela mínima de seus acessos. Nenhum nome ou CNPJ neste arquivo, só contagens. | adesao_ptt → territorio/adesao_ptt.json.gz#ptts |
+| `ptts[code].fortes` | dict | As mesmas contagens (grupos com sessão, distância e faixas) só com vínculo de fato e de grau forte, para comparar com a versão que inclui os vínculos prováveis. | — | adesao_ptt → territorio/adesao_ptt.json.gz#ptts |
+| `totais` | dict | Grupos e acessos considerados no país, grupos e acessos sem ASN (não têm como abrir sessão), grupos com sessão em algum PTT, acessos em municípios sem centroide e, em `fortes`, as contagens principais só com vínculo forte. | MEDIDO e INFERIDO, como em `ptts`. | adesao_ptt → territorio/adesao_ptt.json.gz#totais |
+| `parametros / metodo_versao / situacoes / insumos` | dict / int / list | Os parâmetros usados (de `config/adesao_ptt.yaml`), a versão do método, a ordem das situações e o que havia de cada insumo opcional na data (grupos econômicos, CDNs, PTTs com sessões lidas). | — | adesao_ptt → territorio/adesao_ptt.json.gz#parametros; adesao_ptt → territorio/adesao_ptt.json.gz#metodo_versao; adesao_ptt → territorio/adesao_ptt.json.gz#situacoes; adesao_ptt → territorio/adesao_ptt.json.gz#insumos |
+| `metodo / limites / fontes / natureza / snapshot_date / generated_at` | dict / list / str | O método em texto, os limites, as fontes (com o mês do SICI) e o rótulo de natureza. | — | adesao_ptt → territorio/adesao_ptt.json.gz#metodo; adesao_ptt → territorio/adesao_ptt.json.gz#limites; adesao_ptt → territorio/adesao_ptt.json.gz#fontes; adesao_ptt → territorio/adesao_ptt.json.gz#natureza; adesao_ptt → territorio/adesao_ptt.json.gz#snapshot_date; adesao_ptt → territorio/adesao_ptt.json.gz#generated_at |
+| `ptts[code]` | dict | Segundo arquivo. Por PTT, o total de grupos sem sessão (por terceiros, sessão em outro PTT ou em nenhum PTT) e a lista dos mais próximos, ordenada por distância e depois por acessos, até `lista_max`. Cada linha traz o CNPJ e o nome da empresa de maior número de acessos do grupo, quantas empresas e ASNs (até 20) o grupo reúne, os acessos, a distância do município mais próximo e a mediana, a situação e se o vínculo é só provável. | MEDIDO e INFERIDO. Traz `cnpj` e `empresa`, por isso fica sujeito à regra de pessoa natural da publicação (empresário individual e MEI saem pelo nome fantasia ou pelo rótulo "Empresário individual", com o CNPJ mascarado). | adesao_ptt → territorio/adesao_ptt_grupos.json.gz#ptts |
 
 ### [area_influencia_ptt](produtos/area_influencia_ptt.md) — Área de influência observada dos PTTs do IX.br
 

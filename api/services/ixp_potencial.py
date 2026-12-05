@@ -20,6 +20,10 @@ from api.store import IXP_POTENTIAL_PROXIMITY_KM, _collapsed_nets, _space_gap_un
 
 RAIO_ORIGEM_MEDIANA = "mediana_operadora_alcance_diretos"
 RAIO_ORIGEM_PADRAO = "padrao_80km"
+RAIO_ORIGEM_DIRETOS_DO_PTT = "p80_diretos_do_ptt"
+#: com menos grupos com sessão o P80 da distância não diz nada do PTT: vale o raio nacional
+MIN_GRUPOS_RAIO_PROPRIO = 5
+RAIO_MINIMO_KM = 25.0
 
 
 class IxpPotencialService:
@@ -332,14 +336,21 @@ class IxpPotencialService:
                 return [(coords["lat"], coords["lon"])]
         return []
 
-    def raio_potencial(self, date_str: str) -> tuple[float, str]:
-        """Raio único do "Potencial" dos PTTs: mediana, entre os PTTs do IX.br, de `mediana_operadora_km` da visão `alcance_diretos` da área de influência.
+    def raio_potencial(self, date_str: str, code: Optional[str] = None) -> tuple[float, str]:
+        """Raio do "Potencial" de um PTT. Devolve `(raio_km, origem)`.
 
-        A visão considera todos os municípios onde atuam as operadoras diretamente conectadas ao PTT (sem descontar PTTs mais próximos),
-        e `mediana_operadora_km` é a distância mediana entre as operadoras, sem ponderar por acessos. O mesmo raio vale para todos os PTTs, para que o potencial seja comparável entre eles.
-        Devolve `(raio_km, origem)`: `mediana_operadora_alcance_diretos`, ou `padrao_80km` (`IXP_POTENTIAL_PROXIMITY_KM`) quando o produto
-        `area_influencia_ptt` não existe na data ou nenhum PTT tem `mediana_operadora_km`. Cacheado por data.
+        Com `adesao_ptt` na data e `code` com pelo menos `MIN_GRUPOS_RAIO_PROPRIO` grupos com sessão: o P80 da distância do município atendido mais próximo desses
+        grupos (`ptts[code].distancia.mais_proximo.p80_km`), no mínimo `RAIO_MINIMO_KM` (`p80_diretos_do_ptt`): até onde chegam, em 80% dos casos, os provedores
+        que já são diretos naquele PTT. Sem isso, o raio único e nacional: mediana, entre os PTTs do IX.br, de `mediana_operadora_km` da visão `alcance_diretos` da
+        área de influência (`mediana_operadora_alcance_diretos`), ou `padrao_80km` (`IXP_POTENTIAL_PROXIMITY_KM`) quando o produto `area_influencia_ptt` não existe na
+        data ou nenhum PTT tem `mediana_operadora_km`. O nacional é cacheado por data; o do PTT é uma leitura do documento já em memória.
         """
+        if code:
+            p = ((self.adesao_doc(date_str) or {}).get("ptts") or {}).get(code.lower()) or {}
+            p80 = (((p.get("distancia") or {}).get("mais_proximo")) or {}).get("p80_km")
+            grupos = (p.get("sessoes") or {}).get("grupos")
+            if isinstance(p80, (int, float)) and isinstance(grupos, int) and grupos >= MIN_GRUPOS_RAIO_PROPRIO:
+                return (max(float(p80), RAIO_MINIMO_KM), RAIO_ORIGEM_DIRETOS_DO_PTT)
         if date_str in self._raio_potencial_cache:
             return self._raio_potencial_cache[date_str]
         doc = self.area_influencia_doc(date_str) or {}
@@ -359,7 +370,7 @@ class IxpPotencialService:
         """Indicadores de potencial de crescimento de um PTT do IX.br (seção
         "Potencial" da página do IXP).
 
-        O raio vem de `raio_potencial` (único e nacional) e fica registrado em `raio_km` e `raio_origem`.
+        O raio vem de `raio_potencial` (o P80 dos diretos do PTT ou, sem ele, o nacional) e fica registrado em `raio_km` e `raio_origem`.
 
         - `nearby_asn_count`: ASes com sede ou prefixos anunciados a até
           `raio_km` de algum PIX do PTT que ainda não
@@ -382,7 +393,7 @@ class IxpPotencialService:
             return None
 
         pix_points = self._ixp_pix_points(date_str, code, ixp_doc)
-        raio_km, raio_origem = self.raio_potencial(date_str)
+        raio_km, raio_origem = self.raio_potencial(date_str, code)
 
         origins_v4 = self._load_origin_prefixes(date_str, code, "v4")
         origins_v6 = self._load_origin_prefixes(date_str, code, "v6")

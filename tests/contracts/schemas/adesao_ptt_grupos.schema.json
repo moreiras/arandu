@@ -1,0 +1,43 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Grupos sem sessão mais próximos de cada PTT do IX.br",
+ "description": "Contrato T3 do artefato publicado territorio/adesao_ptt_grupos.json.gz (produto adesao_ptt). Cada linha traz `cnpj` e `empresa`: o arquivo fica sujeito à regra de pessoa natural da publicação. Campos novos são permitidos, remoção ou mudança de tipo falham.",
+ "type": "object",
+ "required": ["generated_at", "lista_max", "metodo_versao", "natureza", "ptts", "situacoes", "snapshot_date"],
+ "properties": {
+  "snapshot_date": {"type": "string"},
+  "generated_at": {"type": "string"},
+  "natureza": {"const": "inferido"},
+  "metodo_versao": {"type": ["integer", "null"]},
+  "lista_max": {"type": ["integer", "null"], "minimum": 1},
+  "situacoes": {"const": ["por_terceiros", "sessao_em_outro_ptt", "em_nenhum_ptt"]},
+  "ptts": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": ["total", "grupos"],
+    "properties": {
+     "total": {"type": "integer", "minimum": 0},
+     "grupos": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": ["cnpj", "empresa", "empresas", "asns", "acessos", "km_mais_proximo", "km_mediana", "situacao", "vinculo_provavel"],
+       "properties": {
+        "cnpj": {"type": "string", "pattern": "^[0-9]{14}$"},
+        "empresa": {"type": ["string", "null"]},
+        "empresas": {"type": "integer", "minimum": 1},
+        "asns": {"type": "array", "items": {"type": "integer", "minimum": 1}, "maxItems": 20},
+        "acessos": {"type": "integer", "minimum": 1},
+        "km_mais_proximo": {"type": "integer", "minimum": 0},
+        "km_mediana": {"type": "integer", "minimum": 0},
+        "situacao": {"enum": ["por_terceiros", "sessao_em_outro_ptt", "em_nenhum_ptt"]},
+        "vinculo_provavel": {"type": "boolean"}
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,33 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: curada_adesao_ptt
+nome: Parâmetros dos grupos com sessão própria por distância (config/adesao_ptt.yaml)
+tipo: curada
+ativa: true
+arquivo: config/adesao_ptt.yaml
+publicavel: true
+descricao: Parâmetros fixos do produto `adesao_ptt` (nível de vínculo do grupo econômico, parcela mínima dos acessos para um município definir a distância mais próxima,
+  faixas e eixo da curva de distância e tamanho da lista nominal de cada PTT).
+origem:
+  formato: YAML mantido à mão em config/
+  licenca: Curadoria do projeto (parâmetros de método, sem dado de terceiros)
+  uso_comercial: permitido
+  nota: Escolha editorial do mantenedor. Mudança aqui muda a série e sobe `metodo_versao`.
+cadencia:
+  fonte_atualiza: irregular
+  coleta: sob_demanda
+  coleta_atual: sob_demanda
+  frescor_maximo: 800d
+politica_falha: opcional
+entradas: []
+saidas: {}
+chaves:
+- ixp
+campos:
+- nome: vinculo / parcela_minima_municipio / faixas_km / perfil_km / lista_max
+  tipo: str / float / list / int
+  significado: Parâmetros do método (nível de vínculo, parcela mínima, faixas de distância, eixo da curva acumulada, tamanho da lista nominal).
+  publicado_em:
+  - adesao_ptt → territorio/adesao_ptt.json.gz#parametros
+limites: Parâmetros escolhidos por decisão editorial; não são reajustados a cada snapshot.
+retencao:
+  normalizado: git

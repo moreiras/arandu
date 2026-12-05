@@ -331,6 +331,22 @@ def test_arquivos_publicados(mundo):
         assert "privacidade" not in json.loads((base / "published" / T1 / "manifest.json").read_text(encoding="utf-8"))
 
 
+def test_lista_nominal_de_adesao_ptt_traz_os_titulares_e_a_regra_os_alcanca(mundo):
+    """`adesao_ptt_grupos.json.gz` tem `cnpj` e `empresa` por linha: os titulares plantados estão na lista e, no `publicado`, saem pelo rótulo e pela fantasia."""
+    variante, base, titulares = mundo
+    doc = _ler(base / "published" / T1 / "territorio" / "adesao_ptt_grupos.json.gz")
+    nomes = {}
+    for p in doc["ptts"].values():
+        for g in p["grupos"]:
+            nomes.setdefault(g["cnpj"], set()).add(g["empresa"])
+    (asn_a, cnpj_a), (_, cnpj_b) = titulares["a"], titulares["b"]
+    assert cnpj_a in nomes and cnpj_b in nomes, "os titulares plantados não estão na lista: o arquivo não está sendo testado"
+    if variante == "publicado":
+        assert nomes[cnpj_a] == {f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)"} and nomes[cnpj_b] == {FANTASIA_B}
+    else:
+        assert nomes[cnpj_b] == {NOME_B}
+
+
 # ── MCP ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 def _chamadas_mcp(srv, ctx) -> dict[str, tuple[str, dict]]:
@@ -595,4 +611,24 @@ def test_tabela_de_participantes_mascara_nome_e_empresa_de_ei_e_mei(cliente, mun
                 assert (linha["nome"] or "").startswith(esperado), linha["nome"]
                 emp = linha["empresa"]
                 assert emp is None or emp["nome"] is None or emp["nome"].startswith(esperado), emp
+    assert all(visto.values()), visto
+
+
+def test_lista_de_adesao_pela_rest_e_pelo_mcp_mascara_nome_e_empresa_de_ei_e_mei(cliente, srv, mundo):
+    """`/ixps/{code}/adesao/grupos` e a tool `ixp_adesao(lista=True)` servem a lista nominal: o EI sai pelo rótulo e o MEI pela fantasia em todo PTT onde aparecem."""
+    (asn_a, cnpj_a), (_, cnpj_b) = mundo[2]["a"], mundo[2]["b"]
+    rotulo_a = f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)"
+    ptts = [i["code"] for i in cliente.get("/api/v1/ixps", headers=ALLOWED).json()["ixps"]]
+    visto = {cnpj_a: 0, cnpj_b: 0}
+    for code in ptts:
+        r = cliente.get(f"/api/v1/ixps/{code}/adesao/grupos", headers=ALLOWED, params={"limit": 500})
+        if r.status_code != 200:
+            continue
+        assert not _achados(r.text), (code, _achados(r.text))
+        for g in r.json()["grupos"]:
+            if g["cnpj"] in visto:
+                visto[g["cnpj"]] += 1
+                assert (g["empresa"] or "").startswith(rotulo_a if g["cnpj"] == cnpj_a else FANTASIA_B), g["empresa"]
+        m = _run(srv.mcp.call_tool("ixp_adesao", {"code": code, "lista": True, "limit": 300}))
+        assert not _achados(json.dumps(m, default=str, ensure_ascii=False)), code
     assert all(visto.values()), visto

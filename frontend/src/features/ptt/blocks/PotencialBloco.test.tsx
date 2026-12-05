@@ -19,6 +19,14 @@ describe('PotencialBloco', () => {
     expect(c.textContent).not.toContain('80')
   })
 
+  it('raio do próprio PTT: P80 dos grupos com sessão própria, que muda de PTT para PTT', () => {
+    const c = mostrar({ ...base, raio_km: 150.2, raio_origem: 'p80_diretos_do_ptt' })
+    expect(c.textContent).toContain('+ ASes op. perto (150 km)')
+    expect(c.textContent).toMatch(/Esse raio é o P80 da distância dos grupos com sessão própria no próprio PTT/)
+    expect(c.textContent).toMatch(/muda de PTT para PTT/)
+    expect(c.textContent).not.toMatch(/mesmo para todos os PTTs/)
+  })
+
   it('sem área de influência na data, mantém 80 km e diz que é o padrão', () => {
     const c = mostrar({ ...base, raio_km: 80, raio_origem: 'padrao_80km' })
     expect(c.textContent).toContain('(80 km)')

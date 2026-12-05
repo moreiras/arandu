@@ -709,6 +709,12 @@ class Store:
     def influencia_doc(self, date_str: str) -> Optional[dict]:
         return self._territorio.influencia_doc(date_str)
 
+    def adesao_doc(self, date_str: str) -> Optional[dict]:
+        return self._territorio.adesao_doc(date_str)
+
+    def adesao_grupos_doc(self, date_str: str) -> Optional[dict]:
+        return self._territorio.adesao_grupos_doc(date_str)
+
     def regiao_doc(self, date_str: str) -> Optional[dict]:
         return self._territorio.regiao_doc(date_str)
 

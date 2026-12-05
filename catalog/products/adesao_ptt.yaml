@@ -1,0 +1,84 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: adesao_ptt
+nome: Grupos com sessão própria nos PTTs do IX.br, por distância
+descricao: Por PTT, a que distância estão os grupos econômicos das operadoras com acessos de banda larga fixa no SICI que têm sessão própria no route server, e quantos
+  grupos há em cada faixa de distância que ainda não têm sessão ali (com prefixo que chega por outro participante, com sessão só em outro PTT, ou em nenhum PTT). A unidade é o
+  grupo econômico (membros fortes e prováveis; sem grupo, a raiz do CNPJ) e as mesmas contagens só com vínculo forte saem ao lado. Só contagens medidas, sem estimar quantos grupos
+  vão aderir. Os ASNs com sessão que não pertencem a grupo com acessos declarados (conteúdo, trânsito, redes corporativas) são contados à parte. O segundo arquivo traz, por PTT,
+  os grupos sem sessão mais próximos, com CNPJ e nome da empresa.
+modulo: products.adesao_ptt.build
+entradas:
+- source: anatel_sici
+- source: lg_ixbr
+- source: curada_pix
+- source: curada_cdns
+- source: curada_adesao_ptt
+- source: ibge_malha_municipal
+- product: sici
+- product: asn_docs
+- product: ixp_docs
+- product: cdns
+- product: grupos_societarios
+chaves_de_juncao:
+- ibge
+- cnpj
+- asn
+- ixp
+saidas:
+  publicado:
+  - territorio/adesao_ptt.json.gz
+  - territorio/adesao_ptt_grupos.json.gz
+campos:
+- nome: ptts[code]
+  tipo: dict
+  significado: Por PTT com PIX posicionado e sessões lidas, o nome, a UF, o número de membros e de CDNs da lista presentes; as sessões (ASNs vizinhos diretos do route server, os de
+    grupos com acessos declarados, os sem acessos declarados e quantos grupos têm sessão); a distância dos grupos com sessão (P50, P80 e P90 em km, pelo município atendido mais
+    próximo e pela mediana dos acessos); a curva acumulada (`perfil`, fração dos grupos com sessão até cada distância, nas duas medidas); e as faixas de distância, cada uma com
+    os grupos e a situação deles (com sessão, por terceiros, sessão em outro PTT, em nenhum PTT, sem ASN).
+  tratamento: MEDIDO e INFERIDO. A sessão vem do route server; a distância é em linha reta do centroide do município ao PIX mais próximo do PTT; o grupo econômico é inferido e tem
+    grau. O grupo entra na faixa da distância do município atendido mais próximo que tenha a parcela mínima de seus acessos. Nenhum nome ou CNPJ neste arquivo, só contagens.
+  publicado_em:
+  - adesao_ptt → territorio/adesao_ptt.json.gz#ptts
+- nome: ptts[code].fortes
+  tipo: dict
+  significado: As mesmas contagens (grupos com sessão, distância e faixas) só com vínculo de fato e de grau forte, para comparar com a versão que inclui os vínculos prováveis.
+  publicado_em:
+  - adesao_ptt → territorio/adesao_ptt.json.gz#ptts
+- nome: totais
+  tipo: dict
+  significado: Grupos e acessos considerados no país, grupos e acessos sem ASN (não têm como abrir sessão), grupos com sessão em algum PTT, acessos em municípios sem centroide e,
+    em `fortes`, as contagens principais só com vínculo forte.
+  tratamento: MEDIDO e INFERIDO, como em `ptts`.
+  publicado_em:
+  - adesao_ptt → territorio/adesao_ptt.json.gz#totais
+- nome: parametros / metodo_versao / situacoes / insumos
+  tipo: dict / int / list
+  significado: Os parâmetros usados (de `config/adesao_ptt.yaml`), a versão do método, a ordem das situações e o que havia de cada insumo opcional na data (grupos econômicos,
+    CDNs, PTTs com sessões lidas).
+  publicado_em:
+  - adesao_ptt → territorio/adesao_ptt.json.gz#parametros
+  - adesao_ptt → territorio/adesao_ptt.json.gz#metodo_versao
+  - adesao_ptt → territorio/adesao_ptt.json.gz#situacoes
+  - adesao_ptt → territorio/adesao_ptt.json.gz#insumos
+- nome: metodo / limites / fontes / natureza / snapshot_date / generated_at
+  tipo: dict / list / str
+  significado: O método em texto, os limites, as fontes (com o mês do SICI) e o rótulo de natureza.
+  publicado_em:
+  - adesao_ptt → territorio/adesao_ptt.json.gz#metodo
+  - adesao_ptt → territorio/adesao_ptt.json.gz#limites
+  - adesao_ptt → territorio/adesao_ptt.json.gz#fontes
+  - adesao_ptt → territorio/adesao_ptt.json.gz#natureza
+  - adesao_ptt → territorio/adesao_ptt.json.gz#snapshot_date
+  - adesao_ptt → territorio/adesao_ptt.json.gz#generated_at
+- nome: ptts[code]
+  tipo: dict
+  significado: Segundo arquivo. Por PTT, o total de grupos sem sessão (por terceiros, sessão em outro PTT ou em nenhum PTT) e a lista dos mais próximos, ordenada por distância e
+    depois por acessos, até `lista_max`. Cada linha traz o CNPJ e o nome da empresa de maior número de acessos do grupo, quantas empresas e ASNs (até 20) o grupo reúne, os acessos,
+    a distância do município mais próximo e a mediana, a situação e se o vínculo é só provável.
+  tratamento: MEDIDO e INFERIDO. Traz `cnpj` e `empresa`, por isso fica sujeito à regra de pessoa natural da publicação (empresário individual e MEI saem pelo nome fantasia ou pelo
+    rótulo "Empresário individual", com o CNPJ mascarado).
+  publicado_em:
+  - adesao_ptt → territorio/adesao_ptt_grupos.json.gz#ptts
+limites: Só entram como grupo as operadoras com acessos de banda larga fixa declarados ao SICI. O grupo econômico é inferido e tem grau. Sessão própria é a vista no route server;
+  acordo bilateral sem sessão com o route server não aparece. Distância em linha reta do centroide, não de rede. PTT próximo de outro maior recebe nas faixas os grupos da região
+  vizinha. As contagens descrevem a data do snapshot; o produto não estima quantos grupos vão abrir sessão.

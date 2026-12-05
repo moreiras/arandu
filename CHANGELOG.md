@@ -1,5 +1,27 @@
 # Notas de versão
 
+## v2.2.97 (sessões próprias por distância e potencial por PTT, 2026-12-05)
+
+- **Produto novo `adesao_ptt`** (`territorio/adesao_ptt.json.gz` e `territorio/adesao_ptt_grupos.json.gz`): para cada PTT, a que
+  distância estão os grupos econômicos de operadoras do SICI com sessão própria no route server, em duas medidas (município atendido
+  mais próximo e mediana dos acessos), e quantos grupos há em cada faixa de distância por situação: com sessão, só por terceiros, com
+  sessão em outro PTT, em nenhum PTT e sem ASN. Os ASNs com sessão que não têm acessos declarados são contados à parte. A versão só
+  com vínculos fortes sai ao lado. Só contagens medidas: o estudo que antecedeu o produto mostrou que o número esperado de sessões
+  por PTT erra por um fator de 1,7 a 2, e ele não é publicado. Parâmetros em `config/adesao_ptt.yaml`. Snapshots já publicados
+  ganham os arquivos com `python -m products.adesao_ptt.build --retropreencher` (antes do `restart-safe.sh`).
+- **API e MCP:** `GET /api/v1/ixps/adesao`, `GET /api/v1/ixps/{code}/adesao` (abertas, 204 com `?opcional=1`) e
+  `GET /api/v1/ixps/{code}/adesao/grupos` (lista nominal dos grupos sem sessão, do mais próximo ao mais distante; prévia de 100,
+  ampliar ou avançar exige login); tool `ixp_adesao`. Em lista paginada, `offset` maior que zero passa a exigir login, como `page`.
+- **Raio do potencial por PTT:** em `/ixps/{code}/potential` e na tool `ixp_potencial`, o raio deixa de ser único e nacional quando o
+  snapshot tem o produto e o PTT tem pelo menos 5 grupos com sessão: passa a ser o P80 da distância desses grupos (mínimo de 25 km),
+  com `raio_origem = "p80_diretos_do_ptt"`. Os números do potencial mudam nesses PTTs. A primeira consulta de cada snapshot fica
+  mais cara nos PTTs de raio grande (medido no snapshot de 2026-12-01: 11,8 s em São Paulo, 9,0 s em Fortaleza, 1 a 2 s nos demais
+  conferidos); depois vale o cache.
+- **Página do PTT:** a seção "Potencial de crescimento" vira "Sessões próprias por distância e potencial de crescimento", com a
+  curva acumulada, as barras por faixa e situação, a lista nominal e, no fim, os indicadores antigos com o raio usado.
+- **Página dos PTTs:** seção nova "Grupos com sessão própria, por distância". Na influência estimada, os nomes dos PTTs da tabela e
+  da legenda do mapa viram links, e o seletor de PTT do mapa fica em ordem alfabética, no padrão visual dos demais.
+
 ## v2.2.96 (motivos de "fora do IX.br" mais claros, 2026-12-05)
 
 - **Influência estimada, motivos de "fora do IX.br":** os quatro rótulos passam a dizer quem está ausente de onde ("Operadora sem rede

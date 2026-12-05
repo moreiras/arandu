@@ -1,0 +1,122 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Grupos com sessão própria nos PTTs do IX.br, por distância",
+ "description": "Contrato T3 do artefato publicado territorio/adesao_ptt.json.gz (produto adesao_ptt). Escrito à mão a partir do build e conferido com o dataset sintético; campos novos são permitidos, remoção ou mudança de tipo falham. Só contagens: nenhum campo traz CNPJ, grupo ou nome de operadora.",
+ "type": "object",
+ "required": ["fontes", "generated_at", "insumos", "limites", "metodo", "metodo_versao", "natureza", "parametros", "ptts", "situacoes", "snapshot_date", "totais"],
+ "$defs": {
+  "contagem": {"type": "integer", "minimum": 0},
+  "km": {"type": ["integer", "null"], "minimum": 0},
+  "fracao": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+  "percentis": {
+   "type": "object",
+   "required": ["p50_km", "p80_km", "p90_km"],
+   "properties": {"p50_km": {"$ref": "#/$defs/km"}, "p80_km": {"$ref": "#/$defs/km"}, "p90_km": {"$ref": "#/$defs/km"}}
+  },
+  "distancia": {
+   "type": "object",
+   "required": ["mais_proximo", "mediana"],
+   "properties": {"mais_proximo": {"$ref": "#/$defs/percentis"}, "mediana": {"$ref": "#/$defs/percentis"}}
+  },
+  "faixas": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": ["de_km", "ate_km", "grupos", "com_sessao", "por_terceiros", "sessao_em_outro_ptt", "em_nenhum_ptt", "sem_asn"],
+    "properties": {
+     "de_km": {"$ref": "#/$defs/contagem"},
+     "ate_km": {"type": ["integer", "null"], "minimum": 1},
+     "grupos": {"$ref": "#/$defs/contagem"},
+     "com_sessao": {"$ref": "#/$defs/contagem"},
+     "por_terceiros": {"$ref": "#/$defs/contagem"},
+     "sessao_em_outro_ptt": {"$ref": "#/$defs/contagem"},
+     "em_nenhum_ptt": {"$ref": "#/$defs/contagem"},
+     "sem_asn": {"$ref": "#/$defs/contagem"}
+    }
+   }
+  }
+ },
+ "properties": {
+  "snapshot_date": {"type": "string"},
+  "generated_at": {"type": "string"},
+  "natureza": {"const": "inferido"},
+  "metodo_versao": {"type": ["integer", "null"]},
+  "limites": {"type": "array", "items": {"type": "string"}},
+  "metodo": {"type": "object", "additionalProperties": {"type": "string"}},
+  "situacoes": {"const": ["com_sessao", "por_terceiros", "sessao_em_outro_ptt", "em_nenhum_ptt", "sem_asn"]},
+  "parametros": {
+   "type": "object",
+   "required": ["vinculo", "parcela_minima_municipio", "faixas_km", "perfil_km", "lista_max"],
+   "properties": {
+    "vinculo": {"enum": ["grupo", "forte"]},
+    "parcela_minima_municipio": {"type": "number", "minimum": 0, "maximum": 1},
+    "faixas_km": {"type": "array", "items": {"type": "number"}},
+    "perfil_km": {"type": "array", "items": {"type": "number"}},
+    "lista_max": {"$ref": "#/$defs/contagem"}
+   }
+  },
+  "fontes": {"type": "object", "required": ["sici"], "properties": {"sici": {"type": ["string", "null"]}}},
+  "insumos": {
+   "type": "object",
+   "required": ["grupos_societarios", "cdns", "ptts_com_sessoes"],
+   "properties": {"grupos_societarios": {"type": "boolean"}, "cdns": {"type": "boolean"}, "ptts_com_sessoes": {"$ref": "#/$defs/contagem"}}
+  },
+  "totais": {
+   "type": "object",
+   "required": ["grupos", "acessos", "grupos_sem_asn", "acessos_sem_asn", "grupos_com_sessao_em_algum_ptt", "acessos_sem_centroide", "fortes"],
+   "properties": {
+    "grupos": {"$ref": "#/$defs/contagem"},
+    "acessos": {"$ref": "#/$defs/contagem"},
+    "grupos_sem_asn": {"$ref": "#/$defs/contagem"},
+    "acessos_sem_asn": {"$ref": "#/$defs/contagem"},
+    "grupos_com_sessao_em_algum_ptt": {"$ref": "#/$defs/contagem"},
+    "acessos_sem_centroide": {"$ref": "#/$defs/contagem"},
+    "fortes": {
+     "type": "object",
+     "required": ["grupos", "grupos_sem_asn", "grupos_com_sessao_em_algum_ptt"],
+     "additionalProperties": {"$ref": "#/$defs/contagem"}
+    }
+   }
+  },
+  "ptts": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": ["nome", "uf", "membros", "cdns", "sessoes", "distancia", "perfil", "faixas", "fortes"],
+    "properties": {
+     "nome": {"type": "string"},
+     "uf": {"type": ["string", "null"]},
+     "membros": {"$ref": "#/$defs/contagem"},
+     "cdns": {"$ref": "#/$defs/contagem"},
+     "sessoes": {
+      "type": "object",
+      "required": ["asns", "asns_de_grupos_com_acessos", "asns_sem_acessos_declarados", "grupos"],
+      "properties": {
+       "asns": {"$ref": "#/$defs/contagem"},
+       "asns_de_grupos_com_acessos": {"$ref": "#/$defs/contagem"},
+       "asns_sem_acessos_declarados": {"$ref": "#/$defs/contagem"},
+       "grupos": {"$ref": "#/$defs/contagem"}
+      }
+     },
+     "distancia": {"$ref": "#/$defs/distancia"},
+     "perfil": {
+      "type": "object",
+      "required": ["km", "mais_proximo", "mediana"],
+      "properties": {
+       "km": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+       "mais_proximo": {"type": "array", "items": {"$ref": "#/$defs/fracao"}},
+       "mediana": {"type": "array", "items": {"$ref": "#/$defs/fracao"}}
+      }
+     },
+     "faixas": {"$ref": "#/$defs/faixas"},
+     "fortes": {
+      "type": "object",
+      "required": ["grupos", "distancia", "faixas"],
+      "properties": {"grupos": {"$ref": "#/$defs/contagem"}, "distancia": {"$ref": "#/$defs/distancia"}, "faixas": {"$ref": "#/$defs/faixas"}}
+     }
+    }
+   }
+  }
+ }
+}

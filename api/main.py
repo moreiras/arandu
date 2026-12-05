@@ -96,6 +96,7 @@ from api.routes import contratos as contratos_routes
 from api.routes import exposicao as exposicao_routes
 from api.routes import area_influencia as area_influencia_routes
 from api.routes import influencia as influencia_routes
+from api.routes import adesao as adesao_routes
 from core.common import app_version, data_dir
 
 _log = logging.getLogger("arandurape")
@@ -565,6 +566,7 @@ app.include_router(historico.router, prefix="/api/v1", tags=["historico"])      
 app.include_router(snapshots.router, prefix="/api/v1", tags=["snapshots"])
 app.include_router(area_influencia_routes.router, prefix="/api/v1", tags=["ixps"])      # antes de ixps: /ixps/area-influencia não pode cair em /ixps/{code}
 app.include_router(influencia_routes.router, prefix="/api/v1", tags=["ixps"])      # antes de ixps: /ixps/influencia não pode cair em /ixps/{code}
+app.include_router(adesao_routes.router, prefix="/api/v1", tags=["ixps"])      # antes de ixps: /ixps/adesao não pode cair em /ixps/{code}
 app.include_router(ixps.router, prefix="/api/v1", tags=["ixps"])
 app.include_router(ixp_geo.router, prefix="/api/v1", tags=["ixps"])
 app.include_router(external_ixps.router, prefix="/api/v1", tags=["external-ixps"])

@@ -906,6 +906,24 @@
    ],
    "tipo": "objeto"
   },
+  "ixp_adesao": {
+   "chaves": [
+    "code",
+    "fontes",
+    "grupos",
+    "insumos",
+    "limites",
+    "lista_total",
+    "metodo",
+    "metodo_versao",
+    "natureza",
+    "parametros",
+    "ptt",
+    "situacoes",
+    "snapshot_date"
+   ],
+   "tipo": "objeto"
+  },
   "ixp_area_influencia": {
    "chaves": [
     "faixas",
@@ -1707,6 +1725,17 @@
     "limit",
     "lon",
     "raio_km"
+   ]
+  },
+  "ixp_adesao": {
+   "obrigatorios": [],
+   "parametros": [
+    "code",
+    "date",
+    "limit",
+    "lista",
+    "offset",
+    "situacao"
    ]
   },
   "ixp_area_influencia": {
