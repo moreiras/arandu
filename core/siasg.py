@@ -27,6 +27,7 @@ OBJETO_MAX = 300
 FORMATO_COMPRA = 2                                      # formato do detalhe da contratação guardado (`compra_compacta`); o anterior não tinha `v`
 ESFERAS = {"F": "federal", "E": "estadual", "M": "municipal", "D": "distrital"}
 CANCELADO = "Cancelado"
+SEM_SIGILO = "compra sem sigilo"
 LICENCA = "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada"   # nenhuma política acessível no portal; informação pública é regra e sigilo é exceção (LAI)
 
 
@@ -83,14 +84,10 @@ def objeto_resumido(objeto: Optional[str]) -> str:
 
 
 def _estimado_publico(d: dict) -> Optional[float]:
-    """Valor total estimado, só se o orçamento não é sigiloso: sem a descrição "Não" (ou, sem descrição nem código, sem marca de sigilo) o valor não é guardado."""
-    desc = (d.get("orcamentoSigilosoDescricao") or "").strip().lower()
-    if desc:
-        if not desc.startswith(("não", "nao")):
-            return None
-    elif d.get("orcamentoSigilosoCodigo") is not None:
-        return None
-    return numero(d.get("valorTotalEstimado"))
+    """Valor total estimado, só quando a fonte diz que a compra não tem sigilo de orçamento (`orcamentoSigilosoDescricao` = "Compra sem sigilo", código 1, visto em resposta real de
+    2026-12-05). Qualquer outro valor, ou a falta do campo, e o estimado não é guardado: na dúvida, vale o sigilo."""
+    desc = " ".join((d.get("orcamentoSigilosoDescricao") or "").lower().split())
+    return numero(d.get("valorTotalEstimado")) if desc == SEM_SIGILO else None
 
 
 def compra_compacta(d: dict, lida_em: str) -> dict:

@@ -289,7 +289,7 @@ def test_item_guarda_o_valor_unitario_homologado():
 def test_compra_compacta_guarda_objeto_inteiro_srp_valores_situacao_e_formato():
     objeto = "Link  dedicado\n" + "x" * 500
     c = siasg.compra_compacta({"objetoCompra": objeto, "srp": True, "valorTotalEstimado": 100.0, "valorTotalHomologado": 90.5, "situacaoCompraNomePncp": "Divulgada no PNCP",
-                               "orcamentoSigilosoDescricao": "Não"}, "2026-12-05")
+                               "orcamentoSigilosoCodigo": 1, "orcamentoSigilosoDescricao": "Compra sem sigilo"}, "2026-12-05")
     assert c["objeto"] == " ".join(objeto.split()) and len(c["objeto"]) > siasg.OBJETO_MAX and "…" not in c["objeto"]
     assert c["srp"] is True and c["estimado"] == 100.0 and c["homologado"] == 90.5 and c["situacao"] == "Divulgada no PNCP" and c["v"] == siasg.FORMATO_COMPRA == 2
     vazio = siasg.compra_compacta({}, "2026-12-05")
@@ -297,9 +297,8 @@ def test_compra_compacta_guarda_objeto_inteiro_srp_valores_situacao_e_formato():
 
 
 def test_valor_estimado_de_orcamento_sigiloso_nao_e_guardado():
-    for extra in ({"orcamentoSigilosoDescricao": "Sim"}, {"orcamentoSigilosoCodigo": 1}):
+    for extra in ({"orcamentoSigilosoCodigo": 2, "orcamentoSigilosoDescricao": "Compra totalmente sigilosa"}, {"orcamentoSigilosoCodigo": 1}, {}):
         assert siasg.compra_compacta({"valorTotalEstimado": 100.0, **extra}, "2026-12-05")["estimado"] is None
-    assert siasg.compra_compacta({"valorTotalEstimado": 100.0}, "2026-12-05")["estimado"] == 100.0       # sem marca de sigilo na resposta
 
 
 def test_objeto_resumido_nao_mexe_no_que_ja_vem_curto_ou_truncado():
