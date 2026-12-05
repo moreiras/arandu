@@ -20398,7 +20398,7 @@
       "pesada": false,
       "replay": true,
       "replay_se_publicado": "contratos/servicos.json.gz",
-      "memoria_mb": 600,
+      "memoria_mb": 500,
       "continua": false,
       "destinos": [],
       "aceita_force": true,

@@ -349,6 +349,15 @@ def _acessos_sici(municipios: dict) -> tuple[dict[str, dict[str, int]], dict[int
     return {r: dict(v) for r, v in acessos.items()}, do_sici, nome_de
 
 
+def _nomes_publicados(base: Path, date_str: str) -> dict[str, str]:
+    """Nome da empresa por raiz, o mesmo que o produto `contratos` publicou (`contratos/operadoras.json.gz`, que roda antes). Evita reabrir o cadastro inteiro da Receita
+    (`receita_cnpj.json.gz` ocupa perto de 2 GiB em memória, medido em 2026-12-05); só na falta do arquivo publicado é que se recorre a ele."""
+    ops = carregar_json_gz(published_path(base, date_str) / "contratos" / "operadoras.json.gz")
+    if ops and ops.get("operadoras"):
+        return {r: o["nome"] for r, o in ops["operadoras"].items() if o.get("nome")}
+    return _nomes(base, date_str)
+
+
 def publicar_contratos_servicos(base: Path, date_str: str, log, par: Optional[dict] = None) -> dict:
     par = par or carregar_parametros()
     doc = carregar_json_gz(normalized_path(base, date_str, "summary") / "siasg_contratos.json.gz")
@@ -374,7 +383,7 @@ def publicar_contratos_servicos(base: Path, date_str: str, log, par: Optional[di
         fam = [d.get(f) or {} for f in ("v6", "v4")]
         if any("asn_direct" in f for f in fam):
             diretos[e["code"]] = {int(a) for f in fam for a in f.get("asn_direct") or []}
-    nomes = {**{r: n for r, n in nome_sici.items() if r in raizes}, **_nomes(base, date_str)}      # a Receita primeiro; o SICI só onde ela não traz razão (empresário individual)
+    nomes = {**{r: n for r, n in nome_sici.items() if r in raizes}, **_nomes_publicados(base, date_str)}      # a Receita primeiro; o SICI só onde ela não traz razão (empresário individual)
     servicos, ufs, cobertura = calcular(doc, nomes, grupos_doc, dict(asns_raiz), diretos, acessos, par)
     insumos = {"grupos_societarios": bool((grupos_doc or {}).get("grupos")), "asns_de_raizes_fornecedoras": sum(1 for r in raizes if asns_raiz.get(r)), "ptts_com_sessoes": len(diretos),
                "sici": bool(sici.get("municipios")), "sici_mes_referencia": sici.get("mes_referencia")}

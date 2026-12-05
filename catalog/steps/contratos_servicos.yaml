@@ -4,7 +4,7 @@ nome: Contratos públicos de telecom por classe de serviço, UF, região e esfer
 ordem: -41
 modulo: products.contratos_servicos.build
 aceita_force: true
-memoria_mb: 600   # estimativa: o normalizado de siasg_contratos e os documentos de ASN ficam em memória; medir no snapshot real e ajustar
+memoria_mb: 500   # pico de 357 MiB medido no snapshot real (2026-12-01), com folga
 produtos:
 - contratos_servicos
 depois_de:
