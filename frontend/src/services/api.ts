@@ -1,4 +1,5 @@
 import type { AreaInfluenciaNacional, AreaInfluenciaPtt, VisaoArea } from '../types/areaInfluencia'
+import type { InfluenciaNacional, InfluenciaPtt } from '../types/influencia'
 import type { BrasilIndicadores,
   Limites,
   HealthResponse,
@@ -1039,6 +1040,19 @@ export function fetchAreaInfluenciaPtt(code: string, date?: string): Promise<Are
 }
 export function fetchAreaInfluenciaNacional(visao: VisaoArea, date?: string): Promise<AreaInfluenciaNacional> {
   return get('/api/v1/ixps/area-influencia', { date, visao, esquema: ESQUEMA_AREA_INFLUENCIA, opcional: true })
+}
+
+/** "Não encontrado" (204 pedido com `opcional`, ou 404) vira `null`: o snapshot não tem o dado, o que não é erro. */
+const semDado = <T,>(p: Promise<T>): Promise<T | null> => p.catch((e: unknown) => {
+  if (e instanceof Error && /^HTTP 404\b/.test(e.message)) return null
+  throw e
+})
+// Influência estimada dos PTTs (repartição dos acessos do SICI entre os PTTs). Snapshot anterior ao modelo: 204, que vira `null`.
+export function fetchInfluenciaNacional(date?: string): Promise<InfluenciaNacional | null> {
+  return semDado(get<InfluenciaNacional>('/api/v1/ixps/influencia', { date, opcional: true }))
+}
+export function fetchInfluenciaPtt(code: string, date?: string): Promise<InfluenciaPtt | null> {
+  return semDado(get<InfluenciaPtt>(`/api/v1/ixps/${code}/influencia`, { date, opcional: true }))
 }
 
 export function fetchTerritorioMapa(indicador: string, date?: string): Promise<TerritorioMapa> {

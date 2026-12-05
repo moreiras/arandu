@@ -7,40 +7,59 @@ import { lazy, Suspense, useId, useMemo, useRef, useState, type KeyboardEvent } 
 import { useNavigate } from 'react-router-dom'
 import { ComoLer } from '../../components/ui/ComoLer'
 import { IXPVoronoiMap } from '../../components/maps/IXPVoronoiMap'
-import { useAreaInfluenciaNacional } from '../../hooks/entidades'
+import { useAreaInfluenciaNacional, useInfluenciaNacional } from '../../hooks/entidades'
 import { corPtt, expressaoPrincipal, formatarKm, matizesPorPtt, ROTULO_FAIXA, ROTULO_FAIXA_CURTO, ROTULO_VISAO, type Faixa } from '../../lib/areaInfluencia'
 import { palavra } from '../../lib/sintese'
 import type { IXPIndexEntry } from '../../types/api'
 import type { AreaInfluenciaNacional, VisaoArea } from '../../types/areaInfluencia'
+import type { InfluenciaNacional as InfluenciaNacionalDados } from '../../types/influencia'
 import { TrafegoPttsGrafico } from './TrafegoPttsGrafico'
 
 const Coropletico = lazy(() => import('../../components/maps/Coropletico').then((m) => ({ default: m.Coropletico })))
+const InfluenciaNacional = lazy(() => import('./InfluenciaNacional').then((m) => ({ default: m.InfluenciaNacional })))
 const n = (v: number) => v.toLocaleString('pt-BR')
 
-export type AbaMapa = 'todos' | 'diretos' | 'voronoi' | 'trafego'
-/** As abas na ordem de exibição; a primeira é a que abre. */
+export type AbaMapa = 'influencia' | 'todos' | 'diretos' | 'voronoi' | 'trafego'
+/** As abas dos snapshots anteriores à influência estimada, na ordem de exibição; a primeira é a que abre. */
 export const ABAS_MAPA: Array<{ id: AbaMapa; rotulo: string }> = [
   { id: 'todos', rotulo: 'Área de influência total' },
   { id: 'diretos', rotulo: 'Só diretamente conectados' },
   { id: 'voronoi', rotulo: 'Áreas geométricas (Voronoi)' },
   { id: 'trafego', rotulo: 'Tráfego' },
 ]
+/** As abas dos snapshots com a influência estimada: ela substitui as visões "todos" e "diretos", que esses snapshots não têm. */
+export const ABAS_MAPA_INFLUENCIA: Array<{ id: AbaMapa; rotulo: string }> = [
+  { id: 'influencia', rotulo: 'Influência estimada' },
+  { id: 'voronoi', rotulo: 'Áreas geométricas (Voronoi)' },
+  { id: 'trafego', rotulo: 'Tráfego' },
+]
 const TONS_LEGENDA: Record<Faixa, string> = { 1: 'hsl(0, 0%, 30%)', 2: 'hsl(0, 0%, 55%)', 3: 'hsl(0, 0%, 80%)' }
+const Esqueleto = () => <div className="h-[520px] animate-pulse rounded-lg bg-gray-100" role="status" aria-label="Carregando o mapa" />
 
 /**
- * Bloco do mapa da página /ixps com quatro abas: a área de influência observada com todos os ASNs que anunciam no PTT, só com os diretamente conectados,
- * as áreas geométricas (Voronoi, o PTT mais próximo em linha reta) e o tráfego semanal por PTT (gráfico de barras). Só a aba aberta monta o conteúdo. Teclado: setas, Home e End movem o foco e abrem a aba.
+ * Bloco do mapa da página /ixps em abas. Com a influência estimada no snapshot: ela (a que abre), as áreas geométricas (Voronoi, o PTT
+ * mais próximo em linha reta) e o tráfego semanal por PTT. Sem ela (snapshots anteriores): a área de influência observada com todos os
+ * ASNs que anunciam no PTT, só com os diretamente conectados, o Voronoi e o tráfego. Só a aba aberta monta o conteúdo. Teclado: setas,
+ * Home e End movem o foco e abrem a aba.
  */
 export function AreaInfluenciaAbas({ ixps, date }: { ixps: IXPIndexEntry[]; date?: string }) {
-  const [aba, setAba] = useState<AbaMapa>('todos')
+  const q = useInfluenciaNacional()
+  // Enquanto não se sabe se o snapshot tem o modelo, as abas esperam: abrir as antigas e trocar depois mudaria a aba sob o leitor.
+  if (q.data === undefined && !q.isError) return <div data-testid="mapa-ptts-abas"><Esqueleto /></div>
+  const influencia = q.data ?? null
+  return <Abas key={influencia ? 'nova' : 'antiga'} abas={influencia ? ABAS_MAPA_INFLUENCIA : ABAS_MAPA} ixps={ixps} date={date} influencia={influencia} />
+}
+
+function Abas({ abas, ixps, date, influencia }: { abas: Array<{ id: AbaMapa; rotulo: string }>; ixps: IXPIndexEntry[]; date?: string; influencia: InfluenciaNacionalDados | null }) {
+  const [aba, setAba] = useState<AbaMapa>(abas[0].id)
   const base = useId()
   const refs = useRef<Record<string, HTMLButtonElement | null>>({})
 
   const aoTecla = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
-    const destino = e.key === 'ArrowRight' ? (i + 1) % ABAS_MAPA.length : e.key === 'ArrowLeft' ? (i + ABAS_MAPA.length - 1) % ABAS_MAPA.length : e.key === 'Home' ? 0 : e.key === 'End' ? ABAS_MAPA.length - 1 : null
+    const destino = e.key === 'ArrowRight' ? (i + 1) % abas.length : e.key === 'ArrowLeft' ? (i + abas.length - 1) % abas.length : e.key === 'Home' ? 0 : e.key === 'End' ? abas.length - 1 : null
     if (destino === null) return
     e.preventDefault()
-    const id = ABAS_MAPA[destino].id
+    const id = abas[destino].id
     setAba(id)
     refs.current[id]?.focus()
   }
@@ -48,7 +67,7 @@ export function AreaInfluenciaAbas({ ixps, date }: { ixps: IXPIndexEntry[]; date
   return (
     <div className="space-y-3" data-testid="mapa-ptts-abas">
       <div role="tablist" aria-label="Áreas e tráfego dos PTTs" className="flex flex-wrap gap-1 border-b border-gray-200">
-        {ABAS_MAPA.map((a, i) => (
+        {abas.map((a, i) => (
           <button key={a.id} id={`${base}-aba-${a.id}`} ref={(el) => { refs.current[a.id] = el }} type="button" role="tab" aria-selected={aba === a.id} aria-controls={`${base}-painel-${a.id}`}
             tabIndex={aba === a.id ? 0 : -1} onClick={() => setAba(a.id)} onKeyDown={(e) => aoTecla(e, i)}
             className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${aba === a.id ? 'border-primario-600 font-medium text-primario-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}>
@@ -56,7 +75,7 @@ export function AreaInfluenciaAbas({ ixps, date }: { ixps: IXPIndexEntry[]; date
           </button>
         ))}
       </div>
-      {ABAS_MAPA.map((a) => aba === a.id && (
+      {abas.map((a) => aba === a.id && (
         <div key={a.id} id={`${base}-painel-${a.id}`} role="tabpanel" aria-labelledby={`${base}-aba-${a.id}`} tabIndex={0} className="space-y-2">
           {a.id === 'trafego'
             ? <TrafegoPttsGrafico ixps={ixps} />
@@ -67,6 +86,8 @@ export function AreaInfluenciaAbas({ ixps, date }: { ixps: IXPIndexEntry[]; date
                 <IXPVoronoiMap ixps={ixps} date={date} />
               </>
             )
+            : a.id === 'influencia'
+            ? influencia && <Suspense fallback={<Esqueleto />}><InfluenciaNacional d={influencia} /></Suspense>
             : <AreaInfluenciaNacionalMapa visao={a.id} />}
         </div>
       ))}
@@ -77,7 +98,7 @@ export function AreaInfluenciaAbas({ ixps, date }: { ixps: IXPIndexEntry[]; date
 function AreaInfluenciaNacionalMapa({ visao }: { visao: VisaoArea }) {
   const navigate = useNavigate()
   const q = useAreaInfluenciaNacional(visao)
-  if (q.isLoading) return <div className="h-[520px] animate-pulse rounded-lg bg-gray-100" role="status" aria-label="Carregando o mapa" />
+  if (q.isLoading) return <Esqueleto />
   if (q.isError || !q.data) return <p className="text-sm text-gray-600" data-testid="area-nacional-vazia">A área de influência observada não foi calculada para este snapshot.</p>
   return <Mapa d={q.data} navegar={(ibge) => navigate(`/municipio/${ibge}`)} />
 }

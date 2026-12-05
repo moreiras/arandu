@@ -10,10 +10,12 @@ import { Kpi } from '../../../components/ui/Kpi'
 import { ResumoEmTexto, type FraseResumo } from '../../../components/ui/ResumoEmTexto'
 import { GrupoFontes } from '../../../components/ui/FontesEDatas'
 import { COR_PIX, COR_PIX_CONTORNO, COR_SEM_DADO } from '../../../components/maps/coresCoropletico'
-import { useAreaInfluenciaPtt, useCentroides } from '../../../hooks/entidades'
+import { useAreaInfluenciaPtt, useCentroides, useInfluenciaPtt } from '../../../hooks/entidades'
 import { ehAlcance, expressaoFaixas, formatarKm, frasesArea, frasesAlcance, pct, ROTULO_FAIXA, ROTULO_FAIXA_CURTO, ROTULO_VISAO_PTT, TONS_UM_MATIZ, VISOES_PTT, type Faixa } from '../../../lib/areaInfluencia'
 import { palavra } from '../../../lib/sintese'
 import type { AreaInfluenciaPtt, AreaInfluenciaVisao, VisaoAreaPtt } from '../../../types/areaInfluencia'
+import type { InfluenciaPtt } from '../../../types/influencia'
+import { InfluenciaPttVisao } from './InfluenciaPttVisao'
 import type { BlocoProps } from '../../entidade/registry'
 import type { PttCtx } from '../contexto'
 
@@ -24,35 +26,68 @@ const POR_PAGINA = 50
 const n = (v: number) => v.toLocaleString('pt-BR')
 const FONTE = 'SICI (Anatel) e looking glass do IX.br'
 
-/** Bloco "Área de influência observada" da página de PTT: onde atuam as operadoras que aparecem no PTT, por acessos do SICI. */
+/** Visões do bloco: a influência estimada (snapshots com o modelo) e as da área observada. */
+type VisaoBloco = 'influencia' | VisaoAreaPtt
+const ROTULO_INFLUENCIA = 'Influência estimada'
+
+/**
+ * Bloco "Área de influência" da página de PTT. Com o modelo no snapshot, abre na influência estimada (os acessos do SICI repartidos entre
+ * os PTTs), seguida das visões de alcance; as de influência provável (`diretos`, `todos`) só aparecem quando o documento antigo as traz.
+ */
 export function AreaInfluenciaBloco({ dados }: BlocoProps<PttCtx>) {
-  const q = useAreaInfluenciaPtt(dados.code)
-  if (q.isLoading) return <p className="text-sm text-gray-500" role="status">Carregando a área de influência…</p>
-  if (q.isError || !q.data) return <p className="text-sm text-gray-600">A área de influência deste PTT não foi calculada para este snapshot.</p>
-  return <Corpo d={q.data} />
+  const qa = useAreaInfluenciaPtt(dados.code)
+  const qi = useInfluenciaPtt(dados.code)
+  if (qa.isLoading || qi.isLoading) return <p className="text-sm text-gray-500" role="status">Carregando a área de influência…</p>
+  const area = qa.isError ? null : qa.data ?? null
+  const influencia = qi.isError ? null : qi.data ?? null
+  if (!area && !influencia) return <p className="text-sm text-gray-600">A área de influência deste PTT não foi calculada para este snapshot.</p>
+  return <Corpo area={area} influencia={influencia} />
 }
 
-function Seletor({ visao, aoMudar, disponiveis }: { visao: VisaoAreaPtt; aoMudar: (v: VisaoAreaPtt) => void; disponiveis: Record<VisaoAreaPtt, boolean> }) {
+/** Visões que o documento traz: as aposentadas só quando o documento antigo as tem; as de alcance sempre que há documento. */
+export function visoesDoBloco(area: AreaInfluenciaPtt | null, temInfluencia: boolean): VisaoBloco[] {
+  const aposentadas = new Set<string>(area?.visoes_aposentadas ?? [])
+  const antigas = area ? VISOES_PTT.filter((v) => (ehAlcance(v) || v in area.visoes) && !aposentadas.has(v)) : []
+  return [...(temInfluencia ? ['influencia' as const] : []), ...antigas]
+}
+
+function Seletor({ visao, aoMudar, opcoes }: { visao: VisaoBloco; aoMudar: (v: VisaoBloco) => void; opcoes: Array<{ id: VisaoBloco; rotulo: string; disponivel: boolean }> }) {
   return (
     <div role="group" aria-label="Visão da área de influência" className="inline-flex flex-wrap overflow-hidden rounded-md border border-gray-200 text-xs" data-testid="seletor-visao">
-      {VISOES_PTT.map((v) => (
-        <button key={v} type="button" aria-pressed={v === visao} onClick={() => aoMudar(v)}
-          className={`px-3 py-1.5 ${v === visao ? 'bg-primario-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>
-          {ROTULO_VISAO_PTT[v]}{disponiveis[v] ? '' : ' (sem dados)'}
+      {opcoes.map((o) => (
+        <button key={o.id} type="button" aria-pressed={o.id === visao} onClick={() => aoMudar(o.id)}
+          className={`px-3 py-1.5 ${o.id === visao ? 'bg-primario-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>
+          {o.rotulo}{o.disponivel ? '' : ' (sem dados)'}
         </button>
       ))}
     </div>
   )
 }
 
-function Corpo({ d }: { d: AreaInfluenciaPtt }) {
+function Corpo({ area, influencia }: { area: AreaInfluenciaPtt | null; influencia: InfluenciaPtt | null }) {
+  const visoes = visoesDoBloco(area, !!influencia)
+  const opcoes = visoes.map((v) => v === 'influencia'
+    ? { id: v, rotulo: ROTULO_INFLUENCIA, disponivel: true }
+    : { id: v, rotulo: ROTULO_VISAO_PTT[v], disponivel: !!area?.visoes[v] })
+  const [visao, setVisao] = useState<VisaoBloco>(() => (influencia ? 'influencia' : (visoes.find((v) => v !== 'influencia' && area?.visoes[v]) ?? visoes[0] ?? 'alcance_todos')))
+  return (
+    <div className="space-y-4" data-testid="area-influencia">
+      {opcoes.length > 1 && <Seletor visao={visao} aoMudar={setVisao} opcoes={opcoes} />}
+      {visao === 'influencia' && influencia
+        ? <InfluenciaPttVisao d={influencia} />
+        : area && visao !== 'influencia' && <CorpoArea d={area} visao={visao} />}
+    </div>
+  )
+}
+
+function CorpoArea({ d, visao }: { d: AreaInfluenciaPtt; visao: VisaoAreaPtt }) {
   const navigate = useNavigate()
   const { data: centroides } = useCentroides()
   const diretos = d.visoes.diretos ?? null
   const todos = d.visoes.todos ?? null
   const alcDiretos = d.visoes.alcance_diretos ?? null
   const alcTodos = d.visoes.alcance_todos ?? null
-  const [visao, setVisao] = useState<VisaoAreaPtt>(VISOES_PTT.find((v) => d.visoes[v]) ?? 'diretos')
+  const aposentadas = (d.visoes_aposentadas ?? []).length > 0
   const atual = d.visoes[visao] ?? null
   const alcance = ehAlcance(visao)
   const mesSici = d.fontes.sici
@@ -77,9 +112,7 @@ function Corpo({ d }: { d: AreaInfluenciaPtt }) {
   }, [centroides, atual, d.pix.pontos])
 
   return (
-    <div className="space-y-4" data-testid="area-influencia">
-      <Seletor visao={visao} aoMudar={setVisao} disponiveis={{ diretos: !!diretos, todos: !!todos, alcance_diretos: !!alcDiretos, alcance_todos: !!alcTodos }} />
-
+    <div className="space-y-4">
       <GrupoFontes snapshot={d.snapshot_date}>
         {atual ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="area-kpis">
@@ -132,16 +165,29 @@ function Corpo({ d }: { d: AreaInfluenciaPtt }) {
       {atual && <TabelaMunicipios visao={atual} nomes={d.municipios_nomes} alcance={alcance} />}
 
       <ComoLer titulo="Como ler a área de influência">
+        {aposentadas ? (
+          <p>
+            A operadora (CNPJ do SICI) enxerga os PTTs onde algum ASN ligado ao seu CNPJ aparece. Um CNPJ com vários ASNs soma os PTTs deles e entra uma vez só.
+          </p>
+        ) : (
+          <p>
+            Cada acesso de banda larga fixa declarado ao SICI, por município e operadora (CNPJ), é atribuído ao PTT mais próximo entre os que a operadora enxerga. A operadora enxerga os PTTs onde algum ASN ligado ao seu CNPJ aparece.
+            Nenhum acesso conta duas vezes: um CNPJ com vários ASNs soma os PTTs deles e entra uma vez só.
+          </p>
+        )}
+        {aposentadas ? (
+          <p>
+            Neste snapshot, a <strong>influência estimada</strong> substitui as duas visões de influência provável, que atribuíam todos os acessos ao PTT mais próximo.
+            “{ROTULO_VISAO_PTT.alcance_diretos}” usa os ASNs com sessão própria no PTT e prefixo próprio visto nele; “{ROTULO_VISAO_PTT.alcance_todos}” inclui também os ASNs que anunciam prefixo próprio pelo PTT sem sessão, levados por outro participante.
+          </p>
+        ) : (
+          <p>
+            As duas visões de <strong>influência provável</strong> fazem essa atribuição: “{ROTULO_VISAO_PTT.diretos}” usa os ASNs com sessão própria no PTT e prefixo próprio visto nele; “{ROTULO_VISAO_PTT.todos}” inclui também os ASNs que anunciam prefixo próprio pelo PTT sem sessão, levados por outro participante.
+            A primeira está contida na segunda, e cada município entra na influência provável do PTT mais próximo da operadora.
+          </p>
+        )}
         <p>
-          Cada acesso de banda larga fixa declarado ao SICI, por município e operadora (CNPJ), é atribuído ao PTT mais próximo entre os que a operadora enxerga. A operadora enxerga os PTTs onde algum ASN ligado ao seu CNPJ aparece.
-          Nenhum acesso conta duas vezes: um CNPJ com vários ASNs soma os PTTs deles e entra uma vez só.
-        </p>
-        <p>
-          As duas visões de <strong>influência provável</strong> fazem essa atribuição: “{ROTULO_VISAO_PTT.diretos}” usa os ASNs com sessão própria no PTT e prefixo próprio visto nele; “{ROTULO_VISAO_PTT.todos}” inclui também os ASNs que anunciam prefixo próprio pelo PTT sem sessão, levados por outro participante.
-          A primeira está contida na segunda, e cada município entra na influência provável do PTT mais próximo da operadora.
-        </p>
-        <p>
-          As duas visões de <strong>alcance</strong> não disputam: “{ROTULO_VISAO_PTT.alcance_diretos}” e “{ROTULO_VISAO_PTT.alcance_todos}” usam as mesmas operadoras das duas primeiras, mas incluem todos os municípios onde elas declaram acessos, mesmo que exista outro PTT mais próximo onde a operadora também está.
+          As duas visões de <strong>alcance</strong> não disputam: “{ROTULO_VISAO_PTT.alcance_diretos}” e “{ROTULO_VISAO_PTT.alcance_todos}” usam {aposentadas ? 'essas operadoras' : 'as mesmas operadoras das duas primeiras'}, mas incluem todos os municípios onde elas declaram acessos, mesmo que exista outro PTT mais próximo onde a operadora também está.
           Por isso um município pode estar no alcance de vários PTTs, o alcance de um PTT contém a influência provável dele, e os acessos do alcance não se somam entre PTTs. Não há exclusão de operadoras.
         </p>
         <p>

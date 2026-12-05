@@ -39,9 +39,10 @@ function montar() {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><AreaInfluenciaAbas ixps={ixps} date="2026-09-20" /></MemoryRouter></QueryClientProvider>)
 }
 
-describe('mapa de /ixps com quatro abas', () => {
+describe('mapa de /ixps com quatro abas (snapshot anterior à influência estimada)', () => {
   it('abas na ordem pedida, como tablist, a primeira aberta e ligada ao painel', async () => {
     montar()
+    await screen.findByRole('tablist')                                            // espera saber que o snapshot não tem a influência estimada (204)
     expect(ABAS_MAPA.map((a) => a.rotulo)).toEqual(['Área de influência total', 'Só diretamente conectados', 'Áreas geométricas (Voronoi)', 'Tráfego'])
     const lista = screen.getByRole('tablist')
     const abas = within(lista).getAllByRole('tab')
@@ -93,7 +94,7 @@ describe('mapa de /ixps com quatro abas', () => {
 
   it('a aba do Voronoi mostra o mapa de antes com os mesmos dados e só um painel fica na página', async () => {
     montar()
-    fireEvent.click(screen.getByRole('tab', { name: 'Áreas geométricas (Voronoi)' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Áreas geométricas (Voronoi)' }))
     expect((await screen.findByTestId('voronoi')).textContent).toBe('voronoi 2 2026-09-20')
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
     expect(screen.queryByTestId('coropletico')).toBeNull()
@@ -102,7 +103,7 @@ describe('mapa de /ixps com quatro abas', () => {
 
   it('a aba Tráfego mostra o gráfico de barras com a tabela de números e conta o PTT sem leitura', async () => {
     montar()
-    fireEvent.click(screen.getByRole('tab', { name: 'Tráfego' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Tráfego' }))
     const painel = await screen.findByTestId('trafego-ptts')
     expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
     expect(screen.queryByTestId('coropletico')).toBeNull()
