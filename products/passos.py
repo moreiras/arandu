@@ -123,7 +123,7 @@ PASSOS: dict[str, Passo] = {p.id: p for p in (
     Passo("abuso_agregado", "abuso_agregado", "Abuso agregado por ASN (Feodo Tracker)", lambda c: publicar_abuso_agregado(c.base, c.date, c.log)),
     Passo("bloqueios", "bloqueios", "Bloqueios e interferência medidos pelo OONI, por ASN", lambda c: publicar_bloqueios(c.base, c.date, c.log)),
     Passo("radar", "radar", "Cloudflare Radar por ASN e UF: IPv6, tráfego, velocidade e eventos de BGP", lambda c: publicar_radar(c.base, c.date, c.log)),
-    Passo("contratos", "contratos", "Contratos públicos (PNCP, Lei 14.133) por operadora e município", lambda c: publicar_contratos(c.base, c.date, c.log)),
+    Passo("contratos", "contratos", "Contratos públicos (Compras.gov.br, Lei 14.133) por operadora e município", lambda c: publicar_contratos(c.base, c.date, c.log)),
     Passo("exposicao", "exposicao", "Exposição de serviços por ASN e UF (contagens do Shodan, com a data da leitura)", lambda c: publicar_exposicao(c.base, c.date, c.log)),
     Passo("instalacoes", "instalacoes", "Instalações do PeeringDB, vínculos, atributos das redes e portas externas", lambda c: publicar_instalacoes(c.base, c.date, c.log)),
 )}

@@ -19,7 +19,7 @@ const grupo = {
   asns: [64500], municipios: [],
   credito_publico: { empresas_com_registro: 1, operacoes: 3, contratado: 1_000_000, desembolsado: 800_000, natureza: 'operações diretas do BNDES' },
   sancoes: { empresas_com_registro: 0, vigentes: 0, futuras: 0, encerradas: 0, natureza: 'registro do órgão sancionador' },
-  contratos: { empresas_lidas: 1, empresas_com_resultado: 1, itens: 4, contratacoes: 3, valor_homologado: 250_000, natureza: 'resultados de itens publicados no PNCP' },
+  contratos: { empresas_lidas: 1, empresas_com_resultado: 1, itens: 4, contratacoes: 3, valor_homologado: 250_000, natureza: 'resultados de itens do Compras.gov.br' },
   limites: 'Soma das empresas do grupo que têm o dado.',
 }
 

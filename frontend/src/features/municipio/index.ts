@@ -69,8 +69,8 @@ def({ id: 'reclamacoes', titulo: 'Reclamações na Anatel', ordem: 37.7, depende
   nota: 'declarado por consumidores, últimos 3 anos da fonte; depende do tamanho da base de clientes; reclamação não é prova de falha', aplicavel: (c) => !!c.reclamacoes, Componente: ReclamacoesMunicipioBloco })
 def({ id: 'consumidor', titulo: 'Reclamações no Consumidor.gov.br', ordem: 37.8, depende: ['useMunicipioPerfil'], fontes: ['consumidor_gov'], selo: 'fato',
   nota: 'reclamações finalizadas, declaradas por consumidores; a cidade é casada ao IBGE pelo nome; só empresas com 5 ou mais reclamações; depende do tamanho da base de clientes', aplicavel: (c) => !!c.consumidor, Componente: ConsumidorMunicipioBloco })
-def({ id: 'contratos', titulo: 'Contratos públicos de operadoras (PNCP)', ordem: 37.9, depende: ['useContratosMunicipio'], fontes: ['siasg_contratos'], selo: 'fato',
-  nota: 'o município é o do órgão comprador, não o local de entrega; resultados de itens publicados no PNCP em rodízio de coleta; não é ranking nem prova de atendimento; licença do portal não verificada', aplicavel: (c) => !!c.contratos, Componente: ContratosMunicipioBloco })
+def({ id: 'contratos', titulo: 'Contratos públicos de operadoras (Compras.gov.br)', ordem: 37.9, depende: ['useContratosMunicipio'], fontes: ['siasg_contratos'], selo: 'fato',
+  nota: 'o município é o do órgão comprador, não o local de entrega; resultados de itens do Compras.gov.br em rodízio de coleta; não é ranking nem prova de atendimento; licença do portal não verificada', aplicavel: (c) => !!c.contratos, Componente: ContratosMunicipioBloco })
 def({ id: 'fust', titulo: 'FUST: compromissos no município', ordem: 37, depende: ['useMunicipioPerfil'], fontes: ['anatel_fust'], selo: 'fato',
   nota: 'cadastro da Anatel: não identifica a empresa executora; o valor é o previsto, não o desembolsado', aplicavel: (c) => !!c.fust, Componente: FustMunicipioBloco })
 def({ id: 'quem-atende', titulo: 'Quem atende no fixo e como se conecta', ordem: 36, depende: ['useMunicipioPerfil', 'useRegiao'], fontes: ['anatel_sici', 'registro_br', 'lg_ixbr', 'peeringdb_ixps'], selo: 'inferido',

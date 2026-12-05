@@ -177,9 +177,9 @@ function Contratos({ dados }: BlocoProps<GrupoCtx>) {
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi rotulo="Itens publicados" valor={n(c.itens)} selo="inferido" fonte="PNCP, empresas do grupo" dataRef={dados.grupo.snapshot_date} /><Kpi rotulo="Contratações" valor={n(c.contratacoes)} selo="inferido" fonte="PNCP, empresas do grupo" dataRef={dados.grupo.snapshot_date} />
-        <Kpi rotulo="Valor homologado" valor={reais(c.valor_homologado)} selo="inferido" fonte="PNCP, empresas do grupo" dataRef={dados.grupo.snapshot_date} />
-        <Kpi rotulo="Empresas lidas no rodízio" valor={`${n(c.empresas_lidas)} de ${n(dados.grupo.empresas)}`} selo="inferido" fonte="PNCP, empresas do grupo" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Itens publicados" valor={n(c.itens)} selo="inferido" fonte="Compras.gov.br, empresas do grupo" dataRef={dados.grupo.snapshot_date} /><Kpi rotulo="Contratações" valor={n(c.contratacoes)} selo="inferido" fonte="Compras.gov.br, empresas do grupo" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Valor homologado" valor={reais(c.valor_homologado)} selo="inferido" fonte="Compras.gov.br, empresas do grupo" dataRef={dados.grupo.snapshot_date} />
+        <Kpi rotulo="Empresas lidas no rodízio" valor={`${n(c.empresas_lidas)} de ${n(dados.grupo.empresas)}`} selo="inferido" fonte="Compras.gov.br, empresas do grupo" dataRef={dados.grupo.snapshot_date} />
       </div>
       <p className="text-xs text-gray-500">{c.natureza}. Empresa ainda não lida pelo rodízio não é empresa sem contratos.</p>
     </div>
@@ -205,8 +205,8 @@ def({ id: 'credito-publico', aba: 'regulatorio', titulo: 'Crédito público (BND
   nota: 'soma das empresas do grupo que têm registro; ausência não é prova de que nunca houve crédito', Componente: Credito })
 def({ id: 'sancoes', aba: 'regulatorio', titulo: 'Sanções (CEIS e CNEP) somadas', ordem: 50, depende: ['useGrupoDetalhe'], fontes: ['cgu_ceis_cnep'], selo: 'fato',
   nota: 'registro do órgão sancionador na data do arquivo da CGU; não é julgamento', Componente: Sancoes })
-def({ id: 'contratos', aba: 'regulatorio', titulo: 'Contratos públicos (PNCP) somados', ordem: 60, depende: ['useGrupoDetalhe'], fontes: ['siasg_contratos'], selo: 'fato',
-  nota: 'resultados de itens publicados no PNCP, em rodízio de leitura; não são contratos assinados nem pagamentos', Componente: Contratos })
+def({ id: 'contratos', aba: 'regulatorio', titulo: 'Contratos públicos (Compras.gov.br) somados', ordem: 60, depende: ['useGrupoDetalhe'], fontes: ['siasg_contratos'], selo: 'fato',
+  nota: 'resultados de itens do Compras.gov.br, em rodízio de leitura; não são contratos assinados nem pagamentos', Componente: Contratos })
 
 def({ id: 'serie-posicao', aba: 'mercado', titulo: 'Posição e evolução no mercado fixo', ordem: 22, depende: ['useGrupoMercado'], fontes: ['anatel_sici', 'receita_socios'], selo: 'inferido',
   nota: 'acessos declarados à Anatel (fato) somados por um agrupamento inferido do quadro societário', Componente: SeriePosicaoBloco })

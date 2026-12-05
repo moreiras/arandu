@@ -3060,7 +3060,7 @@ export interface FinanciamentoOperadora {
   sancoes?: { vigentes: SancaoRegistro[]; futuras: SancaoRegistro[]; encerradas: SancaoRegistro[]; total: number }
 }
 
-// Contratos públicos: resultados de itens publicados no PNCP (Compras.gov.br), coletados em rodízio. Ausência não é zero.
+// Contratos públicos: resultados de itens do Compras.gov.br, coletados em rodízio. Ausência não é zero.
 export interface ContratosCobertura {
   raizes_no_universo: number; raizes_faixa_a: number; raizes_com_leitura: number; raizes_sem_leitura: number; raizes_com_resultado: number; raizes_incompletas: number
   leitura_mais_antiga: string | null; leitura_mais_recente: string | null; janela_inicio: string | null

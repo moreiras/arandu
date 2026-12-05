@@ -34,7 +34,7 @@ function Rodape({ c, nota }: { c: ContratosCabecalho; nota?: string }) {
 }
 
 /**
- * Contratos públicos da operadora: resultados de itens publicados no PNCP, com a data da leitura (rodízio). Sem adjetivo: não é contrato assinado nem pagamento, e raiz sem leitura não aparece
+ * Contratos públicos da operadora: resultados de itens do Compras.gov.br, com a data da leitura (rodízio). Sem adjetivo: não é contrato assinado nem pagamento, e raiz sem leitura não aparece
  * (a API devolve 204). Raiz lida e sem resultado diz isso com a data.
  */
 export function ContratosOperadoraBloco({ dados }: BlocoProps<OperadoraCtx>) {
@@ -49,12 +49,12 @@ export function ContratosOperadoraBloco({ dados }: BlocoProps<OperadoraCtx>) {
       <p className="rounded border border-aviso-200 bg-aviso-50 p-2 text-xs text-aviso-900" data-testid="contratos-aviso">{c.aviso}</p>
       {c.resultado === 'sem_resultado_na_consulta' ? (
         <p data-testid="contratos-vazio">
-          Lido em {dataBr(c.lida_em)}{idade}: o PNCP não devolveu resultado de item para o CNPJ de matriz {c.cnpj_consultado ?? ''} desde {dataBr(c.desde)}. Isso não exclui contratos em nome de filial ou anteriores à Lei 14.133.
+          Lido em {dataBr(c.lida_em)}{idade}: o Compras.gov.br não devolveu resultado de item para o CNPJ de matriz {c.cnpj_consultado ?? ''} desde {dataBr(c.desde)}. Isso não exclui contratos em nome de filial ou anteriores à Lei 14.133.
         </p>
       ) : (
         <>
           <p data-testid="contratos-resumo">
-            {palavra(c.itens, 'Resultado de item publicado', 'Resultados de itens publicados')} no PNCP para o CNPJ de matriz, {palavra(c.itens, 'lido', 'lidos')} em {dataBr(c.lida_em)}{idade}: <span className="tabular-nums">{n(c.itens)}</span> {palavra(c.itens, 'item', 'itens')} em <span className="tabular-nums">{n(c.contratacoes)}</span>{' '}
+            {palavra(c.itens, 'Resultado de item publicado', 'Resultados de itens publicados')} no Compras.gov.br para o CNPJ de matriz, {palavra(c.itens, 'lido', 'lidos')} em {dataBr(c.lida_em)}{idade}: <span className="tabular-nums">{n(c.itens)}</span> {palavra(c.itens, 'item', 'itens')} em <span className="tabular-nums">{n(c.contratacoes)}</span>{' '}
             {palavra(c.contratacoes, 'contratação', 'contratações')} de <span className="tabular-nums">{n(c.orgaos)}</span> {palavra(c.orgaos, 'órgão', 'órgãos')}, entre {dataBr(c.primeiro_resultado)} e {dataBr(c.ultimo_resultado)}, somando <span className="tabular-nums">{reais(c.valor_homologado)}</span>{' '}
             homologados (valor nominal; {n(c.itens_cancelados)} {palavra(c.itens_cancelados, 'item cancelado fica', 'itens cancelados ficam')} fora da soma).
             {c.incompleto ? ' A leitura foi cortada pelo limite de páginas: o total pode ser maior.' : ''}
@@ -65,7 +65,7 @@ export function ContratosOperadoraBloco({ dados }: BlocoProps<OperadoraCtx>) {
               <tbody>{(c.por_ano ?? []).map((a) => <tr key={a.ano} className="border-t border-gray-100"><td className="py-1 pr-3">{a.ano}</td><td className="pr-3 text-right tabular-nums">{n(a.contratacoes)}</td><td className="text-right tabular-nums">{reais(a.valor)}</td></tr>)}</tbody>
             </table>
             <table className="w-full text-xs" data-testid="contratos-por-esfera">
-              <thead><tr className="text-left text-gray-500"><ThOrdenavel {...esferas.props('esfera')} className="py-1 pr-3">Esfera (como informada no PNCP)</ThOrdenavel><ThOrdenavel {...esferas.props('contratacoes')} alinhar="right" className="pr-3 text-right">Contratações</ThOrdenavel><ThOrdenavel {...esferas.props('valor')} alinhar="right" className="text-right">Valor</ThOrdenavel></tr></thead>
+              <thead><tr className="text-left text-gray-500"><ThOrdenavel {...esferas.props('esfera')} className="py-1 pr-3">Esfera (como informada na fonte)</ThOrdenavel><ThOrdenavel {...esferas.props('contratacoes')} alinhar="right" className="pr-3 text-right">Contratações</ThOrdenavel><ThOrdenavel {...esferas.props('valor')} alinhar="right" className="text-right">Valor</ThOrdenavel></tr></thead>
               <tbody>{esferas.ordenados.map((e) => <tr key={e.esfera} className="border-t border-gray-100"><td className="py-1 pr-3">{ESFERA[e.esfera] ?? e.esfera}</td><td className="pr-3 text-right tabular-nums">{n(e.contratacoes)}</td><td className="text-right tabular-nums">{reais(e.valor)}</td></tr>)}</tbody>
             </table>
             <table className="w-full text-xs" data-testid="contratos-por-uf">

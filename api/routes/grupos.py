@@ -103,10 +103,10 @@ def _soma(valores) -> float:
     summary="Um grupo societário consolidado (composição, mercado, rede, crédito, sanções e contratos)",
     description="""
 Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,
-municípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (PNCP) **das empresas do grupo**.
+municípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (Compras.gov.br) **das empresas do grupo**.
 
 **Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero
-(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`
+(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do Compras.gov.br). `grupo_id` é o de `GET /grupos`
 (`ind_<cnpj básico>` para empresa individual).
 O grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):
 a ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas
@@ -185,7 +185,7 @@ def get_grupo(
             "itens": int(_soma(c.get("itens") for c in lidas)),
             "contratacoes": int(_soma(c.get("contratacoes") for c in lidas)),
             "valor_homologado": _soma(c.get("valor_homologado") for c in lidas),
-            "natureza": "resultados de itens publicados no PNCP, não contratos assinados nem pagamentos; coleta em rodízio, só o CNPJ de matriz e só a Lei 14.133",
+            "natureza": "resultados de itens do Compras.gov.br (publicados também no PNCP), não contratos assinados nem pagamentos; coleta em rodízio, só o CNPJ de matriz e só a Lei 14.133 realizada no Compras.gov.br",
         },
         "limites": "Soma das empresas do grupo que têm o dado; as contagens `empresas_*` dizem quantas têm. A composição do grupo é inferida: reúne participação societária (quadro da Receita), administração em comum, titular, contato, domínio, site e vínculos curados. Cada ligação entre duas empresas é direta, e o grupo reúne as empresas ligadas em cadeia (duas podem estar no grupo sem ligação direta entre si). Empresas de grau provável entram no grupo e nas somas, sempre rotuladas, porque a ligação tem menos evidência e pode haver homonímia ou contato compartilhado; `somas_fortes` mostra o recorte só com as de grau forte. Nomes de pessoas, contatos e endereços não são públicos: a evidência sai só pelo tipo.",
     }

@@ -3,7 +3,7 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""T1 — Contratos públicos (Compras.gov.br / PNCP): rodízio por fornecedor, janela incremental, herança com idade, enriquecimento e parada por bloqueio, sem rede (respx)."""
+"""T1 — Contratos públicos (Compras.gov.br): rodízio por fornecedor, janela incremental, herança com idade, enriquecimento e parada por bloqueio, sem rede (respx)."""
 import datetime as _dt
 import json
 

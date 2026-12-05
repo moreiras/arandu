@@ -2531,7 +2531,7 @@
    "url": "http://localhost/fontes"
   },
   "title": "Arandurapé",
-  "version": "2.2.97"
+  "version": "2.2.98"
  },
  "openapi": "3.1.0",
  "paths": {
@@ -7935,7 +7935,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Operadoras com contratação de órgão sediado no município (PNCP)",
+    "summary": "Operadoras com contratação de órgão sediado no município (Compras.gov.br)",
     "tags": [
      "contratos"
     ]
@@ -7943,7 +7943,7 @@
   },
   "/api/v1/contratos/operadoras/{cnpj}": {
    "get": {
-    "description": "Resultados de itens de contratação publicados no PNCP (Lei 14.133, espelhados no Compras.gov.br) em que a raiz do CNPJ é a fornecedora: itens, contratações, órgãos, **valor homologado** (sem os itens\ncancelados, contados à parte), séries por ano, UF e esfera, órgãos principais e as 20 contratações mais recentes. Aceita a raiz (8 dígitos) ou o CNPJ completo.\n\nCada linha é um resultado publicado, não um contrato assinado nem um pagamento. A coleta consulta só o CNPJ de matriz e roda em rodízio de dias: `lida_em` e `idade_dias` dizem quando a raiz foi lida e\n`cobertura` quanto do universo já foi. `resultado = sem_resultado_na_consulta` quer dizer que a raiz foi lida e o PNCP não devolveu item (com a data); 404 quer dizer \"ainda sem leitura\", não \"sem contratos\".\nEsfera, município e objeto só existem para as contratações já detalhadas. Dados abertos pela LAI e pela Lei 14.133, sem licença nominal publicada (`licenca`).",
+    "description": "Resultados de itens de contratação da Lei 14.133 realizados no sistema Compras.gov.br (cada contratação lida também está publicada no PNCP) em que a raiz do CNPJ é a fornecedora: itens, contratações, órgãos, **valor homologado** (sem os itens\ncancelados, contados à parte), séries por ano, UF e esfera, órgãos principais e as 20 contratações mais recentes. Aceita a raiz (8 dígitos) ou o CNPJ completo.\n\nCada linha é um resultado publicado, não um contrato assinado nem um pagamento. A cobertura é só a do sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam): contratação publicada no PNCP por outra plataforma não aparece. A coleta consulta só o CNPJ de matriz e roda em rodízio de dias: `lida_em` e `idade_dias` dizem quando a raiz foi lida e\n`cobertura` quanto do universo já foi. `resultado = sem_resultado_na_consulta` quer dizer que a raiz foi lida e o Compras.gov.br não devolveu item (com a data); 404 quer dizer \"ainda sem leitura\", não \"sem contratos\".\nEsfera, município e objeto só existem para as contratações já detalhadas. Dados abertos pela LAI e pela Lei 14.133, sem licença nominal publicada (`licenca`).",
     "operationId": "contratos_operadora_api_v1_contratos_operadoras__cnpj__get",
     "parameters": [
      {
@@ -7996,7 +7996,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Contratos públicos (PNCP) de uma operadora, pela raiz do CNPJ",
+    "summary": "Contratos públicos (Compras.gov.br) de uma operadora, pela raiz do CNPJ",
     "tags": [
      "contratos"
     ]
@@ -8004,7 +8004,7 @@
   },
   "/api/v1/contratos/resumo": {
    "get": {
-    "description": "Cobertura da coleta (raízes lidas e sem leitura, datas da leitura mais antiga e mais recente, contratações detalhadas) e totais do que foi lido, por ano, UF e esfera (como informada no PNCP). Sem ranking de\nfornecedor. A soma só inclui o que já foi lido: raiz sem leitura não entra como zero. `uf` restringe ao total da UF do órgão.",
+    "description": "Cobertura da coleta (raízes lidas e sem leitura, datas da leitura mais antiga e mais recente, contratações detalhadas) e totais do que foi lido, por ano, UF e esfera (como informada na fonte). Sem ranking de\nfornecedor. A soma só inclui o que já foi lido: raiz sem leitura não entra como zero. `uf` restringe ao total da UF do órgão.",
     "operationId": "contratos_resumo_api_v1_contratos_resumo_get",
     "parameters": [
      {
@@ -9472,7 +9472,7 @@
   },
   "/api/v1/grupos/{grupo_id}": {
    "get": {
-    "description": "Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,\nmunicípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (PNCP) **das empresas do grupo**.\n\n**Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero\n(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do PNCP). `grupo_id` é o de `GET /grupos`\n(`ind_<cnpj básico>` para empresa individual).\nO grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):\na ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas\nsão prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Empresa `sem_outorga` é a que está no grupo sem\noutorga da Anatel (titular de ASN no Registro.br, holding). A evidência sai só pelo tipo; contato, nome de pessoa e documento não saem.\nSociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas; em snapshots anteriores ao plano de vínculos ela não liga empresas e a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo).\nUm `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.",
+    "description": "Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,\nmunicípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (Compras.gov.br) **das empresas do grupo**.\n\n**Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero\n(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do Compras.gov.br). `grupo_id` é o de `GET /grupos`\n(`ind_<cnpj básico>` para empresa individual).\nO grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):\na ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas\nsão prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Empresa `sem_outorga` é a que está no grupo sem\noutorga da Anatel (titular de ASN no Registro.br, holding). A evidência sai só pelo tipo; contato, nome de pessoa e documento não saem.\nSociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas; em snapshots anteriores ao plano de vínculos ela não liga empresas e a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo).\nUm `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.",
     "operationId": "get_grupo_api_v1_grupos__grupo_id__get",
     "parameters": [
      {

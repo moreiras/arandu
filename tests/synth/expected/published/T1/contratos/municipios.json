@@ -1,5 +1,5 @@
 {
- "aviso": "Cada linha é um resultado de item de contratação publicado no PNCP (Lei 14.133) e espelhado no Compras.gov.br, consultado na data indicada para o CNPJ de matriz da empresa; não é, por si, contrato assinado nem pagamento. O valor é o homologado no resultado do item, sem correção. Itens cancelados ficam fora dos valores e são contados à parte.",
+ "aviso": "Cada linha é um resultado de item de contratação da Lei 14.133 realizado no sistema Compras.gov.br (e também publicado no PNCP), consultado na data indicada para o CNPJ de matriz da empresa; não é, por si, contrato assinado nem pagamento. O valor é o homologado no resultado do item, sem correção. Itens cancelados ficam fora dos valores e são contados à parte.",
  "cobertura": {
   "contratacoes": 4,
   "contratacoes_com_detalhe": 3,
@@ -22,11 +22,11 @@
   "api": "sintético",
   "consultado_em": "2026-09-20",
   "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
-  "nome": "Compras.gov.br (dados abertos), espelho do PNCP, Lei 14.133",
+  "nome": "Compras.gov.br (dados abertos), Lei 14.133",
   "url": "https://dadosabertos.compras.gov.br"
  },
  "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
- "limites": "Só a Lei 14.133 (o legado do SIASG anterior a 2021 não entra); só o CNPJ de matriz da raiz (contrato em nome de filial não aparece); só órgão que publica no PNCP. A coleta é um rodízio de dias: cada raiz tem a data da sua leitura (faixa A, que declara acessos no SICI, até ~7 dias; faixa B até ~56) e raiz ainda não lida não tem número, o que não quer dizer zero. Esfera, município do órgão e objeto só existem para as contratações já detalhadas (`cobertura.contratacoes_com_detalhe`); o município é o do órgão comprador, não o do local de entrega. A esfera é a informada no PNCP e pode estar inconsistente.",
+ "limites": "Só a Lei 14.133 (o legado do SIASG anterior a 2021 não entra); só o CNPJ de matriz da raiz (contrato em nome de filial não aparece); só contratação realizada no sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam); contratação publicada no PNCP por outra plataforma não aparece. A coleta é um rodízio de dias: cada raiz tem a data da sua leitura (faixa A, que declara acessos no SICI, até ~7 dias; faixa B até ~56) e raiz ainda não lida não tem número, o que não quer dizer zero. Esfera, município do órgão e objeto só existem para as contratações já detalhadas (`cobertura.contratacoes_com_detalhe`); o município é o do órgão comprador, não o do local de entrega. A esfera é a informada na fonte e pode estar inconsistente.",
  "municipios": {
   "9900001": {
    "contratacoes": 2,

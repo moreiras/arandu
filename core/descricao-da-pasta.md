@@ -55,7 +55,7 @@ Formato de arquivo e recorte de cada fonte, compartilhados pelo coletor (`source
 | `fust.py`, `multas.py`, `pdff.py`, `satelites.py` | FUST, multas constituídas, atribuição de faixas (PDFF) e satélites, da Anatel. |
 | `financiamento.py` | BNDES e sanções da CGU (CEIS e CNEP). |
 | `receita_cnpj.py` | Dados abertos do CNPJ da Receita Federal. |
-| `siasg.py` | Contratos públicos (Compras.gov.br / PNCP). |
+| `siasg.py` | Contratos públicos (Compras.gov.br). |
 | `ipv4_listas.py`, `listas_numeracao.py`, `ipv4_eventos.py` | Listas de numeração do Registro.br e do LACNIC (transferências, recuperação, `delegated-extended`) e o diff diário em eventos do IPv4. |
 | `ipv4_subasignacao.py` | Sub-asignações de IPv4: adaptador com esquema **hipotético**, pronto e desativado até a fonte existir. |
 | `irr.py` | Dumps de IRR (RPSL): `route`/`route6` e `aut-num` dos ASNs brasileiros, em fluxo. |

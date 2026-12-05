@@ -5,11 +5,11 @@
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """Contratos públicos de operadoras. Saída: `published/{date}/contratos/operadoras.json.gz`, `municipios.json.gz` e `resumo.json.gz`.
 
-Entrada: `normalized/{date}/summary/siasg_contratos.json.gz` (resultados de itens da Lei 14.133 do PNCP, por raiz de CNPJ, em rodízio) e, só para o nome da empresa, `receita_cnpj.json.gz`
+Entrada: `normalized/{date}/summary/siasg_contratos.json.gz` (resultados de itens da Lei 14.133 do Compras.gov.br, por raiz de CNPJ, em rodízio) e, só para o nome da empresa, `receita_cnpj.json.gz`
 (que já não traz razão social de empresário individual).
 
 Por raiz de CNPJ: itens e contratações (valor homologado, sem os itens cancelados, que são contados à parte), órgãos, UF, ano, esfera, modalidade e objeto resumido. Linguagem de evidência:
-"resultado de item publicado no PNCP, consultado em <data>". Não é contrato assinado nem pagamento; sem adjetivo e sem ranking de fornecedor no resumo nacional. Ausência não é zero: a raiz
+"resultado de item do Compras.gov.br, consultado em <data>". Não é contrato assinado nem pagamento; sem adjetivo e sem ranking de fornecedor no resumo nacional. Ausência não é zero: a raiz
 sem leitura não aparece, a lida sem resultado diz isso com a data, e esfera e município só existem para o que foi enriquecido (cobertura declarada).
 
 Município = o do órgão comprador (detalhe da contratação; na falta, a unidade de compra da tabela UASG), não o local de entrega do serviço.
@@ -30,11 +30,11 @@ from core.jsonio import carregar_json_gz, gravar_json_gz
 TOP_ORGAOS = 10
 RECENTES = 20
 TOP_FORNECEDORES_MUNICIPIO = 20
-AVISO = ("Cada linha é um resultado de item de contratação publicado no PNCP (Lei 14.133) e espelhado no Compras.gov.br, consultado na data indicada para o CNPJ de matriz da empresa; não é, por si, "
+AVISO = ("Cada linha é um resultado de item de contratação da Lei 14.133 realizado no sistema Compras.gov.br (e também publicado no PNCP), consultado na data indicada para o CNPJ de matriz da empresa; não é, por si, "
          "contrato assinado nem pagamento. O valor é o homologado no resultado do item, sem correção. Itens cancelados ficam fora dos valores e são contados à parte.")
-LIMITES = ("Só a Lei 14.133 (o legado do SIASG anterior a 2021 não entra); só o CNPJ de matriz da raiz (contrato em nome de filial não aparece); só órgão que publica no PNCP. A coleta é um rodízio de dias: "
+LIMITES = ("Só a Lei 14.133 (o legado do SIASG anterior a 2021 não entra); só o CNPJ de matriz da raiz (contrato em nome de filial não aparece); só contratação realizada no sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam); contratação publicada no PNCP por outra plataforma não aparece. A coleta é um rodízio de dias: "
            "cada raiz tem a data da sua leitura (faixa A, que declara acessos no SICI, até ~7 dias; faixa B até ~56) e raiz ainda não lida não tem número, o que não quer dizer zero. Esfera, município do órgão e objeto "
-           "só existem para as contratações já detalhadas (`cobertura.contratacoes_com_detalhe`); o município é o do órgão comprador, não o do local de entrega. A esfera é a informada no PNCP e pode estar inconsistente.")
+           "só existem para as contratações já detalhadas (`cobertura.contratacoes_com_detalhe`); o município é o do órgão comprador, não o do local de entrega. A esfera é a informada na fonte e pode estar inconsistente.")
 
 
 def _r2(v: float) -> float:
@@ -156,7 +156,7 @@ def publicar_contratos(base: Path, date_str: str, log) -> dict:
         return {}
     ops, municipios, resumo = calcular(doc, _nomes(base, date_str), date_str)
     meta = {"snapshot_date": date_str, "generated_at": now_iso(), "coletado_em": doc.get("fetched_at"), "natureza": "fato_publicado",
-            "fonte": {"nome": "Compras.gov.br (dados abertos), espelho do PNCP, Lei 14.133", "url": doc.get("fonte") or siasg.FONTE_URL, "api": doc.get("api"), "licenca": siasg.LICENCA,
+            "fonte": {"nome": "Compras.gov.br (dados abertos), Lei 14.133", "url": doc.get("fonte") or siasg.FONTE_URL, "api": doc.get("api"), "licenca": siasg.LICENCA,
                       "consultado_em": (doc.get("fetched_at") or "")[:10] or date_str},
             "licenca": siasg.LICENCA, "aviso": AVISO, "limites": LIMITES, "cobertura": resumo["cobertura"]}
     destino = published_path(base, date_str) / "contratos"

@@ -34,7 +34,7 @@ export interface MunicipioCtx {
   reclamacoes?: ReclamacoesMunicipio | null
   /** Reclamações finalizadas no Consumidor.gov.br (`include=consumidor`). */
   consumidor?: ConsumidorMunicipio | null
-  /** Operadoras com contratação de órgão sediado no município, PNCP em rodízio (`/contratos/municipios/{ibge}`). Só o município central, mesmo com raio. */
+  /** Operadoras com contratação de órgão sediado no município, Compras.gov.br em rodízio (`/contratos/municipios/{ibge}`). Só o município central, mesmo com raio. */
   contratos?: ContratosMunicipio | null
   /** Os 5 PTTs mais próximos (km em linha reta do centróide); vazio se não há centróide ou PIX. */
   proximos: PontoProximo[]

@@ -1,7 +1,7 @@
 # Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
 id: contratos
-nome: Contratos públicos de operadoras (PNCP, Lei 14.133)
-descricao: 'Por operadora (raiz de CNPJ), os resultados de itens de contratação publicados no PNCP (Compras.gov.br): contratações, valor homologado (sem itens cancelados), órgãos, série por ano, UF e esfera e as contratações mais recentes, com a data da leitura de cada raiz; por município do órgão comprador, as operadoras que lhe venderam; e o resumo nacional. Cobertura do rodízio declarada; ausência não é zero; sem ranking de fornecedor. Resultado publicado não é contrato assinado nem pagamento.'
+nome: Contratos públicos de operadoras (Compras.gov.br, Lei 14.133)
+descricao: 'Por operadora (raiz de CNPJ), os resultados de itens de contratação da Lei 14.133 realizados no sistema Compras.gov.br (cada um também publicado no PNCP): contratações, valor homologado (sem itens cancelados), órgãos, série por ano, UF e esfera e as contratações mais recentes, com a data da leitura de cada raiz; por município do órgão comprador, as operadoras que lhe venderam; e o resumo nacional. Cobertura do rodízio declarada; ausência não é zero; sem ranking de fornecedor. Resultado publicado não é contrato assinado nem pagamento.'
 modulo: products.contratos.build
 entradas:
 - source: siasg_contratos
@@ -18,7 +18,7 @@ campos:
 - nome: operadoras[raiz]
   tipo: dict
   significado: 'Leitura da raiz (`lida_em`, `idade_dias`, `faixa`, `cnpj_consultado`) e, havendo resultado, itens, itens cancelados, contratações, órgãos, valor homologado, primeiro e último resultado, séries por ano, UF e esfera, órgãos principais e as 20 contratações mais recentes.'
-  tratamento: 'Valor homologado sem os itens cancelados. `resultado = sem_resultado_na_consulta` quando a raiz foi lida e o PNCP não devolveu item (com a data), diferente de raiz sem leitura, que não aparece. Esfera, município e objeto só das contratações detalhadas.'
+  tratamento: 'Valor homologado sem os itens cancelados. `resultado = sem_resultado_na_consulta` quando a raiz foi lida e o Compras.gov.br não devolveu item (com a data), diferente de raiz sem leitura, que não aparece. Esfera, município e objeto só das contratações detalhadas.'
   publicado_em:
   - contratos → contratos/operadoras.json.gz#operadoras
 - nome: municipios[ibge]
@@ -38,7 +38,7 @@ campos:
   - contratos → contratos/resumo.json.gz#por_esfera
 - nome: fonte / licenca / aviso / limites / coletado_em / natureza
   tipo: dict
-  significado: Fonte (Compras.gov.br, espelho do PNCP), licença (`nao_verificado`), avisos e limites, instante da coleta e a natureza do dado (fato publicado), repetidos nos três arquivos.
+  significado: Fonte (Compras.gov.br), licença (`nao_verificado`), avisos e limites, instante da coleta e a natureza do dado (fato publicado), repetidos nos três arquivos.
   publicado_em:
   - contratos → contratos/operadoras.json.gz#fonte
   - contratos → contratos/operadoras.json.gz#licenca
@@ -76,4 +76,4 @@ campos:
   - contratos → contratos/municipios.json.gz#generated_at
   - contratos → contratos/resumo.json.gz#snapshot_date
   - contratos → contratos/resumo.json.gz#generated_at
-limites: Só a Lei 14.133 (o legado do SIASG fica de fora); só a matriz de cada raiz; só órgão que publica no PNCP; rodízio com idade declarada; município do órgão, não da entrega; esfera como informada no PNCP.
+limites: Só a Lei 14.133 (o legado do SIASG fica de fora); só a matriz de cada raiz; só contratação realizada no sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam), e a publicada no PNCP por outra plataforma não aparece; rodízio com idade declarada; município do órgão, não da entrega; esfera como informada na fonte.
