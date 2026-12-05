@@ -72,7 +72,8 @@ export function CurvaAlcance({ perfil, p50, p80 }: { perfil: Array<[number, numb
       <figcaption className="text-sm font-medium text-gray-800">Curva de alcance: parcela acumulada dos acessos atribuídos até cada distância</figcaption>
       <div role="img" aria-label={`Gráfico de linha: parcela acumulada dos acessos atribuídos ao PTT, de 0 a 100%, pela distância ao PTT em quilômetros. ${p50 != null ? `Metade dos acessos está a até ${formatarKm(p50)}` : ''}${p80 != null ? ` e 80% a até ${formatarKm(p80)}` : ''}. Os pontos estão na tabela abaixo do gráfico.`}>
         <ResponsiveContainer width="100%" height={240}>
-          <LineChart data={dados} margin={{ top: 8, right: 16, bottom: 24, left: 8 }}>
+          {/* margem de cima folgada: os rótulos P50 e P80 ficam acima da área do gráfico e, sem ela, subiam sobre o título */}
+          <LineChart data={dados} margin={{ top: 24, right: 16, bottom: 24, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
             <XAxis type="number" dataKey="km" domain={[0, 'dataMax']} tick={{ fontSize: 10 }} tickFormatter={(v: number) => `${v.toLocaleString('pt-BR')} km`}
               label={{ value: 'Distância ao PTT, em linha reta', position: 'insideBottom', offset: -14, fontSize: 11 }} />
