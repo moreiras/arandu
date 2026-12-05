@@ -174,7 +174,7 @@ DESCRICOES: dict[str, str] = {
         '(campo asns). Args: asns.'
     ),
     'operadora_contratos': (
-        'Contratos públicos (itens do Compras.gov.br, não todo o PNCP) de uma operadora (raiz do CNPJ): valor homologado, órgãos, ano. '
+        'Contratos públicos (itens do Compras.gov.br, não todo o PNCP) de uma operadora (raiz do CNPJ): valor homologado, órgãos, ano, quebra por classe de serviço. '
         '`resultado="sem_leitura"` = ainda não lida (não quer dizer sem contratos). Args: cnpj.'
     ),
     'operadora_detalhe': (
@@ -245,6 +245,10 @@ DESCRICOES: dict[str, str] = {
     'rota_rpki': (
         'RPKI: sem prefix, a adoção de ROA/ASPA nos AS brasileiros; com prefix, a validade ROA da origem observada (ou do asn '
         'informado), com motivo e ROAs que cobrem. Args: prefix, asn.'
+    ),
+    'uf_contratos': (
+        'Contratações do poder público por classe de serviço (inferido; contagem, não participação de mercado) e fornecedores de telecom por UF, do Compras.gov.br. '
+        'Sem uf, o país; com uf, fornecedores (página) e grupos. Args: uf, limit, offset.'
     ),
     'uf_detalhe': (
         'Perfil de uma UF (totais, PTTs, municípios com distância ao PTT, maiores operadoras); sem uf, uma linha por UF (bom '

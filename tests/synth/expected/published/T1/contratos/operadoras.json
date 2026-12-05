@@ -115,20 +115,20 @@
   "natureza": "inferido"
  },
  "cobertura": {
-  "contratacoes": 4,
-  "contratacoes_com_detalhe": 3,
-  "contratacoes_com_municipio": 4,
-  "itens": 4,
+  "contratacoes": 8,
+  "contratacoes_com_detalhe": 7,
+  "contratacoes_com_municipio": 8,
+  "itens": 8,
   "janela_inicio": "2021-04-01",
   "leitura_mais_antiga": "2026-08-21",
   "leitura_mais_recente": "2026-09-20",
-  "municipios_com_contratacao": 3,
-  "raizes_com_leitura": 4,
-  "raizes_com_resultado": 2,
+  "municipios_com_contratacao": 5,
+  "raizes_com_leitura": 7,
+  "raizes_com_resultado": 5,
   "raizes_faixa_a": 42,
   "raizes_incompletas": 0,
   "raizes_no_universo": 43,
-  "raizes_sem_leitura": 39
+  "raizes_sem_leitura": 36
  },
  "coletado_em": "2026-09-20T00:00:00+00:00",
  "fonte": {
@@ -438,6 +438,355 @@
    "nome": "Provedor 04 Telecom Ltda",
    "raiz": "90000004",
    "resultado": "sem_resultado_na_consulta"
+  },
+  "90000011": {
+   "cnpj_consultado": "90000011000164",
+   "conectividade": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 8000.0
+   },
+   "contratacoes": 2,
+   "contratacoes_detalhadas": 2,
+   "desde": "2021-04-01",
+   "faixa": "A",
+   "fora_telecom": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
+   "idade_dias": 0,
+   "incompleto": false,
+   "itens": 2,
+   "itens_cancelados": 0,
+   "lida_em": "2026-09-20",
+   "nao_classificada": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
+   "nome": "Provedor 11 Telecom Ltda",
+   "orgaos": 2,
+   "orgaos_principais": [
+    {
+     "contratacoes": 1,
+     "esfera": "estadual",
+     "itens": 1,
+     "org": "11000000000515",
+     "orgao": "SECRETARIA ESTADUAL SINTETICA",
+     "uf": "SP",
+     "valor": 8000.0
+    },
+    {
+     "contratacoes": 1,
+     "esfera": "municipal",
+     "itens": 1,
+     "org": "11000000000596",
+     "orgao": "PREFEITURA SINTETICA DO SUL",
+     "uf": "RS",
+     "valor": 3000.0
+    }
+   ],
+   "por_ano": [
+    {
+     "ano": "2026",
+     "contratacoes": 2,
+     "itens": 2,
+     "valor": 11000.0
+    }
+   ],
+   "por_classe": [
+    {
+     "classe": "internet_dedicada",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 8000.0
+    },
+    {
+     "classe": "telefonia_fixa",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 3000.0
+    }
+   ],
+   "por_esfera": [
+    {
+     "contratacoes": 1,
+     "esfera": "estadual",
+     "itens": 1,
+     "valor": 8000.0
+    },
+    {
+     "contratacoes": 1,
+     "esfera": "municipal",
+     "itens": 1,
+     "valor": 3000.0
+    }
+   ],
+   "por_uf": [
+    {
+     "contratacoes": 1,
+     "itens": 1,
+     "uf": "SP",
+     "valor": 8000.0
+    },
+    {
+     "contratacoes": 1,
+     "itens": 1,
+     "uf": "RS",
+     "valor": 3000.0
+    }
+   ],
+   "primeiro_resultado": "2026-06-15",
+   "raiz": "90000011",
+   "recentes": [
+    {
+     "classe": "internet_dedicada",
+     "contratacao": "11000000000515-1-000005/2026",
+     "data": "2026-10-05",
+     "esfera": "estadual",
+     "ibge": "9900004",
+     "itens": 1,
+     "marcadores": [
+      "anti_ddos",
+      "bgp_as"
+     ],
+     "modalidade": "Pregão - Eletrônico",
+     "municipio": "Itapuãzinho",
+     "objeto": "Contratação de serviço de link dedicado de acesso à Internet com BGP e sistema autônomo, com proteção contra DDoS (sintético)",
+     "orgao": "SECRETARIA ESTADUAL SINTETICA",
+     "orgao_detalhado": true,
+     "uf": "SP",
+     "valor": 8000.0
+    },
+    {
+     "classe": "telefonia_fixa",
+     "contratacao": "11000000000596-1-000006/2026",
+     "data": "2026-06-15",
+     "esfera": "municipal",
+     "ibge": "9900005",
+     "itens": 1,
+     "marcadores": [],
+     "modalidade": "Dispensa",
+     "municipio": "Curumim do Sul",
+     "objeto": "Serviço de telefonia fixa comutada local e longa distância (sintético)",
+     "orgao": "PREFEITURA SINTETICA DO SUL",
+     "orgao_detalhado": true,
+     "uf": "RS",
+     "valor": 3000.0
+    }
+   ],
+   "resultado": "com_resultado",
+   "telecom": {
+    "contratacoes": 2,
+    "itens": 2,
+    "valor": 11000.0
+   },
+   "ultimo_resultado": "2026-10-05",
+   "valor_homologado": 11000.0
+  },
+  "90000012": {
+   "cnpj_consultado": "90000012000109",
+   "conectividade": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 2000.0
+   },
+   "contratacoes": 1,
+   "contratacoes_detalhadas": 1,
+   "desde": "2021-04-01",
+   "faixa": "A",
+   "fora_telecom": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
+   "idade_dias": 0,
+   "incompleto": false,
+   "itens": 1,
+   "itens_cancelados": 0,
+   "lida_em": "2026-09-20",
+   "nao_classificada": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
+   "nome": "Provedor 12 Telecom Ltda",
+   "orgaos": 1,
+   "orgaos_principais": [
+    {
+     "contratacoes": 1,
+     "esfera": "estadual",
+     "itens": 1,
+     "org": "11000000000515",
+     "orgao": "SECRETARIA ESTADUAL SINTETICA",
+     "uf": "SP",
+     "valor": 2000.0
+    }
+   ],
+   "por_ano": [
+    {
+     "ano": "2026",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 2000.0
+    }
+   ],
+   "por_classe": [
+    {
+     "classe": "internet_dedicada",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 2000.0
+    }
+   ],
+   "por_esfera": [
+    {
+     "contratacoes": 1,
+     "esfera": "estadual",
+     "itens": 1,
+     "valor": 2000.0
+    }
+   ],
+   "por_uf": [
+    {
+     "contratacoes": 1,
+     "itens": 1,
+     "uf": "SP",
+     "valor": 2000.0
+    }
+   ],
+   "primeiro_resultado": "2026-10-07",
+   "raiz": "90000012",
+   "recentes": [
+    {
+     "classe": "internet_dedicada",
+     "contratacao": "11000000000515-1-000005/2026",
+     "data": "2026-10-07",
+     "esfera": "estadual",
+     "ibge": "9900004",
+     "itens": 1,
+     "marcadores": [
+      "anti_ddos",
+      "bgp_as"
+     ],
+     "modalidade": "Pregão - Eletrônico",
+     "municipio": "Itapuãzinho",
+     "objeto": "Contratação de serviço de link dedicado de acesso à Internet com BGP e sistema autônomo, com proteção contra DDoS (sintético)",
+     "orgao": "SECRETARIA ESTADUAL SINTETICA",
+     "orgao_detalhado": true,
+     "uf": "SP",
+     "valor": 2000.0
+    }
+   ],
+   "resultado": "com_resultado",
+   "telecom": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 2000.0
+   },
+   "ultimo_resultado": "2026-10-07",
+   "valor_homologado": 2000.0
+  },
+  "90000013": {
+   "cnpj_consultado": "90000013000153",
+   "conectividade": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 500.0
+   },
+   "contratacoes": 1,
+   "contratacoes_detalhadas": 1,
+   "desde": "2021-04-01",
+   "faixa": "A",
+   "fora_telecom": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
+   "idade_dias": 0,
+   "incompleto": false,
+   "itens": 1,
+   "itens_cancelados": 0,
+   "lida_em": "2026-09-20",
+   "nao_classificada": {
+    "contratacoes": 0,
+    "itens": 0,
+    "valor": 0.0
+   },
+   "nome": "Provedor 13 Telecom Ltda",
+   "orgaos": 1,
+   "orgaos_principais": [
+    {
+     "contratacoes": 1,
+     "esfera": "federal",
+     "itens": 1,
+     "org": "11000000000191",
+     "orgao": "ORGAO FEDERAL SINTETICO",
+     "uf": "SP",
+     "valor": 500.0
+    }
+   ],
+   "por_ano": [
+    {
+     "ano": "2026",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 500.0
+    }
+   ],
+   "por_classe": [
+    {
+     "classe": "banda_larga",
+     "contratacoes": 1,
+     "itens": 1,
+     "valor": 500.0
+    }
+   ],
+   "por_esfera": [
+    {
+     "contratacoes": 1,
+     "esfera": "federal",
+     "itens": 1,
+     "valor": 500.0
+    }
+   ],
+   "por_uf": [
+    {
+     "contratacoes": 1,
+     "itens": 1,
+     "uf": "SP",
+     "valor": 500.0
+    }
+   ],
+   "primeiro_resultado": "2026-03-02",
+   "raiz": "90000013",
+   "recentes": [
+    {
+     "classe": "banda_larga",
+     "contratacao": "11000000000191-1-000007/2026",
+     "data": "2026-03-02",
+     "esfera": "federal",
+     "ibge": "9900001",
+     "itens": 1,
+     "marcadores": [],
+     "modalidade": "Pregão - Eletrônico",
+     "municipio": "Arandurápolis",
+     "objeto": "Serviço de banda larga fixa (sintético)",
+     "orgao": "ORGAO FEDERAL SINTETICO",
+     "orgao_detalhado": true,
+     "uf": "SP",
+     "valor": 500.0
+    }
+   ],
+   "resultado": "com_resultado",
+   "telecom": {
+    "contratacoes": 1,
+    "itens": 1,
+    "valor": 500.0
+   },
+   "ultimo_resultado": "2026-03-02",
+   "valor_homologado": 500.0
   }
  },
  "snapshot_date": "2026-09-20"

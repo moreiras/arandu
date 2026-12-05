@@ -44,6 +44,8 @@
  "/api/v1/contratos/municipios/{ibge}",
  "/api/v1/contratos/operadoras/{cnpj}",
  "/api/v1/contratos/resumo",
+ "/api/v1/contratos/servicos",
+ "/api/v1/contratos/ufs/{uf}",
  "/api/v1/empresas/mercado",
  "/api/v1/empresas/operadoras/{cnpj}",
  "/api/v1/financiamento/operadoras/{cnpj}",

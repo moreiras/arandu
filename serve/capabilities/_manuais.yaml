@@ -401,11 +401,15 @@
   sem_mcp: "o cadastro por CNPJ cabe melhor numa coleção do /query (empresas_operadora), que fica como evolução do passo; por ora a API e a interface cobrem a presença física da operadora"
 - http: GET /contratos/operadoras/{cnpj}
   mcp: operadora_contratos
+- http: GET /contratos/servicos
+  mcp: uf_contratos
+  sem_ui: "a página de Contratos públicos por classe de serviço e UF vem depois da API e da tool"
+- http: GET /contratos/ufs/{uf}
+  mcp: uf_contratos
 - http: GET /contratos/municipios/{ibge}
   sem_mcp: "o teto de tools do MCP e a leitura parcial do rodízio (município sem contratação nas leituras não é município sem contratação) deixam o detalhe municipal na API e na interface; o MCP cobre o contrato por operadora"
 - http: GET /contratos/resumo
   sem_mcp: "cobertura do rodízio e totais por ano, UF e esfera, sem ranking de fornecedor; a tool operadora_contratos já traz a cobertura em cada resposta"
-  sem_ui: "a página própria de Contratos públicos fica para depois da primeira rodada completa do rodízio: com o rodízio ainda cobrindo parte do universo, os totais nacionais enganam mais do que informam; os blocos da operadora e do município já mostram a cobertura"
 - http: GET /financiamento/operadoras/{cnpj}
   mcp: operadora_financiamento
 - http: GET /mercado/maiores

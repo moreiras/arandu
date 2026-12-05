@@ -1,5 +1,30 @@
 # Notas de versão
 
+## v2.2.100 (quem vende telecomunicações a órgãos públicos, 2026-12-05)
+
+- **Produto novo `contratos_servicos`** (`contratos/servicos.json.gz` e `contratos/ufs.json.gz`): as contratações lidas no Compras.gov.br por
+  classe de serviço, UF, região e esfera do órgão comprador, e, por UF, as empresas fornecedoras de telecomunicações com o que só este
+  projeto cruza: ASNs, PTTs do IX.br em que têm sessão própria, acessos de banda larga fixa declarados na UF e grupo econômico (com a
+  versão só de vínculos fortes ao lado). São contagens do que foi lido, não participação de mercado: não há valor por empresa e a ordem é
+  alfabética. Cada contratação conta uma vez, mesmo com itens de duas empresas. A parcela do valor que vem da maior contratação de cada UF
+  e região sai publicada, para mostrar quando um contrato domina. INFERIDO (classe por regra e grupo econômico). Parâmetros em
+  `config/contratos_servicos.yaml`. Medido no snapshot de 2026-12-01 do ambiente de teste: 1.985 contratações de conectividade, 788
+  órgãos, 650 empresas e 598 grupos; o passo leva 9 s e 357 MiB.
+- **Retropreenchimento:** `python -m products.contratos_servicos.build --retropreencher` gera os dois arquivos nos snapshots já publicados
+  que ainda têm o normalizado de `siasg_contratos` (aditivo). Os arquivos antigos do produto `contratos` não são reescritos: a quebra por
+  classe na operadora, no município e no grupo só existe nos snapshots novos.
+- **API:** `GET /api/v1/contratos/servicos` (resumo nacional; `linhas=1` traz a tabela longa) e `GET /api/v1/contratos/ufs/{uf}` (resumo,
+  empresas e grupos da UF; prévia de 100 empresas, ampliar ou avançar exige login), as duas da classe `metered`, com 204 em `?opcional=1`.
+  `/contratos/resumo` passa a devolver a quebra por classe, e a soma de contratos de `/grupos/{id}` ganha `por_classe`, `telecom`,
+  `fora_telecom`, `nao_classificada` e `conectividade`, também em `somas_fortes`.
+- **MCP:** tool nova `uf_contratos` (sem `uf`, o resumo nacional; com `uf`, as empresas e os grupos da UF), com a nota de cobertura e a
+  medição do classificador na resposta. `operadora_contratos` passa a trazer a quebra por classe.
+- **Página da UF:** bloco novo "Quem vende telecomunicações a órgãos públicos (Compras.gov.br)", na aba de qualidade e regulação: cartões,
+  resumo, quebra por classe e por esfera, tabela de empresas com links para a operadora, os ASNs e os PTTs, e os grupos econômicos com a
+  versão só de vínculos fortes. O "Como ler" mostra a medição do classificador.
+- **Operadora, município e grupo:** os blocos de contratos públicos separam telecomunicações, conectividade e fora de telecomunicações, com
+  a lista por classe de serviço; as contratações recentes da operadora mostram a classe e as marcas de BGP e de proteção contra DDoS.
+
 ## v2.2.99 (contratos públicos: campos guardados e classe de serviço, 2026-12-05)
 
 - **Coletor `siasg_contratos`:** passa a guardar o que a resposta já trazia e era descartado: o valor unitário homologado de cada item

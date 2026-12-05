@@ -1,0 +1,105 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: contratos_servicos
+nome: Quem vende conectividade e telecom ao poder público
+descricao: 'Contratações do Compras.gov.br (Lei 14.133) por classe de serviço, UF do órgão comprador, região e esfera, e por UF as empresas que venderam telecom a órgãos da UF, com o que só este projeto cruza: ASN do titular, PTTs do IX.br em que a empresa tem sessão própria, acessos de banda larga fixa declarados ao SICI na UF e grupo econômico (membros fortes e prováveis, com as contagens só com vínculo forte ao lado). Contagens de contratações, não participação de mercado. Empresas em ordem alfabética, sem valor por fornecedor. A classe é inferida por regra sobre o objeto e erra; ausência não é zero.'
+modulo: products.contratos_servicos.build
+entradas:
+- source: siasg_contratos
+- source: receita_cnpj
+- source: curada_contratos_classes
+- source: curada_contratos_servicos
+- source: anatel_sici
+- source: lg_ixbr
+- product: contratos
+- product: sici
+- product: asn_docs
+- product: ixp_docs
+- product: grupos_societarios
+chaves_de_juncao:
+- cnpj
+- asn
+- ixp
+saidas:
+  publicado:
+  - contratos/servicos.json.gz
+  - contratos/ufs.json.gz
+campos:
+- nome: nacional
+  tipo: dict
+  significado: 'Por recorte (`telecom`, `conectividade`, `fora_telecom`, `nao_classificada`): contratações, itens, órgãos, fornecedores (raízes de CNPJ), grupos (unidades distintas: grupo econômico, ou a raiz quando não tem grupo), `grupos_fortes` (só vínculo de fato e de grau forte), valor homologado e valor mediano por contratação.'
+  tratamento: 'INFERIDO: a classe vem de regra sobre o objeto. Cada contratação conta uma vez, mesmo com itens de duas empresas. Contagem, não participação de mercado.'
+  publicado_em:
+  - contratos_servicos → contratos/servicos.json.gz#nacional
+- nome: por_classe / marcadores
+  tipo: list / dict
+  significado: Por classe principal, contratações, itens, órgãos, fornecedores, valor e valor mediano por contratação; e as contratações com os marcadores `bgp_as` e `anti_ddos`.
+  tratamento: 'INFERIDO. A classe fina erra mais que a separação entre telecom e fora de telecom (ver `classificacao.avaliacao`).'
+  publicado_em:
+  - contratos_servicos → contratos/servicos.json.gz#por_classe
+  - contratos_servicos → contratos/servicos.json.gz#marcadores
+- nome: por_regiao / por_uf
+  tipo: list
+  significado: 'Por região e por UF do órgão comprador: contratações de telecom e de conectividade, órgãos, fornecedores, grupos e grupos fortes de conectividade, valor de conectividade e a parcela desse valor que vem da maior contratação (para mostrar quando um contrato domina).'
+  tratamento: 'INFERIDO. A UF é a do órgão comprador, não a do local de entrega. Só entram regiões e UFs com alguma contratação lida; ausência não é zero.'
+  publicado_em:
+  - contratos_servicos → contratos/servicos.json.gz#por_regiao
+  - contratos_servicos → contratos/servicos.json.gz#por_uf
+- nome: linhas
+  tipo: list
+  significado: 'Tabela longa por UF, esfera e classe principal, com contratações, itens, órgãos, fornecedores e valor, ordenada por UF, esfera e classe, para filtros e para o motor de consulta.'
+  publicado_em:
+  - contratos_servicos → contratos/servicos.json.gz#linhas
+- nome: ufs[UF]
+  tipo: dict
+  significado: 'Por UF: a região, o resumo (contratações de telecom e de conectividade, órgãos, fornecedores e grupos de conectividade, por esfera e por classe), os fornecedores e os grupos econômicos.'
+  tratamento: 'INFERIDO. Sem valor por fornecedor.'
+  publicado_em:
+  - contratos_servicos → contratos/ufs.json.gz#ufs
+- nome: ufs[UF].fornecedores
+  tipo: list
+  significado: 'Toda raiz de CNPJ com ao menos uma contratação de telecom de órgão da UF, em ordem alfabética pelo nome da empresa: CNPJ consultado (matriz), empresa, grupo e se o vínculo é só provável, ASNs do titular, PTTs com sessão própria, acessos de banda larga fixa na UF declarados ao SICI (nulo se não declara), contratações de telecom e de conectividade, órgãos atendidos, esferas, classes, marcadores e data do último resultado.'
+  tratamento: 'INFERIDO e MEDIDO. Traz `cnpj` e `empresa`, por isso fica sujeito à regra de pessoa natural da publicação (empresário individual e MEI saem pelo nome fantasia ou pelo rótulo "Empresário individual", com o CNPJ mascarado). Sem valor por fornecedor; a ordem é alfabética, não é ranking.'
+  publicado_em:
+  - contratos_servicos → contratos/ufs.json.gz#ufs.fornecedores
+- nome: ufs[UF].grupos
+  tipo: list
+  significado: 'Grupos econômicos com mais de uma empresa fornecedora na UF ou com mais de um membro: empresas fornecedoras, ASNs (até o teto), PTTs com sessão própria, contratações de telecom e de conectividade, órgãos, se o vínculo é só provável e, em `fortes`, as mesmas contagens só com vínculo de fato e de grau forte.'
+  tratamento: 'INFERIDO: o grupo econômico tem grau. A evidência do vínculo não é publicada, só o tipo e o grau nos produtos de grupo.'
+  publicado_em:
+  - contratos_servicos → contratos/ufs.json.gz#ufs.grupos
+- nome: cobertura / insumos / classificacao / metodo_versao
+  tipo: dict / int
+  significado: 'Contratações lidas, com UF, sem UF, sem objeto lido e com esfera; raízes no universo, lidas e com contratação; o que havia de cada insumo na data; o bloco da classificação (rótulos, grupo de conectividade e medição de acerto); a versão do método.'
+  publicado_em:
+  - contratos_servicos → contratos/servicos.json.gz#cobertura
+  - contratos_servicos → contratos/servicos.json.gz#insumos
+  - contratos_servicos → contratos/servicos.json.gz#classificacao
+  - contratos_servicos → contratos/servicos.json.gz#metodo_versao
+  - contratos_servicos → contratos/ufs.json.gz#cobertura
+  - contratos_servicos → contratos/ufs.json.gz#insumos
+  - contratos_servicos → contratos/ufs.json.gz#classificacao
+  - contratos_servicos → contratos/ufs.json.gz#metodo_versao
+- nome: metodo / limites / fonte / licenca / aviso / coletado_em / natureza / ordem / snapshot_date / generated_at
+  tipo: dict / list / str
+  significado: 'O método em texto, os limites (só Compras.gov.br, só matriz, universo de telecom, esfera federal sobre-representada, UF do órgão comprador, contagem e não mercado, classe por regra, ausência não é zero), a fonte e licença, o aviso, a data da coleta e o rótulo de natureza.'
+  publicado_em:
+  - contratos_servicos → contratos/servicos.json.gz#metodo
+  - contratos_servicos → contratos/servicos.json.gz#limites
+  - contratos_servicos → contratos/servicos.json.gz#fonte
+  - contratos_servicos → contratos/servicos.json.gz#licenca
+  - contratos_servicos → contratos/servicos.json.gz#aviso
+  - contratos_servicos → contratos/servicos.json.gz#coletado_em
+  - contratos_servicos → contratos/servicos.json.gz#natureza
+  - contratos_servicos → contratos/servicos.json.gz#snapshot_date
+  - contratos_servicos → contratos/servicos.json.gz#generated_at
+  - contratos_servicos → contratos/ufs.json.gz#metodo
+  - contratos_servicos → contratos/ufs.json.gz#limites
+  - contratos_servicos → contratos/ufs.json.gz#fonte
+  - contratos_servicos → contratos/ufs.json.gz#licenca
+  - contratos_servicos → contratos/ufs.json.gz#aviso
+  - contratos_servicos → contratos/ufs.json.gz#coletado_em
+  - contratos_servicos → contratos/ufs.json.gz#natureza
+  - contratos_servicos → contratos/ufs.json.gz#ordem
+  - contratos_servicos → contratos/ufs.json.gz#snapshot_date
+  - contratos_servicos → contratos/ufs.json.gz#generated_at
+limites: Só contratações realizadas no Compras.gov.br e só a matriz de cada raiz; o universo é o de empresas de telecom (outorga, SICI ou CNAE 61); a esfera federal está sobre-representada; a UF é a do órgão comprador, não a da entrega; contagens de contratações, não participação de mercado; a classe vem de regra automática e erra; o grupo econômico é inferido e tem grau; sessão própria é a vista no route server; ausência não é zero.

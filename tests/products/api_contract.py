@@ -70,6 +70,7 @@ def discover(client) -> dict:
         "ibge": str((mun[0].get("codigo_ibge") or mun[0].get("ibge")) if mun else "3550308"),
         "grupo_id": str(grupos[0].get("grupo_id") if grupos else "g1"),
         "prefix": prefixo,
+        "uf_contratos": "RJ",               # UF com fornecedor de telecom nos contratos sintéticos
         "ibge_contratos": "9900001",        # município do órgão comprador dos contratos sintéticos
         "ibge_qualidade": "9900007",        # município do RQUAL e das reclamações sintéticas
     }
@@ -89,6 +90,7 @@ PATH_OVERRIDE = {
     "/api/v1/financiamento/operadoras/{cnpj}": {"cnpj": "cnpj_financiamento"},
     "/api/v1/contratos/operadoras/{cnpj}": {"cnpj": "cnpj_contratos"},
     "/api/v1/contratos/municipios/{ibge}": {"ibge": "ibge_contratos"},
+    "/api/v1/contratos/ufs/{uf}": {"uf": "uf_contratos"},
     "/api/v1/qualidade/municipios/{ibge}": {"ibge": "ibge_qualidade"},
     "/api/v1/reclamacoes/municipios/{ibge}": {"ibge": "ibge_qualidade"},
     "/api/v1/consumidor/municipios/{ibge}": {"ibge": "ibge_qualidade"},

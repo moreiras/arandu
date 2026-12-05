@@ -1,0 +1,528 @@
+{
+ "aviso": "Contagens de contratações do poder público por classe de serviço (inferida do objeto), não participação de mercado nem valor pago. Cada contratação é um resultado de compra realizado no Compras.gov.br, consultado na data indicada; o valor é o homologado nos itens, sem itens cancelados e sem correção.",
+ "classificacao": {
+  "avaliacao": {
+   "acuracia_4_niveis": 0.906,
+   "acuracia_4_niveis_aleatorio": 0.913,
+   "acuracia_classe": 0.852,
+   "acuracia_classe_aleatorio": 0.874,
+   "amostra": "149 objetos de contratações do Compras.gov.br (103 sorteados e 46 escolhidos por termos de classes raras), rotulados por leitura por modelo de linguagem, sem revisão humana",
+   "conectividade": {
+    "precisao": 0.956,
+    "revocacao": 0.942
+   },
+   "leitura": "A separação entre telecom e fora de telecom e a marca de conectividade erram em cerca de 1 objeto a cada 20. A classe fina erra mais, em especial transporte de dados e redes privadas, outros serviços de telecomunicações e nuvem e datacenter, em que cerca de metade das atribuições não confere com a leitura. A amostra é pequena: cada número por classe tem margem larga.",
+   "medida_em": "2026-12-05",
+   "n": 149,
+   "n_aleatorio": 103,
+   "por_classe": {
+    "banda_larga": {
+     "n": 16,
+     "precisao": 1.0,
+     "revocacao": 0.875
+    },
+    "fora_telecom": {
+     "n": 28,
+     "precisao": 0.862,
+     "revocacao": 0.893
+    },
+    "internet_dedicada": {
+     "n": 16,
+     "precisao": 1.0,
+     "revocacao": 0.688
+    },
+    "internet_nao_especificada": {
+     "n": 19,
+     "precisao": 0.818,
+     "revocacao": 0.947
+    },
+    "nuvem_datacenter": {
+     "n": 5,
+     "precisao": 0.571,
+     "revocacao": 0.8
+    },
+    "outros_telecom": {
+     "n": 6,
+     "precisao": 0.5,
+     "revocacao": 0.5
+    },
+    "satelite": {
+     "n": 9,
+     "precisao": 1.0,
+     "revocacao": 1.0
+    },
+    "telefonia_fixa": {
+     "n": 25,
+     "precisao": 0.96,
+     "revocacao": 0.96
+    },
+    "telefonia_movel": {
+     "n": 13,
+     "precisao": 1.0,
+     "revocacao": 0.846
+    },
+    "transporte_l2": {
+     "n": 9,
+     "precisao": 0.417,
+     "revocacao": 0.556
+    },
+    "tv": {
+     "n": 3,
+     "precisao": 1.0,
+     "revocacao": 1.0
+    }
+   },
+   "sem_medida": [
+    "transito_ip",
+    "seguranca_ddos"
+   ],
+   "telecom": {
+    "precisao": 0.975,
+    "revocacao": 0.967
+   }
+  },
+  "classes": {
+   "banda_larga": "Banda larga",
+   "fora_telecom": "Fora de telecomunicações",
+   "internet_dedicada": "Internet dedicada",
+   "internet_nao_especificada": "Acesso à Internet, tipo não informado",
+   "nao_classificada": "Sem objeto lido",
+   "nuvem_datacenter": "Nuvem e datacenter",
+   "outros_telecom": "Outros serviços de telecomunicações",
+   "satelite": "Satélite",
+   "seguranca_ddos": "Segurança de rede e mitigação de DDoS",
+   "telefonia_fixa": "Telefonia fixa",
+   "telefonia_movel": "Telefonia móvel",
+   "transito_ip": "Trânsito IP",
+   "transporte_l2": "Transporte de dados e redes privadas",
+   "tv": "TV por assinatura"
+  },
+  "conectividade": [
+   "internet_dedicada",
+   "banda_larga",
+   "internet_nao_especificada",
+   "transporte_l2",
+   "transito_ip",
+   "satelite"
+  ],
+  "limites": "A classe vem de regra automática sobre o texto do objeto da contratação e erra. Objeto truncado ou genérico cai em classe menos específica, e um pacote de serviços conta na classe principal (as demais ficam em `classes`).",
+  "marcadores": {
+   "anti_ddos": "Com proteção contra DDoS",
+   "bgp_as": "Com BGP ou sistema autônomo"
+  },
+  "metodo": "regras sobre o objeto da contratação",
+  "metodo_versao": 1,
+  "natureza": "inferido"
+ },
+ "cobertura": {
+  "contratacoes": 7,
+  "contratacoes_com_esfera": 6,
+  "contratacoes_com_uf": 7,
+  "contratacoes_nao_classificadas": 1,
+  "contratacoes_sem_uf": 0,
+  "raizes_com_contratacao": 5,
+  "raizes_com_leitura": 7,
+  "raizes_no_universo": 43
+ },
+ "coletado_em": "2026-09-20T00:00:00+00:00",
+ "criterio_fornecedor": "raiz de CNPJ com ao menos uma contratação de telecom de órgão da UF",
+ "fonte": {
+  "api": "sintético",
+  "consultado_em": "2026-09-20",
+  "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
+  "nome": "Compras.gov.br (dados abertos), Lei 14.133",
+  "url": "https://dadosabertos.compras.gov.br"
+ },
+ "insumos": {
+  "asns_de_raizes_fornecedoras": 7,
+  "grupos_societarios": true,
+  "ptts_com_sessoes": 3,
+  "sici": true,
+  "sici_mes_referencia": "2026-08"
+ },
+ "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
+ "limites": [
+  "Só contratações realizadas no sistema Compras.gov.br (órgãos federais e os estaduais e municipais que o usam); contratação publicada no PNCP por outra plataforma não aparece.",
+  "Só o CNPJ de matriz de cada raiz foi consultado: contrato em nome de filial não aparece.",
+  "O universo consultado é o de empresas de telecomunicações (outorga na Anatel, acessos no SICI ou CNAE 61): fornecedor de telecom fora desse universo não aparece.",
+  "A esfera federal está sobre-representada: os órgãos federais usam o Compras.gov.br quase todos, os estaduais e municipais só em parte.",
+  "A UF é a do órgão comprador, não a do local de entrega do serviço.",
+  "São contagens de contratações, não participação de mercado: o número de contratações não mede receita nem quota de mercado.",
+  "A classe de serviço vem de regra automática sobre o objeto da contratação e erra (ver `classificacao.avaliacao`); contratação sem detalhe ou sem objeto fica em `nao_classificada` e é contada à parte.",
+  "O grupo econômico é inferido e tem grau; as contagens só com vínculo de fato e de grau forte saem ao lado.",
+  "Sessão própria é a vista no route server do PTT do IX.br; acordo bilateral sem sessão com o route server não aparece.",
+  "Ausência não é zero: fornecedor não lido pelo rodízio da coleta, ou fora do universo, não tem número."
+ ],
+ "metodo": {
+  "classe": "Classe principal do objeto por regra (`core.contratos_classes`): telecom é toda classe que não é `fora_telecom` nem `nao_classificada`; conectividade é a contratação que tem alguma classe do grupo de conectividade.",
+  "contratacao": "O conjunto dos itens não cancelados de uma compra (número da contratação); vale uma vez mesmo que os itens sejam de empresas diferentes. Valor é a soma do homologado dos itens, sem correção.",
+  "cruzamentos": "ASN: o do titular (documento do ASN) e o declarado no SICI com o mesmo CNPJ. PTT: aquele em que algum ASN da raiz é vizinho direto do route server. Acessos na UF: banda larga fixa declarada ao SICI pela raiz em municípios da UF.",
+  "fornecedores": "Em `ufs`, toda raiz com ao menos uma contratação de telecom de órgão da UF, em ordem alfabética pelo nome da empresa; não há valor por fornecedor.",
+  "uf": "UF do órgão comprador (detalhe da contratação; na falta, a unidade de compra da tabela UASG). Contratação sem UF não entra nos recortes territoriais e é contada em `cobertura`.",
+  "unidade": "Grupo econômico da raiz de CNPJ (membros fortes e prováveis); raiz sem grupo é a própria unidade. As contagens `fortes` só consideram a raiz como parte do grupo quando o vínculo é de fato e de grau forte."
+ },
+ "metodo_versao": 1,
+ "natureza": "inferido",
+ "ordem": "alfabética pelo nome da empresa",
+ "snapshot_date": "2026-09-20",
+ "ufs": {
+  "PR": {
+   "fornecedores": [],
+   "grupos": [],
+   "regiao": "Sul",
+   "resumo": {
+    "contratacoes_conectividade": 0,
+    "contratacoes_telecom": 0,
+    "fornecedores_conectividade": 0,
+    "grupos_conectividade": 0,
+    "grupos_conectividade_fortes": 0,
+    "orgaos_conectividade": 0,
+    "por_classe": [],
+    "por_esfera": []
+   }
+  },
+  "RJ": {
+   "fornecedores": [
+    {
+     "acessos_uf": null,
+     "asns": [
+      64496
+     ],
+     "classes": [
+      "internet_dedicada"
+     ],
+     "cnpj": "90000001000129",
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "empresa": "Provedor 01 Telecom Ltda",
+     "esferas": [
+      "municipal"
+     ],
+     "grupo_id": null,
+     "marcadores": [],
+     "orgaos": 1,
+     "ptts": [
+      "za"
+     ],
+     "raiz": "90000001",
+     "ultimo_resultado": "2026-08-03",
+     "vinculo_provavel": false
+    }
+   ],
+   "grupos": [],
+   "regiao": "Sudeste",
+   "resumo": {
+    "contratacoes_conectividade": 1,
+    "contratacoes_telecom": 1,
+    "fornecedores_conectividade": 1,
+    "grupos_conectividade": 1,
+    "grupos_conectividade_fortes": 1,
+    "orgaos_conectividade": 1,
+    "por_classe": [
+     {
+      "classe": "internet_dedicada",
+      "contratacoes": 1,
+      "fornecedores": 1,
+      "orgaos": 1
+     }
+    ],
+    "por_esfera": [
+     {
+      "contratacoes_conectividade": 1,
+      "contratacoes_telecom": 1,
+      "esfera": "municipal",
+      "fornecedores_conectividade": 1,
+      "orgaos_conectividade": 1
+     }
+    ]
+   }
+  },
+  "RS": {
+   "fornecedores": [
+    {
+     "acessos_uf": 9494,
+     "asns": [
+      64506
+     ],
+     "classes": [
+      "telefonia_fixa"
+     ],
+     "cnpj": "90000011000164",
+     "contratacoes_conectividade": 0,
+     "contratacoes_telecom": 1,
+     "empresa": "Provedor 11 Telecom Ltda",
+     "esferas": [
+      "municipal"
+     ],
+     "grupo_id": "grp_90000011",
+     "marcadores": [],
+     "orgaos": 1,
+     "ptts": [
+      "za",
+      "zb"
+     ],
+     "raiz": "90000011",
+     "ultimo_resultado": "2026-06-15",
+     "vinculo_provavel": false
+    }
+   ],
+   "grupos": [
+    {
+     "asns": [
+      64506,
+      64507
+     ],
+     "asns_total": 2,
+     "contratacoes_conectividade": 0,
+     "contratacoes_telecom": 1,
+     "empresas": 1,
+     "fortes": {
+      "contratacoes_conectividade": 0,
+      "contratacoes_telecom": 1,
+      "empresas": 1,
+      "orgaos": 1
+     },
+     "grupo_id": "grp_90000011",
+     "orgaos": 1,
+     "ptts": [
+      "za",
+      "zb"
+     ],
+     "vinculo_provavel": false
+    }
+   ],
+   "regiao": "Sul",
+   "resumo": {
+    "contratacoes_conectividade": 0,
+    "contratacoes_telecom": 1,
+    "fornecedores_conectividade": 0,
+    "grupos_conectividade": 0,
+    "grupos_conectividade_fortes": 0,
+    "orgaos_conectividade": 0,
+    "por_classe": [
+     {
+      "classe": "telefonia_fixa",
+      "contratacoes": 1,
+      "fornecedores": 1,
+      "orgaos": 1
+     }
+    ],
+    "por_esfera": [
+     {
+      "contratacoes_conectividade": 0,
+      "contratacoes_telecom": 1,
+      "esfera": "municipal",
+      "fornecedores_conectividade": 0,
+      "orgaos_conectividade": 0
+     }
+    ]
+   }
+  },
+  "SP": {
+   "fornecedores": [
+    {
+     "acessos_uf": 876,
+     "asns": [
+      64496
+     ],
+     "classes": [
+      "internet_nao_especificada"
+     ],
+     "cnpj": "90000001000129",
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "empresa": "Provedor 01 Telecom Ltda",
+     "esferas": [
+      "federal"
+     ],
+     "grupo_id": null,
+     "marcadores": [],
+     "orgaos": 1,
+     "ptts": [
+      "za"
+     ],
+     "raiz": "90000001",
+     "ultimo_resultado": "2026-02-10",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos_uf": null,
+     "asns": [
+      64506
+     ],
+     "classes": [
+      "internet_dedicada"
+     ],
+     "cnpj": "90000011000164",
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "empresa": "Provedor 11 Telecom Ltda",
+     "esferas": [
+      "estadual"
+     ],
+     "grupo_id": "grp_90000011",
+     "marcadores": [
+      "anti_ddos",
+      "bgp_as"
+     ],
+     "orgaos": 1,
+     "ptts": [
+      "za",
+      "zb"
+     ],
+     "raiz": "90000011",
+     "ultimo_resultado": "2026-10-05",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos_uf": null,
+     "asns": [
+      64507
+     ],
+     "classes": [
+      "internet_dedicada"
+     ],
+     "cnpj": "90000012000109",
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "empresa": "Provedor 12 Telecom Ltda",
+     "esferas": [
+      "estadual"
+     ],
+     "grupo_id": "grp_90000011",
+     "marcadores": [
+      "anti_ddos",
+      "bgp_as"
+     ],
+     "orgaos": 1,
+     "ptts": [
+      "za",
+      "zb"
+     ],
+     "raiz": "90000012",
+     "ultimo_resultado": "2026-10-07",
+     "vinculo_provavel": false
+    },
+    {
+     "acessos_uf": 11238,
+     "asns": [
+      64508
+     ],
+     "classes": [
+      "banda_larga"
+     ],
+     "cnpj": "90000013000153",
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "empresa": "Provedor 13 Telecom Ltda",
+     "esferas": [
+      "federal"
+     ],
+     "grupo_id": "grp_90000013",
+     "marcadores": [],
+     "orgaos": 1,
+     "ptts": [
+      "za",
+      "zb"
+     ],
+     "raiz": "90000013",
+     "ultimo_resultado": "2026-03-02",
+     "vinculo_provavel": false
+    }
+   ],
+   "grupos": [
+    {
+     "asns": [
+      64506,
+      64507
+     ],
+     "asns_total": 2,
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "empresas": 2,
+     "fortes": {
+      "contratacoes_conectividade": 1,
+      "contratacoes_telecom": 1,
+      "empresas": 2,
+      "orgaos": 1
+     },
+     "grupo_id": "grp_90000011",
+     "orgaos": 1,
+     "ptts": [
+      "za",
+      "zb"
+     ],
+     "vinculo_provavel": false
+    },
+    {
+     "asns": [
+      64508,
+      64509
+     ],
+     "asns_total": 2,
+     "contratacoes_conectividade": 1,
+     "contratacoes_telecom": 1,
+     "empresas": 1,
+     "fortes": {
+      "contratacoes_conectividade": 1,
+      "contratacoes_telecom": 1,
+      "empresas": 1,
+      "orgaos": 1
+     },
+     "grupo_id": "grp_90000013",
+     "orgaos": 1,
+     "ptts": [
+      "za",
+      "zb"
+     ],
+     "vinculo_provavel": false
+    }
+   ],
+   "regiao": "Sudeste",
+   "resumo": {
+    "contratacoes_conectividade": 3,
+    "contratacoes_telecom": 3,
+    "fornecedores_conectividade": 4,
+    "grupos_conectividade": 3,
+    "grupos_conectividade_fortes": 3,
+    "orgaos_conectividade": 2,
+    "por_classe": [
+     {
+      "classe": "banda_larga",
+      "contratacoes": 1,
+      "fornecedores": 1,
+      "orgaos": 1
+     },
+     {
+      "classe": "internet_dedicada",
+      "contratacoes": 1,
+      "fornecedores": 2,
+      "orgaos": 1
+     },
+     {
+      "classe": "internet_nao_especificada",
+      "contratacoes": 1,
+      "fornecedores": 1,
+      "orgaos": 1
+     }
+    ],
+    "por_esfera": [
+     {
+      "contratacoes_conectividade": 2,
+      "contratacoes_telecom": 2,
+      "esfera": "federal",
+      "fornecedores_conectividade": 2,
+      "orgaos_conectividade": 1
+     },
+     {
+      "contratacoes_conectividade": 1,
+      "contratacoes_telecom": 1,
+      "esfera": "estadual",
+      "fornecedores_conectividade": 2,
+      "orgaos_conectividade": 1
+     }
+    ]
+   }
+  }
+ }
+}

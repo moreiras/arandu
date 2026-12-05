@@ -1486,7 +1486,7 @@ export interface GrupoDetalhe extends GrupoNaoInferivel {
   municipios: GrupoSocietarioMunicipio[]
   credito_publico: { empresas_com_registro: number; operacoes: number; contratado: number; desembolsado: number; natureza: string }
   sancoes: { empresas_com_registro: number; vigentes: number; futuras: number; encerradas: number; natureza: string }
-  contratos: { empresas_lidas: number; empresas_com_resultado: number; itens: number; contratacoes: number; valor_homologado: number; natureza: string }
+  contratos: GrupoContratos
   limites: string
 }
 
@@ -3071,11 +3071,44 @@ export interface ContratosCabecalho {
   fonte: { nome: string; url: string; api?: string | null; licenca: string; consultado_em: string }
 }
 export interface ContratosSerie { itens: number; contratacoes: number; valor: number }
+/** Totais de um recorte por classe de serviço (telecom, conectividade, fora de telecom, sem objeto lido). */
+export interface ContratosTotais { itens: number; contratacoes: number; valor: number }
+export interface ContratosPorClasse extends ContratosTotais { classe: string }
+/** Medida da classificação por regra, feita sobre uma amostra rotulada; os números são os publicados com os dados. */
+export interface ContratosAvaliacao {
+  medida_em: string; amostra: string; n: number
+  acuracia_classe: number; acuracia_4_niveis: number
+  telecom: { precisao: number; revocacao: number }; conectividade: { precisao: number; revocacao: number }
+  por_classe?: Record<string, { precisao: number; revocacao: number; n: number }>
+  sem_medida?: string[]; leitura: string
+}
+/** Classe de serviço inferida por regra sobre o objeto da contratação; os rótulos vêm daqui. Ausente em snapshot anterior à classificação. */
+export interface ContratosClassificacao {
+  natureza: string; metodo: string; metodo_versao: number
+  classes: Record<string, string>; marcadores: Record<string, string>; conectividade: string[]
+  avaliacao?: ContratosAvaliacao | null; limites?: string
+}
+/** Quebra por classe de serviço de uma soma de contratos; `null` ou ausente em snapshot anterior à classificação. */
+export interface ContratosQuebraClasse {
+  por_classe?: ContratosPorClasse[] | null
+  telecom?: ContratosTotais | null; fora_telecom?: ContratosTotais | null; nao_classificada?: ContratosTotais | null; conectividade?: ContratosTotais | null
+}
+export interface GrupoContratosSoma extends ContratosQuebraClasse {
+  empresas_lidas: number; itens: number; contratacoes: number; valor_homologado: number
+}
+export interface GrupoContratos extends GrupoContratosSoma {
+  empresas_com_resultado: number; natureza: string
+  /** A mesma soma só com as empresas de vínculo forte. */
+  somas_fortes?: GrupoContratosSoma | null
+}
 export interface ContratosRecente {
   contratacao: string; data: string | null; orgao: string | null; orgao_detalhado: boolean; esfera: string | null; uf: string | null; municipio: string | null; ibge: string | null
   modalidade: string | null; objeto: string | null; itens: number; valor: number
+  /** Classe de serviço (id em `classificacao.classes`), inferida por regra sobre o objeto. */
+  classe?: string | null; marcadores?: string[] | null
 }
-export interface ContratosOperadora extends ContratosCabecalho {
+export interface ContratosOperadora extends ContratosCabecalho, ContratosQuebraClasse {
+  classificacao?: ContratosClassificacao | null
   raiz: string; nome: string | null; cnpj_consultado: string | null; faixa: 'A' | 'B' | null; lida_em: string | null; idade_dias: number | null; desde: string | null; incompleto: boolean
   resultado: 'com_resultado' | 'sem_resultado_na_consulta'; itens: number; contratacoes: number
   itens_cancelados?: number; orgaos?: number; valor_homologado?: number; primeiro_resultado?: string | null; ultimo_resultado?: string | null; contratacoes_detalhadas?: number
@@ -3083,9 +3116,39 @@ export interface ContratosOperadora extends ContratosCabecalho {
   orgaos_principais?: Array<{ org: string | null; orgao: string | null; esfera: string | null; uf: string | null; itens: number; contratacoes: number; valor: number }>
   recentes?: ContratosRecente[]
 }
-export interface ContratosMunicipio extends ContratosCabecalho {
+export interface ContratosMunicipio extends ContratosCabecalho, ContratosQuebraClasse {
+  classificacao?: ContratosClassificacao | null
   ibge: string; criterio_municipio: string; municipio: string | null; uf: string | null; itens: number; contratacoes: number; valor: number
-  fornecedores: Array<{ raiz: string; cnpj: string | null; nome: string | null; itens: number; contratacoes: number; valor: number }>
+  fornecedores: Array<{ raiz: string; cnpj: string | null; nome: string | null; itens: number; contratacoes: number; valor: number; contratacoes_telecom?: number | null; contratacoes_conectividade?: number | null }>
+}
+
+/** `GET /contratos/resumo`: aqui só importa a `classificacao`, de onde vêm os rótulos das classes de serviço. */
+export interface ContratosResumo extends ContratosCabecalho { classificacao?: ContratosClassificacao | null }
+
+/** `GET /contratos/ufs/{uf}`: fornecedores de telecom e grupos econômicos nas contratações dos órgãos de uma UF. Em ordem alfabética, sem valor por fornecedor. */
+export interface ContratosUfFornecedor {
+  raiz: string; cnpj: string | null; empresa: string; grupo_id: string | null; vinculo_provavel: boolean
+  asns: number[]; ptts: string[]; acessos_uf: number | null
+  contratacoes_telecom: number; contratacoes_conectividade: number; orgaos: number
+  esferas: string[]; classes: string[]; marcadores: string[]; ultimo_resultado: string | null
+}
+export interface ContratosUfGrupo {
+  grupo_id: string; empresas: number; asns: number[]; asns_total: number; ptts: string[]
+  contratacoes_telecom: number; contratacoes_conectividade: number; orgaos: number; vinculo_provavel: boolean
+  fortes: { empresas: number; contratacoes_telecom: number; contratacoes_conectividade: number; orgaos: number }
+}
+export interface ContratosUf {
+  snapshot_date: string; natureza: string; fonte: ContratosCabecalho['fonte']; licenca: string; aviso: string; limites: string[] | string
+  cobertura: Record<string, number>; classificacao: ContratosClassificacao
+  ordem: string; criterio_fornecedor: string; uf: string; regiao: string | null
+  resumo: {
+    contratacoes_telecom: number; contratacoes_conectividade: number; orgaos_conectividade: number; fornecedores_conectividade: number
+    grupos_conectividade: number; grupos_conectividade_fortes: number
+    por_esfera: Array<{ esfera: string; contratacoes_telecom: number; contratacoes_conectividade: number; orgaos_conectividade: number; fornecedores_conectividade: number }>
+    por_classe: Array<{ classe: string; contratacoes: number; orgaos: number; fornecedores: number }>
+  }
+  fornecedores: ContratosUfFornecedor[]; total_fornecedores: number; limit: number; offset: number
+  grupos: ContratosUfGrupo[]
 }
 
 /** `GET /territorio/municipio/{ibge}/semelhantes`: municípios do mesmo porte e a posição do município entre eles. */

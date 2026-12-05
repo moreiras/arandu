@@ -58,7 +58,7 @@ Autodeclarado; a ausência de declaração de um CNPJ num mês diz só que não 
 ## Quem usa
 
 - **Fontes derivadas:** `bndes_operacoes`, `cgu_ceis_cnep`, `cnpj_geo`, `receita_cnpj`, `receita_socios`, `siasg_contratos`, `vinculos_contato`
-- **Produtos:** `adesao_ptt`, `area_influencia_ptt`, `asn_docs`, `asn_saude`, `demanda_oferta`, `influencia_ptt`, `outorgas`, `penetracao`, `rede_territorio`, `regiao_municipios`, `sici`, `sici_indicadores`
+- **Produtos:** `adesao_ptt`, `area_influencia_ptt`, `asn_docs`, `asn_saude`, `contratos_servicos`, `demanda_oferta`, `influencia_ptt`, `outorgas`, `penetracao`, `rede_territorio`, `regiao_municipios`, `sici`, `sici_indicadores`
 
 ## Pendências (nao_verificado)
 

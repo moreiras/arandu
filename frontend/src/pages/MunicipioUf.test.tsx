@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { server } from '../test/server'
+import { fixtures, server } from '../test/server'
 import { useAppStore } from '../store/app'
 import { blocosDe } from '../features/entidade/registry'
 import '../features/municipio'
@@ -16,8 +16,10 @@ import '../features/uf'
 import { MunicipioPage } from './MunicipioPage'
 import { UFPage } from './UFPage'
 
+vi.mock('../features/uf/MapaUf', () => ({ MapaUf: () => <div data-testid="mapa-uf-falso" /> }))   // o mapa precisa de WebGL, que o jsdom não tem; nenhum teste daqui o inspeciona
 vi.mock('../features/municipio/MapaRaio', () => ({ MapaRaio: ({ conjunto }: { conjunto: { selecionados: unknown[]; foraDoLimite: unknown[] } }) => <div data-testid="mapa-raio-falso">{conjunto.selecionados.length}+{conjunto.foraDoLimite.length}</div> }))
 
+const contratosUf = fixtures.contratosUf
 const operador = (cnpj: string, empresa: string, acessos: number, asns: number[]) => ({ cnpj, empresa, acessos, asns, share: 50, pf: 1, pj: 1 })
 const fixo = {
   snapshot_date: '2026-09-20', mes_referencia: '2026-08', ibge: '3205309', nome: 'Vitória', uf: 'ES', acessos: 1000, pf: 800, pj: 200, capacidade_mbps: 1,
@@ -82,7 +84,7 @@ describe('registro de blocos de município e UF', () => {
     expect(blocosDe('municipio').map((b) => b.id)).toEqual(['painel', 'penetracao', 'semelhantes', 'mercado-fixo', 'mercado-grupos', 'serie-mercado', 'indicadores', 'mercado-movel', 'estacoes-smp', 'quem-atende', 'fust', 'qualidade', 'reclamacoes', 'consumidor', 'contratos', 'rede-territorio', 'rede', 'regiao-provedores', 'regiao-ptts', 'regiao-transito', 'regiao-carregadores', 'regiao-prontidao', 'infraestrutura'])
   })
   it('UF: síntese → painel → PTTs → municípios → sem PTT → operadoras → linha do tempo', () => {
-    expect(blocosDe('uf').map((b) => b.id)).toEqual(['painel', 'sintese', 'mapa-municipios', 'posicao', 'penetracao', 'tic-domicilios', 'demanda-oferta', 'estacoes-smp', 'fust', 'empresas-telecom', 'declaracao-sici', 'qualidade', 'reclamacoes', 'usuarios-sede', 'consumidor', 'prontidao', 'rede-territorio', 'transito', 'radar', 'exposicao', 'ptts', 'mercado-grupos', 'municipios', 'sem-ptt', 'operadoras', 'linha-do-tempo'])
+    expect(blocosDe('uf').map((b) => b.id)).toEqual(['painel', 'sintese', 'mapa-municipios', 'posicao', 'penetracao', 'tic-domicilios', 'demanda-oferta', 'estacoes-smp', 'fust', 'empresas-telecom', 'contratos-uf', 'declaracao-sici', 'qualidade', 'reclamacoes', 'usuarios-sede', 'consumidor', 'prontidao', 'rede-territorio', 'transito', 'radar', 'exposicao', 'ptts', 'mercado-grupos', 'municipios', 'sem-ptt', 'operadoras', 'linha-do-tempo'])
   })
 })
 
@@ -247,6 +249,25 @@ describe('página de UF', () => {
     expect(screen.getByText('78,5%')).toBeInTheDocument()
     // gráfico de faixas de distância: 9.000 acessos a até 50 km e 300 a mais de 100 km
     expect(screen.getByRole('img', { name: /até 50 km: 97%.*100 a 300 km: 3%/ })).toBeInTheDocument()
+  })
+
+  it('aba Qualidade e regulação: o bloco de contratações públicas aparece com os dados e some com 204 (UF sem contratação nas leituras)', async () => {
+    server.use(http.get('*/api/v1/contratos/ufs/:uf', () => HttpResponse.json({ ...contratosUf, uf: 'ES' })))
+    const { unmount } = montar('/uf/:uf', '/uf/es?aba=qualidade', <UFPage />)
+    expect(await screen.findByRole('heading', { name: 'Quem vende telecomunicações a órgãos públicos (Compras.gov.br)' })).toBeInTheDocument()
+    unmount()
+    server.use(http.get('*/api/v1/contratos/ufs/:uf', () => new HttpResponse(null, { status: 204 })))
+    montar('/uf/:uf', '/uf/es?aba=qualidade', <UFPage />)
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Espírito Santo')
+    expect(await screen.findByRole('heading', { name: 'Operadoras na UF' })).toBeInTheDocument()   // a página carregou, e o bloco de contratações ficou de fora
+    expect(screen.queryByRole('heading', { name: 'Quem vende telecomunicações a órgãos públicos (Compras.gov.br)' })).toBeNull()
+  })
+
+  it('orçamento anônimo esgotado no bloco de contratações: o bloco avisa, em vez de sumir', async () => {
+    server.use(http.get('*/api/v1/contratos/ufs/:uf', () => HttpResponse.json({ detail: 'Limite atingido', anon_limit_reached: true }, { status: 403, headers: { 'X-Anon-Limit-Reached': 'true' } })))
+    montar('/uf/:uf', '/uf/es?aba=qualidade', <UFPage />)
+    const regiao = await screen.findByRole('region', { name: 'Quem vende telecomunicações a órgãos públicos (Compras.gov.br)' })
+    await waitFor(() => expect(within(regiao).getByText(/tempo de uso das páginas avançadas/)).toBeInTheDocument())
   })
 
   it('a aba Rede traz os usuários estimados em ASNs sediados na UF, com o aviso de que contam na UF da sede', async () => {

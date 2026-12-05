@@ -105,6 +105,9 @@ def run_pipeline(base, date, monkeypatch):
     from products.adesao_ptt import build as adesao
 
     adesao.publicar_adesao(base, date, log)                            # grupos com sessão própria por distância (depois da influência)
+    from products.contratos_servicos import build as contratos_servicos
+
+    contratos_servicos.publicar_contratos_servicos(base, date, log)    # contratos de telecom por classe, UF e esfera (depois do SICI, dos grupos e dos documentos de ASN)
     coleta_checks.refresh_manifest(base, date, log, checksums=True)    # o manifesto passa a conter o arquivo novo
     return result
 

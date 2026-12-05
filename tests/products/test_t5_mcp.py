@@ -493,7 +493,7 @@ def test_nomes_por_dominio_e_aliases_ocultos(srv):
     dominios = ("asn_", "ixp_", "rota_", "operadora_", "municipio_", "uf_", "outorga_", "infra_", "historico_", "geo_", "cdn_", "facility_", "grupo_")
     fora = sorted(n for n in visiveis if not n.startswith(dominios) and n not in {"query", "describe_schema", "viz"})
     assert fora == [], f"tool visível sem nome de domínio: {fora}"
-    assert len(visiveis) <= 61, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia; +1: ixp_influencia; +1: ixp_adesao)
+    assert len(visiveis) <= 62, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia; +1: ixp_influencia; +1: ixp_adesao; +1: uf_contratos)
     todas = set(srv.mcp._tool_manager._tools)
     assert set(srv.mcp.ocultas) == todas - visiveis
     for antigo in sorted(srv.mcp.ocultas):
@@ -570,9 +570,10 @@ def test_instrucoes_nao_aumentaram(srv):
     # `query`, que os modelos menores não achavam; em troca as descrições das tools caíram de ~42 mil para ~11 mil caracteres (teto do total abaixo)
     # +100: a regra 5 distingue ixp_influencia (acessos repartidos, estimado) de ixp_area_influencia (alcance observado)
     # +60: ixp_adesao na lista de tarefas e na regra 5 (grupos com sessão própria por distância)
-    assert len(srv.mcp.instructions) <= 6660
+    # +40: uf_contratos na lista de tarefas e na regra 6 (contratações públicas por classe de serviço e UF)
+    assert len(srv.mcp.instructions) <= 6700
     descricoes = sum(len(srv.mcp._tool_manager._tools[n].description or "") for n in tools_of(srv))
-    assert len(srv.mcp.instructions) + descricoes <= 18900, descricoes      # +350: ixp_influencia e a regra 5 que a distingue de ixp_area_influencia; +350: ixp_adesao
+    assert len(srv.mcp.instructions) + descricoes <= 19200, descricoes      # +350: ixp_influencia e a regra 5 que a distingue de ixp_area_influencia; +350: ixp_adesao; +300: uf_contratos e a quebra por classe de operadora_contratos (de 18892 para 19189)
 
 
 def test_describe_schema_liga_tarefas_e_collections_a_tools(srv):

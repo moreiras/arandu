@@ -1229,6 +1229,7 @@
   "operadora_contratos": {
    "chaves": [
     "aviso",
+    "classificacao",
     "cnpj_consultado",
     "cobertura",
     "coletado_em",
@@ -1444,6 +1445,28 @@
     "br_space_v6_roa_48",
     "br_space_v6_total_48",
     "snapshot_date"
+   ],
+   "tipo": "objeto"
+  },
+  "uf_contratos": {
+   "chaves": [
+    "classificador",
+    "cobertura",
+    "consultado_em",
+    "criterio_fornecedor",
+    "fonte",
+    "fornecedores",
+    "grupos",
+    "limit",
+    "natureza",
+    "nota_cobertura",
+    "offset",
+    "ordem",
+    "regiao",
+    "resumo",
+    "snapshot_date",
+    "total_fornecedores",
+    "uf"
    ],
    "tipo": "objeto"
   },
@@ -2093,6 +2116,15 @@
     "asn",
     "date",
     "prefix"
+   ]
+  },
+  "uf_contratos": {
+   "obrigatorios": [],
+   "parametros": [
+    "date",
+    "limit",
+    "offset",
+    "uf"
    ]
   },
   "uf_detalhe": {

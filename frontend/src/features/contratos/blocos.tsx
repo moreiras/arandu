@@ -11,11 +11,11 @@ import type { ContratosCabecalho } from '../../types/api'
 import { useOrdenacao } from '../../lib/ordenacao'
 import { ThOrdenavel } from '../../components/ui/ThOrdenavel'
 import { palavra } from '../../lib/sintese'
+import { ESFERA, QuebraPorClasse, rotuloClasse, rotulosMarcadores, temQuebra } from './classes'
 
 const reais = (v?: number | null) => (v == null ? '—' : `R$ ${v.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`)
 const n = (v?: number | null) => (v == null ? '—' : v.toLocaleString('pt-BR'))
 const dataBr = (d?: string | null) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '—')
-const ESFERA: Record<string, string> = { federal: 'Federal', estadual: 'Estadual', municipal: 'Municipal', distrital: 'Distrital', nao_detalhada: 'Ainda não detalhada' }
 const LINHAS = 10
 
 function Rodape({ c, nota }: { c: ContratosCabecalho; nota?: string }) {
@@ -59,6 +59,7 @@ export function ContratosOperadoraBloco({ dados }: BlocoProps<OperadoraCtx>) {
             homologados (valor nominal; {n(c.itens_cancelados)} {palavra(c.itens_cancelados, 'item cancelado fica', 'itens cancelados ficam')} fora da soma).
             {c.incompleto ? ' A leitura foi cortada pelo limite de páginas: o total pode ser maior.' : ''}
           </p>
+          {temQuebra(c) && <QuebraPorClasse soma={c} classificacao={c.classificacao} />}
           <div className="grid gap-4 sm:grid-cols-3">
             <table className="w-full text-xs" data-testid="contratos-por-ano">
               <thead><tr className="text-left text-gray-500"><th className="py-1 pr-3">Ano</th><th className="pr-3 text-right">Contratações</th><th className="text-right">Valor</th></tr></thead>
@@ -76,13 +77,22 @@ export function ContratosOperadoraBloco({ dados }: BlocoProps<OperadoraCtx>) {
           <details>
             <summary className="cursor-pointer text-xs text-primario-600">Contratações mais recentes ({Math.min((c.recentes ?? []).length, LINHAS)} de {n(c.contratacoes)})</summary>
             <ul className="mt-2 space-y-1 text-xs" data-testid="contratos-recentes">
-              {(c.recentes ?? []).slice(0, LINHAS).map((r) => (
+              {(c.recentes ?? []).slice(0, LINHAS).map((r) => {
+                const classe = rotuloClasse(c.classificacao, r.classe)
+                const marcas = rotulosMarcadores(c.classificacao, r.marcadores)
+                return (
                 <li key={r.contratacao}>
                   {dataBr(r.data)} · {r.orgao ?? 'órgão não detalhado'}{r.orgao_detalhado ? '' : ' (unidade de compra)'}{r.uf ? ` · ${r.uf}` : ''}{r.esfera ? ` · ${ESFERA[r.esfera] ?? r.esfera}` : ''}{r.modalidade ? ` · ${r.modalidade}` : ''} ·{' '}
                   <span className="tabular-nums">{reais(r.valor)}</span>
                   {r.objeto ? <span className="block text-gray-500">{r.objeto}</span> : null}
+                  {classe && (
+                    <span className="block text-gray-500" data-testid="recente-classe">
+                      Classe de serviço (inferida por regra): {classe}.{marcas.length > 0 ? ` Marcas no objeto: ${marcas.join('; ')}.` : ''}
+                    </span>
+                  )}
                 </li>
-              ))}
+                )
+              })}
             </ul>
           </details>
         </>
@@ -98,19 +108,23 @@ export function ContratosOperadoraBloco({ dados }: BlocoProps<OperadoraCtx>) {
 export function ContratosMunicipioBloco({ dados }: BlocoProps<MunicipioCtx>) {
   const c = dados.contratos
   if (!c) return null
+  const comClasse = c.fornecedores.some((f) => f.contratacoes_telecom != null)
   return (
     <div className="space-y-3 text-sm" data-testid="contratos-municipio">
       <p className="rounded border border-aviso-200 bg-aviso-50 p-2 text-xs text-aviso-900" data-testid="contratos-aviso">{c.criterio_municipio.charAt(0).toUpperCase() + c.criterio_municipio.slice(1)}. A ordem é por valor registrado numa leitura parcial: não é ranking de mercado nem prova de que a operadora atende o município. {c.aviso}</p>
       <p data-testid="contratos-municipio-resumo">
         Órgãos sediados em {c.municipio ?? c.ibge}{c.uf ? `/${c.uf}` : ''}: <span className="tabular-nums">{n(c.itens)}</span> {palavra(c.itens, 'item', 'itens')} em <span className="tabular-nums">{n(c.contratacoes)}</span> {palavra(c.contratacoes, 'contratação', 'contratações')}, somando <span className="tabular-nums">{reais(c.valor)}</span> homologados.
       </p>
+      {temQuebra(c) && <QuebraPorClasse soma={c} classificacao={c.classificacao} />}
       <table className="w-full text-xs" data-testid="contratos-fornecedores">
-        <thead><tr className="text-left text-gray-500"><th className="py-1 pr-3">Operadora (CNPJ de matriz)</th><th className="pr-3 text-right">Contratações</th><th className="pr-3 text-right">Itens</th><th className="text-right">Valor</th></tr></thead>
+        <thead><tr className="text-left text-gray-500"><th className="py-1 pr-3">Operadora (CNPJ de matriz)</th><th className="pr-3 text-right">Contratações</th>{comClasse && <><th className="pr-3 text-right">Em telecomunicações</th><th className="pr-3 text-right">Em conectividade</th></>}<th className="pr-3 text-right">Itens</th><th className="text-right">Valor</th></tr></thead>
         <tbody>
           {c.fornecedores.map((f) => (
             <tr key={f.raiz} className="border-t border-gray-100">
               <td className="py-1 pr-3">{f.cnpj ? <Link className="text-primario-600 hover:underline" to={`/operadora/${f.cnpj}`}>{f.nome ?? f.cnpj}</Link> : (f.nome ?? f.raiz)}</td>
-              <td className="pr-3 text-right tabular-nums">{n(f.contratacoes)}</td><td className="pr-3 text-right tabular-nums">{n(f.itens)}</td><td className="text-right tabular-nums">{reais(f.valor)}</td>
+              <td className="pr-3 text-right tabular-nums">{n(f.contratacoes)}</td>
+              {comClasse && <><td className="pr-3 text-right tabular-nums">{n(f.contratacoes_telecom)}</td><td className="pr-3 text-right tabular-nums">{n(f.contratacoes_conectividade)}</td></>}
+              <td className="pr-3 text-right tabular-nums">{n(f.itens)}</td><td className="text-right tabular-nums">{reais(f.valor)}</td>
             </tr>
           ))}
         </tbody>

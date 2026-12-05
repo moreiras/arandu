@@ -53,4 +53,4 @@ Resultado de item não é contrato assinado nem pagamento. Só a Lei 14.133 (o l
 
 ## Quem usa
 
-- **Produtos:** `contratos`
+- **Produtos:** `contratos`, `contratos_servicos`

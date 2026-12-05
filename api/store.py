@@ -848,6 +848,12 @@ class Store:
 
     def contratos_resumo_doc(self, date_str: str) -> Optional[dict]:
         return self._contratos.resumo_doc(date_str)
+
+    def contratos_servicos_doc(self, date_str: str) -> Optional[dict]:
+        return self._contratos.servicos_doc(date_str)
+
+    def contratos_ufs_doc(self, date_str: str) -> Optional[dict]:
+        return self._contratos.ufs_doc(date_str)
     def exposicao_doc(self, date_str: str) -> Optional[dict]:
         return self._exposicao.asns_doc(date_str)
 

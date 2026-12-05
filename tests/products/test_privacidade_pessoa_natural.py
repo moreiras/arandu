@@ -120,6 +120,19 @@ def _plantar_multas_e_erbs(resumo: Path, cnpjs: dict) -> None:
     _gravar(resumo / "anatel_erbs.json.gz", erbs)
 
 
+def _plantar_contratos(resumo: Path, d: str, cnpjs: tuple) -> None:
+    """Os dois titulares vendem telecom a um órgão do ES no Compras.gov.br: entram em `contratos/ufs.json.gz`, que traz `cnpj` e `empresa` por fornecedor."""
+    sg = _ler(resumo / "siasg_contratos.json.gz")
+    for k, cnpj in enumerate(cnpjs):
+        compra = f"11000000000788-1-00009{k}/2026"
+        sg["fornecedores"][cnpj[:8]] = {"cnpj": cnpj, "lida_em": d, "desde": "2021-04-01", "total_ultima_consulta": 1, "itens": [
+            {"id": f"91009{k}00001", "seq": 1, "compra": compra, "un": f"91009{k}", "uf": "ES", "org": "11000000000788", "cnpj": cnpj, "qtd": 1, "valor": 1000.0 + k, "sit": "Informado", "data": "2026-04-01"}]}
+        sg["compras"][compra] = {"orgao": "ORGAO ESTADUAL PLANTADO", "org": "11000000000788", "esfera": "estadual", "uf": "ES", "ibge": "3205309", "municipio": "Vitória", "modalidade": "Dispensa",
+                                 "objeto": "Serviço de link dedicado de acesso à Internet (plantado)", "ano": 2026, "em": d}
+        sg["faixas"][cnpj[:8]] = "A"
+    _gravar(resumo / "siasg_contratos.json.gz", sg)
+
+
 def _plantar(base: Path) -> dict:
     (a, cnpj_a), (b, cnpj_b) = _cnpj_do_asn(base)
     nome_a = f"{NOME_A} {CPF}"
@@ -153,6 +166,7 @@ def _plantar(base: Path) -> dict:
                 _gravar(arq, doc)
 
         _plantar_multas_e_erbs(resumo, cnpjs)
+        _plantar_contratos(resumo, d, (cnpj_a, cnpj_b))
 
         nomes = _ler(resumo / "asn_names.json.gz")
         nomes[str(a)], nomes[str(b)] = f"{nome_a}, BR", f"{NOME_B}, BR"
@@ -345,6 +359,22 @@ def test_lista_nominal_de_adesao_ptt_traz_os_titulares_e_a_regra_os_alcanca(mund
         assert nomes[cnpj_a] == {f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)"} and nomes[cnpj_b] == {FANTASIA_B}
     else:
         assert nomes[cnpj_b] == {NOME_B}
+
+
+def test_fornecedores_de_contratos_servicos_trazem_os_titulares_e_a_regra_os_alcanca(mundo):
+    """`contratos/ufs.json.gz` tem `cnpj` e `empresa` por fornecedor: os titulares plantados vendem telecom no ES e, no `publicado`, saem pelo rótulo e pela fantasia."""
+    variante, base, titulares = mundo
+    doc = _ler(base / "published" / T1 / "contratos" / "ufs.json.gz")
+    nomes = {f["cnpj"]: f["empresa"] for f in doc["ufs"]["ES"]["fornecedores"]}
+    (asn_a, cnpj_a), (_, cnpj_b) = titulares["a"], titulares["b"]
+    assert cnpj_a in nomes and cnpj_b in nomes, "os titulares plantados não estão na lista: o arquivo não está sendo testado"
+    if variante == "publicado":
+        assert nomes[cnpj_a] == f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)" and nomes[cnpj_b] == FANTASIA_B
+    else:
+        assert nomes[cnpj_a].startswith(NOME_A) and nomes[cnpj_b] == NOME_B
+    assert "valor" not in json.dumps(doc["ufs"]["ES"]["fornecedores"])
+    servicos = json.dumps(_ler(base / "published" / T1 / "contratos" / "servicos.json.gz"), ensure_ascii=False)
+    assert not _achados(servicos), "servicos.json.gz é só contagem: nenhum nome de titular"
 
 
 # ── MCP ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -632,3 +662,19 @@ def test_lista_de_adesao_pela_rest_e_pelo_mcp_mascara_nome_e_empresa_de_ei_e_mei
         m = _run(srv.mcp.call_tool("ixp_adesao", {"code": code, "lista": True, "limit": 300}))
         assert not _achados(json.dumps(m, default=str, ensure_ascii=False)), code
     assert all(visto.values()), visto
+
+
+def test_fornecedores_da_uf_pela_rest_e_pelo_mcp_mascaram_nome_e_empresa_de_ei_e_mei(cliente, srv, mundo):
+    """`/contratos/ufs/{uf}` e a tool `uf_contratos(uf=)` servem `cnpj` e `empresa` por fornecedor: os titulares plantados vendem telecom no ES e saem pelo rótulo (EI) e pela fantasia (MEI)."""
+    (asn_a, cnpj_a), (_, cnpj_b) = mundo[2]["a"], mundo[2]["b"]
+    rotulo_a = f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)"
+    r = cliente.get("/api/v1/contratos/ufs/ES", headers=ALLOWED, params={"limit": 500})
+    assert r.status_code == 200, r.text
+    assert not _achados(r.text), _achados(r.text)
+    vistos = {f["cnpj"]: f["empresa"] for f in r.json()["fornecedores"]}
+    assert cnpj_a in vistos and cnpj_b in vistos, "os titulares plantados não estão entre os fornecedores do ES"
+    assert (vistos[cnpj_a] or "").startswith(rotulo_a) and (vistos[cnpj_b] or "").startswith(FANTASIA_B), vistos
+    m = _texto_da_tool(srv, "uf_contratos", {"uf": "ES", "limit": 300})
+    assert not _achados(m)
+    assert rotulo_a in m and FANTASIA_B in m
+    assert not _achados(_texto_da_tool(srv, "uf_contratos", {}))

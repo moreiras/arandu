@@ -25,6 +25,10 @@ ROUTES = {
     "asn_detail": "/api/v1/asns/{asn}",
     "health": "/health",
     "limites": "/api/v1/limites",
+    # contratações por classe de serviço (RJ: UF do sintético com fornecedor de telecom; grp_90000011: grupo com duas empresas que vendem telecom)
+    "contratos_servicos": "/api/v1/contratos/servicos",
+    "contratos_uf": "/api/v1/contratos/ufs/RJ?limit=5",
+    "grupo_contratos": "/api/v1/grupos/grp_90000011",
 }
 
 

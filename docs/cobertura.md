@@ -4,9 +4,9 @@ Gerado por `python3 scripts/gen_cobertura.py` a partir do OpenAPI, do MCP, do fr
 Não edite à mão. Rota nova precisa de uma entrada em `serve/capabilities/_manuais.yaml` (ou de uma capacidade declarada); lacuna
 sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rotas que os substituem.
 
-- Rotas de dados (GET, não deprecated): **187**; com tool no MCP: **150**; consumidas pela interface: **154**.
+- Rotas de dados (GET, não deprecated): **189**; com tool no MCP: **152**; consumidas pela interface: **156**.
 - Pendências marcadas (`pendente:`): **0**; lacunas sem justificativa: **0**.
-- Tools do MCP geradas de capacidade declarada: **2** de 61.
+- Tools do MCP geradas de capacidade declarada: **2** de 62.
 
 | Rota | MCP | UI | Observação |
 |---|---|---|---|
@@ -70,7 +70,9 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /consumidor/resumo` | `query:consumidor_marca` | ✔ |  |
 | `GET /contratos/municipios/{ibge}` | — | ✔ | MCP: o teto de tools do MCP e a leitura parcial do rodízio (município sem contratação nas leituras não é município sem contratação) deixam o detalhe municipal na API e na interface; o MCP cobre o contrato por operadora |
 | `GET /contratos/operadoras/{cnpj}` | `operadora_contratos` | ✔ |  |
-| `GET /contratos/resumo` | — | — | MCP: cobertura do rodízio e totais por ano, UF e esfera, sem ranking de fornecedor; a tool operadora_contratos já traz a cobertura em cada resposta; UI: a página própria de Contratos públicos fica para depois da primeira rodada completa do rodízio: com o rodízio ainda cobrindo parte do universo, os totais nacionais enganam mais do que informam; os blocos da operadora e do município já mostram a cobertura |
+| `GET /contratos/resumo` | — | ✔ | MCP: cobertura do rodízio e totais por ano, UF e esfera, sem ranking de fornecedor; a tool operadora_contratos já traz a cobertura em cada resposta |
+| `GET /contratos/servicos` | `uf_contratos` | — | UI: a página de Contratos públicos por classe de serviço e UF vem depois da API e da tool |
+| `GET /contratos/ufs/{uf}` | `uf_contratos` | ✔ |  |
 | `GET /empresas/mercado` | — | ✔ | MCP: séries pequenas de entradas e baixas por ano e UF, já na interface; o MCP não ganha nada novo antes de uma coleção de empresas por CNPJ (pendente), e a pergunta mais comum (quem tem filial onde) é por operadora |
 | `GET /empresas/operadoras/{cnpj}` | — | ✔ | MCP: o cadastro por CNPJ cabe melhor numa coleção do /query (empresas_operadora), que fica como evolução do passo; por ora a API e a interface cobrem a presença física da operadora |
 | `GET /erbs/municipios` | `query:erbs_municipio` | ✔ |  |

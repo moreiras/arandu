@@ -2531,7 +2531,7 @@
    "url": "http://localhost/fontes"
   },
   "title": "Arandurapé",
-  "version": "2.2.99"
+  "version": "2.2.100"
  },
  "openapi": "3.1.0",
  "paths": {
@@ -8072,6 +8072,162 @@
     ]
    }
   },
+  "/api/v1/contratos/servicos": {
+   "get": {
+    "description": "Contagens de contratações realizadas no sistema Compras.gov.br por **classe de serviço** do objeto (`por_classe`), com o recorte `nacional` em `telecom`, `conectividade`, `fora_telecom` e `nao_classificada`\n(contratações, itens, órgãos, fornecedores, grupos econômicos e `grupos_fortes`, valor homologado e valor mediano por contratação), os `marcadores` (proteção contra DDoS, BGP ou sistema autônomo no objeto),\n`por_regiao` e `por_uf` (conectividade). Sem `linhas`; a tabela plana classe × UF × esfera sai com `linhas=1`.\n\n**Inferido, contagem de contratações, não participação de mercado.** A classe vem de regra automática sobre o texto do objeto; `classificacao.avaliacao` traz a medição do classificador em amostra\n(acurácia da classe, precisão e revocação de telecom e de conectividade). A cobertura é só a do Compras.gov.br (contratação publicada no PNCP por outra plataforma não aparece) e parcial (rodízio): `cobertura`\ndiz quantas raízes de CNPJ do universo de telecom já foram lidas. Só dados e comparações, sem juízo sobre fornecedor ou órgão. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).",
+    "operationId": "contratos_servicos_api_v1_contratos_servicos_get",
+    "parameters": [
+     {
+      "description": "Data do snapshot (YYYY-MM-DD).",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD).",
+       "title": "Date"
+      }
+     },
+     {
+      "description": "Inclui `linhas`, a tabela plana classe × UF × esfera.",
+      "in": "query",
+      "name": "linhas",
+      "required": false,
+      "schema": {
+       "default": false,
+       "description": "Inclui `linhas`, a tabela plana classe × UF × esfera.",
+       "title": "Linhas",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Contratos Servicos Api V1 Contratos Servicos Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Contratações do poder público por classe de serviço, região e UF (Compras.gov.br)",
+    "tags": [
+     "contratos"
+    ]
+   }
+  },
+  "/api/v1/contratos/ufs/{uf}": {
+   "get": {
+    "description": "Para uma UF (sigla, maiúsculas ou minúsculas), o `resumo` das contratações de telecomunicações de órgãos da UF (por classe de serviço e por esfera), os `fornecedores` (raiz de CNPJ com ao menos uma contratação de telecom\nde órgão da UF; `cnpj`, `empresa`, `grupo_id`, `vinculo_provavel`, `asns`, `ptts`, `acessos_uf`, contagens, esferas, classes e marcadores) e os `grupos` econômicos com mais de um fornecedor ou membro (`fortes` repete as contagens só com\nvínculo de grau forte). A ordem dos fornecedores é a publicada (`ordem`: alfabética pelo nome da empresa), **não é ranking**. `total_fornecedores` é o total da UF; `limit` e `offset` paginam.\n\nInferido; contagem de contratações realizadas no Compras.gov.br, não participação de mercado nem prova de que o fornecedor atende a UF. O órgão é o da UF do comprador, não o local de entrega. Titular pessoa natural\n(empresário individual, MEI) sai pelo nome público. Até 100 fornecedores por página (`limit`), sem `offset`, sem login; mais que isso exige login. UF sem contratação nas leituras: 404 (204 com `?opcional=1`).",
+    "operationId": "contratos_uf_api_v1_contratos_ufs__uf__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "uf",
+      "required": true,
+      "schema": {
+       "title": "Uf",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Data do snapshot (YYYY-MM-DD).",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD).",
+       "title": "Date"
+      }
+     },
+     {
+      "description": "Fornecedores por página (até 100 sem login).",
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "description": "Fornecedores por página (até 100 sem login).",
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "Fornecedores a pular (qualquer valor acima de 0 exige login).",
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "description": "Fornecedores a pular (qualquer valor acima de 0 exige login).",
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Contratos Uf Api V1 Contratos Ufs  Uf  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Fornecedores de telecom e grupos nas contratações do poder público de uma UF (Compras.gov.br)",
+    "tags": [
+     "contratos"
+    ]
+   }
+  },
   "/api/v1/empresas/mercado": {
    "get": {
     "description": "Empresas de telecom (matriz com CNAE 61 principal, cadastro da Receita Federal) abertas e baixadas por ano, no país ou em uma UF, e as ativas por UF e por porte (micro, pequeno, demais, MEI).\nUma contagem por empresa (a matriz); não separa operadora de revenda ou de MEI. É o cadastro na data do dump mensal, não o de hoje.",
@@ -9472,7 +9628,7 @@
   },
   "/api/v1/grupos/{grupo_id}": {
    "get": {
-    "description": "Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,\nmunicípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (Compras.gov.br) **das empresas do grupo**.\n\n**Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero\n(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do Compras.gov.br). `grupo_id` é o de `GET /grupos`\n(`ind_<cnpj básico>` para empresa individual).\nO grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):\na ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas\nsão prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Empresa `sem_outorga` é a que está no grupo sem\noutorga da Anatel (titular de ASN no Registro.br, holding). A evidência sai só pelo tipo; contato, nome de pessoa e documento não saem.\nSociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas; em snapshots anteriores ao plano de vínculos ela não liga empresas e a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo).\nUm `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.",
+    "description": "Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,\nmunicípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (Compras.gov.br) **das empresas do grupo**.\n\n**Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero\n(o crédito cobre só operações diretas do BNDES; as sanções, a data do arquivo da CGU; os contratos, o rodízio de leitura do Compras.gov.br). `grupo_id` é o de `GET /grupos`\n(`ind_<cnpj básico>` para empresa individual).\nO grupo reúne as empresas ligadas por participação societária, administração em comum, titular (empresário individual), contato, domínio, site ou vínculo curado (`tipos`):\na ligação forte e a provável entram, e cada empresa e cada ASN leva o `grau`. As somas incluem todas as empresas do grupo; `graus` conta quantas são fortes e quantas\nsão prováveis, e `somas_fortes` traz `assinantes`, `usuarios_apnic`, `asns`, `municipios` e `empresas` só com as de grau forte. Em `contratos`, a soma traz também a quebra por classe de serviço (`por_classe`, `telecom`, `fora_telecom`, `nao_classificada`, `conectividade`, inferida por regra sobre o objeto; `null` em snapshot anterior à classificação) e `somas_fortes` repete a soma só com as empresas de grau forte. Empresa `sem_outorga` é a que está no grupo sem\noutorga da Anatel (titular de ASN no Registro.br, holding). A evidência sai só pelo tipo; contato, nome de pessoa e documento não saem.\nSociedade anônima (natureza 2046 e 2054 da Receita): o quadro traz diretoria e conselho, não acionistas; em snapshots anteriores ao plano de vínculos ela não liga empresas e a resposta traz `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler` no grupo individual da S.A. (`sociedades_anonimas` conta as S.A. do grupo).\nUm `grupo_id` antigo (o id de snapshots anteriores era a raiz da union-find) devolve o grupo atual que contém aquele CNPJ básico, com `redirecionado_de` e o `grupo_id` estável.",
     "operationId": "get_grupo_api_v1_grupos__grupo_id__get",
     "parameters": [
      {
