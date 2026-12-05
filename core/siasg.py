@@ -24,6 +24,7 @@ JANELAS_INICIAIS = 1                                  # a primeira leitura de um
 SOBREPOSICAO_DIAS = 45                                # releitura incremental: o resultado pode ser incluído no PNCP dias depois da data dele
 FONTE_URL = "https://dadosabertos.compras.gov.br"
 OBJETO_MAX = 300
+FORMATO_COMPRA = 2                                      # formato do detalhe da contratação guardado (`compra_compacta`); o anterior não tinha `v`
 ESFERAS = {"F": "federal", "E": "estadual", "M": "municipal", "D": "distrital"}
 CANCELADO = "Cancelado"
 LICENCA = "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada"   # nenhuma política acessível no portal; informação pública é regra e sigilo é exceção (LAI)
@@ -65,7 +66,7 @@ def item_compacto(r: dict) -> Optional[dict]:
         return None
     return {"id": r["idCompraItem"], "seq": r.get("sequencialResultado") or 1, "compra": r.get("numeroControlePNCPCompra") or r.get("idContratacaoPNCP"),
             "un": str(r.get("unidadeOrgaoCodigoUnidade") or ""), "uf": r.get("unidadeOrgaoUfSigla"), "org": digitos(r.get("orgaoEntidadeCnpj")) or None, "cnpj": cnpj,
-            "qtd": numero(r.get("quantidadeHomologada")), "valor": numero(r.get("valorTotalHomologado")), "sit": r.get("situacaoCompraItemResultadoNome"),
+            "qtd": numero(r.get("quantidadeHomologada")), "unit": numero(r.get("valorUnitarioHomologado")), "valor": numero(r.get("valorTotalHomologado")), "sit": r.get("situacaoCompraItemResultadoNome"),
             "data": (r.get("dataResultadoPncp") or "")[:10] or None}
 
 
@@ -73,12 +74,41 @@ def chave_item(it: dict) -> str:
     return f"{it['id']}#{it['seq']}"
 
 
+def objeto_resumido(objeto: Optional[str]) -> str:
+    """Objeto no tamanho publicado (`OBJETO_MAX` caracteres e "…"). Objeto já resumido (termina em "…", formato antigo do normalizado) passa como está."""
+    objeto = objeto or ""
+    if objeto.endswith("…") or len(objeto) <= OBJETO_MAX:
+        return objeto
+    return objeto[:OBJETO_MAX] + "…"
+
+
+def _estimado_publico(d: dict) -> Optional[float]:
+    """Valor total estimado, só se o orçamento não é sigiloso: sem a descrição "Não" (ou, sem descrição nem código, sem marca de sigilo) o valor não é guardado."""
+    desc = (d.get("orcamentoSigilosoDescricao") or "").strip().lower()
+    if desc:
+        if not desc.startswith(("não", "nao")):
+            return None
+    elif d.get("orcamentoSigilosoCodigo") is not None:
+        return None
+    return numero(d.get("valorTotalEstimado"))
+
+
 def compra_compacta(d: dict, lida_em: str) -> dict:
-    """Detalhe da contratação (órgão, esfera, município, modalidade, objeto resumido). Só dado do órgão e da compra: nada de pessoa."""
+    """Detalhe da contratação (órgão, esfera, município, modalidade, objeto inteiro, SRP, valores total estimado e homologado, situação). Só dado do órgão e da compra: nada de pessoa.
+
+    `v` é o formato do registro: 2 guarda o objeto inteiro (só com os espaços normalizados; o resumo para publicação é de `objeto_resumido`) e os campos novos; registro sem `v`
+    é o formato antigo (objeto truncado, sem os campos novos) e é relido pelo rodízio de enriquecimento (`FORMATO_COMPRA`)."""
     objeto = " ".join((d.get("objetoCompra") or "").split())
+    srp = d.get("srp")
     return {"orgao": d.get("orgaoEntidadeRazaoSocial"), "org": digitos(d.get("orgaoEntidadeCnpj")) or None, "esfera": ESFERAS.get((d.get("orgaoEntidadeEsferaId") or "").upper()),
             "uf": d.get("unidadeOrgaoUfSigla"), "ibge": str(d["unidadeOrgaoCodigoIbge"]) if d.get("unidadeOrgaoCodigoIbge") else None, "municipio": d.get("unidadeOrgaoMunicipioNome"),
-            "modalidade": d.get("modalidadeNome"), "objeto": objeto[:OBJETO_MAX] + ("…" if len(objeto) > OBJETO_MAX else ""), "ano": d.get("anoCompraPncp"), "em": lida_em}
+            "modalidade": d.get("modalidadeNome"), "objeto": objeto, "ano": d.get("anoCompraPncp"), "em": lida_em,
+            "srp": srp if isinstance(srp, bool) else None, "estimado": _estimado_publico(d), "homologado": numero(d.get("valorTotalHomologado")),
+            "situacao": d.get("situacaoCompraNomePncp") or None, "v": FORMATO_COMPRA}
+
+
+def compra_em_formato_antigo(c: dict) -> bool:
+    return (c.get("v") or 0) < FORMATO_COMPRA
 
 
 def inicio_primeira_leitura(hoje: str, janelas: Optional[int] = None) -> str:

@@ -12,7 +12,7 @@ no SICI (fixo ou móvel) no mês de referência, relida a cada `SIASG_INTERVALO_
 Rodízio (`core.rodizio`): em cada execução, até `SIASG_FORNECEDORES_POR_EXECUCAO` raízes devidas (sem leitura primeiro, depois a mais antiga; faixa A antes da B), dentro de um orçamento de
 requisições, de tempo e de falhas seguidas; a leitura nova de uma raiz usa a janela incremental (última leitura menos `SOBREPOSICAO_DIAS`), então o histórico (a partir de 2021-04-01) é lido
 uma vez só. O que a execução não renova é herdado do estado anterior com a data da leitura de cada raiz. Depois dos itens, enriquece-se cada contratação (órgão, esfera, município, modalidade,
-objeto resumido) em ordem de valor, também em rodízio e com orçamento, e renova-se a cada 30 dias a tabela de unidades (UASG: município do órgão, 45 páginas).
+objeto inteiro, SRP, valores estimado e homologado, situação) em ordem de valor, também em rodízio e com orçamento, e renova-se a cada 30 dias a tabela de unidades (UASG: município do órgão, 45 páginas).
 
 Parada: HTTP 403, 429 repetido ou resposta que não é JSON encerra a rodada na hora (sem contornar), grava o que já foi lido e sai com código 3.
 
@@ -219,12 +219,29 @@ def _lista_uasg(api: Api, paginas_max: int = 200) -> dict[str, dict]:
 
 def pendentes_de_enriquecimento(fornecedores: dict[str, dict], compras: dict[str, dict]) -> list[str]:
     """Contratações com algum item não cancelado e sem detalhe, da de maior valor para a de menor (empate pelo número de controle)."""
+    return _pendentes(fornecedores, compras, antigas=False)
+
+
+def pendentes_de_releitura(fornecedores: dict[str, dict], compras: dict[str, dict]) -> list[str]:
+    """Contratações cujo detalhe está em formato antigo (sem `v` ou `v` menor que o atual), na mesma ordem."""
+    return _pendentes(fornecedores, compras, antigas=True)
+
+
+def _pendentes(fornecedores: dict[str, dict], compras: dict[str, dict], antigas: bool) -> list[str]:
     valor: dict[str, float] = {}
     for f in fornecedores.values():
         for it in f.get("itens") or []:
-            if it.get("compra") and it["compra"] not in compras and it.get("sit") != siasg.CANCELADO:
-                valor[it["compra"]] = valor.get(it["compra"], 0.0) + (it.get("valor") or 0.0)
+            c = it.get("compra")
+            if not c or it.get("sit") == siasg.CANCELADO:
+                continue
+            if (siasg.compra_em_formato_antigo(compras[c]) if c in compras else False) if antigas else (c not in compras):
+                valor[c] = valor.get(c, 0.0) + (it.get("valor") or 0.0)
     return sorted(valor, key=lambda c: (-valor[c], c))
+
+
+def fila_de_enriquecimento(fornecedores: dict[str, dict], compras: dict[str, dict]) -> list[str]:
+    """Primeiro as contratações sem detalhe; depois as de detalhe em formato antigo, a releitura que atualiza o formato aos poucos (o orçamento da rodada decide quantas)."""
+    return pendentes_de_enriquecimento(fornecedores, compras) + pendentes_de_releitura(fornecedores, compras)
 
 
 def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, fornecedores_por_execucao: Optional[int] = None, compras_por_execucao: Optional[int] = None,
@@ -276,7 +293,7 @@ def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, f
             lidos_a += 1 if faixas.get(raiz) == "A" else 0
         if not parada:
             atuais = rodizio.herdar(anteriores, novos, vivos=set(faixas), data=date_str, lida_em="lida_em")
-            for numero in pendentes_de_enriquecimento(atuais, compras)[: max(limite_compras, 0)]:
+            for numero in fila_de_enriquecimento(atuais, compras)[: max(limite_compras, 0)]:
                 parada = orc.motivo_parada()
                 if parada:
                     break
@@ -315,7 +332,8 @@ def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, f
     medicao = {"fornecedores_lidos": lidos, "fornecedores_lidos_faixa_a": lidos_a, "limite": limite, "contratacoes_enriquecidas": enriquecidas, "raizes_aprofundadas": aprofundadas, **orc.resumo(), "parada": parada, "bloqueio": bloqueio, "abortada_por_falhas": abortada,
                "universo": len(faixas), "faixa_a": sum(1 for v in faixas.values() if v == "A"), "raizes_com_leitura": len(fornecedores), "raizes_sem_leitura": sem_leitura,
                "raizes_com_contrato": sum(1 for f in fornecedores.values() if f.get("itens")), "itens": sum(len(f.get("itens") or []) for f in fornecedores.values()),
-               "contratacoes_com_detalhe": len(compras), "contratacoes_sem_detalhe": len(pendentes_de_enriquecimento(fornecedores, compras)), "unidades_na_tabela": len(uasg),
+               "contratacoes_com_detalhe": len(compras), "contratacoes_sem_detalhe": len(pendentes_de_enriquecimento(fornecedores, compras)),
+               "contratacoes_em_formato_antigo": len(pendentes_de_releitura(fornecedores, compras)), "unidades_na_tabela": len(uasg),
                "segundos_totais": round(time.time() - t0, 1)}
     destino = normalized_path(base, date_str, "summary")
     destino.mkdir(parents=True, exist_ok=True)

@@ -5,3 +5,8 @@ CNPJs fictícios (raízes 11222333, 44555666 e 77888999, com dígitos verificado
 `totalRegistros`/`totalPaginas`, valores numéricos, data com hora, `situacaoCompraItemResultadoNome` Informado/Cancelado). Cobrem: duas páginas de resultados com um item cancelado e um fornecedor
 pessoa física (CPF fictício, que nunca entra), fornecedor sem resultado, detalhe de contratação com as esferas F/E/M e objeto longo, e a tabela de unidades em duas páginas.
 Nada do portal foi copiado. Licença dos dados reais: a avaliação está em `catalog/sources/siasg_contratos.yaml` (`licenca` e `nota`).
+
+Atualização (2026-12-05): o detalhe da contratação (`compras.json`) ganhou, de forma sintética, os campos que o coletor passou a guardar (`srp`, `valorTotalEstimado`, `valorTotalHomologado`,
+`situacaoCompraNomePncp`, `orcamentoSigilosoDescricao`); os nomes e tipos (booleano, número, texto) foram conferidos no documento OpenAPI público (`/v3/api-docs`, esquema `VwFtPNCPCompraDTO`),
+sem ler nenhum registro real. Os valores são inventados e o resultado de item já trazia `valorUnitarioHomologado`. O significado dos códigos de `orcamentoSigilosoCodigo` não está no documento,
+por isso o coletor decide pela descrição ("Não") e, na dúvida, não guarda o valor estimado.

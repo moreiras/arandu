@@ -11,7 +11,13 @@
     "unidadeOrgaoMunicipioNome": "BRASÍLIA",
     "unidadeOrgaoCodigoIbge": 5300108,
     "modalidadeNome": "Pregão - Eletrônico",
-    "objetoCompra": "Contratação de serviço de telefonia móvel (objeto fictício)"
+    "objetoCompra": "Contratação de serviço de telefonia móvel (objeto fictício)",
+    "srp": false,
+    "orcamentoSigilosoDescricao": "Não",
+    "valorTotalEstimado": 120000.0,
+    "valorTotalHomologado": 118500.5,
+    "situacaoCompraIdPncp": 2,
+    "situacaoCompraNomePncp": "Divulgada no PNCP"
    }
   ],
   "totalRegistros": 1
@@ -28,7 +34,13 @@
     "unidadeOrgaoMunicipioNome": "SÃO PAULO",
     "unidadeOrgaoCodigoIbge": 3550308,
     "modalidadeNome": "Dispensa",
-    "objetoCompra": "Link dedicado de dados\n  com   espaços extras xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    "objetoCompra": "Link dedicado de dados\n  com   espaços extras xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "srp": true,
+    "orcamentoSigilosoDescricao": "Não",
+    "valorTotalEstimado": 250000.0,
+    "valorTotalHomologado": 240000.0,
+    "situacaoCompraIdPncp": 2,
+    "situacaoCompraNomePncp": "Divulgada no PNCP"
    }
   ],
   "totalRegistros": 1
@@ -45,7 +57,13 @@
     "unidadeOrgaoMunicipioNome": "BELO HORIZONTE",
     "unidadeOrgaoCodigoIbge": 3106200,
     "modalidadeNome": "Pregão - Eletrônico",
-    "objetoCompra": "Acesso à Internet"
+    "objetoCompra": "Acesso à Internet",
+    "srp": false,
+    "orcamentoSigilosoDescricao": "Não",
+    "valorTotalEstimado": 50000.0,
+    "valorTotalHomologado": 49000.0,
+    "situacaoCompraIdPncp": 2,
+    "situacaoCompraNomePncp": "Divulgada no PNCP"
    }
   ],
   "totalRegistros": 1
@@ -62,7 +80,13 @@
     "unidadeOrgaoMunicipioNome": "BELO HORIZONTE",
     "unidadeOrgaoCodigoIbge": 3106200,
     "modalidadeNome": "Dispensa",
-    "objetoCompra": "Telefonia fixa"
+    "objetoCompra": "Telefonia fixa",
+    "srp": false,
+    "orcamentoSigilosoDescricao": "Não",
+    "valorTotalEstimado": 50000.0,
+    "valorTotalHomologado": 49000.0,
+    "situacaoCompraIdPncp": 2,
+    "situacaoCompraNomePncp": "Divulgada no PNCP"
    }
   ],
   "totalRegistros": 1

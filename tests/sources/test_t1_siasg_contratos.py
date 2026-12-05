@@ -151,8 +151,9 @@ def test_enriquece_contratacoes_em_ordem_de_valor_e_resume_o_objeto(base, entrad
     assert sorted(d["compras"]) == ["00000000000191-1-000001/2025", "00000000000272-1-000002/2026"]
     c = d["compras"]["00000000000272-1-000002/2026"]
     assert c["esfera"] == "estadual" and c["municipio"] == "SÃO PAULO" and c["ibge"] == "3550308" and c["modalidade"] == "Dispensa"
-    assert "\n" not in c["objeto"] and "  " not in c["objeto"] and len(c["objeto"]) <= siasg.OBJETO_MAX + 1 and c["objeto"].endswith("…")
-    assert m["contratacoes_enriquecidas"] == 2 and m["contratacoes_sem_detalhe"] == 2
+    assert "\n" not in c["objeto"] and "  " not in c["objeto"] and len(c["objeto"]) > siasg.OBJETO_MAX and not c["objeto"].endswith("…")     # inteiro: o resumo é do produto
+    assert siasg.objeto_resumido(c["objeto"]).endswith("…") and len(siasg.objeto_resumido(c["objeto"])) == siasg.OBJETO_MAX + 1
+    assert m["contratacoes_enriquecidas"] == 2 and m["contratacoes_sem_detalhe"] == 2 and m["contratacoes_em_formato_antigo"] == 0
     entrada("2026-11-11")
     _run(base, log, "2026-11-11", compras_por_execucao=10)
     assert len(_doc(base, "2026-11-11")["compras"]) == 4
@@ -277,3 +278,75 @@ def test_candidatas_ao_aprofundamento_vao_da_faixa_a_para_a_c():
     regs = {"1": {"desde": "2025-01-01"}, "2": {"desde": "2025-01-01", "aprofundada_em": "2026-11-01"}, "3": {"desde": "2025-01-01"}, "4": {"desde": siasg.JANELA_INICIO}, "5": {"desde": "2025-01-01", "incompleto": True}}
     faixas = {"1": "C", "2": "A", "3": "A", "4": "A", "5": "A", "6": "A"}
     assert fonte.candidatas_ao_aprofundamento(faixas, regs) == ["3", "2", "1"]            # A primeiro (a nunca aprofundada antes), depois C; sem as que já chegaram à Lei, as incompletas e as sem leitura
+
+
+def test_item_guarda_o_valor_unitario_homologado():
+    it = siasg.item_compacto({"idCompraItem": "1", "niFornecedor": "11222333000181", "valorUnitarioHomologado": 1000.5, "valorTotalHomologado": 2001.0, "quantidadeHomologada": 2})
+    assert it["unit"] == 1000.5 and it["valor"] == 2001.0
+    assert siasg.item_compacto({"idCompraItem": "1", "niFornecedor": "11222333000181"})["unit"] is None       # item sem o campo continua válido
+
+
+def test_compra_compacta_guarda_objeto_inteiro_srp_valores_situacao_e_formato():
+    objeto = "Link  dedicado\n" + "x" * 500
+    c = siasg.compra_compacta({"objetoCompra": objeto, "srp": True, "valorTotalEstimado": 100.0, "valorTotalHomologado": 90.5, "situacaoCompraNomePncp": "Divulgada no PNCP",
+                               "orcamentoSigilosoDescricao": "Não"}, "2026-12-05")
+    assert c["objeto"] == " ".join(objeto.split()) and len(c["objeto"]) > siasg.OBJETO_MAX and "…" not in c["objeto"]
+    assert c["srp"] is True and c["estimado"] == 100.0 and c["homologado"] == 90.5 and c["situacao"] == "Divulgada no PNCP" and c["v"] == siasg.FORMATO_COMPRA == 2
+    vazio = siasg.compra_compacta({}, "2026-12-05")
+    assert vazio["srp"] is None and vazio["estimado"] is None and vazio["homologado"] is None and vazio["situacao"] is None and vazio["objeto"] == ""
+
+
+def test_valor_estimado_de_orcamento_sigiloso_nao_e_guardado():
+    for extra in ({"orcamentoSigilosoDescricao": "Sim"}, {"orcamentoSigilosoCodigo": 1}):
+        assert siasg.compra_compacta({"valorTotalEstimado": 100.0, **extra}, "2026-12-05")["estimado"] is None
+    assert siasg.compra_compacta({"valorTotalEstimado": 100.0}, "2026-12-05")["estimado"] == 100.0       # sem marca de sigilo na resposta
+
+
+def test_objeto_resumido_nao_mexe_no_que_ja_vem_curto_ou_truncado():
+    curto, antigo = "objeto curto", "y" * siasg.OBJETO_MAX + "…"
+    assert siasg.objeto_resumido(curto) == curto and siasg.objeto_resumido(antigo) == antigo and siasg.objeto_resumido(None) == ""
+    assert siasg.objeto_resumido("z" * (siasg.OBJETO_MAX + 1)) == "z" * siasg.OBJETO_MAX + "…"
+    assert siasg.objeto_resumido("z" * siasg.OBJETO_MAX) == "z" * siasg.OBJETO_MAX
+
+
+def _forn(*itens):
+    return {"11222333": {"itens": [{"id": str(i), "seq": 1, "compra": c, "valor": v, "sit": sit} for i, (c, v, sit) in enumerate(itens)]}}
+
+
+def test_fila_de_enriquecimento_sem_detalhe_primeiro_e_depois_formato_antigo_por_valor():
+    forn = _forn(("A", 10.0, "Informado"), ("B", 500.0, "Informado"), ("C", 100.0, "Informado"), ("D", 900.0, "Informado"), ("E", 7000.0, "Cancelado"), ("F", 50.0, "Informado"))
+    compras = {"B": {"objeto": "antigo"}, "D": {"objeto": "antigo", "v": 1}, "C": {"v": 2}, "E": {"objeto": "cancelado e antigo"}}
+    assert fonte.pendentes_de_enriquecimento(forn, compras) == ["F", "A"]                      # sem detalhe, por valor (o cancelado nunca entra)
+    assert fonte.pendentes_de_releitura(forn, compras) == ["D", "B"]                           # formato antigo (sem v ou v < 2), por valor; C está no atual
+    assert fonte.fila_de_enriquecimento(forn, compras) == ["F", "A", "D", "B"]
+
+
+def test_releitura_atualiza_o_formato_antigo_aos_poucos_e_o_detalhe_antigo_sobrevive_a_falha(base, entrada, log, api):
+    entrada("2026-11-10")
+    _run(base, log, "2026-11-10", compras_por_execucao=10)
+    compras = _doc(base, "2026-11-10")["compras"]
+    assert len(compras) == 4 and all(c["v"] == 2 for c in compras.values())
+    # rebaixa dois detalhes ao formato antigo (objeto truncado, sem os campos novos e sem v)
+    doc = _doc(base, "2026-11-10")
+    antigos = sorted(doc["compras"])[:2]
+    for n in antigos:
+        c = doc["compras"][n]
+        doc["compras"][n] = {k: c[k] for k in ("orgao", "org", "esfera", "uf", "ibge", "municipio", "modalidade", "ano", "em")} | {"objeto": "truncado…"}
+    write_json_gz(base / "normalized" / "2026-11-10" / "summary" / "siasg_contratos.json.gz", doc)
+    # a rodada do dia seguinte herda o normalizado de 2026-11-10; com a API fora do ar a releitura falha e o detalhe antigo fica
+    api.estado["modo"] = "500"
+    entrada("2026-11-11")
+    m = _run(base, log, "2026-11-11", compras_por_execucao=10)
+    d2 = _doc(base, "2026-11-11")
+    assert m["contratacoes_sem_detalhe"] == 0 and m["contratacoes_em_formato_antigo"] == 2
+    assert all(d2["compras"][n]["objeto"] == "truncado…" and "v" not in d2["compras"][n] for n in antigos)
+    # com a API de volta, a releitura de uma contratação por rodada (orçamento) atualiza o formato
+    api.estado["modo"] = "ok"
+    entrada("2026-11-12")
+    m = _run(base, log, "2026-11-12", compras_por_execucao=1)
+    assert m["contratacoes_enriquecidas"] == 1 and m["contratacoes_em_formato_antigo"] == 1
+    entrada("2026-11-13")
+    _run(base, log, "2026-11-13", compras_por_execucao=1)
+    d4 = _doc(base, "2026-11-13")
+    assert all(c["v"] == 2 and not c["objeto"].startswith("truncado") for c in d4["compras"].values())
+    assert _doc(base, "2026-11-13")["ultima_execucao"]["contratacoes_em_formato_antigo"] == 0

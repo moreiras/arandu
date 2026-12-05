@@ -8,7 +8,7 @@
 Entrada: `normalized/{date}/summary/siasg_contratos.json.gz` (resultados de itens da Lei 14.133 do Compras.gov.br, por raiz de CNPJ, em rodízio) e, só para o nome da empresa, `receita_cnpj.json.gz`
 (que já não traz razão social de empresário individual).
 
-Por raiz de CNPJ: itens e contratações (valor homologado, sem os itens cancelados, que são contados à parte), órgãos, UF, ano, esfera, modalidade e objeto resumido. Linguagem de evidência:
+Por raiz de CNPJ: itens e contratações (valor homologado, sem os itens cancelados, que são contados à parte), órgãos, UF, ano, esfera, modalidade e objeto resumido (o normalizado guarda o objeto inteiro; a publicação o resume em `siasg.OBJETO_MAX` caracteres). Linguagem de evidência:
 "resultado de item do Compras.gov.br, consultado em <data>". Não é contrato assinado nem pagamento; sem adjetivo e sem ranking de fornecedor no resumo nacional. Ausência não é zero: a raiz
 sem leitura não aparece, a lida sem resultado diz isso com a data, e esfera e município só existem para o que foi enriquecido (cobertura declarada).
 
@@ -97,7 +97,7 @@ def operadora(raiz: str, reg: dict, faixa: Optional[str], compras: dict, uasg: d
             "por_esfera": [{"esfera": x["chave"], **{k: x[k] for k in ("itens", "contratacoes", "valor")}} for x in _soma(esfera, lambda kv: (-kv[1]["valor"], kv[0]))],
             "orgaos_principais": [{**o, "valor": _r2(o["valor"])} for o in sorted(orgaos.values(), key=lambda o: (-o["valor"], o["org"] or ""))[:TOP_ORGAOS]],
             "recentes": [{"contratacao": n, "data": c["data"], "orgao": c["orgao"] or c["unidade"], "orgao_detalhado": bool(c["orgao"]), "esfera": c["esfera"], "uf": c["uf"], "municipio": c["municipio"], "ibge": c["ibge"],
-                          "modalidade": c["modalidade"], "objeto": c["objeto"], "itens": c["itens"], "valor": _r2(c["valor"])} for n, c in recentes]}, por
+                          "modalidade": c["modalidade"], "objeto": None if c["objeto"] is None else siasg.objeto_resumido(c["objeto"]), "itens": c["itens"], "valor": _r2(c["valor"])} for n, c in recentes]}, por
 
 
 def calcular(doc: dict, nomes: dict[str, str], hoje: str) -> tuple[dict, dict, dict]:
