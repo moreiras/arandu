@@ -73,6 +73,10 @@ from api.store import Store
 from api.usage_log import UsageLogMiddleware
 from api.auth.perfil import router as perfil_router
 from api.auth.internas import router as internas_router
+
+# O que a API cria em data/auth, ops/usage, ops/uso_conta e cache/br11 sai 0660, como o `preparar-dados-api-sem-root.sh` entrega: com o
+# umask 022 da imagem, um banco criado depois do preparo (o oauth.db) saía 0644, legível por outros usuários e fora do grupo do host.
+os.umask(0o007)
 from api.auth.oauth_router import router as oauth_router
 from api import deprecation
 from api.precompressao import PreBrotliMiddleware
