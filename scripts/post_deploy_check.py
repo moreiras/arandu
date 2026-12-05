@@ -7,18 +7,23 @@
 """Verificação pós-implantação: confere uma instância já no ar, SOMENTE LEITURA.
 
     python3 scripts/post_deploy_check.py [--base https://exemplo.example] [--expect-version 1.1.5]
-                                         [--mcp-tools N] [--json]
+                                         [--mcp-tools N] [--cert ARQUIVO --cert-key ARQUIVO] [--json]
 
 Verifica: `/health` (status ok e versão esperada), rotas-chave da API (200 + JSON com os campos de topo),
 privacidade (contatos exigem login), MCP (initialize + tools/list com as tools-chave, sem a de contatos,
 mesma contagem do contrato) e páginas de fumaça do frontend. Código de saída 1 se algo falhar.
 Só faz GET e o handshake de leitura do MCP; nada é escrito na instância.
+
+Instância atrás de uma borda que exige certificado TLS de cliente (um ambiente de teste fechado): `POST_DEPLOY_CERT` e
+`POST_DEPLOY_CERT_KEY` no ambiente ou no `.env` (ou `--cert` e `--cert-key`) apontam o certificado e a chave, em PEM. Só os caminhos
+ficam no `.env`; os arquivos moram fora do repositório, com a chave legível só por quem roda a verificação.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -45,14 +50,23 @@ PAGINAS = ["/", "/privacidade", "/ixps", "/ases"]       # rotas do SPA (main.tsx
 Transport = Callable[[str, str, dict | None, dict | None], tuple[int, dict, bytes]]
 
 
-def http(base: str) -> Transport:
+def contexto_tls(cert: str | None, chave: str | None) -> ssl.SSLContext | None:
+    """Contexto com o certificado de cliente, ou `None` sem certificado (a verificação do servidor é a padrão nos dois casos)."""
+    if not cert:
+        return None
+    ctx = ssl.create_default_context()
+    ctx.load_cert_chain(cert, chave or None)
+    return ctx
+
+
+def http(base: str, tls: ssl.SSLContext | None = None) -> Transport:
     def call(method: str, path: str, body: dict | None = None, headers: dict | None = None):
         req = urllib.request.Request(base.rstrip("/") + path, method=method, headers={"User-Agent": UA, **(headers or {})},
                                      data=json.dumps(body).encode() if body is not None else None)
         if body is not None:
             req.add_header("Content-Type", "application/json")
         try:
-            with urllib.request.urlopen(req, timeout=30) as r:
+            with urllib.request.urlopen(req, timeout=30, context=tls) as r:
                 return r.status, dict(r.headers), r.read()
         except urllib.error.HTTPError as e:
             return e.code, dict(e.headers), e.read()
@@ -153,16 +167,20 @@ def contract_tools() -> int | None:
         return None
 
 
-def _site_url() -> str | None:
-    """`SITE_URL` do ambiente ou, como no restart-safe.sh, do `.env` da raiz (o script roda fora do contêiner)."""
-    if os.environ.get("SITE_URL", "").strip():
-        return os.environ["SITE_URL"].strip()
+def _do_env(nome: str) -> str | None:
+    """Variável do ambiente ou, como no restart-safe.sh, do `.env` da raiz (o script roda fora do contêiner). Comentário no fim da linha não entra."""
+    if os.environ.get(nome, "").strip():
+        return os.environ[nome].strip()
     try:
         linhas = (ROOT / ".env").read_text().splitlines()
     except OSError:
         return None
-    valores = [ln.split("=", 1)[1].strip().strip('"\'') for ln in linhas if ln.startswith("SITE_URL=")]
+    valores = [ln.split("=", 1)[1].split(" #", 1)[0].strip().strip('"\'') for ln in linhas if ln.startswith(f"{nome}=")]
     return valores[-1] if valores and valores[-1] else None
+
+
+def _site_url() -> str | None:
+    return _do_env("SITE_URL")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -172,12 +190,19 @@ def main(argv: list[str] | None = None) -> int:
                     help="URL pública da instância (padrão: SITE_URL do ambiente ou do .env)")
     ap.add_argument("--expect-version", default=None, help="padrão: conteúdo do arquivo VERSION")
     ap.add_argument("--mcp-tools", type=int, default=None, help="padrão: nº de tools do contrato (T5)")
+    ap.add_argument("--cert", default=_do_env("POST_DEPLOY_CERT"), help="certificado TLS de cliente, em PEM (padrão: POST_DEPLOY_CERT do ambiente ou do .env)")
+    ap.add_argument("--cert-key", default=_do_env("POST_DEPLOY_CERT_KEY"), help="chave do certificado, em PEM (padrão: POST_DEPLOY_CERT_KEY; dispensável se o arquivo do certificado traz a chave)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     version = a.expect_version or (ROOT / "VERSION").read_text().strip()
     tools = a.mcp_tools if a.mcp_tools is not None else contract_tools()
     try:
-        results = run_checks(http(a.base), version, tools)
+        tls = contexto_tls(a.cert, a.cert_key)
+    except (OSError, ssl.SSLError) as exc:
+        print(f"ERRO: não foi possível ler o certificado de cliente ({a.cert}): {exc}", file=sys.stderr)
+        return 2
+    try:
+        results = run_checks(http(a.base, tls), version, tools)
     except (OSError, urllib.error.URLError) as exc:
         print(f"ERRO: não foi possível falar com {a.base}: {exc}", file=sys.stderr)
         return 2
@@ -187,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         for r in results:
             print(f"  [{'OK ' if r['ok'] else 'FALHA'}] {r['check']}" + (f" — {r['detalhe']}" if r["detalhe"] and not r["ok"] else ""))
-        print(f"{len(results) - len(falhas)}/{len(results)} verificações ok em {a.base}")
+        print(f"{len(results) - len(falhas)}/{len(results)} verificações ok em {a.base}" + (" (com certificado de cliente)" if tls else ""))
     return 1 if falhas else 0
 
 
