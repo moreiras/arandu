@@ -411,10 +411,8 @@
   mcp: uf_precos_contratos
 - http: GET /licitacoes/abertas/resumo
   mcp: licitacao_abertas
-  sem_ui: "a aba Em aberto vem depois da API e da tool"
 - http: GET /licitacoes/abertas
   mcp: licitacao_abertas
-  sem_ui: "a aba Em aberto vem depois da API e da tool"
 - http: GET /contratos/municipios/{ibge}
   sem_mcp: "o teto de tools do MCP e a leitura parcial do rodízio (município sem contratação nas leituras não é município sem contratação) deixam o detalhe municipal na API e na interface; o MCP cobre o contrato por operadora"
 - http: GET /contratos/resumo
