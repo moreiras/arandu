@@ -37,7 +37,7 @@ campos:
   significado: 'Uma linha por recorte (`brasil`, `regiao`, `uf`), território, ano da compra, forma (`compra_firme`, `registro_de_preco`), classe de serviço e faixa de capacidade com ao
     menos uma observação: n, compras distintas, a fração das observações que vem da compra com mais itens (itens da mesma compra repetem texto e preço e não são
     independentes), observações por esfera e, em `preco_mbps_mes`, mínimo, P25, mediana, P75 e máximo do preço por Mbps por mês (R$), só quando n alcança
-    `n_minimo`; abaixo dele, `preco_mbps_mes` é nulo.'
+    `n_minimo` e as compras distintas alcançam `compras_minimo`; senão, `preco_mbps_mes` é nulo e `sem_estatistica_por` diz o motivo (`n` ou `compras`; nulo quando há estatística).'
   tratamento: 'INFERIDO. Quartis pelo método inclusivo (interpolação linear). Nunca média. Ordem: recorte, território, ano decrescente, forma, classe e faixa; nada ordenado por preço.'
   publicado_em:
   - precos_servicos → contratos/precos.json.gz#agregados
@@ -61,7 +61,7 @@ campos:
   publicado_em:
   - precos_servicos → contratos/precos_observacoes.json.gz#observacoes
   - precos_servicos → contratos/precos_observacoes.json.gz#ordem
-- nome: metodo / nao_afirma / unidade / coleta / faixas_capacidade / n_minimo / formas / regioes
+- nome: metodo / nao_afirma / unidade / coleta / faixas_capacidade / n_minimo / compras_minimo / formas / regioes
   tipo: dict / list
   significado: 'Método (regras, versão, avaliação medida sobre amostra rotulada, faixas de plausibilidade, etapas e motivos), o que não dá para afirmar (prazo, SLA, última milha,
     instalação e equipamento embutidos; impostos e ICMS por UF; lote com vários serviços; registro de preço não é despesa; município do órgão e não da entrega; só Compras.gov.br),
@@ -73,6 +73,7 @@ campos:
   - precos_servicos → contratos/precos.json.gz#coleta
   - precos_servicos → contratos/precos.json.gz#faixas_capacidade
   - precos_servicos → contratos/precos.json.gz#n_minimo
+  - precos_servicos → contratos/precos.json.gz#compras_minimo
   - precos_servicos → contratos/precos.json.gz#formas
   - precos_servicos → contratos/precos.json.gz#regioes
   - precos_servicos → contratos/precos_observacoes.json.gz#metodo

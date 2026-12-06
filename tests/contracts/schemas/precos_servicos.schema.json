@@ -1,12 +1,13 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "Preço homologado de links em contratações públicas do Compras.gov.br: funil e agregados",
- "description": "Contrato T3 do artefato publicado contratos/precos.json.gz (produto precos_servicos). Agregados com estatística só quando n alcança `n_minimo` (sem média); sem nome nem CNPJ de fornecedor. Campos novos são permitidos, remoção ou mudança de tipo falham.",
+ "description": "Contrato T3 do artefato publicado contratos/precos.json.gz (produto precos_servicos). Agregados com estatística só quando n alcança `n_minimo` e as compras distintas alcançam `compras_minimo` (sem média); sem nome nem CNPJ de fornecedor. Campos novos são permitidos, remoção ou mudança de tipo falham.",
  "type": "object",
  "required": [
   "agregados",
   "coleta",
   "coletado_em",
+  "compras_minimo",
   "descartes",
   "faixas_capacidade",
   "fonte",
@@ -87,6 +88,7 @@
     "faixa_preco_mbps_mes",
     "faixas_capacidade",
     "n_minimo",
+    "compras_minimo",
     "etapas",
     "motivos"
    ],
@@ -121,6 +123,10 @@
     },
     "motivos": {
      "type": "object"
+    },
+    "compras_minimo": {
+     "type": "integer",
+     "minimum": 1
     }
    }
   },
@@ -259,6 +265,7 @@
      "compras",
      "maior_compra_parcela",
      "esferas",
+     "sem_estatistica_por",
      "preco_mbps_mes"
     ],
     "properties": {
@@ -336,9 +343,20 @@
         "type": "number"
        }
       }
+     },
+     "sem_estatistica_por": {
+      "enum": [
+       "n",
+       "compras",
+       null
+      ]
      }
     }
    }
+  },
+  "compras_minimo": {
+   "type": "integer",
+   "minimum": 1
   }
  }
 }

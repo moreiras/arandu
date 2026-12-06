@@ -36,6 +36,7 @@
    ],
    "tolerancia_preco": 0.02
   },
+  "compras_minimo": 5,
   "etapas": [
    "lidos",
    "e_link",

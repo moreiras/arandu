@@ -98,5 +98,7 @@ faixas_capacidade:
   - {id: de_300_a_1000, ate: 1000, rotulo: de 300 a 1.000 Mbps}
   - {id: acima_de_1000, ate: null, rotulo: acima de 1.000 Mbps}
 
-# Agregado só com ao menos este número de observações (mediana e quartis; nunca média).
+# Agregado só com estatística (mediana e quartis; nunca média) com ao menos este número de observações E de compras distintas: itens da mesma compra repetem texto e
+# preço (127 itens de um mesmo registro de preço já deram uma célula com n >= 10 de uma só compra).
 n_minimo: 10
+compras_minimo: 5

@@ -337,5 +337,5 @@ def metadados() -> dict:
     """Bloco `metodo` dos arquivos publicados."""
     cfg = config()
     return {"natureza": "inferido", "metodo": "regras sobre o texto do item e do objeto, a unidade e a quantidade", "metodo_versao": metodo_versao(),
-            "avaliacao": cfg.get("avaliacao"), "faixa_preco_mbps_mes": cfg["faixa_preco_mbps_mes"], "faixas_capacidade": cfg["faixas_capacidade"], "n_minimo": cfg["n_minimo"],
+            "avaliacao": cfg.get("avaliacao"), "faixa_preco_mbps_mes": cfg["faixa_preco_mbps_mes"], "faixas_capacidade": cfg["faixas_capacidade"], "n_minimo": cfg["n_minimo"], "compras_minimo": cfg["compras_minimo"],
             "etapas": list(ETAPAS), "motivos": dict(MOTIVOS)}

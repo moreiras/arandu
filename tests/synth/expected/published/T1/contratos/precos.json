@@ -19,6 +19,7 @@
     "p75": 8.125
    },
    "recorte": "brasil",
+   "sem_estatistica_por": null,
    "territorio": "BR"
   },
   {
@@ -34,6 +35,7 @@
    "n": 1,
    "preco_mbps_mes": null,
    "recorte": "brasil",
+   "sem_estatistica_por": "n",
    "territorio": "BR"
   },
   {
@@ -49,6 +51,7 @@
    "n": 1,
    "preco_mbps_mes": null,
    "recorte": "brasil",
+   "sem_estatistica_por": "n",
    "territorio": "BR"
   },
   {
@@ -64,6 +67,7 @@
    "n": 1,
    "preco_mbps_mes": null,
    "recorte": "brasil",
+   "sem_estatistica_por": "n",
    "territorio": "BR"
   },
   {
@@ -85,6 +89,7 @@
     "p75": 8.125
    },
    "recorte": "regiao",
+   "sem_estatistica_por": null,
    "territorio": "Sudeste"
   },
   {
@@ -100,6 +105,7 @@
    "n": 1,
    "preco_mbps_mes": null,
    "recorte": "regiao",
+   "sem_estatistica_por": "n",
    "territorio": "Sudeste"
   },
   {
@@ -115,6 +121,7 @@
    "n": 1,
    "preco_mbps_mes": null,
    "recorte": "regiao",
+   "sem_estatistica_por": "n",
    "territorio": "Sul"
   },
   {
@@ -130,6 +137,7 @@
    "n": 1,
    "preco_mbps_mes": null,
    "recorte": "regiao",
+   "sem_estatistica_por": "n",
    "territorio": "Sul"
   },
   {
@@ -145,6 +153,7 @@
    "n": 6,
    "preco_mbps_mes": null,
    "recorte": "uf",
+   "sem_estatistica_por": "n",
    "territorio": "RJ"
   },
   {
@@ -160,6 +169,7 @@
    "n": 1,
    "preco_mbps_mes": null,
    "recorte": "uf",
+   "sem_estatistica_por": "n",
    "territorio": "RS"
   },
   {
@@ -175,6 +185,7 @@
    "n": 1,
    "preco_mbps_mes": null,
    "recorte": "uf",
+   "sem_estatistica_por": "n",
    "territorio": "RS"
   },
   {
@@ -190,6 +201,7 @@
    "n": 6,
    "preco_mbps_mes": null,
    "recorte": "uf",
+   "sem_estatistica_por": "n",
    "territorio": "SP"
   },
   {
@@ -205,6 +217,7 @@
    "n": 1,
    "preco_mbps_mes": null,
    "recorte": "uf",
+   "sem_estatistica_por": "n",
    "territorio": "SP"
   }
  ],
@@ -252,6 +265,7 @@
   }
  },
  "coletado_em": "2026-09-20T00:00:00+00:00",
+ "compras_minimo": 5,
  "descartes": {
   "codigo_sem_preco_por_mbps": 1,
   "fora_da_faixa": 1,
@@ -377,6 +391,7 @@
    ],
    "tolerancia_preco": 0.02
   },
+  "compras_minimo": 5,
   "etapas": [
    "lidos",
    "e_link",

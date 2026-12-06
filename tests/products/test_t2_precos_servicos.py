@@ -48,9 +48,10 @@ def test_funil_fecha_e_cada_motivo_e_contado(doc):
 
 
 def test_agregados_so_com_n_minimo_e_sem_media(doc):
-    assert doc["n_minimo"] == 10 and '"media"' not in json.dumps(doc["agregados"]) and '"mean"' not in json.dumps(doc["agregados"])
+    assert doc["n_minimo"] == 10 and doc["compras_minimo"] == 5 and doc["metodo"]["compras_minimo"] == 5 and '"media"' not in json.dumps(doc["agregados"]) and '"mean"' not in json.dumps(doc["agregados"])
     com = [a for a in doc["agregados"] if a["preco_mbps_mes"]]
-    assert com and all(a["n"] >= doc["n_minimo"] for a in com) and all(a["preco_mbps_mes"] is None for a in doc["agregados"] if a["n"] < doc["n_minimo"])
+    assert com and all(a["n"] >= doc["n_minimo"] and a["compras"] >= doc["compras_minimo"] and a["sem_estatistica_por"] is None for a in com)
+    assert all(a["preco_mbps_mes"] is None and a["sem_estatistica_por"] == "n" for a in doc["agregados"] if a["n"] < doc["n_minimo"])
     br = next(a for a in com if a["recorte"] == "brasil")
     assert (br["ano"], br["forma"], br["classe"], br["faixa_capacidade"], br["n"]) == (2026, "compra_firme", "internet_dedicada", "de_100_a_300", 12)
     assert br["preco_mbps_mes"] == {"minimo": 4.0, "p25": 5.375, "mediana": 6.75, "p75": 8.125, "maximo": 9.5} and br["esferas"] == {"federal": 12}
@@ -122,3 +123,19 @@ def test_sem_normalizado_nao_gera_nada(tmp_path):
 
     assert ps.publicar_precos_servicos(tmp_path, T1, configure_logging()) == {}
     assert not (tmp_path / "published").exists()
+
+
+def test_celula_de_uma_so_compra_fica_sem_estatistica_e_diz_o_motivo():
+    """127 itens de um mesmo registro de preço não são 127 observações: n alcança o mínimo, as compras não."""
+    from products.precos_servicos.build import _agregados
+
+    def o(i, compra):
+        return {"ano": 2026, "forma": "registro_de_preco", "uf": "SP", "regiao": "Sudeste", "classe": "banda_larga", "faixa_capacidade": "de_10_a_50", "esfera": "estadual",
+                "id_compra": compra, "preco_mbps_mes": 5.0 + i}
+    brasil = lambda obs, c: next(a for a in _agregados(obs, 10, c) if a["recorte"] == "brasil")
+    uma = brasil([o(i, "C1") for i in range(12)], 5)
+    assert uma["n"] == 12 and uma["compras"] == 1 and uma["preco_mbps_mes"] is None and uma["sem_estatistica_por"] == "compras"
+    cinco = brasil([o(i, f"C{i % 5}") for i in range(12)], 5)
+    assert cinco["compras"] == 5 and cinco["sem_estatistica_por"] is None and cinco["preco_mbps_mes"]["mediana"] == 10.5
+    pouco = brasil([o(i, "C1") for i in range(3)], 5)
+    assert pouco["sem_estatistica_por"] == "n"

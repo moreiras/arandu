@@ -12,7 +12,7 @@ Entrada: `normalized/{date}/summary/siasg_precos.json.gz` (itens com preço unit
 Saídas em `published/{date}/contratos/`:
 - `precos.json.gz`: metadados, método e avaliação medida, o que não dá para afirmar, o funil (registros lidos até utilizáveis, descartes por motivo) e os agregados por classe
   de serviço × faixa de capacidade × recorte (Brasil, região, UF) × ano da compra × forma (compra firme ou registro de preço), com n, mínimo, quartis, mediana e máximo do preço
-  por Mbps por mês só quando n alcança o mínimo (abaixo dele, só o n). Nunca média; sem ranking e sem nome de fornecedor.
+  por Mbps por mês só quando n alcança o mínimo e as compras distintas alcançam o mínimo de compras (senão, só o n e `sem_estatistica_por`). Nunca média; sem ranking e sem nome de fornecedor.
 - `precos_observacoes.json.gz`: uma linha por observação utilizável, em ordem de data da compra (decrescente) e id do item; nada ordenado por preço. Traz o CNPJ do fornecedor e
   o nome já publicado pelo projeto (ou nenhum), e passa pela regra de pessoa natural na publicação.
 
@@ -94,9 +94,10 @@ def _contar(f: dict, e: dict) -> None:
         f["utilizaveis"] += 1
 
 
-def _agregados(obs: list[dict], n_min: int) -> list[dict]:
+def _agregados(obs: list[dict], n_min: int, compras_min: int) -> list[dict]:
     """Uma linha por (recorte, território, ano, forma, classe, faixa) com ao menos uma observação. Itens da mesma compra repetem texto e preço e não são
-    observações independentes: `compras` e `maior_compra_parcela` (fração das observações que vem da compra com mais itens) mostram quando uma compra domina."""
+    observações independentes: `compras` e `maior_compra_parcela` (fração das observações que vem da compra com mais itens) mostram quando uma compra domina.
+    A estatística só sai com n >= `n_minimo` e compras distintas >= `compras_minimo`; do contrário `sem_estatistica_por` diz qual faltou (`n` primeiro, se faltarem os dois)."""
     celulas: dict[tuple, list[dict]] = defaultdict(list)
     for o in obs:
         if o["ano"] is None or o["forma"] is None:
@@ -116,7 +117,8 @@ def _agregados(obs: list[dict], n_min: int) -> list[dict]:
         por_compra = Counter(o["id_compra"] for o in os_)
         linhas.append({"recorte": recorte, "territorio": t, "ano": ano, "forma": forma, "classe": classe, "faixa_capacidade": faixa, "n": len(precos),
                        "compras": len(por_compra), "maior_compra_parcela": round(max(por_compra.values()) / len(precos), 4), "esferas": dict(sorted(esferas.items())),
-                       "preco_mbps_mes": _estatistica(precos) if len(precos) >= n_min else None})
+                       "sem_estatistica_por": "n" if len(precos) < n_min else ("compras" if len(por_compra) < compras_min else None),
+                       "preco_mbps_mes": _estatistica(precos) if len(precos) >= n_min and len(por_compra) >= compras_min else None})
     return linhas
 
 
@@ -145,7 +147,7 @@ def calcular(doc: dict, nomes: dict[str, str]) -> tuple[list[dict], dict]:
               "funil_por_codigo": [{"codigo_catser": c, "nome_catser": (codigos.get(c) or {}).get("nome"), **f} for c, f in sorted(por_codigo.items())],
               "observacoes": len(obs), "observacoes_por_forma": dict(sorted(Counter(o["forma"] or "nao_informada" for o in obs).items())),
               "observacoes_com_numero_pncp": sum(1 for o in obs if o["numero_pncp"]), "observacoes_com_nome": sum(1 for o in obs if o["empresa"]),
-              "agregados": _agregados(obs, int(cfg["n_minimo"]))}
+              "agregados": _agregados(obs, int(cfg["n_minimo"]), int(cfg["compras_minimo"]))}
     return obs, resumo
 
 
@@ -199,7 +201,7 @@ def publicar_precos_servicos(base: Path, date_str: str, log) -> dict:
                                                           "requisicoes_gastas", "parada", "bloqueio")}}
     destino = published_path(base, date_str) / "contratos"
     destino.mkdir(parents=True, exist_ok=True)
-    _gravar(destino / "precos.json.gz", {**meta, "regioes": list(REGIOES), "formas": list(FORMAS), "faixas_capacidade": cfg["faixas_capacidade"], "n_minimo": cfg["n_minimo"],
+    _gravar(destino / "precos.json.gz", {**meta, "regioes": list(REGIOES), "formas": list(FORMAS), "faixas_capacidade": cfg["faixas_capacidade"], "n_minimo": cfg["n_minimo"], "compras_minimo": cfg["compras_minimo"],
                                          "coleta": coleta, **resumo})
     _gravar(destino / "precos_observacoes.json.gz", {**meta, "ordem": "data da compra decrescente, depois o id do item", "observacoes": obs})
     log.info("precos_servicos written", date=date_str, observacoes=len(obs), lidos=resumo["funil"]["lidos"], agregados=len(resumo["agregados"]))
