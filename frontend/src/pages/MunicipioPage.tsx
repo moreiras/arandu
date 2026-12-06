@@ -15,7 +15,8 @@ import { PainelRaio } from '../features/municipio/PainelRaio'
 import { agregarMunicipios } from '../features/municipio/agregado'
 import { RAIO_MAX_KM, conjuntoNoRaio } from '../features/municipio/raio'
 import '../features/municipio'
-import { useCentroides, useContratosMunicipio, useFontes, useMunicipioPerfil, usePerfisMunicipios, useRegiao } from '../hooks/entidades'
+import { useCentroides, useContratosMunicipio, useFontes, useLicitacoesAbertas, useLicitacoesAbertasResumo, useModoLicitacoesAbertas, useMunicipioPerfil, usePerfisMunicipios, useRegiao } from '../hooks/entidades'
+import { prepararLicitacoes } from '../features/compras/abertas'
 import type { PerfilMunicipio } from '../types/api'
 
 /**
@@ -38,6 +39,10 @@ export function MunicipioPage() {
   const conjuntoIbges = useMemo(() => (raioKm > 0 ? (conjunto ? conjunto.selecionados.map((v) => v.ibge) : []) : ibge ? [ibge] : []), [raioKm, conjunto, ibge])
   const regiao = useRegiao(conjuntoIbges)
   const contratos = useContratosMunicipio(ibge)
+  const modoLicitacoes = useModoLicitacoesAbertas()
+  const licitacoesQ = useLicitacoesAbertas({ ibge }, 20, !!ibge && /^\d{7}$/.test(ibge), false)
+  const licitacoesRes = useLicitacoesAbertasResumo(undefined, !!licitacoesQ.data)   // só para os rótulos das classes; é o mesmo pedido da aba "Em aberto"
+  const licitacoes = useMemo(() => prepararLicitacoes(licitacoesQ.data, modoLicitacoes.atual, Date.now()), [licitacoesQ.data, modoLicitacoes.atual])
   const onRaio = useCallback((km: number) => setParams((p) => { const n = new URLSearchParams(p); if (km > 0) n.set('raio', String(km)); else n.delete('raio'); return n }, { replace: true }), [setParams])
 
   const d = q.dados
@@ -74,6 +79,9 @@ export function MunicipioPage() {
   const n = conjunto?.selecionados.length ?? 1
   const ctx: MunicipioCtx = {
     ibge: base.ibge, fixo: d.fixo, movel: d.movel, centroide: d.centroide, indicadores: d.indicadores, serieMercado: d.perfil?.serie_mercado, mercadoGrupos: d.perfil?.mercado_grupos, fixoGrupos: d.perfil?.fixo_grupos, redeTerritorio: d.perfil?.rede_territorio, territorio: d.perfil?.territorio, erbs: d.perfil?.erbs, fust: d.perfil?.fust, qualidade: d.perfil?.qualidade, reclamacoes: d.perfil?.reclamacoes, consumidor: d.perfil?.consumidor, contratos: contratos.data ?? null,
+    licitacoes, licitacoesClassificacao: licitacoesRes.data?.classificacao ?? null,
+    // sem leitura (204) some em silêncio; orçamento anônimo esgotado ou falha de rede viram aviso dentro do bloco
+    licitacoesErro: licitacoesQ.isError && ehErroDeAcessoOuFalha(licitacoesQ.error) ? licitacoesQ.error : null,
     proximos: d.proximos, carregandoPtts: false, regiao: regiao.data ?? null,
     ...(somando && agregado ? { ...agregado, conjunto: { n, central: base.ibge, cortado: conjunto.cortado, dentroDoRaio: conjunto.dentroDoRaio, raioKm: conjunto.raioKm, raioEfetivoKm: conjunto.raioEfetivoKm } } : {}),
   }

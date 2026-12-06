@@ -24,6 +24,7 @@ import { FustMunicipioBloco } from '../regulatorio/blocos'
 import { QualidadeMunicipioBloco, ReclamacoesMunicipioBloco } from '../qualidade/blocos'
 import { ConsumidorMunicipioBloco } from '../qualidade/consumidor'
 import { ContratosMunicipioBloco } from '../contratos/blocos'
+import { LicitacoesAbertasMunicipioBloco } from '../contratos/LicitacoesAbertasMunicipioBloco'
 
 /** Blocos da página de município: painel de indicadores → Mercado → Rede → Infraestrutura. */
 const base = { entidade: 'municipio' as const }
@@ -34,7 +35,7 @@ registrarAbas('municipio', [
   { id: 'mercado', rotulo: 'Mercado', descricao: 'Banda larga fixa e telefonia móvel: operadoras, parcelas e variação.' },
   { id: 'infraestrutura', rotulo: 'Infraestrutura', descricao: 'Estações do SMP licenciadas e PTTs próximos.' },
   { id: 'rede', rotulo: 'Rede', descricao: 'ASNs das operadoras e dos provedores da região, PTTs, trânsito e segurança de roteamento.' },
-  { id: 'qualidade', rotulo: 'Qualidade e regulação', descricao: 'RQUAL, reclamações, FUST e contratos públicos.' },
+  { id: 'qualidade', rotulo: 'Qualidade e regulação', descricao: 'RQUAL, reclamações, FUST, contratos públicos e licitações com propostas em aberto.' },
   { id: 'contexto', rotulo: 'Contexto', descricao: 'Domicílios, penetração e mercado não visto (estimativas).' },
 ])
 const ABA: Record<string, string> = {
@@ -42,7 +43,7 @@ const ABA: Record<string, string> = {
   'mercado-fixo': 'mercado', 'serie-mercado': 'mercado', indicadores: 'mercado', 'mercado-movel': 'mercado',
   'estacoes-smp': 'infraestrutura', infraestrutura: 'infraestrutura',
   rede: 'rede', 'quem-atende': 'rede', 'regiao-provedores': 'rede', 'regiao-ptts': 'rede', 'regiao-transito': 'rede', 'regiao-carregadores': 'rede', 'regiao-prontidao': 'rede',
-  qualidade: 'qualidade', reclamacoes: 'qualidade', consumidor: 'qualidade', fust: 'qualidade', contratos: 'qualidade',
+  qualidade: 'qualidade', reclamacoes: 'qualidade', consumidor: 'qualidade', fust: 'qualidade', contratos: 'qualidade', 'licitacoes-abertas': 'qualidade',
   penetracao: 'contexto', semelhantes: 'contexto', 'mercado-grupos': 'mercado', 'rede-territorio': 'rede',
 }
 const def = (b: Omit<BlocoDef<MunicipioCtx>, 'entidade'>) => registrarBloco<MunicipioCtx>({ ...base, aba: ABA[b.id], ...b })
@@ -71,6 +72,8 @@ def({ id: 'consumidor', titulo: 'Reclamações no Consumidor.gov.br', ordem: 37.
   nota: 'reclamações finalizadas, declaradas por consumidores; a cidade é casada ao IBGE pelo nome; só empresas com 5 ou mais reclamações; depende do tamanho da base de clientes', aplicavel: (c) => !!c.consumidor, Componente: ConsumidorMunicipioBloco })
 def({ id: 'contratos', titulo: 'Contratos públicos de operadoras (Compras.gov.br)', ordem: 37.9, depende: ['useContratosMunicipio'], fontes: ['siasg_contratos'], selo: 'fato',
   nota: 'o município é o do órgão comprador, não o local de entrega; resultados de itens do Compras.gov.br em rodízio de coleta; não é ranking nem prova de atendimento; licença do portal não verificada', aplicavel: (c) => !!c.contratos, Componente: ContratosMunicipioBloco })
+def({ id: 'licitacoes-abertas', titulo: 'Licitações de telecomunicações com propostas em aberto', ordem: 37.95, depende: ['useLicitacoesAbertas'], fontes: ['pncp_contratacoes', 'curada_contratos_classes'], selo: 'inferido',
+  nota: 'situação segundo o PNCP na última coleta, que muda em horas; classe de serviço inferida por regra sobre o objeto; o município é o da unidade do órgão, não o do local do serviço; leitura parcial', aplicavel: (c) => (c.licitacoes?.linhas.length ?? 0) > 0 || !!c.licitacoesErro, Componente: LicitacoesAbertasMunicipioBloco })
 def({ id: 'fust', titulo: 'FUST: compromissos no município', ordem: 37, depende: ['useMunicipioPerfil'], fontes: ['anatel_fust'], selo: 'fato',
   nota: 'cadastro da Anatel: não identifica a empresa executora; o valor é o previsto, não o desembolsado', aplicavel: (c) => !!c.fust, Componente: FustMunicipioBloco })
 def({ id: 'quem-atende', titulo: 'Quem atende no fixo e como se conecta', ordem: 36, depende: ['useMunicipioPerfil', 'useRegiao'], fontes: ['anatel_sici', 'registro_br', 'lg_ixbr', 'peeringdb_ixps'], selo: 'inferido',

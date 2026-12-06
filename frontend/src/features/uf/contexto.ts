@@ -3,7 +3,7 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-import type { RedeTerritorioUf, MercadoGruposUf, CeticEstimativasUf, DemandaOfertaUf, ErbsUf, FustUf, QualidadeUf, ReclamacoesUf, ConsumidorUf, TransitoUf, RadarUf, ExposicaoUf, ProntidaoUf, HistoricoBloco, TerritorioUf, IXPIndexEntry, OperadoraRow, OperadoraPresenteUf, PerfilUf , CadastroMercadoUf, IndicadoresUf, ContratosUf } from '../../types/api'
+import type { RedeTerritorioUf, MercadoGruposUf, CeticEstimativasUf, DemandaOfertaUf, ErbsUf, FustUf, QualidadeUf, ReclamacoesUf, ConsumidorUf, TransitoUf, RadarUf, ExposicaoUf, ProntidaoUf, HistoricoBloco, TerritorioUf, IXPIndexEntry, OperadoraRow, OperadoraPresenteUf, PerfilUf , CadastroMercadoUf, IndicadoresUf, ContratosUf, LicitacoesAbertasResumo } from '../../types/api'
 
 export const RAIO_SEM_PTT_KM = 100
 
@@ -72,4 +72,8 @@ export interface UfCtx {
   contratos?: ContratosUf | null
   /** Erro de acesso (login, orçamento anônimo) ou de rede ao buscar `contratos`; 404 não conta. */
   contratosErro?: unknown
+  /** Resumo das licitações de telecom com propostas em aberto, órgãos da UF (`/licitacoes/abertas/resumo?uf=`); ausente quando ainda não há leitura. */
+  licitacoes?: LicitacoesAbertasResumo | null
+  /** Erro de acesso ou de rede ao buscar `licitacoes`; 404 não conta. */
+  licitacoesErro?: unknown
 }

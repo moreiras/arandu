@@ -12,7 +12,7 @@ import { EntityPage } from '../features/entidade/EntityPage'
 import { EstadoDados, ehErroDeAcessoOuFalha } from '../components/ui/EstadoDados'
 import type { MunicipioUf, UfCtx } from '../features/uf/contexto'
 import '../features/uf'
-import { useCadastroMercadoUf, useContratosUf, useFontes, useUfPerfil } from '../hooks/entidades'
+import { useCadastroMercadoUf, useContratosUf, useFontes, useLicitacoesAbertasResumo, useUfPerfil } from '../hooks/entidades'
 import { ApresentacaoRecolhida } from '../components/ui/FontesEDatas'
 import { useActiveDate } from '../hooks/useSnapshot'
 import { UFS, nomeUf } from '../lib/ufs'
@@ -30,6 +30,7 @@ export function UFPage() {
   const perfilQ = useUfPerfil(valida ? uf : undefined)
   const cadastroQ = useCadastroMercadoUf(valida ? uf : undefined)
   const contratosQ = useContratosUf(valida ? uf : undefined)
+  const licitacoesQ = useLicitacoesAbertasResumo(uf, valida)
   const perfil = perfilQ.data
 
   const municipios = useMemo<MunicipioUf[]>(() => (perfil?.municipios ?? []).map((m) => ({
@@ -58,6 +59,9 @@ export function UFPage() {
     contratos: contratosQ.data ?? null,
     // UF sem contratação nas leituras (204) some em silêncio; orçamento anônimo esgotado ou falha de rede viram aviso dentro do bloco
     contratosErro: contratosQ.isError && ehErroDeAcessoOuFalha(contratosQ.error) ? contratosQ.error : null,
+    licitacoes: licitacoesQ.data ?? null,
+    // sem leitura (204) some em silêncio; orçamento esgotado ou falha de rede viram aviso dentro do bloco
+    licitacoesErro: licitacoesQ.isError && ehErroDeAcessoOuFalha(licitacoesQ.error) ? licitacoesQ.error : null,
     ixps: perfil?.ixps ?? [],
     municipios,
     semCentroides: municipios.every((m) => m.kmPtt == null),
