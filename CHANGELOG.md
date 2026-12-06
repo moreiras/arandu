@@ -1,5 +1,11 @@
 # Notas de versão
 
+## v2.2.108 (filelock no lock de desenvolvimento, 2026-12-06)
+
+- **Dependências de desenvolvimento:** `filelock` 4.2.12 → 4.3.3 no `requirements-dev.lock`. O `pip-audit` do CI reprovava a versão antiga
+  (30 CVEs, correção na 4.3.0) desde 2026-12-06 e, por ser o passo anterior ao pytest, os testes não rodavam no GitHub desde a v2.2.98. O
+  pacote entra só pelo `cachecontrol`, dependência do próprio `pip-audit`: não vai para a produção e o `requirements.lock` não muda.
+
 ## v2.2.107 (filial titular de ASN no grupo, 2026-12-06)
 
 - **Grupo econômico:** os CNPJs de uma raiz passam a ser os das outorgas e os dos titulares de ASN no Registro.br. A filial que só registra o
