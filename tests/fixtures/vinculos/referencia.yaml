@@ -550,3 +550,11 @@ itens:
     fonte: "tabela curada"
     revisor: pendente
     data: 2026-12-01
+  - grupo: "Axia"
+    grupo_raiz: "00001180"
+    asn_raiz: "03052673"
+    rotulo: vinculado
+    evidencia_relatorio: "vínculo conferido em fonte pública e registrado na tabela curada"
+    fonte: "tabela curada"
+    revisor: pendente
+    data: 2026-12-06

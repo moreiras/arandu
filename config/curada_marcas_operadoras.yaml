@@ -104,3 +104,8 @@ grupos_curados:
          base: "a V.tal comprou da Oi a Client Co (antiga Oi Fibra, hoje Nio); venda concluída em 2025-02-28 (fato relevante da Oi de 2025-03-05); as duas declaram o grupo OI ao SICI"}
       - {raizes: ["76535764", "02041460"], fonte: "https://timesbrasil.com.br/empresas-e-negocios/justica-aprova-venda-de-fatia-da-oi-na-v-tal-por-r-45-bilhoes-a-fundos-do-btg/",
          base: "a Oi S.A. é acionista minoritária da V.tal (27,26%); a venda dessa fatia a fundos do BTG Pactual foi autorizada pela Justiça em 2026-04-01, sem conclusão confirmada até 2026-11-30; Oi e V.tal declaram o grupo OI ao SICI"}
+  - nome: Axia
+    data: 2026-12-06
+    vinculos:
+      - {raizes: ["00001180", "03052673"], fonte: "https://fusoesaquisicoes.com/acontece-no-setor/eletrobras-conclui-aquisicao-de-fatia-na-eletronet/",
+         base: "a Eletrobras (hoje Axia Energia) comprou os 51% da Eletronet que eram da LT Bandeirante, com aprovação do Cade (fevereiro de 2025), e concluiu a compra em 2025-04-29; com a incorporação da Eletropar, dona dos outros 49%, passou a ter 100% da Eletronet, que o relatório anual de sustentabilidade 2025 da Axia lista entre as entidades sob seu controle"}
