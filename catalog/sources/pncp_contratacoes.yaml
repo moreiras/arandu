@@ -39,13 +39,20 @@ campos:
   publicado_em:
   - licitacoes_abertas → licitacoes/abertas.json.gz#licitacoes
   - licitacoes_abertas → licitacoes/abertas.json.gz#suspensas
+  - pncp_servicos → contratos/pncp_servicos.json.gz#linhas
+  - pncp_servicos → contratos/pncp_ufs.json.gz#ufs
 - nome: contratacoes[numero_controle].itens[]
   tipo: list
   significado: 'Itens da contratação (`core.pncp.item_compacto`): número, descrição inteira (só com os espaços normalizados), material ou serviço, quantidade, unidade, orçamento sigiloso, valor unitário e total estimados (nulos quando o orçamento é sigiloso ou a fonte manda zero), critério de julgamento, situação (código e nome; 2 a 5 são finais), `tem_resultado`, benefício, código NCM/NBS, catálogo (`catalogo_id`: 1 é o do Compras.gov.br) e código do item no catálogo, data de atualização e `resultados` (nulo enquanto não lidos): CNPJ do fornecedor, porte, natureza jurídica (código e nome), quantidade, valor unitário e total homologados, desconto, situação do resultado e `cancelado`, ordem no registro de preço, sequencial e data do resultado. `resultados_descartados` conta, por item, o que foi descartado na leitura (`pessoa_fisica`, `sem_cnpj`).'
   tratamento: 'Lista branca; `informacaoComplementar` do item, imagem, patrimônio e o nome do fornecedor (`nomeRazaoSocialFornecedor`) não são gravados. Resultado de pessoa física (CPF de 11 dígitos ou `tipoPessoa` PF) e de NI sem CNPJ válido (estrangeiro, dígito verificador errado) é descartado na leitura e só contado.'
+  publicado_em:
+  - pncp_servicos → contratos/pncp_precos.json.gz#agregados
+  - pncp_servicos → contratos/pncp_precos_observacoes.json.gz#observacoes
 - nome: historico / dias_lidos
   tipo: dict
   significado: 'Por modalidade: o dia de publicação mais antigo lido por completo pela frente do histórico (`historico`) e os intervalos de dias de publicação lidos por completo, pela leitura incremental ou pelo histórico (`dias_lidos`, [de, até]).'
+  publicado_em:
+  - pncp_servicos → contratos/pncp_servicos.json.gz#cobertura
 - nome: fatias[chave]
   tipo: dict
   significado: 'Cada fatia de leitura (`publicacao:<modalidade>:<dia>:<UF ou BR>` e `proposta:<modalidade>:<UF ou BR>`): instante da última leitura completa (`lida_em`), da última tentativa, registros e páginas na fonte, progresso de uma leitura em curso, erro da última tentativa e as contagens do que foi lido (por modalidade, UF, esfera e classe, de telecom ou não).'

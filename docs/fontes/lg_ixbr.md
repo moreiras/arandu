@@ -49,7 +49,7 @@ Uma única sessão por IXP, em um instante; enxerga só o que o Route Server apr
 
 ## Quem usa
 
-- **Produtos:** `adesao_ptt`, `area_influencia_ptt`, `as_relationships`, `bgp_ixp_normalizado`, `contratos_servicos`, `influencia_ptt`
+- **Produtos:** `adesao_ptt`, `area_influencia_ptt`, `as_relationships`, `bgp_ixp_normalizado`, `contratos_servicos`, `influencia_ptt`, `pncp_servicos`
 
 ## Pendências (nao_verificado)
 

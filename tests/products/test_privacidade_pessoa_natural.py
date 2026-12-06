@@ -144,6 +144,20 @@ def _plantar_precos(resumo: Path, d: str, cnpjs: tuple) -> None:
     _gravar(resumo / "siasg_precos.json.gz", sp)
 
 
+def _plantar_pncp(resumo: Path, cnpjs: tuple) -> None:
+    """Os dois titulares têm resultado homologado num link contratado por um órgão do ES no PNCP (outra plataforma): entram em `contratos/pncp_ufs.json.gz` e em
+    `contratos/pncp_precos_observacoes.json.gz`, que trazem `cnpj` e `empresa`. O normalizado não guarda nome de fornecedor: o nome sai do que o projeto publicou."""
+    norm = _ler(resumo / "pncp_contratacoes.json.gz")
+    modelo = next(r for r in norm["contratacoes"].values() if r.get("itens") and r["classe"] == "internet_dedicada")
+    for k, cnpj in enumerate(cnpjs):
+        nc = f"11000000000788-1-00099{k}/2026"
+        it = {**modelo["itens"][0], "numero": 1, "descricao": "Link dedicado de 100 Mbps (plantado)",
+              "resultados": [{**modelo["itens"][0]["resultados"][0], "cnpj": cnpj, "natureza_juridica_id": "2135", "valor_unitario_homologado": 900.0 + k}]}
+        norm["contratacoes"][nc] = {**modelo, "numero_controle": nc, "cnpj": "11000000000788", "uf": "ES", "ibge": "3205309", "municipio": "Vitória", "via_compras_gov": False,
+                                    "itens": [it]}
+    _gravar(resumo / "pncp_contratacoes.json.gz", norm)
+
+
 def _plantar(base: Path) -> dict:
     (a, cnpj_a), (b, cnpj_b) = _cnpj_do_asn(base)
     nome_a = f"{NOME_A} {CPF}"
@@ -179,6 +193,7 @@ def _plantar(base: Path) -> dict:
         _plantar_multas_e_erbs(resumo, cnpjs)
         _plantar_contratos(resumo, d, (cnpj_a, cnpj_b))
         _plantar_precos(resumo, d, (cnpj_a, cnpj_b))
+        _plantar_pncp(resumo, (cnpj_a, cnpj_b))
 
         nomes = _ler(resumo / "asn_names.json.gz")
         nomes[str(a)], nomes[str(b)] = f"{nome_a}, BR", f"{NOME_B}, BR"
@@ -402,6 +417,24 @@ def test_observacoes_de_precos_servicos_trazem_os_titulares_e_a_regra_os_alcanca
         assert nomes[cnpj_a].startswith(NOME_A) and nomes[cnpj_b] == NOME_B
     resumo = json.dumps(_ler(base / "published" / T1 / "contratos" / "precos.json.gz"), ensure_ascii=False)
     assert not _achados(resumo), "precos.json.gz é só agregado: nenhum nome de titular"
+
+
+def test_fornecedores_e_precos_do_pncp_trazem_os_titulares_e_a_regra_os_alcanca(mundo):
+    """`contratos/pncp_ufs.json.gz` e `contratos/pncp_precos_observacoes.json.gz` têm `cnpj` e `empresa`: os titulares plantados têm resultado homologado no ES e, no
+    `publicado`, saem pelo rótulo e pela fantasia; os arquivos de contagem e de agregados não têm nome de ninguém."""
+    variante, base, titulares = mundo
+    c = base / "published" / T1 / "contratos"
+    (asn_a, cnpj_a), (_, cnpj_b) = titulares["a"], titulares["b"]
+    forn = {f["cnpj"]: f["empresa"] for f in _ler(c / "pncp_ufs.json.gz")["ufs"]["ES"]["fornecedores"]}
+    obs = {o["cnpj"]: o["empresa"] for o in _ler(c / "pncp_precos_observacoes.json.gz")["observacoes"] if o["uf"] == "ES"}
+    for nomes in (forn, obs):
+        assert cnpj_a in nomes and cnpj_b in nomes, "os titulares plantados não estão no arquivo: ele não está sendo testado"
+        if variante == "publicado":
+            assert nomes[cnpj_a] == f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)" and nomes[cnpj_b] == FANTASIA_B
+        else:
+            assert nomes[cnpj_a].startswith(NOME_A) and nomes[cnpj_b] == NOME_B
+    for arq in ("pncp_servicos.json.gz", "pncp_precos.json.gz"):
+        assert not _achados(json.dumps(_ler(c / arq), ensure_ascii=False)), f"{arq} é só contagem e agregado: nenhum nome de titular"
 
 
 # ── MCP ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -115,6 +115,9 @@ def run_pipeline(base, date, monkeypatch):
     from products.precos_servicos import build as precos_servicos
 
     precos_servicos.publicar_precos_servicos(base, date, log)          # preço homologado por Mbps (depois de `contratos`, de onde vêm os nomes)
+    from products.pncp_servicos import build as pncp_servicos
+
+    pncp_servicos.publicar_pncp_servicos(base, date, log)              # fornecedores e preços pelos resultados do PNCP (depois de `contratos` e dos insumos de `contratos_servicos`)
     coleta_checks.refresh_manifest(base, date, log, checksums=True)    # o manifesto passa a conter o arquivo novo
     return result
 

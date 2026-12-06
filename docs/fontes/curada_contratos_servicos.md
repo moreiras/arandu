@@ -46,4 +46,4 @@ Parâmetros escolhidos por decisão editorial; não são reajustados a cada snap
 
 ## Quem usa
 
-- **Produtos:** `contratos_servicos`
+- **Produtos:** `contratos_servicos`, `pncp_servicos`

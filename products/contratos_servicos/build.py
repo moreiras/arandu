@@ -358,17 +358,14 @@ def _nomes_publicados(base: Path, date_str: str) -> dict[str, str]:
     return _nomes(base, date_str)
 
 
-def publicar_contratos_servicos(base: Path, date_str: str, log, par: Optional[dict] = None) -> dict:
-    par = par or carregar_parametros()
-    doc = carregar_json_gz(normalized_path(base, date_str, "summary") / "siasg_contratos.json.gz")
-    if not doc:
-        log.info("siasg_contratos.json.gz ausente: contratos_servicos não gerado", date=date_str)
-        return {}
+def insumos_publicados(base: Path, date_str: str) -> dict:
+    """O que o projeto cruza com a compra pública, lido do publicado da data: `sici` (documento), `acessos` ({raiz: {UF: acessos}}), `nome_sici` ({raiz: nome}),
+    `grupos_doc`, `asns_raiz` ({raiz: ASNs}, do titular do documento do ASN e do declarado no SICI) e `diretos` ({PTT: ASNs com sessão própria no route server}).
+    Usado também por `pncp_servicos`."""
     pub = published_path(base, date_str)
     sici = carregar_json_gz(pub / "sici_municipios.json.gz") or {}
     acessos, do_sici, nome_sici = _acessos_sici(sici.get("municipios") or {})
     grupos_doc = carregar_json_gz(pub / "grupos_societarios.json.gz")
-    raizes = set((doc.get("fornecedores") or {}))
     cnpj_de = {int(a): str(d["cnpj"]) for a, d in _documentos_asn(base, date_str, set(do_sici)) if d.get("cnpj")}
     for a, c in do_sici.items():                              # o CNPJ declarado no SICI vale mesmo se o documento do ASN não trouxer o titular
         cnpj_de.setdefault(a, c)
@@ -383,6 +380,19 @@ def publicar_contratos_servicos(base: Path, date_str: str, log, par: Optional[di
         fam = [d.get(f) or {} for f in ("v6", "v4")]
         if any("asn_direct" in f for f in fam):
             diretos[e["code"]] = {int(a) for f in fam for a in f.get("asn_direct") or []}
+    return {"sici": sici, "acessos": acessos, "nome_sici": nome_sici, "grupos_doc": grupos_doc, "asns_raiz": dict(asns_raiz), "diretos": diretos}
+
+
+def publicar_contratos_servicos(base: Path, date_str: str, log, par: Optional[dict] = None) -> dict:
+    par = par or carregar_parametros()
+    doc = carregar_json_gz(normalized_path(base, date_str, "summary") / "siasg_contratos.json.gz")
+    if not doc:
+        log.info("siasg_contratos.json.gz ausente: contratos_servicos não gerado", date=date_str)
+        return {}
+    pub = published_path(base, date_str)
+    ins = insumos_publicados(base, date_str)
+    sici, acessos, nome_sici, grupos_doc, asns_raiz, diretos = (ins[k] for k in ("sici", "acessos", "nome_sici", "grupos_doc", "asns_raiz", "diretos"))
+    raizes = set((doc.get("fornecedores") or {}))
     nomes = {**{r: n for r, n in nome_sici.items() if r in raizes}, **_nomes_publicados(base, date_str)}      # a Receita primeiro; o SICI só onde ela não traz razão (empresário individual)
     servicos, ufs, cobertura = calcular(doc, nomes, grupos_doc, dict(asns_raiz), diretos, acessos, par)
     insumos = {"grupos_societarios": bool((grupos_doc or {}).get("grupos")), "asns_de_raizes_fornecedoras": sum(1 for r in raizes if asns_raiz.get(r)), "ptts_com_sessoes": len(diretos),

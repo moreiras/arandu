@@ -47,4 +47,4 @@ Só os códigos listados são lidos; serviço comprado com outro código não ap
 ## Quem usa
 
 - **Fontes derivadas:** `siasg_precos`
-- **Produtos:** `precos_servicos`
+- **Produtos:** `pncp_servicos`, `precos_servicos`

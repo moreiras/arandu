@@ -1,0 +1,735 @@
+{
+ "aviso": "Contagens de contratações de telecomunicações com resultado publicado no PNCP, por classe de serviço (inferida do objeto), não participação de mercado nem valor pago.",
+ "classificacao": {
+  "avaliacao": {
+   "acuracia_4_niveis": 0.906,
+   "acuracia_4_niveis_aleatorio": 0.913,
+   "acuracia_classe": 0.852,
+   "acuracia_classe_aleatorio": 0.874,
+   "amostra": "149 objetos de contratações do Compras.gov.br (103 sorteados e 46 escolhidos por termos de classes raras), rotulados por leitura por modelo de linguagem, sem revisão humana",
+   "conectividade": {
+    "precisao": 0.956,
+    "revocacao": 0.942
+   },
+   "leitura": "A separação entre telecom e fora de telecom e a marca de conectividade erram em cerca de 1 objeto a cada 20. A classe fina erra mais, em especial transporte de dados e redes privadas, outros serviços de telecomunicações e nuvem e datacenter, em que cerca de metade das atribuições não confere com a leitura. A amostra é pequena: cada número por classe tem margem larga.",
+   "medida_em": "2026-12-05",
+   "n": 149,
+   "n_aleatorio": 103,
+   "por_classe": {
+    "banda_larga": {
+     "n": 16,
+     "precisao": 1.0,
+     "revocacao": 0.875
+    },
+    "fora_telecom": {
+     "n": 28,
+     "precisao": 0.862,
+     "revocacao": 0.893
+    },
+    "internet_dedicada": {
+     "n": 16,
+     "precisao": 1.0,
+     "revocacao": 0.688
+    },
+    "internet_nao_especificada": {
+     "n": 19,
+     "precisao": 0.818,
+     "revocacao": 0.947
+    },
+    "nuvem_datacenter": {
+     "n": 5,
+     "precisao": 0.571,
+     "revocacao": 0.8
+    },
+    "outros_telecom": {
+     "n": 6,
+     "precisao": 0.5,
+     "revocacao": 0.5
+    },
+    "satelite": {
+     "n": 9,
+     "precisao": 1.0,
+     "revocacao": 1.0
+    },
+    "telefonia_fixa": {
+     "n": 25,
+     "precisao": 0.96,
+     "revocacao": 0.96
+    },
+    "telefonia_movel": {
+     "n": 13,
+     "precisao": 1.0,
+     "revocacao": 0.846
+    },
+    "transporte_l2": {
+     "n": 9,
+     "precisao": 0.417,
+     "revocacao": 0.556
+    },
+    "tv": {
+     "n": 3,
+     "precisao": 1.0,
+     "revocacao": 1.0
+    }
+   },
+   "sem_medida": [
+    "transito_ip",
+    "seguranca_ddos"
+   ],
+   "telecom": {
+    "precisao": 0.975,
+    "revocacao": 0.967
+   }
+  },
+  "classes": {
+   "banda_larga": "Banda larga",
+   "fora_telecom": "Fora de telecomunicações",
+   "internet_dedicada": "Internet dedicada",
+   "internet_nao_especificada": "Acesso à Internet, tipo não informado",
+   "nao_classificada": "Sem objeto lido",
+   "nuvem_datacenter": "Nuvem e datacenter",
+   "outros_telecom": "Outros serviços de telecomunicações",
+   "satelite": "Satélite",
+   "seguranca_ddos": "Segurança de rede e mitigação de DDoS",
+   "telefonia_fixa": "Telefonia fixa",
+   "telefonia_movel": "Telefonia móvel",
+   "transito_ip": "Trânsito IP",
+   "transporte_l2": "Transporte de dados e redes privadas",
+   "tv": "TV por assinatura"
+  },
+  "conectividade": [
+   "internet_dedicada",
+   "banda_larga",
+   "internet_nao_especificada",
+   "transporte_l2",
+   "transito_ip",
+   "satelite"
+  ],
+  "limites": "A classe vem de regra automática sobre o texto do objeto da contratação e erra. Objeto truncado ou genérico cai em classe menos específica, e um pacote de serviços conta na classe principal (as demais ficam em `classes`).",
+  "marcadores": {
+   "anti_ddos": "Com proteção contra DDoS",
+   "bgp_as": "Com BGP ou sistema autônomo"
+  },
+  "metodo": "regras sobre o objeto da contratação",
+  "metodo_versao": 1,
+  "natureza": "inferido"
+ },
+ "cobertura": {
+  "com_itens_lidos": 10,
+  "contratacoes_telecom": 28,
+  "dias_publicacao": {
+   "6": {
+    "ate": "2026-09-19",
+    "de": "2025-06-01",
+    "dias": 476,
+    "intervalos": [
+     [
+      "2025-06-01",
+      "2026-09-19"
+     ]
+    ],
+    "modalidade": "Pregão - Eletrônico"
+   },
+   "8": {
+    "ate": "2026-09-19",
+    "de": "2026-09-18",
+    "dias": 2,
+    "intervalos": [
+     [
+      "2026-09-18",
+      "2026-09-19"
+     ]
+    ],
+    "modalidade": "Dispensa"
+   }
+  },
+  "historico": {
+   "ate": "2025-01-01",
+   "completo": false,
+   "dia_mais_antigo": {
+    "6": "2025-06-01",
+    "8": "2026-09-18"
+   }
+  },
+  "homologadas": 8,
+  "homologadas_sem_uf": 0,
+  "itens_com_resultado": 16,
+  "itens_lidos": 22,
+  "por_plataforma": {
+   "desconhecida": {
+    "com_itens": 2,
+    "homologadas": 1,
+    "telecom": 19
+   },
+   "outras_plataformas": {
+    "com_itens": 3,
+    "homologadas": 3,
+    "telecom": 4
+   },
+   "via_compras_gov": {
+    "com_itens": 5,
+    "homologadas": 4,
+    "telecom": 5
+   }
+  },
+  "resultados_descartados": {
+   "pessoa_fisica": 1,
+   "sem_cnpj": 0
+  },
+  "resultados_pessoa_juridica": 16,
+  "rodada": {
+   "bloqueio": false,
+   "fim": "2026-09-20T21:30:00Z",
+   "inicio": "2026-09-20T19:00:00Z",
+   "parada": "tempo máximo de 9000 s da rodada esgotado",
+   "requisicoes_gastas": 412,
+   "requisicoes_rapidas_gastas": 120
+  }
+ },
+ "coletado_em": "2026-09-20T21:30:00Z",
+ "fonte": {
+  "api": [
+   "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao",
+   "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta"
+  ],
+  "consultado_em": "2026-09-20",
+  "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
+  "nome": "PNCP, Portal Nacional de Contratações Públicas (API de consulta e API de integração), Lei 14.133",
+  "url": "https://pncp.gov.br"
+ },
+ "grupos_classe": [
+  "telecom",
+  "conectividade"
+ ],
+ "insumos": {
+  "grupos_societarios": true,
+  "nomes_publicados": 42,
+  "ptts_com_sessoes": 3,
+  "sici": true,
+  "sici_mes_referencia": "2026-08"
+ },
+ "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
+ "limites": [
+  "O histórico está em construção: a leitura por data de publicação anda para trás um dia por vez e só cobre os dias em `cobertura.dias_publicacao`; o que foi publicado antes não aparece.",
+  "O resultado de uma contratação só aparece semanas depois do encerramento das propostas, e só quando o órgão o publica no PNCP: contratação recente ainda sem resultado não é contada como homologada.",
+  "A classe de serviço é inferida por regra sobre o objeto da contratação e erra (precisão medida do classificador em `classificacao.avaliacao`, numa amostra de contratos do Compras.gov.br).",
+  "O município e a UF são os da unidade do órgão comprador, não os do local de prestação do serviço.",
+  "São contagens de contratações, não participação de mercado: o número de contratações não mede receita nem quota de mercado.",
+  "Só fornecedor pessoa jurídica com CNPJ válido entra; resultado de pessoa física é descartado na leitura e só contado (`cobertura.resultados_descartados`).",
+  "Contratações realizadas no Compras.gov.br também aparecem em `contratos/servicos.json.gz` (outra coleta, por fornecedor): `via_compras_gov` mostra a sobreposição, que não é removida.",
+  "O grupo econômico é inferido e tem grau; as contagens só com vínculo de fato e de grau forte saem ao lado.",
+  "Sessão própria é a vista no route server do PTT do IX.br; acordo bilateral sem sessão com o route server não aparece."
+ ],
+ "linhas": [
+  {
+   "ano": 2026,
+   "classe": "telefonia_movel",
+   "conectividade": false,
+   "contratacoes": 1,
+   "esfera": "estadual",
+   "fornecedores": 2,
+   "grupos": 1,
+   "grupos_fortes": 1,
+   "modalidade": "Pregão - Eletrônico",
+   "modalidade_id": 6,
+   "orgaos": 1,
+   "outras_plataformas": 0,
+   "regiao": "Sudeste",
+   "uf": "MG",
+   "via_compras_gov": 1
+  },
+  {
+   "ano": 2026,
+   "classe": "internet_dedicada",
+   "conectividade": true,
+   "contratacoes": 1,
+   "esfera": "federal",
+   "fornecedores": 2,
+   "grupos": 2,
+   "grupos_fortes": 2,
+   "modalidade": "Pregão - Eletrônico",
+   "modalidade_id": 6,
+   "orgaos": 1,
+   "outras_plataformas": 1,
+   "regiao": "Sudeste",
+   "uf": "RJ",
+   "via_compras_gov": 0
+  },
+  {
+   "ano": 2026,
+   "classe": "internet_dedicada",
+   "conectividade": true,
+   "contratacoes": 1,
+   "esfera": "estadual",
+   "fornecedores": 2,
+   "grupos": 1,
+   "grupos_fortes": 1,
+   "modalidade": "Pregão - Eletrônico",
+   "modalidade_id": 6,
+   "orgaos": 1,
+   "outras_plataformas": 0,
+   "regiao": "Sudeste",
+   "uf": "RJ",
+   "via_compras_gov": 1
+  },
+  {
+   "ano": 2026,
+   "classe": "internet_dedicada",
+   "conectividade": true,
+   "contratacoes": 1,
+   "esfera": "municipal",
+   "fornecedores": 2,
+   "grupos": 2,
+   "grupos_fortes": 2,
+   "modalidade": "Pregão - Eletrônico",
+   "modalidade_id": 6,
+   "orgaos": 1,
+   "outras_plataformas": 1,
+   "regiao": "Sudeste",
+   "uf": "RJ",
+   "via_compras_gov": 0
+  },
+  {
+   "ano": 2026,
+   "classe": "banda_larga",
+   "conectividade": true,
+   "contratacoes": 1,
+   "esfera": "municipal",
+   "fornecedores": 2,
+   "grupos": 1,
+   "grupos_fortes": 1,
+   "modalidade": "Dispensa",
+   "modalidade_id": 8,
+   "orgaos": 1,
+   "outras_plataformas": 0,
+   "regiao": "Sul",
+   "uf": "RS",
+   "via_compras_gov": 0
+  },
+  {
+   "ano": 2026,
+   "classe": "internet_dedicada",
+   "conectividade": true,
+   "contratacoes": 1,
+   "esfera": "federal",
+   "fornecedores": 2,
+   "grupos": 2,
+   "grupos_fortes": 2,
+   "modalidade": "Pregão - Eletrônico",
+   "modalidade_id": 6,
+   "orgaos": 1,
+   "outras_plataformas": 0,
+   "regiao": "Sudeste",
+   "uf": "SP",
+   "via_compras_gov": 1
+  },
+  {
+   "ano": 2026,
+   "classe": "internet_dedicada",
+   "conectividade": true,
+   "contratacoes": 1,
+   "esfera": "estadual",
+   "fornecedores": 2,
+   "grupos": 1,
+   "grupos_fortes": 1,
+   "modalidade": "Pregão - Eletrônico",
+   "modalidade_id": 6,
+   "orgaos": 1,
+   "outras_plataformas": 1,
+   "regiao": "Sudeste",
+   "uf": "SP",
+   "via_compras_gov": 0
+  },
+  {
+   "ano": 2026,
+   "classe": "internet_dedicada",
+   "conectividade": true,
+   "contratacoes": 1,
+   "esfera": "municipal",
+   "fornecedores": 2,
+   "grupos": 2,
+   "grupos_fortes": 2,
+   "modalidade": "Pregão - Eletrônico",
+   "modalidade_id": 6,
+   "orgaos": 1,
+   "outras_plataformas": 0,
+   "regiao": "Sudeste",
+   "uf": "SP",
+   "via_compras_gov": 1
+  }
+ ],
+ "metodo": {
+  "classe": "Classe principal do objeto por regra (`core.contratos_classes`); conectividade é a contratação que tem alguma classe do grupo de conectividade.",
+  "contratacao": "Contratação do PNCP (número de controle) cujo objeto tem classe principal de telecomunicações; homologada quando ao menos um item tem resultado não cancelado de fornecedor pessoa jurídica. Vale uma vez mesmo que os itens sejam de empresas diferentes.",
+  "fornecedores": "Em `pncp_ufs`, toda raiz com ao menos uma contratação de telecom homologada de órgão da UF, em ordem alfabética pelo nome da empresa; não há valor por fornecedor.",
+  "plataforma": "`via_compras_gov`: a plataforma que enviou a contratação ao PNCP é o Compras.gov.br (pelo nome da plataforma ou pelo host do link de origem); o nome da plataforma não é guardado.",
+  "recortes": "UF, região e esfera do órgão comprador; modalidade da contratação; ano da compra (`anoCompra`). Contratação sem UF não entra nos recortes territoriais e é contada em `cobertura`.",
+  "unidade": "Grupo econômico da raiz de CNPJ do fornecedor (membros fortes e prováveis); raiz sem grupo é a própria unidade. As contagens `fortes` só consideram a raiz parte do grupo com vínculo de fato e de grau forte."
+ },
+ "metodo_versao": 1,
+ "nacional": {
+  "conectividade": {
+   "contratacoes": 7,
+   "fornecedores": 3,
+   "grupos": 2,
+   "grupos_fortes": 2,
+   "orgaos": 7,
+   "outras_plataformas": 3,
+   "via_compras_gov": 3
+  },
+  "telecom": {
+   "contratacoes": 8,
+   "fornecedores": 3,
+   "grupos": 2,
+   "grupos_fortes": 2,
+   "orgaos": 8,
+   "outras_plataformas": 3,
+   "via_compras_gov": 4
+  }
+ },
+ "natureza": "inferido",
+ "por_ano": [
+  {
+   "ano": 2026,
+   "conectividade": {
+    "contratacoes": 7,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 7,
+    "outras_plataformas": 3,
+    "via_compras_gov": 3
+   },
+   "telecom": {
+    "contratacoes": 8,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 8,
+    "outras_plataformas": 3,
+    "via_compras_gov": 4
+   }
+  }
+ ],
+ "por_classe": [
+  {
+   "classe": "internet_dedicada",
+   "conectividade": {
+    "contratacoes": 6,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 6,
+    "outras_plataformas": 3,
+    "via_compras_gov": 3
+   },
+   "rotulo": "Internet dedicada",
+   "telecom": {
+    "contratacoes": 6,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 6,
+    "outras_plataformas": 3,
+    "via_compras_gov": 3
+   }
+  },
+  {
+   "classe": "banda_larga",
+   "conectividade": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   },
+   "rotulo": "Banda larga",
+   "telecom": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   }
+  },
+  {
+   "classe": "telefonia_movel",
+   "conectividade": {
+    "contratacoes": 0,
+    "fornecedores": 0,
+    "grupos": 0,
+    "grupos_fortes": 0,
+    "orgaos": 0,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   },
+   "rotulo": "Telefonia móvel",
+   "telecom": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 1
+   }
+  }
+ ],
+ "por_esfera": [
+  {
+   "conectividade": {
+    "contratacoes": 2,
+    "fornecedores": 2,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 2,
+    "outras_plataformas": 1,
+    "via_compras_gov": 1
+   },
+   "esfera": "federal",
+   "telecom": {
+    "contratacoes": 2,
+    "fornecedores": 2,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 2,
+    "outras_plataformas": 1,
+    "via_compras_gov": 1
+   }
+  },
+  {
+   "conectividade": {
+    "contratacoes": 2,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 2,
+    "outras_plataformas": 1,
+    "via_compras_gov": 1
+   },
+   "esfera": "estadual",
+   "telecom": {
+    "contratacoes": 3,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 3,
+    "outras_plataformas": 1,
+    "via_compras_gov": 2
+   }
+  },
+  {
+   "conectividade": {
+    "contratacoes": 3,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 3,
+    "outras_plataformas": 1,
+    "via_compras_gov": 1
+   },
+   "esfera": "municipal",
+   "telecom": {
+    "contratacoes": 3,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 3,
+    "outras_plataformas": 1,
+    "via_compras_gov": 1
+   }
+  }
+ ],
+ "por_modalidade": [
+  {
+   "conectividade": {
+    "contratacoes": 6,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 6,
+    "outras_plataformas": 3,
+    "via_compras_gov": 3
+   },
+   "modalidade": "Pregão - Eletrônico",
+   "modalidade_id": 6,
+   "telecom": {
+    "contratacoes": 7,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 7,
+    "outras_plataformas": 3,
+    "via_compras_gov": 4
+   }
+  },
+  {
+   "conectividade": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   },
+   "modalidade": "Dispensa",
+   "modalidade_id": 8,
+   "telecom": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   }
+  }
+ ],
+ "por_regiao": [
+  {
+   "conectividade": {
+    "contratacoes": 6,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 6,
+    "outras_plataformas": 3,
+    "via_compras_gov": 3
+   },
+   "regiao": "Sudeste",
+   "telecom": {
+    "contratacoes": 7,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 7,
+    "outras_plataformas": 3,
+    "via_compras_gov": 4
+   }
+  },
+  {
+   "conectividade": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   },
+   "regiao": "Sul",
+   "telecom": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   }
+  }
+ ],
+ "por_uf": [
+  {
+   "conectividade": {
+    "contratacoes": 0,
+    "fornecedores": 0,
+    "grupos": 0,
+    "grupos_fortes": 0,
+    "orgaos": 0,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   },
+   "regiao": "Sudeste",
+   "telecom": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 1
+   },
+   "uf": "MG"
+  },
+  {
+   "conectividade": {
+    "contratacoes": 3,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 3,
+    "outras_plataformas": 2,
+    "via_compras_gov": 1
+   },
+   "regiao": "Sudeste",
+   "telecom": {
+    "contratacoes": 3,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 3,
+    "outras_plataformas": 2,
+    "via_compras_gov": 1
+   },
+   "uf": "RJ"
+  },
+  {
+   "conectividade": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   },
+   "regiao": "Sul",
+   "telecom": {
+    "contratacoes": 1,
+    "fornecedores": 2,
+    "grupos": 1,
+    "grupos_fortes": 1,
+    "orgaos": 1,
+    "outras_plataformas": 0,
+    "via_compras_gov": 0
+   },
+   "uf": "RS"
+  },
+  {
+   "conectividade": {
+    "contratacoes": 3,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 3,
+    "outras_plataformas": 1,
+    "via_compras_gov": 2
+   },
+   "regiao": "Sudeste",
+   "telecom": {
+    "contratacoes": 3,
+    "fornecedores": 3,
+    "grupos": 2,
+    "grupos_fortes": 2,
+    "orgaos": 3,
+    "outras_plataformas": 1,
+    "via_compras_gov": 2
+   },
+   "uf": "SP"
+  }
+ ],
+ "regioes": [
+  "Norte",
+  "Nordeste",
+  "Centro-Oeste",
+  "Sudeste",
+  "Sul"
+ ],
+ "snapshot_date": "2026-09-20"
+}
