@@ -85,6 +85,7 @@ por `scripts/` (ver `config/descricao-da-pasta.md` e `scripts/descricao-da-pasta
 | `peeringdb_intl_geo/` | Geolocalização de ASNs internacionais (PeeringDB org + Nominatim) | `enrich.py` |
 | `peeringdb_ixps/` | IXPs e membros (PeeringDB netixlan) | `collect.py` |
 | `peeringdb_networks/` | Redes brasileiras no PeeringDB (net) | `collect.py` |
+| `pncp_contratacoes/` | PNCP — contratações de telecom publicadas e com propostas em aberto (trilha contínua, orçamento por rodada; grava também o estado atual em `cache/licitacoes/`) | `collect.py` |
 | `prefix_geo/` | Geolocalização dos prefixos do Registro.br (DB-IP City Lite) | `enrich.py` |
 | `rdap/` | Organizações BR a partir do Registro.br (ASN→nome/CNPJ) | `enrich.py` |
 | `rdap_contatos/` | Contatos dos ASNs do Brasil no RDAP do Registro.br (administrativo e abuso) | `collect.py` |

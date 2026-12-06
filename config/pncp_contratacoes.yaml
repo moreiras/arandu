@@ -1,0 +1,33 @@
+# Coleta do PNCP (fonte `pncp_contratacoes`, trilha contínua): ritmo, orçamento por rodada e o que ler. Lido por `sources/pncp_contratacoes/collect.py`.
+# Medição de 2026-12-06 (118 + 4 GET): latência de 5 a 43 s por página de 50 registros, 500/504 esporádicos, uma resposta que demorou 400 s; sem robots.txt
+# (404) e sem cabeçalho de limite. Varredura nacional completa da consulta de propostas em aberto: ~600 requisições (~4 h em série).
+
+intervalo_s: 2                 # pausa mínima entre duas requisições ao pncp.gov.br (o piso do projeto é 1 s; a fonte é lenta e instável)
+prazo_total_s: 120             # prazo TOTAL de uma requisição (conexão + espera + corpo): a resposta que "pinga" por minutos é cortada
+espera_apos_erro_s: 30         # 500, 502, 503, 504, prazo esgotado ou conexão derrubada: uma nova tentativa depois desta espera; se falhar de novo, a fatia fica para a próxima rodada
+tempo_max_min: 150             # relógio da rodada; uma requisição já em curso pode passar dele em até `prazo_total_s`
+requisicoes_max: 700           # orçamento de requisições da rodada (toda tentativa conta)
+falhas_seguidas_max: 6         # fatias seguidas que falharam: a rodada para (fonte fora do ar), grava o que leu e sai com código 3
+
+publicacao:                    # frente 1: leitura incremental por data de publicação (`/contratacoes/publicacao`), nacional, um dia por vez
+  # Ordem de prioridade dentro do orçamento, com o porquê:
+  #   6 pregão eletrônico ...... a modalidade de quase toda compra de serviço comum, inclusive de telecom (1.569 publicações nacionais em 2026-12-04, 32 páginas)
+  #   7 pregão presencial ...... mesma natureza, menor volume, comum em municípios pequenos
+  #   8 dispensa ............... volume alto (2.516 em 2026-12-04, 51 páginas; dois terços sem período de propostas), mas a dispensa eletrônica com disputa compra link e telefonia
+  #   4 concorrência eletrônica  obras e serviços especiais (redes, infraestrutura de fibra, data center)
+  #   5 concorrência presencial  idem, menor volume
+  #  12 credenciamento ......... às vezes usado para serviços de conectividade com vários prestadores
+  #   9 inexigibilidade ........ quase nunca tem período de propostas (12 registros em aberto no país), fica por último
+  # Fora: leilões (1, 13: venda de bens), concurso (3), diálogo competitivo (2), manifestação de interesse (10), pré-qualificação (11),
+  # inaplicabilidade (14), chamada pública (15) e as internacionais (16 a 20): raras ou sem compra de serviço de telecom.
+  modalidades: [6, 7, 8, 4, 5, 12, 9]
+  dias_iniciais: 3             # primeira rodada: os últimos N dias (inclui o dia corrente, que nunca fica completo e é retomado na rodada seguinte)
+  max_atraso_dias: 10          # dia de publicação mais antigo que isso e ainda incompleto é abandonado (a reconciliação pelas abertas cobre o que ficou)
+
+proposta:                      # frente 2: reconciliação pela consulta de propostas em aberto (`/contratacoes/proposta`), em rodízio de fatias
+  modalidades: [6, 7, 8, 4, 5, 12, 9]
+  por_uf: [6, 8]               # sem filtro de UF a consulta nacional dessas devolveu HTTP 500 (2026-12-06); as demais são nacionais e caem para UF a UF se falharem
+  horizonte_dias: 90           # `dataFinal` = hoje + N: só entra o que encerra as propostas até lá (a consulta nacional falha mais com horizonte longo)
+  reavaliar_nacional_dias: 30  # modalidade que caiu para UF a UF volta a tentar a consulta nacional depois de N dias
+
+retencao_dias: 400             # contratação de telecom publicada há mais que isso (e sem propostas em aberto) sai do normalizado

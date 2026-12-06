@@ -62,6 +62,7 @@ Convenção: `build.py` é o ponto de entrada (`python -m products.<pasta>.build
 | `financiamento_sancoes/` | `financiamento_sancoes` | Crédito público (BNDES) e sanções (CEIS e CNEP) por operadora. |
 | `contratos/` | `contratos` | Contratos públicos de operadoras (Compras.gov.br). |
 | `contratos_servicos/` | `contratos_servicos` | Quem vende conectividade e telecom ao poder público: contratações por classe de serviço, UF, região e esfera, e por UF as empresas e os grupos econômicos, cruzados com ASN, PTT do IX.br e SICI. |
+| `licitacoes_abertas/` | `licitacoes_abertas` | Licitações de telecom com recebimento de propostas em aberto (PNCP): cópia imutável do snapshot (`licitacoes/abertas.json.gz`) e, com `--atual`, o estado atual em `cache/`. O documento é montado por `core/licitacoes_abertas.py`. |
 | `cetic/` | `cetic` | Tabelas oficiais das pesquisas TIC do Cetic.br em formato longo. |
 | `mapas_prefixos/` | `mapas_prefixos` | GeoJSON de prefixos e ASNs e curvas de Hilbert do espaço IP; tabela colunar dos prefixos globais; camadas de prefixos de cada PTT (`maps/ixp_prefixes/`, `ixp_prefixos.py`, que também preenche snapshots já publicados). |
 | `mapas_infraestrutura/` | `mapas_infraestrutura` | Camadas de infraestrutura: cabos submarinos, enlaces, linhas de transmissão e rodovias. |

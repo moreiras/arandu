@@ -1,0 +1,15 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: licitacoes_abertas
+nome: Licitações de telecom com recebimento de propostas em aberto (PNCP)
+ordem: -42
+modulo: products.licitacoes_abertas.build
+aceita_force: true
+memoria_mb: 128   # pico de 41 MiB (processo inteiro, coletor e documento) sobre as respostas reais de 2026-12-06; o documento sozinho lê só o normalizado de telecom
+produtos:
+- licitacoes_abertas
+depois_de:
+- pncp_contratacoes
+politica_falha: opcional
+replay: true
+replay_se_publicado: licitacoes/abertas.json.gz
+descricao: 'Passo do build do snapshot: a cópia imutável das licitações de telecom com recebimento de propostas em aberto, "o que estava em aberto em D", montada (`core.licitacoes_abertas`) do normalizado de `pncp_contratacoes` que o pipeline restaura do armazém, com o instante de referência da coleta e não o da montagem. O estado atual, sem data, é gravado pelo próprio coletor no fim de cada rodada da trilha contínua em `cache/licitacoes/abertas_atual.json.gz` (`--atual` o regrava à mão). Sem o normalizado não gera nada.'

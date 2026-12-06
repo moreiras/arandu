@@ -46,4 +46,5 @@ Regras escolhidas por decisão editorial e ajustadas a uma amostra de objetos ro
 
 ## Quem usa
 
-- **Produtos:** `contratos`, `contratos_servicos`
+- **Fontes derivadas:** `pncp_contratacoes`
+- **Produtos:** `contratos`, `contratos_servicos`, `licitacoes_abertas`

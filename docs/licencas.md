@@ -81,6 +81,7 @@
 | [peeringdb_intl_geo](fontes/peeringdb_intl_geo.md) | derivada | ODbL 1.0 (dados OpenStreetMap) | restrito | restrito | sim | aberta | https://operations.osmfoundation.org/policies/nominatim/ |
 | [peeringdb_ixps](fontes/peeringdb_ixps.md) | bruta | PeeringDB AUP | restrito | restrito | sim | aberta | https://www.peeringdb.com/aup |
 | [peeringdb_networks](fontes/peeringdb_networks.md) | bruta | PeeringDB AUP | restrito | restrito | sim | aberta | https://www.peeringdb.com/aup |
+| [pncp_contratacoes](fontes/pncp_contratacoes.md) | bruta | Dados abertos pela Lei 12.527/2011 (LAI) e pela Lei 14.133/2021 (art. 174, PNCP); sem licença nominal publicada. Decisão do mantenedor (2026-11-10, Compras.gov.br), estendida ao PNCP em 2026-12-05 | permitido | permitido | sim | aberta | https://www.gov.br/pncp/pt-br |
 | [prefix_geo](fontes/prefix_geo.md) | derivada | CC BY 4.0 (DB-IP); dados do GeoNames sob CC BY | permitido | nao_verificado | sim | aberta | https://db-ip.com/db/lite.php |
 | [rdap](fontes/rdap.md) | derivada | — | — | nao_verificado | sim | aberta | — |
 | [rdap_contatos](fontes/rdap_contatos.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | login | nao_verificado |
@@ -105,5 +106,5 @@
 ## Totais (uso comercial efetivo)
 
 - `nao_verificado`: 47
-- `permitido`: 28
+- `permitido`: 29
 - `restrito`: 18

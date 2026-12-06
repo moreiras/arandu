@@ -4,8 +4,8 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-# Trilha contínua: as coletas em rodízio diário com orçamento (`continua: true` no catálogo; hoje o Alice-LG do IX.br e o RDAP de
-# contatos do Registro.br) rodam aqui, fora do `arandu-weekly.sh`, no serviço `worker_continuo` (teto de memória próprio), com lock e
+# Trilha contínua: as coletas em rodízio diário com orçamento (`continua: true` no catálogo; hoje o Alice-LG do IX.br, o RDAP do
+# Registro.br, os sites das empresas e o PNCP) rodam aqui, fora do `arandu-weekly.sh`, no serviço `worker_continuo` (teto de memória próprio), com lock e
 # relatório próprios (data/ops/runs/continuo/AAAA-MM-DD.json). O pipeline não as coleta: restaura do armazém a última versão que esta
 # trilha registrou. As duas trilhas podem rodar ao mesmo tempo: a cortesia é por destino, e o executor segura um lock por host
 # (data/ops/destinos/) que vale entre elas.

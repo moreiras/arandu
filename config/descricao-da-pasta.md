@@ -19,6 +19,7 @@ Configuração versionada do pipeline, da API e do MCP. Segredos (chaves de API,
 | `bgp_communities.yaml` | Communities BGP conhecidas de operadores brasileiros, com o texto legível de cada uma. |
 | `as_relationships.yaml` | Parâmetros do algoritmo de inferência de relações entre ASNs (produto `as_relationships`; metodologia em `docs/metodologia-relacoes-asns.md`). |
 | `curada_marcas_operadoras.yaml` | Tabela curada marca → raiz do CNPJ, usada para atribuir reclamações e marcas a operadoras (`core/marcas.py`). |
+| `pncp_contratacoes.yaml` | Coleta do PNCP (fonte `pncp_contratacoes`, trilha contínua): ritmo, prazo por requisição, orçamento da rodada, modalidades (com o porquê de cada uma), fatias UF a UF, horizonte e retenção. |
 | `municipios-centroides.json` | Centroides dos municípios (mesma fonte do frontend); gerado por `scripts/build-municipio-centroides.py`. |
 | `municipios-referencia.json` | Nomes e códigos IBGE dos municípios para a busca universal; gerado por `scripts/build-municipios-referencia.py`. |
 | `paginas_publicas.json` | Páginas do menu e fixas para o sitemap e o `llms.txt`; gerado por `scripts/gen_sitemap.py`. |

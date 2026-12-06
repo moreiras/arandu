@@ -424,6 +424,10 @@ def _run_stages(work: Path, date: str, stages: tuple[str, ...], log, original: P
                 from products.contratos_servicos import build as contratos_servicos
 
                 contratos_servicos.publicar_contratos_servicos(work, date, log)
+            if original is None or (original / "licitacoes" / "abertas.json.gz").exists():      # licitações de telecom com propostas em aberto (só o normalizado de pncp_contratacoes)
+                from products.licitacoes_abertas import build as licitacoes_abertas
+
+                licitacoes_abertas.publicar_licitacoes_abertas(work, date, log, force=True)
             coleta_checks.refresh_manifest(work, date, log, checksums=True)
     return timings
 
