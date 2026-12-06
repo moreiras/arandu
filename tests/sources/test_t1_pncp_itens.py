@@ -66,6 +66,8 @@ def api(fx):
             if f"404:{m.group(1)}" in pedidos.modo:
                 return httpx.Response(404, json={"message": "não encontrado"})
             if m.group(4):
+                if "404_res" in pedidos.modo:
+                    return httpx.Response(404, json={"message": "não encontrado"})
                 n = int(m.group(4))
                 return httpx.Response(200, json=js(f"resultados_item{n}.json") if n in (1, 2) else [])
             assert p["tamanhoPagina"] == "2"
@@ -184,6 +186,15 @@ def test_404_na_rota_de_itens_espera_antes_de_tentar_de_novo(api, base, log, fx)
     api.clear()
     _rodar(base, log, agora=AGORA + _dt.timedelta(days=1), date="2026-12-07")
     assert not [c for c, _ in api if _ITENS.match(c)]                       # `reler_apos_falha_dias` (3) ainda não passou
+
+
+def test_404_nos_resultados_nao_trava_a_agenda(api, base, log, fx, monkeypatch):
+    _semear(base, [_reg(fx, 1, "2026-11-20T10:00:00")])
+    api.modo.add("404_res")
+    m = _rodar(base, log)
+    reg = _ler_norm(base)["contratacoes"]["11222333000181-1-000001/2026"]
+    assert m["itens"]["resultados_falhas"] == 2 and reg["visitas"] == 1 and reg["proxima_visita"] == "2026-12-11"
+    assert reg["itens"][0]["resultados"] == [] and reg["itens"][0]["resultados_erro"] == "http_404"
 
 
 def test_429_na_rota_de_itens_encerra_a_rodada_e_grava_o_que_leu(api, base, log, fx, monkeypatch):

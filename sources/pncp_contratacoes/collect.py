@@ -568,10 +568,12 @@ class Rodada:
                 return                                             # a visita fica para a próxima rodada; a agenda não anda
             dados, falha = self.api.get(f"{base}/{it['numero']}/resultados", {}, rapida=True)
             if dados is None:
-                completa = False
                 self.n["resultados_falhas"] += 1
-                if falha in TRANSITORIAS:
+                if falha in TRANSITORIAS:                          # tenta de novo na próxima rodada: a visita não conta
                     self.orc.falha()
+                    completa = False
+                else:                                              # 404 e afins: o item fica sem resultado nesta visita, e a agenda anda (senão a mesma falha voltaria toda rodada)
+                    it.update({"resultados": [], "resultados_de": None, "resultados_erro": falha})
                 continue
             self.orc.sucesso()
             bons, fora = [], Counter()
@@ -585,6 +587,7 @@ class Rodada:
                     bons.append(c)
             bons.sort(key=lambda c: (c["sequencial"] or 0, c["ordem_srp"] or 0, c["cnpj"]))
             it.update({"resultados": bons, "resultados_de": it.get("atualizado_em")})
+            it.pop("resultados_erro", None)
             if fora:
                 it["resultados_descartados"] = dict(sorted(fora.items()))
             else:
