@@ -3077,7 +3077,9 @@ export interface ContratosPorClasse extends ContratosTotais { classe: string }
 /** Medida da classificação por regra, feita sobre uma amostra rotulada; os números são os publicados com os dados. */
 export interface ContratosAvaliacao {
   medida_em: string; amostra: string; n: number
-  acuracia_classe: number; acuracia_4_niveis: number
+  /** `contratos` (fornecedores de telecom no Compras.gov.br) ou `editais` (editais de todo tipo do PNCP); cada universo publica as suas medidas. */
+  universo?: string
+  acuracia_classe?: number; acuracia_4_niveis?: number; acuracia_classe_telecom?: number; n_telecom?: number
   telecom: { precisao: number; revocacao: number }; conectividade: { precisao: number; revocacao: number }
   por_classe?: Record<string, { precisao: number; revocacao: number; n: number }>
   sem_medida?: string[]; leitura: string

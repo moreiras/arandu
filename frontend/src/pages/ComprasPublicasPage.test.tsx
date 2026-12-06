@@ -107,7 +107,7 @@ describe('aba "Quem fornece"', () => {
     montar('/compras-publicas?aba=fornecedores')
     await screen.findByTestId('compras-fornecedores-kpis')
     const c = screen.getByTestId('como-ler-compras-fornecedores').textContent ?? ''
-    for (const v of ['Quanto as regras acertam', 'acurácia de 85%', '149 objetos', 'precisão de 98%', 'ausência não é zero', 'Limites publicados com os dados']) expect(c, v).toContain(v)
+    for (const v of ['Quanto as regras acertam', 'acurácia de 88%', '149 objetos', 'precisão de 100%', 'ausência não é zero', 'Limites publicados com os dados']) expect(c, v).toContain(v)
     expect((screen.getByTestId('como-ler-compras-fornecedores').closest('details') as HTMLDetailsElement).open).toBe(false)
     expect(c).toContain('Amostra: 149 objetos de contratações')
     expect(c).toContain('Conectividade reúne as classes Internet dedicada, Banda larga, Acesso à Internet, tipo não informado, Transporte de dados e redes privadas, Trânsito IP e Satélite;')
@@ -501,7 +501,7 @@ describe('aba "Em aberto"', () => {
     for (const v of ['8 de 31 fatias tinham leitura', '23 sem leitura', 'O horizonte da consulta de propostas em aberto é de 90 dias', 'Fatia sem leitura não quer dizer fatia sem licitação',
       'Das 20 contratações com propostas em aberto lidas, 17 foram lidas como telecomunicações, 2 como fora de telecomunicações e 1 ficaram sem objeto lido'.replace('1 ficaram', '1 ficaram'),
       'há licitações de telecomunicações que não estão na lista e licitações que não são de telecomunicações dentro dela',
-      'Quanto as regras acertam', 'acurácia de 85%', 'precisão de 98%', 'Amostra: 149 objetos', 'Limites publicados com os dados', 'A API de consulta do PNCP não filtra por texto',
+      'Quanto as regras acertam', 'acurácia de', 'precisão de 78%', 'Amostra: 203 objetos', 'Limites publicados com os dados', 'A API de consulta do PNCP não filtra por texto',
       'Valor estimado ausente quer dizer não informado pela fonte', 'Este é o estado atual']) expect(c, v).toContain(v)
     expect(c).not.toContain('`')
     expect(c).not.toMatch(/[—–]/)

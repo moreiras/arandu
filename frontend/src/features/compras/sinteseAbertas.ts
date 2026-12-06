@@ -8,7 +8,7 @@ import { n0, palavra } from '../../lib/sintese'
 import type { LicitacoesAbertasResumo } from '../../types/api'
 import { ESFERA } from '../contratos/classes'
 import { dataHoraBr, FONTE_ABERTAS } from './abertas'
-import { listaE } from './formato'
+import { listaE, pct0 } from './formato'
 
 export const REGRAS_COMPRAS_ABERTAS = 'compras-abertas-1'
 
@@ -69,5 +69,13 @@ export function frasesAbertas(d: LicitacoesAbertasResumo, uf?: string): FraseRes
   }
   const fora = foraDaLista(d)
   if (fora.length > 0) frases.push({ id: 'fora', paragrafo: 'c', ...base, texto: fora.join(' ') })
+  // A precisão da regra fica à vista, não só no "Como ler": nesta lista o erro da classe põe na tabela licitação que não é de telecomunicações.
+  const a = d.classificacao?.avaliacao
+  if (a?.telecom && a?.conectividade) {
+    frases.push({
+      id: 'precisao', paragrafo: 'd', ...base, dataRef: a.medida_em,
+      texto: `A classe de serviço é inferida por regra sobre o texto do objeto. Numa amostra de teste de ${n0(a.n)} objetos de editais, ${pct0(a.telecom.precisao)} do que a regra marcou como telecomunicações era de telecomunicações pela leitura feita à parte, e ${pct0(a.conectividade.precisao)} do que marcou como conectividade era de conectividade. Há licitações na lista que não são de telecomunicações.`,
+    })
+  }
   return frases
 }

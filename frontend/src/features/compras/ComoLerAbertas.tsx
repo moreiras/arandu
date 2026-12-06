@@ -16,6 +16,8 @@ export function ComoLerAbertas({ d }: { d: LicitacoesAbertasResumo }) {
   const k = d.cobertura
   const l = k.contratacoes_em_aberto_lidas
   const a = d.classificacao.avaliacao
+  // A medida de editais publica `acuracia_classe_telecom`; a de contratos, `acuracia_classe`. Mostra a que vier.
+  const acuraciaFina = a ? (a.acuracia_classe_telecom ?? a.acuracia_classe ?? null) : null
   const conectividade = d.classificacao.conectividade.map((c) => d.classificacao.classes[c]).filter(Boolean)
   const fora = foraDaLista(d)
   return (
@@ -48,7 +50,7 @@ export function ComoLerAbertas({ d }: { d: LicitacoesAbertasResumo }) {
             <ul className="list-disc space-y-0.5 pl-5">
               <li>Separar telecomunicações do que está fora delas: precisão de {pct0(a.telecom.precisao)} e revocação de {pct0(a.telecom.revocacao)}.</li>
               <li>Marcar conectividade: precisão de {pct0(a.conectividade.precisao)} e revocação de {pct0(a.conectividade.revocacao)}.</li>
-              <li>Acertar a classe fina: acurácia de {pct0(a.acuracia_classe)}.</li>
+              {acuraciaFina != null && <li>Acertar a classe fina, entre os objetos de telecomunicações da amostra: acurácia de {pct0(acuraciaFina)}.</li>}
             </ul>
             <p>
               Precisão é a parte das licitações marcadas que de fato pertencem ao recorte; revocação é a parte das licitações do recorte que a regra encontrou. Quando a amostra não for de editais em aberto,
