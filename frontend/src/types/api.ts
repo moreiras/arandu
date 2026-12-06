@@ -3077,7 +3077,9 @@ export interface ContratosPorClasse extends ContratosTotais { classe: string }
 /** Medida da classificação por regra, feita sobre uma amostra rotulada; os números são os publicados com os dados. */
 export interface ContratosAvaliacao {
   medida_em: string; amostra: string; n: number
-  acuracia_classe: number; acuracia_4_niveis: number
+  /** `contratos` (fornecedores de telecom no Compras.gov.br) ou `editais` (editais de todo tipo do PNCP); cada universo publica as suas medidas. */
+  universo?: string
+  acuracia_classe?: number; acuracia_4_niveis?: number; acuracia_classe_telecom?: number; n_telecom?: number
   telecom: { precisao: number; revocacao: number }; conectividade: { precisao: number; revocacao: number }
   por_classe?: Record<string, { precisao: number; revocacao: number; n: number }>
   sem_medida?: string[]; leitura: string
@@ -3252,6 +3254,8 @@ export interface LicitacaoAberta {
   classe: string | null; classes: string[]; marcadores: string[]; conectividade: boolean; objeto: string | null
   /** `null` é "não informado" (a fonte devolve zero), nunca zero. */
   valor_estimado: number | null
+  /** Só quando os itens já foram lidos; `null` antes disso. `valor_estimado_itens` só existe sem o valor estimado da contratação. */
+  itens_total?: number | null; itens_sigilosos?: number | null; valor_estimado_itens?: number | null
   abertura_propostas: string | null; encerramento_propostas: string | null; publicada_em: string | null; atualizada_em: string | null
   situacao: string | null; link_origem: string | null; lida_em: string | null
 }

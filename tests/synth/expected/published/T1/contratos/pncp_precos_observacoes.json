@@ -21,7 +21,7 @@
    },
    "amostra": "115 registros do módulo de pesquisa de preço (compras de 2026, códigos 26484, 26506, 26476, 26174 e 26522; 60 sorteados e 55 de reforço por unidade, quantidade e preço), rotulados por leitura por modelo de linguagem, sem revisão humana",
    "capacidade_certa": 1.0,
-   "classe_concorda": 0.687,
+   "classe_concorda": 0.704,
    "geral": {
     "cobertura": 0.974,
     "falso_utilizavel": 0.095,

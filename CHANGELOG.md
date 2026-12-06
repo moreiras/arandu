@@ -1,5 +1,42 @@
 # Notas de versão
 
+## v2.2.102 (licitações com propostas em aberto, 2026-12-06)
+
+- **Fonte nova `pncp_contratacoes`** (API de consulta do PNCP, todas as esferas e plataformas), na trilha contínua, com orçamento de 150
+  minutos e 700 requisições por rodada. Lê primeiro o que foi publicado desde a última rodada (`/contratacoes/publicacao`, nacional, com
+  queda para UF quando a consulta falha) e, com o orçamento que sobra, reconcilia as contratações com propostas em aberto em rodízio de
+  modalidade e UF (`/contratacoes/proposta`). Só as contratações que o classificador marca como de telecomunicações são guardadas; do
+  resto, só contagens. `informacaoComplementar`, `usuarioNome` e `processo` não são gravados; valor estimado zero vira ausente. Licença:
+  a decisão do mantenedor de 2026-11-10 para o Compras.gov.br, estendida ao PNCP em 2026-12-05. Medido em 2026-12-06 (118 requisições): a
+  página máxima é 50; a consulta nacional das abertas falha em pregão eletrônico, dispensa e inexigibilidade; havia 17.935 pregões
+  eletrônicos e 2.853 dispensas em aberto; a latência média foi de 22 s por página. Parâmetros em `config/pncp_contratacoes.yaml`.
+- **Produto novo `licitacoes_abertas`:** `licitacoes/abertas.json.gz` no snapshot (o que estava em aberto na data) e
+  `cache/licitacoes/abertas_atual.json.gz` (estado atual, regravado ao fim de cada rodada da trilha contínua). Uma linha por contratação
+  de telecomunicações divulgada e com encerramento de propostas posterior à coleta, na ordem da data de encerramento; suspensas à parte;
+  revogadas, anuladas e vencidas só contadas. INFERIDO (classe por regra).
+- **Classificador de objetos, método versão 2** (`core/contratos_classes.py`): termos ambíguos ("rede", "chip", "celular", "tronco",
+  "nuvem", "data center") só contam com contexto de serviço; ficam fora a compra de equipamento sem serviço, o que é só acessado "via
+  Internet", GPS, telemarketing, infraestrutura física de data center e manutenção de rede local; a negação ("não dedicada") é
+  respeitada. Gabarito novo de 406 objetos de editais do PNCP (`tests/fixtures/classificacao_editais/`, rotulado por leitura de modelo
+  de linguagem, sem revisão humana). Na metade de teste de editais (203 objetos, amostra estratificada), a precisão de "é telecom" foi de
+  45,5% para 78,1% (25 certos e 7 errados) e a de conectividade, de 85,7% para 92,3%, com revocação de 96,2% e 92,3%. Nos contratos de
+  fornecedores de telecom, a precisão de telecom foi de 97,5% para 100% e a classe fina, de 85,2% para 87,9%. Algumas regras vieram da
+  lista de erros do gabarito inteiro, então a medida de teste de editais é um pouco otimista. Cada produto publica a medição do seu
+  universo (`classificacao.avaliacao.universo`); as contagens de telecom dos produtos de contratos mudam pouco (estimativa de 1,2% a
+  menos, sobre 220 objetos).
+- **API:** `GET /api/v1/licitacoes/abertas/resumo` (`open`; contagens, cobertura e avisos, com recorte por UF) e
+  `GET /api/v1/licitacoes/abertas` (`metered`; linhas com filtros de UF, região, município, classe, grupo, esfera e modalidade; mais de
+  100 linhas ou `offset` exigem login). Sem `date`, as duas leem o estado atual do cache e saem com `max-age=900`, sem `immutable` e sem
+  ETag; com `date`, leem a cópia do snapshot. A API não filtra pelo relógio.
+- **MCP:** tool nova `licitacao_abertas` (domínio novo `licitacao_`), com teto de 25 linhas por chamada e objeto em até 200 caracteres.
+  Tetos do T5: 64 tools visíveis e 19.510 caracteres de instruções mais descrições.
+- **Site:** a página "Compras públicas" ganha a aba "Em aberto", que passa a ser a primeira: situação com data e hora da coleta,
+  cartões, resumo com a precisão medida da classe, filtros na URL e tabela pela data de encerramento das propostas. No estado atual, a
+  tela esconde pelo relógio do navegador o que já venceu e diz quantas linhas escondeu. Blocos novos na página da UF (contagens e link
+  para a lista) e na do município (licitações de órgãos sediados ali).
+- **Não medido:** nenhuma rodada real da fonte (requisições, minutos e memória são estimativa); o padrão de URL do PNCP por contratação
+  não foi confirmado, então a linha leva só o link do sistema de origem, quando a fonte o informa.
+
 ## v2.2.101 (preço homologado de links em compras públicas, 2026-12-06)
 
 - **Fonte nova `siasg_precos`:** registros do módulo de pesquisa de preços do Compras.gov.br (`3_consultarServico`) para 21 códigos de

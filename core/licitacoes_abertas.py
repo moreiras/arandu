@@ -39,7 +39,7 @@ AVISO = ("Contratações de telecomunicações com recebimento de propostas até
 LIMITES = (
     "A situação de uma licitação muda em horas; a lista vale para o instante da coleta, e cada fatia da consulta tem a própria idade de leitura (`cobertura.fatias`).",
     "A API de consulta do PNCP não filtra por texto: todas as contratações das modalidades lidas são consultadas e a seleção de telecomunicações é feita aqui.",
-    "A classe de serviço vem de regra automática sobre o objeto e erra (precisão medida do classificador em `classificacao.avaliacao`, numa amostra de contratos do Compras.gov.br, não de editais em aberto).",
+    "A classe de serviço vem de regra automática sobre o objeto e erra (precisão medida do classificador em `classificacao.avaliacao`, numa amostra estratificada de editais do PNCP rotulada por leitura de modelo de linguagem, sem revisão humana).",
     "Valor estimado ausente quer dizer não informado pela fonte (a API devolve zero), não valor zero.",
     "O município e a UF são os da unidade do órgão que compra, não os do local de prestação do serviço.",
     "O PNCP só tem o que foi publicado nele: licitação divulgada só no sistema de origem ou no diário oficial não aparece.",
@@ -67,6 +67,14 @@ def _instante(v: Optional[str]) -> Optional[_dt.datetime]:
 
 def _r2(v: float) -> float:
     return round(v, 2)
+
+
+def _reclassificado(reg: dict) -> dict:
+    """O registro com a classe da versão corrente do método: o normalizado guarda a classe do instante da leitura, e a publicação não mistura versões."""
+    if not reg.get("objeto"):
+        return reg
+    cl = contratos_classes.classificar(reg["objeto"])
+    return {**reg, "classe": cl["classe"], "classes": cl["classes"], "marcadores": cl["marcadores"]}
 
 
 def _linha(reg: dict, conectividade: frozenset) -> dict:
@@ -195,6 +203,7 @@ def documento(norm: dict, snapshot_date: Optional[str] = None, agora: Optional[_
     linhas, suspensas = [], []
     fora: Counter = Counter()
     for reg in (norm.get("contratacoes") or {}).values():
+        reg = _reclassificado(reg)
         if not contratos_classes.eh_telecom(reg.get("classe")):
             continue
         enc = pncp.instante(reg.get("encerramento_propostas"))
@@ -228,7 +237,7 @@ def documento(norm: dict, snapshot_date: Optional[str] = None, agora: Optional[_
                   "api": norm.get("api") or [pncp.BASE_URL + pncp.ENDPOINT_PUBLICACAO, pncp.BASE_URL + pncp.ENDPOINT_PROPOSTA],
                   "licenca": norm.get("licenca") or pncp.LICENCA, "consultado_em": coletado},
         "licenca": norm.get("licenca") or pncp.LICENCA, "aviso": AVISO, "limites": list(LIMITES), "metodo": METODO, "ordem": ORDEM,
-        "classificacao": contratos_classes.metadados(), "cobertura": _cobertura(norm, ref), "resumo": _resumo(linhas, fora),
+        "classificacao": contratos_classes.metadados("editais"), "cobertura": _cobertura(norm, ref), "resumo": _resumo(linhas, fora),
         "regioes": list(REGIOES), "licitacoes": linhas, "suspensas": suspensas,
     }
     return out

@@ -51,7 +51,7 @@ FONTE = "PNCP, Portal Nacional de Contratações Públicas (API de consulta e AP
 LIMITES = (
     "O histórico está em construção: a leitura por data de publicação anda para trás um dia por vez e só cobre os dias em `cobertura.dias_publicacao`; o que foi publicado antes não aparece.",
     "O resultado de uma contratação só aparece semanas depois do encerramento das propostas, e só quando o órgão o publica no PNCP: contratação recente ainda sem resultado não é contada como homologada.",
-    "A classe de serviço é inferida por regra sobre o objeto da contratação e erra (precisão medida do classificador em `classificacao.avaliacao`, numa amostra de contratos do Compras.gov.br).",
+    "A classe de serviço é inferida por regra sobre o objeto da contratação e erra (precisão medida do classificador em `classificacao.avaliacao`, numa amostra estratificada de editais do PNCP rotulada por leitura de modelo de linguagem, sem revisão humana).",
     "O município e a UF são os da unidade do órgão comprador, não os do local de prestação do serviço.",
     "São contagens de contratações, não participação de mercado: o número de contratações não mede receita nem quota de mercado.",
     "Só fornecedor pessoa jurídica com CNPJ válido entra; resultado de pessoa física é descartado na leitura e só contado (`cobertura.resultados_descartados`).",
@@ -335,7 +335,7 @@ def publicar_pncp_servicos(base: Path, date_str: str, log, par: Optional[dict] =
     destino = published_path(base, date_str) / "contratos"
     destino.mkdir(parents=True, exist_ok=True)
     comum = {**meta, "aviso": "Contagens de contratações de telecomunicações com resultado publicado no PNCP, por classe de serviço (inferida do objeto), não participação de mercado nem valor pago.",
-             "limites": list(LIMITES), "metodo": METODO, "cobertura": cobertura, "classificacao": contratos_classes.metadados(), "insumos": insumos}
+             "limites": list(LIMITES), "metodo": METODO, "cobertura": cobertura, "classificacao": contratos_classes.metadados("editais"), "insumos": insumos}
     _gravar(destino / "pncp_servicos.json.gz", {**comum, "regioes": list(REGIOES), "grupos_classe": list(GRUPOS_CLASSE), **servicos})
     _gravar(destino / "pncp_ufs.json.gz", {**comum, "ordem": "alfabética pelo nome da empresa",
                                            "criterio_fornecedor": "raiz de CNPJ com ao menos uma contratação de telecom homologada (resultado publicado no PNCP) de órgão da UF", "ufs": ufs})

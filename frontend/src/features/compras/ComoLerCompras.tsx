@@ -46,7 +46,7 @@ export function ComoLerFornecedores({ d }: { d: ContratosServicos }) {
             <ul className="list-disc space-y-0.5 pl-5">
               <li>Separar telecomunicações do que está fora delas: precisão de {pct0(a.telecom.precisao)} e revocação de {pct0(a.telecom.revocacao)}.</li>
               <li>Marcar conectividade: precisão de {pct0(a.conectividade.precisao)} e revocação de {pct0(a.conectividade.revocacao)}.</li>
-              <li>Acertar a classe fina: acurácia de {pct0(a.acuracia_classe)}.</li>
+              {a.acuracia_classe != null && <li>Acertar a classe fina: acurácia de {pct0(a.acuracia_classe)}.</li>}
             </ul>
             <p>Precisão é a parte das contratações marcadas que de fato pertencem ao recorte. Revocação é a parte das contratações do recorte que a regra encontrou.</p>
             {semMedida.length > 0 && <p>Sem medida, por falta de exemplos na amostra: {semMedida.join('; ')}.</p>}
