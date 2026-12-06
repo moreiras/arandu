@@ -18,7 +18,7 @@ avaliacao:
   capacidade_certa: 1.0        # entre os registros em que o gabarito e o extrator têm capacidade (49)
   classe_concorda: 0.687
   sem_medida: [satelite, link_radio_utilizavel, codigos_fora_da_amostra]    # nenhum registro de satélite na amostra e nenhum de rádio utilizável no gabarito
-  leitura: "Cerca de 1 em cada 10 observações publicadas é um caso que a leitura humana considera não calculável (preço de evento por diária, ativação, quantidade que não é prazo); quando o preço sai, ele confere com a leitura. A classe de serviço erra em cerca de 1 a cada 3. A amostra é pequena e itens da mesma compra repetem texto e preço: a margem é larga."
+  leitura: "Cerca de 1 em cada 10 observações publicadas é um caso que a leitura do gabarito considera não calculável (preço de evento por diária, ativação, quantidade que não é prazo); quando o preço sai, ele confere com a leitura. A classe de serviço erra em cerca de 1 a cada 3. A amostra é pequena e itens da mesma compra repetem texto e preço: a margem é larga."
 
 # Capacidade: número seguido da unidade. O número aceita milhar com ponto ("1.000"), decimal com vírgula ("1,5") e o extenso entre
 # parênteses ("100 (cem) Mbps"). Unidade em giga multiplica por 1000; em kilo divide por 1000.

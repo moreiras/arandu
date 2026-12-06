@@ -25,7 +25,7 @@
     "precisao_preco": 0.905,
     "utilizaveis": 42
    },
-   "leitura": "Cerca de 1 em cada 10 observações publicadas é um caso que a leitura humana considera não calculável (preço de evento por diária, ativação, quantidade que não é prazo); quando o preço sai, ele confere com a leitura. A classe de serviço erra em cerca de 1 a cada 3. A amostra é pequena e itens da mesma compra repetem texto e preço: a margem é larga.",
+   "leitura": "Cerca de 1 em cada 10 observações publicadas é um caso que a leitura do gabarito considera não calculável (preço de evento por diária, ativação, quantidade que não é prazo); quando o preço sai, ele confere com a leitura. A classe de serviço erra em cerca de 1 a cada 3. A amostra é pequena e itens da mesma compra repetem texto e preço: a margem é larga.",
    "medida_em": "2026-12-06",
    "n": 115,
    "n_aleatorio": 60,
