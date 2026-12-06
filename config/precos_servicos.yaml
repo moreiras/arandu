@@ -16,7 +16,7 @@ avaliacao:
   geral: {utilizaveis: 42, precisao_preco: 0.905, falso_utilizavel: 0.095, cobertura: 0.974}
   aleatorio: {utilizaveis: 22, precisao_preco: 0.909, falso_utilizavel: 0.091, cobertura: 0.952}
   capacidade_certa: 1.0        # entre os registros em que o gabarito e o extrator têm capacidade (49)
-  classe_concorda: 0.687
+  classe_concorda: 0.704        # muda com o classificador de objetos (`core.contratos_classes`, versão 2)
   sem_medida: [satelite, link_radio_utilizavel, codigos_fora_da_amostra]    # nenhum registro de satélite na amostra e nenhum de rádio utilizável no gabarito
   leitura: "Cerca de 1 em cada 10 observações publicadas é um caso que a leitura do gabarito considera não calculável (preço de evento por diária, ativação, quantidade que não é prazo); quando o preço sai, ele confere com a leitura. A classe de serviço erra em cerca de 1 a cada 3. A amostra é pequena e itens da mesma compra repetem texto e preço: a margem é larga."
 
