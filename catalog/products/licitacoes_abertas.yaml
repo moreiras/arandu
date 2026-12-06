@@ -45,7 +45,7 @@ campos:
   - licitacoes_abertas → licitacoes/abertas.json.gz#referencia
 - nome: classificacao
   tipo: dict
-  significado: 'O bloco do classificador por regras (`core.contratos_classes`): natureza inferida, versão do método, rótulos das classes e marcadores, grupo de conectividade, a medição de precisão e revocação e os limites.'
+  significado: 'O bloco do classificador por regras (`core.contratos_classes`): natureza inferida, versão do método, rótulos das classes e marcadores, grupo de conectividade, `universo` (`editais`) e a medição de precisão e revocação no gabarito de editais do PNCP (amostra estratificada, com a estimativa ponderada pela população dos estratos), e os limites. A publicação reclassifica cada registro do normalizado com a versão corrente do método.'
   publicado_em:
   - licitacoes_abertas → licitacoes/abertas.json.gz#classificacao
 - nome: metodo / limites / aviso / ordem / natureza / fonte / licenca / regioes / snapshot_date / generated_at
