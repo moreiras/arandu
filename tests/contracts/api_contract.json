@@ -2110,6 +2110,51 @@
    "status": 200,
    "tipo": "objeto"
   },
+  "GET /api/v1/licitacoes/abertas": {
+   "chaves": [
+    "aviso",
+    "coletado_em",
+    "estado",
+    "filtros",
+    "fonte",
+    "frase_modelo",
+    "generated_at",
+    "licenca",
+    "licitacoes",
+    "limit",
+    "limites",
+    "lista",
+    "natureza",
+    "offset",
+    "ordem",
+    "referencia",
+    "total"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/licitacoes/abertas/resumo": {
+   "chaves": [
+    "aviso",
+    "classificacao",
+    "cobertura",
+    "coletado_em",
+    "estado",
+    "filtros",
+    "fonte",
+    "frase_modelo",
+    "generated_at",
+    "licenca",
+    "limites",
+    "metodo",
+    "natureza",
+    "ordem",
+    "referencia",
+    "resumo"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
   "GET /api/v1/limites": {
    "chaves": [
     "api",

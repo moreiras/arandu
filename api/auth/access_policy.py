@@ -96,6 +96,7 @@ _OPEN_PATTERNS: Sequence[str] = (
     r"/schema",
     r"/limites",                      # os tetos de uso em vigor (D9): a página /dados e os scripts leem; igual para todos
     r"/cdns/presence",                # resumo de presença de CDNs (aba Resumo do panorama)
+    r"/licitacoes/abertas/resumo",    # resumo das licitações com propostas em aberto (contagens e cobertura, sem linhas); a lista `/licitacoes/abertas` é paginada e `metered`
     r"/prontidao/resumo",             # agregado do país, UFs e porte (sem lista nominal)
     r"/rpki/summary",                 # ASes com ROA e ASPA (cartão do snapshot e panorama)
     r"/history/brasil/series",        # série nacional inteira (só totais do Brasil, sem entidade); `classify` a trata antes da regra de histórico
@@ -107,7 +108,7 @@ _PAGED_PATTERNS: Sequence[str] = (r"/asns", r"/scms", r"/smps", r"/stfcs", r"/se
 # Listas de alto valor em páginas avançadas: a prévia continua `metered` (a página
 # é medida); só ampliar (limit/page acima da prévia) exige login.
 # `/omissao-sici` é o alias (nome antigo, D12) de `/sem-declaracao-sici`: mesma classe de acesso
-_PAGED_METERED_PATTERNS: Sequence[str] = (r"/acessos/divergencias", r"/acessos/divergencias/scm", r"/ranking/operadoras", r"/ranking/municipios", r"/sem-declaracao-sici", r"/omissao-sici", r"/territorio/ranking", r"/seguranca/resumo", r"/ranking/route-servers", r"/communities", r"/ixps/[^/]+/rejeicoes", r"/asns/[^/]+/prefixos-ptt", r"/ixps/[^/]+/participantes", r"/ixps/[^/]+/adesao/grupos", r"/contratos/ufs/[^/]+", r"/contratos/precos/observacoes", r"/grupos/[^/]+/municipios", r"/ipv4/transferencias", r"/ipv4/espaco", r"/ipv4/uso-por-terceiros", r"/multas/empresas", r"/espectro/faixas", r"/satelites/direitos", r"/prontidao/asns", r"/reclamacoes/marcas", r"/consumidor/marcas", r"/facilities")
+_PAGED_METERED_PATTERNS: Sequence[str] = (r"/acessos/divergencias", r"/acessos/divergencias/scm", r"/ranking/operadoras", r"/ranking/municipios", r"/sem-declaracao-sici", r"/omissao-sici", r"/territorio/ranking", r"/seguranca/resumo", r"/ranking/route-servers", r"/communities", r"/ixps/[^/]+/rejeicoes", r"/asns/[^/]+/prefixos-ptt", r"/ixps/[^/]+/participantes", r"/ixps/[^/]+/adesao/grupos", r"/contratos/ufs/[^/]+", r"/contratos/precos/observacoes", r"/licitacoes/abertas", r"/grupos/[^/]+/municipios", r"/ipv4/transferencias", r"/ipv4/espaco", r"/ipv4/uso-por-terceiros", r"/multas/empresas", r"/espectro/faixas", r"/satelites/direitos", r"/prontidao/asns", r"/reclamacoes/marcas", r"/consumidor/marcas", r"/facilities")
 
 # ── Login: contatos e o que é de alto valor ──────────────────────────────────
 # `/snapshots` e `/snapshots/{data}` (D9): a lista inteira de datas e o resumo de qualquer data. As páginas de entrada usam `/brasil/snapshots`.

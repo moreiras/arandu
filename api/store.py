@@ -52,6 +52,7 @@ from api.repos.transito import TransitoRepo
 from api.repos.bloqueios import BloqueiosRepo
 from api.repos.radar import RadarRepo
 from api.repos.contratos import ContratosRepo
+from api.repos.licitacoes import LicitacoesRepo
 from api.repos.exposicao import ExposicaoRepo
 from api.repos.instalacoes import InstalacoesRepo
 from api.repos.seguranca import SegurancaRepo
@@ -317,6 +318,7 @@ class Store:
         self._decix_rs = DecixRsRepo(self._pub)                 # DE-CIX Rio e São Paulo nos route servers
         self._bloqueios = BloqueiosRepo(self._pub)                # bloqueios medidos pelo OONI, por ASN
         self._radar = RadarRepo(self._pub)                        # Cloudflare Radar por ASN e UF
+        self._licitacoes = LicitacoesRepo(self._pub, base)         # licitações com propostas em aberto: estado atual (cache/) e cópia por snapshot
         self._contratos = ContratosRepo(self._pub)                # contratos públicos (Compras.gov.br) por operadora e município
         self._exposicao = ExposicaoRepo(self._pub)                # exposição de serviços (Shodan) por ASN e UF
         self._as2org = As2orgRepo(self._pub)                    # organização por ASN e abuso agregado
@@ -860,6 +862,12 @@ class Store:
 
     def contratos_precos_observacoes_doc(self, date_str: str) -> Optional[dict]:
         return self._contratos.precos_observacoes_doc(date_str)
+    def licitacoes_abertas_doc(self, date_str: str) -> Optional[dict]:
+        return self._licitacoes.abertas_doc(date_str)
+
+    def licitacoes_abertas_atual_doc(self) -> Optional[dict]:
+        return self._licitacoes.atual_doc()
+
     def exposicao_doc(self, date_str: str) -> Optional[dict]:
         return self._exposicao.asns_doc(date_str)
 

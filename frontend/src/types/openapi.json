@@ -13686,6 +13686,317 @@
     ]
    }
   },
+  "/api/v1/licitacoes/abertas": {
+   "get": {
+    "description": "**Licitações de telecomunicações com recebimento de propostas até uma data, segundo o PNCP no instante da coleta** (`coletado_em`). Não afirma que a licitação está aberta: a situação muda em horas\n(suspensão, revogação, prorrogação) e o sistema de origem de cada licitação (`link_origem`) é a referência. Dado declarado pela fonte; a classe de serviço é inferida por regra automática sobre o objeto\ne erra (precisão medida em `classificacao.avaliacao`). A UF e o município são os da unidade do órgão que compra, não os do local do serviço. `valor_estimado` nulo é \"não informado\", não zero.\n\nSem `date`: o estado atual da coleta (`Cache-Control: public, max-age=900`). Com `date`: o que a coleta daquele snapshot tinha (imutável). A API não filtra pelo relógio do servidor: a lista é a do instante\nda coleta, e o que já passou do encerramento desde então continua nela. Ordem: data e hora de encerramento do recebimento de propostas, depois o número de controle; sem ordenação por valor.\n\nUma linha por licitação: órgão (`cnpj` do órgão público), esfera, UF, município, modalidade, modo de disputa, SRP, `classe` e `classes`, marcadores, `conectividade`, `objeto` resumido, `valor_estimado`,\nabertura e encerramento do recebimento de propostas, situação, `link_origem` e as datas de leitura. `total` é o do filtro. Filtros: `uf`, `regiao`, `ibge`, `classe`, `grupo` (`conectividade` ou `telecom`),\n`esfera`, `modalidade` (código do PNCP), `srp`; `suspensas=true` devolve a lista das suspensas no lugar da principal.\n\nAté 100 linhas por página (`limit`), sem `offset`, sem login; mais que isso exige login. Sem o arquivo: 404 (204 com `?opcional=1`).",
+    "operationId": "licitacoes_abertas_api_v1_licitacoes_abertas_get",
+    "parameters": [
+     {
+      "description": "Data do snapshot (YYYY-MM-DD). Omita para o estado atual da coleta.",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD). Omita para o estado atual da coleta.",
+       "title": "Date"
+      }
+     },
+     {
+      "description": "Sigla da UF do órgão.",
+      "in": "query",
+      "name": "uf",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sigla da UF do órgão.",
+       "title": "Uf"
+      }
+     },
+     {
+      "description": "Região do órgão (ex.: `Sudeste`).",
+      "in": "query",
+      "name": "regiao",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Região do órgão (ex.: `Sudeste`).",
+       "title": "Regiao"
+      }
+     },
+     {
+      "description": "Código IBGE (7 dígitos) do município do órgão.",
+      "in": "query",
+      "name": "ibge",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Código IBGE (7 dígitos) do município do órgão.",
+       "title": "Ibge"
+      }
+     },
+     {
+      "description": "Classe de serviço (ex.: `internet_dedicada`).",
+      "in": "query",
+      "name": "classe",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Classe de serviço (ex.: `internet_dedicada`).",
+       "title": "Classe"
+      }
+     },
+     {
+      "description": "`conectividade` (só as classes de conectividade) ou `telecom` (todas).",
+      "in": "query",
+      "name": "grupo",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`conectividade` (só as classes de conectividade) ou `telecom` (todas).",
+       "title": "Grupo"
+      }
+     },
+     {
+      "description": "`federal`, `estadual`, `distrital`, `municipal` ou `nao_se_aplica`.",
+      "in": "query",
+      "name": "esfera",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`federal`, `estadual`, `distrital`, `municipal` ou `nao_se_aplica`.",
+       "title": "Esfera"
+      }
+     },
+     {
+      "description": "Código da modalidade no PNCP (ex.: 6 = Pregão eletrônico).",
+      "in": "query",
+      "name": "modalidade",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 99,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Código da modalidade no PNCP (ex.: 6 = Pregão eletrônico).",
+       "title": "Modalidade"
+      }
+     },
+     {
+      "description": "Só as de sistema de registro de preços (`true`) ou só as que não são (`false`).",
+      "in": "query",
+      "name": "srp",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Só as de sistema de registro de preços (`true`) ou só as que não são (`false`).",
+       "title": "Srp"
+      }
+     },
+     {
+      "description": "`true`: devolve as licitações suspensas no lugar da lista principal.",
+      "in": "query",
+      "name": "suspensas",
+      "required": false,
+      "schema": {
+       "default": false,
+       "description": "`true`: devolve as licitações suspensas no lugar da lista principal.",
+       "title": "Suspensas",
+       "type": "boolean"
+      }
+     },
+     {
+      "description": "Linhas por página (até 100 sem login).",
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "description": "Linhas por página (até 100 sem login).",
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "Linhas a pular (qualquer valor acima de 0 exige login).",
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "description": "Linhas a pular (qualquer valor acima de 0 exige login).",
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Licitacoes Abertas Api V1 Licitacoes Abertas Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Licitações de telecom com recebimento de propostas em aberto (PNCP): linhas por data de encerramento",
+    "tags": [
+     "licitacoes"
+    ]
+   }
+  },
+  "/api/v1/licitacoes/abertas/resumo": {
+   "get": {
+    "description": "**Licitações de telecomunicações com recebimento de propostas até uma data, segundo o PNCP no instante da coleta** (`coletado_em`). Não afirma que a licitação está aberta: a situação muda em horas\n(suspensão, revogação, prorrogação) e o sistema de origem de cada licitação (`link_origem`) é a referência. Dado declarado pela fonte; a classe de serviço é inferida por regra automática sobre o objeto\ne erra (precisão medida em `classificacao.avaliacao`). A UF e o município são os da unidade do órgão que compra, não os do local do serviço. `valor_estimado` nulo é \"não informado\", não zero.\n\nSem `date`: o estado atual da coleta (`Cache-Control: public, max-age=900`). Com `date`: o que a coleta daquele snapshot tinha (imutável). A API não filtra pelo relógio do servidor: a lista é a do instante\nda coleta, e o que já passou do encerramento desde então continua nela. Ordem: data e hora de encerramento do recebimento de propostas, depois o número de controle; sem ordenação por valor.\n\nDevolve `coletado_em`, `referencia`, `aviso`, `limites`, `fonte`, `licenca`, `classificacao` e `metodo`, `cobertura` (idade da leitura de cada fatia) e `resumo` (total, grupo, classe, UF, região, esfera,\nmodalidade, marcadores, janela de encerramentos). Com `uf`, as contagens são recalculadas das linhas da UF (`resumo.fora_da_lista` é nacional e vai nulo no recorte). Sem linhas. Inferido e declarado.\n\nSem o arquivo: 404 (204 com `?opcional=1`).",
+    "operationId": "licitacoes_abertas_resumo_api_v1_licitacoes_abertas_resumo_get",
+    "parameters": [
+     {
+      "description": "Data do snapshot (YYYY-MM-DD). Omita para o estado atual da coleta.",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD). Omita para o estado atual da coleta.",
+       "title": "Date"
+      }
+     },
+     {
+      "description": "Sigla da UF do órgão (recalcula o resumo para a UF).",
+      "in": "query",
+      "name": "uf",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sigla da UF do órgão (recalcula o resumo para a UF).",
+       "title": "Uf"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Licitacoes Abertas Resumo Api V1 Licitacoes Abertas Resumo Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Licitações de telecom com recebimento de propostas em aberto (PNCP): resumo, método e cobertura da coleta",
+    "tags": [
+     "licitacoes"
+    ]
+   }
+  },
   "/api/v1/limites": {
    "get": {
     "description": "Orçamento sem conta (segundos por dia UTC e custo por chamada), janelas da API e do MCP com e sem conta, cota diária da chave de MCP,\ntetos de contatos por conta, prévia de listas e snapshots abertos. Os valores são lidos do código e da configuração da instalação; o\nestado da chave de MCP (`mcp.chave.ativa`) diz se a instalação a oferece.",

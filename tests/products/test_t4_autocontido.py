@@ -143,10 +143,12 @@ def _respostas_mcp(base: Path, ctx: dict) -> tuple[dict, set]:
 
 @pytest.fixture(scope="module")
 def so_publicado(pipeline, tmp_path_factory):
-    """Cópia do dataset sintético processado só com o que a instância guarda para servir: `published/` (com `_historico/`)."""
+    """Cópia do dataset sintético processado só com o que a instância guarda para servir: `published/` (com `_historico/`) e o estado atual em `cache/licitacoes/`."""
     base, _ = pipeline
     iso = tmp_path_factory.mktemp("so_publicado") / "data"
     shutil.copytree(base / "published", iso / "published")
+    if (base / "cache" / "licitacoes").is_dir():                       # `cache/` também é da instância: o estado atual das licitações com propostas em aberto
+        shutil.copytree(base / "cache" / "licitacoes", iso / "cache" / "licitacoes")
     return iso
 
 

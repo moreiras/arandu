@@ -136,6 +136,11 @@ def _resumo(linhas: list[dict], fora: Counter) -> dict:
     }
 
 
+def resumo_das_linhas(linhas: list[dict], fora: Optional[Counter] = None) -> dict:
+    """O mesmo resumo do documento para um conjunto de linhas (a API recalcula o recorte de uma UF com ela)."""
+    return _resumo(linhas, fora or Counter())
+
+
 def _cobertura(norm: dict, ref: _dt.datetime) -> dict:
     fatias = norm.get("fatias") or {}
     prop = []
