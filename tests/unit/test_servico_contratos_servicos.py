@@ -63,3 +63,31 @@ def test_resumo_traz_a_classe_e_snapshot_antigo_sai_nulo():
     assert ctr.resumo(doc, "sp") == {**{k: None for k in ctr._META}, "uf": "SP", "itens": 1, "contratacoes": 1, "valor": 2.0}
     novo = {**doc, "telecom": {"contratacoes": 1}, "por_uf": [{"uf": "SP", "itens": 1, "contratacoes": 1, "valor": 2.0, "contratacoes_telecom": 1, "valor_telecom": 2.0}]}
     assert ctr.resumo(novo)["telecom"] == {"contratacoes": 1} and ctr.resumo(novo, "SP")["valor_telecom"] == 2.0
+
+
+def _pncp():
+    d = _doc()
+    d["por_esfera"], d["por_modalidade"], d["por_ano"], d["grupos_classe"] = [{"esfera": "federal"}], [{"modalidade": "Dispensa"}], [{"ano": 2026}], ["telecom"]
+    return d
+
+
+def test_nacional_do_pncp_traz_os_recortes_dele_e_nao_os_marcadores():
+    d, p = _doc(), _pncp()
+    assert "por_esfera" not in cs.nacional(d) and "marcadores" in cs.nacional(d) and "grupos_classe" not in cs.nacional(d)      # o do Compras.gov.br não muda
+    r = cs.nacional(p, pncp=True)
+    assert "marcadores" not in r and r["por_esfera"] == [{"esfera": "federal"}] and r["por_modalidade"] and r["por_ano"] and r["grupos_classe"] == ["telecom"] and "linhas" not in r
+    assert cs.nacional(p, True, pncp=True)["linhas"] == p["linhas"]
+
+
+def test_uf_sem_contratacao_no_pncp_diz_que_o_historico_esta_em_construcao():
+    with pytest.raises(EmpresasErro) as e:
+        cs.uf(_doc(), "ZZ", 10, 0, pncp=True)
+    assert e.value.status == 404 and "PNCP" in e.value.mensagem and "em construção" in e.value.mensagem
+    assert cs.uf(_doc(), "SP", 2, 0, pncp=True) == cs.uf(_doc(), "SP", 2, 0)
+
+
+def test_medida_do_classificador_so_traz_a_acuracia_de_telecom_quando_a_medicao_tem():
+    base = {"avaliacao": {"n": 1, "telecom": {}, "conectividade": {}}}
+    assert "acuracia_classe_telecom" not in cs.medida_do_classificador(base)
+    assert cs.medida_do_classificador({"avaliacao": {**base["avaliacao"], "acuracia_classe_telecom": 0.9}})["acuracia_classe_telecom"] == 0.9
+

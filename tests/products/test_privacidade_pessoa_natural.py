@@ -755,3 +755,30 @@ def test_observacoes_de_precos_pela_rest_e_pelo_mcp_mascaram_nome_e_empresa_de_e
     assert rotulo_a in m and FANTASIA_B in m
     assert not _achados(cliente.get("/api/v1/contratos/precos", headers=ALLOWED, params={"recorte": "uf"}).text)
     assert not _achados(_texto_da_tool(srv, "uf_precos_contratos", {}))
+
+
+def test_fornecedores_e_observacoes_do_pncp_pela_rest_e_pelo_mcp_mascaram_nome_e_empresa_de_ei_e_mei(cliente, srv, mundo):
+    """`/contratos/pncp/ufs/{uf}`, `/contratos/pncp/precos/observacoes` e as tools `uf_contratos` e `uf_precos_contratos` com `origem="pncp"` servem `cnpj` e `empresa`: os titulares
+    plantados têm resultado homologado no ES (outra plataforma) e saem pelo rótulo (EI) e pela fantasia (MEI)."""
+    (asn_a, cnpj_a), (_, cnpj_b) = mundo[2]["a"], mundo[2]["b"]
+    rotulo_a = f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)"
+    r = cliente.get("/api/v1/contratos/pncp/ufs/ES", headers=ALLOWED, params={"limit": 500})
+    assert r.status_code == 200, r.text
+    assert not _achados(r.text), _achados(r.text)
+    vistos = {f["cnpj"]: f["empresa"] for f in r.json()["fornecedores"]}
+    assert cnpj_a in vistos and cnpj_b in vistos, "os titulares plantados não estão entre os fornecedores do ES no PNCP"
+    assert (vistos[cnpj_a] or "").startswith(rotulo_a) and (vistos[cnpj_b] or "").startswith(FANTASIA_B), vistos
+    o = cliente.get("/api/v1/contratos/pncp/precos/observacoes", headers=ALLOWED, params={"uf": "ES", "limit": 500})
+    assert o.status_code == 200, o.text
+    assert not _achados(o.text), _achados(o.text)
+    obs = {x["cnpj"]: x["empresa"] for x in o.json()["observacoes"]}
+    assert cnpj_a in obs and cnpj_b in obs, "os titulares plantados não estão entre as observações do ES no PNCP"
+    assert (obs[cnpj_a] or "").startswith(rotulo_a) and (obs[cnpj_b] or "").startswith(FANTASIA_B), obs
+    for rota in ("/api/v1/contratos/pncp/servicos", "/api/v1/contratos/pncp/precos"):
+        assert not _achados(cliente.get(rota, headers=ALLOWED, params={"linhas": 1}).text), rota
+    m = _texto_da_tool(srv, "uf_contratos", {"uf": "ES", "limit": 300, "origem": "pncp"})
+    assert not _achados(m) and rotulo_a in m and FANTASIA_B in m
+    m = _texto_da_tool(srv, "uf_precos_contratos", {"uf": "ES", "observacoes": True, "limit": 100, "origem": "pncp"})
+    assert not _achados(m) and rotulo_a in m and FANTASIA_B in m
+    assert not _achados(_texto_da_tool(srv, "uf_contratos", {"origem": "pncp"}))
+    assert not _achados(_texto_da_tool(srv, "uf_precos_contratos", {"origem": "pncp"}))
