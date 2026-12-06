@@ -4,7 +4,7 @@
 
 `curada_contratos_classes` · tipo **curada** · ativa
 
-Regras (expressões regulares sobre o texto do objeto), exclusões, precedência entre classes, grupo "conectividade", rótulos de exibição e medição de avaliação do produto `contratos`. A classificação é inferida por regra, sem modelo de linguagem e sem rede.
+Regras (expressões regulares sobre o texto do objeto), exclusões, precedência entre classes, grupo "conectividade", rótulos de exibição e medição de avaliação em dois universos (contratos de fornecedores de telecomunicações do Compras.gov.br e editais de todo tipo do PNCP). A classificação é inferida por regra, sem modelo de linguagem e sem rede.
 
 ## Resumo
 
@@ -34,11 +34,11 @@ Regras (expressões regulares sobre o texto do objeto), exclusões, precedência
 
 | Campo | Tipo | Significado | Tratamento | Publicado em |
 |---|---|---|---|---|
-| `metodo_versao / classes / marcadores / conectividade / avaliacao / limites` | int / dict / dict / list / dict / str | Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada por leitura e limites do método. | — | contratos → contratos/operadoras.json.gz#classificacao; contratos → contratos/municipios.json.gz#classificacao; contratos → contratos/resumo.json.gz#classificacao |
+| `metodo_versao / classes / marcadores / conectividade / avaliacao / limites` | int / dict / dict / list / dict / str | Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada por leitura (uma por universo, `contratos` e `editais`; cada produto publica a do seu) e limites do método. | — | licitacoes_abertas → licitacoes/abertas.json.gz#classificacao; contratos → contratos/operadoras.json.gz#classificacao; contratos → contratos/municipios.json.gz#classificacao; contratos → contratos/resumo.json.gz#classificacao |
 
 ## Limites
 
-Regras escolhidas por decisão editorial e ajustadas a uma amostra de objetos rotulada à mão; não são reajustadas a cada snapshot, e a classe resultante erra.
+Regras escolhidas por decisão editorial e ajustadas às metades de desenvolvimento de duas amostras rotuladas por leitura de modelo de linguagem, sem revisão humana; não são reajustadas a cada snapshot, e a classe resultante erra.
 
 ## Retenção
 
