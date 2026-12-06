@@ -57,6 +57,8 @@ Formato de arquivo e recorte de cada fonte, compartilhados pelo coletor (`source
 | `receita_cnpj.py` | Dados abertos do CNPJ da Receita Federal. |
 | `siasg.py` | Contratos públicos (Compras.gov.br). |
 | `contratos_classes.py` | Classificação por regras do objeto das contratações públicas (`config/contratos_classes.yaml`): classe, classes e marcadores. |
+| `pncp.py` | PNCP (API de consulta): constantes, domínios (modalidade, esfera, poder, situação) e o registro de lista branca de uma contratação. |
+| `licitacoes_abertas.py` | Documento das licitações de telecom com propostas em aberto, montado do normalizado de `pncp_contratacoes`; usado pelo coletor (estado atual em `cache/`) e pelo produto (snapshot). |
 | `ipv4_listas.py`, `listas_numeracao.py`, `ipv4_eventos.py` | Listas de numeração do Registro.br e do LACNIC (transferências, recuperação, `delegated-extended`) e o diff diário em eventos do IPv4. |
 | `ipv4_subasignacao.py` | Sub-asignações de IPv4: adaptador com esquema **hipotético**, pronto e desativado até a fonte existir. |
 | `irr.py` | Dumps de IRR (RPSL): `route`/`route6` e `aut-num` dos ASNs brasileiros, em fluxo. |
