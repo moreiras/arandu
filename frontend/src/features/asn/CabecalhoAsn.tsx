@@ -9,6 +9,7 @@ import { EntityHeader } from '../../components/entidade'
 import { AcoesEntidade } from '../../components/entidade/AcoesEntidade'
 import { ContactsReveal } from '../../components/ContactsReveal'
 import { OutorgaBadge } from '../../components/OutorgaBadge'
+import { EtiquetaBaixada } from '../../components/EtiquetaBaixada'
 import { EmpresasRelacionadasSection } from '../../components/socios/EmpresasRelacionadasSection'
 import { fetchASNContacts, fetchEmpresasRelacionadas } from '../../services/api'
 import { useQuery } from '@tanstack/react-query'
@@ -91,6 +92,7 @@ export function CabecalhoAsn({ doc }: { doc: ASNDocument & { cadastro?: AsnCadas
                 {fmtCnpj(doc.cnpj)}
               </Link>
             </span>
+            <EtiquetaBaixada situacao={doc.cadastro?.descricao_situacao_cadastral} />
             {doc.has_scm && <OutorgaBadge label="SCM" />}
             {doc.has_smp && <OutorgaBadge label="SMP" />}
             {!doc.has_smp && credenciada && <OutorgaBadge label="MVNO" />}

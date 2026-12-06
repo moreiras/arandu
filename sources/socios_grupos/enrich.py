@@ -22,7 +22,8 @@ Holding que liga menos de duas raízes não entra no grupo (continua em `holding
     H na empresa A e X na empresa B ligam A e B (evidência `holding_profundidade_1`). Chave de sócio presente em mais de `societario.grau_max_profundidade_1` raízes
     (fundo, grande grupo) não gera aresta de sócio em comum; a participação direta continua.
   * `gestao` (forte, decisão M3): a mesma pessoa com cargo de administração (classe `administracao`) numa empresa e participação ou administração na outra, inclusive no
-    quadro de sociedade anônima; procurador e demais representantes não ligam (`qualificacoes.py`, `arestas.py`). Mesma guarda de grau.
+    quadro de sociedade anônima; procurador e demais representantes não ligam (`qualificacoes.py`, `arestas.py`). Mesma guarda de grau. O quadro de empresa baixada
+    ou nula (situação da matriz em `receita_cnpj`) não liga por gestão: fica congelado na baixa, sem a saída de quem administrava.
   * `titular`: empresário individual (natureza 2135); os 6 dígitos centrais do CPF no fim da razão social (Anatel ou Receita) casam com os dígitos visíveis de um sócio PF
     de outra empresa e o nome é compatível (forte); sem CPF, o nome normalizado idêntico (provável).
   * `curada`: `grupos_curados` em `config/curada_marcas_operadoras.yaml` (decisão do mantenedor de 2026-11-30): vínculos conferidos em fonte pública que o quadro da Receita
@@ -70,7 +71,7 @@ from core.common import (
 )
 from core.site import USER_AGENT
 from core.cpf import sem_socios_pessoa_fisica
-from core import marcas, sociedade_anonima as sa
+from core import marcas, receita_cnpj, sociedade_anonima as sa
 from core.vinculos import ROTULO_GRAU, ROTULO_TIPO, aresta, carregar_config, combinar, contagem_por_grau, ler_produtores
 from sources.socios_grupos.arestas import arestas_gestao, arestas_titular
 from sources.socios_grupos.qualificacoes import classe_da_qualificacao, liga_empresas, regra_publicada
@@ -281,13 +282,31 @@ def _classes(codigos: set[str]) -> list[str]:
     return sorted({classe_da_qualificacao(c) for c in codigos})
 
 
-def _receita_empresas(base: Path, date_str: str, log) -> tuple[dict, bool]:
-    """(`empresa` de `receita_cnpj` {raiz: {nat, razao, ...}}, e se o arquivo estava disponível)."""
+def _receita_empresas(base: Path, date_str: str, log) -> tuple[dict, bool, dict[str, dict]]:
+    """(`empresa` de `receita_cnpj` {raiz: {nat, razao, ...}}, se o arquivo estava disponível, e as raízes baixadas ou nulas
+    {raiz: {situacao, data}})."""
     path = normalized_path(base, date_str, "summary", "receita_cnpj.json.gz")
     if not path.exists():
         log.warning("receita_cnpj ausente: sem natureza jurídica, S.A. e empresário individual não são identificados no agrupamento", data=date_str)
-        return {}, False
-    return (read_json_gz(path) or {}).get("empresa") or {}, True
+        return {}, False, {}
+    dados = read_json_gz(path) or {}
+    extintas = {r: x for r, ests in (dados.get("estabelecimentos") or {}).items() if (x := receita_cnpj.extincao(ests))}
+    return dados.get("empresa") or {}, True, extintas
+
+
+def _sici_apos_baixa(base: Path, date_str: str, extintas: dict[str, dict], log) -> set[str]:
+    """Raízes extintas que declaram acessos ao SICI (`summary/sici_acessos.json.gz`, série por CNPJ) em mês posterior ao da baixa. Sem data de
+    baixa não há como comparar, e a raiz não entra. Arquivo ausente: vazio."""
+    path = normalized_path(base, date_str, "summary", "sici_acessos.json.gz")
+    if not path.exists():
+        log.warning("sici_acessos ausente: a atividade de empresa extinta no grupo considera só o ASN", data=date_str)
+        return set()
+    out: set[str] = set()
+    for cnpj, serie in ((read_json_gz(path) or {}).get("serie_por_cnpj") or {}).items():
+        x = extintas.get(str(cnpj)[:8])
+        if x and x.get("data") and any(len(p) > 1 and p[1] and str(p[0]) > x["data"][:7] for p in serie):
+            out.add(str(cnpj)[:8])
+    return out
 
 
 def _vinculos_curados(curada: dict | None, alvo: set[str]) -> tuple[list[dict], list[dict], dict[str, str]]:
@@ -345,7 +364,7 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
     asn_titulares = _titulares_asn(base, date_str, log)
     pj_socios = {k[5:] for socios in by_cnpj_basico.values() for s in socios if (k := _socio_chave(s)) and k.startswith("cnpj:")}
     nos = outorga | set(asn_titulares) | (set(by_cnpj_basico) & pj_socios)
-    empresas, natureza_disponivel = _receita_empresas(base, date_str, log)
+    empresas, natureza_disponivel, extintas = _receita_empresas(base, date_str, log)
     sa_basicos = {b for b in nos if sa.e_sociedade_anonima((empresas.get(b) or {}).get("nat"))}
 
     def papel_de(raiz: str) -> str | None:
@@ -499,7 +518,9 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
     arestas_part = list(por_par_societaria.values())
 
     # --- Gestão (M3) e titular de empresário individual ---
-    arestas_g, chaves_cortadas["gestao"] = arestas_gestao(quadro_todos, grau_max, _FONTE_QUADRO, dump_ref)
+    arestas_g, chaves_cortadas["gestao"] = arestas_gestao(quadro_todos, grau_max, _FONTE_QUADRO, dump_ref, extintas=set(extintas) & nos)
+    # Medida da regra da empresa extinta: as arestas de gestão que o quadro congelado das baixadas ou nulas criaria
+    gestao_de_extinta = len(arestas_gestao(quadro_todos, grau_max, _FONTE_QUADRO, dump_ref)[0]) - len(arestas_g)
     meis_raizes = {r for r in nos if (empresas.get(r) or {}).get("nat") == NATUREZA_EI}
     razoes = _razoes_das_outorgas(base, date_str, meis_raizes)
     meis: dict[str, list[tuple[str, str]]] = {}
@@ -521,11 +542,37 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
     fora_do_universo = sum(1 for x in arestas_ext if x["a"] not in nos or x["b"] not in nos)
     arestas_ext = [x for x in arestas_ext if x["a"] in nos and x["b"] in nos]
 
-    todas = arestas_part + arestas_curadas + arestas_g + arestas_t + arestas_ext
-    nos_final, todas, holdings_podadas = _podar_holdings(nos, todas, papel_de)
-    res = combinar(nos_final, todas, limite_fusao_provavel=limite_fusao, fora_do_id={n for n in nos_final if papel_de(n) == "holding"})
-    grupos_comb = {gid: g for gid, g in res["grupos"].items() if sum(1 for m in g["membros"] if papel_de(m) != "holding") >= 2}
+    todas_arestas = arestas_part + arestas_curadas + arestas_g + arestas_t + arestas_ext
+
+    # Empresa extinta (baixada ou nula) só fica no grupo com sinal de atividade (ASN no Registro.br ou SICI declarado depois da baixa) ou se o
+    # grupo tem pelo menos duas empresas ativas: um grupo de uma ativa só, mantido por uma empresa que não existe mais, não é grupo econômico.
+    # Medido em 2026-12-01 no ambiente de teste: 57 grupos só existiam por causa de uma extinta, e 106 das 126 extintas em grupo não tinham sinal.
+    atividade_extinta: dict[str, list[str]] = {}
+    for r in set(extintas) & nos & set(asn_titulares):
+        atividade_extinta.setdefault(r, []).append("asn")
+    for r in _sici_apos_baixa(base, date_str, {r: x for r, x in extintas.items() if r in nos}, log):
+        atividade_extinta.setdefault(r, []).append("sici_apos_baixa")
+    extintas_fora: set[str] = set()
+    while True:
+        nos_rodada = nos - extintas_fora
+        nos_final, todas, holdings_podadas = _podar_holdings(nos_rodada, [x for x in todas_arestas if x["a"] in nos_rodada and x["b"] in nos_rodada], papel_de)
+        res = combinar(nos_final, todas, limite_fusao_provavel=limite_fusao, fora_do_id={n for n in nos_final if papel_de(n) == "holding"})
+        grupos_comb = {gid: g for gid, g in res["grupos"].items() if sum(1 for m in g["membros"] if papel_de(m) != "holding") >= 2}
+        sair = set()
+        for g in grupos_comb.values():
+            if sum(1 for m in g["membros"] if papel_de(m) != "holding" and m not in extintas) < 2:
+                sair |= {m for m in g["membros"] if m in extintas and m not in atividade_extinta}
+        if not sair:
+            break
+        extintas_fora |= sair
     grupo_id_by_basico = {m: gid for gid, g in grupos_comb.items() for m in g["membros"]}
+
+    def _extincao_saida(raiz: str) -> dict:
+        """Campos de saída da empresa extinta: a situação na Receita, a data e os sinais de atividade (para a etiqueta "Baixada")."""
+        x = extintas.get(raiz)
+        if not x:
+            return {}
+        return {"situacao_cadastral": x["situacao"], "data_situacao": x["data"], **({"atividade_apos_baixa": sorted(atividade_extinta[raiz])} if raiz in atividade_extinta else {})}
 
     # CNPJs de 14 dígitos de cada membro: outorgas (Anatel), titulares de ASN sem outorga (Registro.br) ou a matriz (holding)
     def full_de(raiz: str) -> set[str]:
@@ -585,7 +632,7 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
             "classificacao": classificacao,
             "tem_participacao": tem_total or tem_parcial,
             "membros": [{"cnpj_basico": m, "grau": g["membros"][m]["grau"], "tipos": g["membros"][m]["tipos"], "sem_outorga": m not in outorga,
-                         **({"papel": papel_de(m)} if m not in outorga and papel_de(m) else {})} for m in members],
+                         **({"papel": papel_de(m)} if m not in outorga and papel_de(m) else {}), **_extincao_saida(m)} for m in members],
             "graus": contagem_por_grau(g["membros"]),
             "ancora": g["ancora"],
             **({"curado": {"nome": curados[0], "vinculos": [v for v in curados_aplicados if v["raizes"][0] in members_set]}} if curados else {}),
@@ -665,6 +712,7 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
             "tipos_ligacao": info["tipos"] if info else [],
             "sem_outorga": cnpj_basico not in outorga,
             **({"papel": papel_de(cnpj_basico)} if cnpj_basico not in outorga and papel_de(cnpj_basico) else {}),
+            **_extincao_saida(cnpj_basico),
             "socios": socios_out,
             "mesmo_grupo": mesmo_grupo,
             "relacionadas_parcial": relacionadas_parcial,
@@ -754,6 +802,13 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
                 "membros_sem_outorga": sum(1 for r in em_grupo if r not in outorga),
             },
             "guarda_de_grau": {"grau_max": grau_max, "chaves_cortadas": chaves_cortadas, "holdings_de_uma_so_raiz_fora_do_grupo": holdings_podadas},
+            "gestao_de_empresa_extinta": {"raizes_extintas_com_quadro": len(set(extintas) & set(quadro_todos)), "arestas_nao_criadas": gestao_de_extinta},
+            "empresa_extinta_no_grupo": {
+                "regra": "a empresa baixada ou nula fica no grupo se tem ASN no Registro.br ou declara acessos ao SICI depois da baixa, ou se o grupo tem pelo menos duas empresas ativas",
+                "no_universo": len(set(extintas) & nos), "com_atividade": len(atividade_extinta),
+                "em_grupo": sum(1 for m in grupo_id_by_basico if m in extintas),
+                "retiradas_sem_atividade": len(extintas_fora),
+            },
             "arestas_de_produtor_fora_do_universo": fora_do_universo,
             "arestas_no_grupo": {t: contagem_arestas[t] for t in sorted(contagem_arestas)},
             "arestas_holding_profundidade_1": sum(1 for g in grupos_comb.values() for x in g["arestas"] if any(e["tipo"] == "holding_profundidade_1" for e in x["evidencias"])),

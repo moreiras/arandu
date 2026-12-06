@@ -12,6 +12,7 @@ import { GrupoPrefixosGeoMap } from '../components/socios/GrupoPrefixosGeoMap'
 import { AsnBadge, OutorgaBadges } from '../components/OutorgaBadge'
 import type { GrupoSocietarioRow, GrupoClassificacao } from '../types/api'
 import { SeloSA } from '../features/grupo/SemInferenciaSA'
+import { EtiquetaBaixada } from '../components/EtiquetaBaixada'
 import { useAuth } from '../auth/AuthContext'
 
 function fmtCnpj(c: string): string {
@@ -167,6 +168,7 @@ function CnpjLista({ grupo, onSelect }: { grupo: GrupoSocietarioRow; onSelect: (
             >
               {c.empresa || fmtCnpj(c.cnpj)}
             </Link>
+            <EtiquetaBaixada situacao={c.situacao_cadastral} data={c.data_situacao} atividade={c.atividade_apos_baixa} />
             <OutorgaBadges flags={c} />
             <AsnBadge asns={c.asns} />
           </li>

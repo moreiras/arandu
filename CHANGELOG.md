@@ -1,5 +1,30 @@
 # Notas de versão
 
+## v2.2.103 (grupo econômico: Eletronet na Axia, empresa extinta e etiqueta "Baixada", 2026-12-06)
+
+- **Vínculo curado Axia:** a Eletronet (03052673) entra no grupo da Axia Energia (00001180, ex-Eletrobras, com as subsidiárias Norte,
+  Sul e Nordeste). A Eletrobras concluiu em 2025-04-29 a compra dos 51% que eram da LT Bandeirante e, com a incorporação da Eletropar,
+  passou a ter 100% da Eletronet. O quadro da Receita de S.A. não mostra acionistas, e a diretoria da Eletronet, trocada em 2025, não tem
+  nome em comum com a da Axia: só a curadoria junta as duas.
+- **Gestão de empresa extinta:** o quadro de empresa baixada ou nula (situação da matriz em `receita_cnpj`) deixa de ligar por gestão.
+  A Receita não registra a saída de administradores, e o quadro congelado na baixa juntava Eletronet, America Net (incorporada pela Vero
+  e baixada em 2025) e Vero porque um diretor da America Net foi presidir a Eletronet. Inapta e suspensa continuam ligando. Medida em
+  `efeito_da_regra.gestao_de_empresa_extinta`.
+- **Empresa extinta no grupo:** a baixada ou nula fica no grupo só se tem ASN no Registro.br, se declara acessos ao SICI depois da baixa
+  ou se o grupo tem pelo menos duas empresas ativas. Um grupo de uma ativa só, mantido por uma empresa que não existe mais, não é grupo
+  econômico; o ASN ainda anunciado no CNPJ baixado é o que liga a rede a quem a opera hoje. A extinta que fica sai marcada
+  (`situacao_cadastral`, `data_situacao`, `atividade_apos_baixa`) nos membros e em `by_cnpj`; medida em
+  `efeito_da_regra.empresa_extinta_no_grupo`.
+- **Efeito medido** no snapshot de 2026-12-01 do ambiente de teste, com as três mudanças: de 1.905 para 1.848 grupos e de 5.424 para
+  5.296 empresas em grupo; 138 arestas de gestão a menos; 59 extintas sem atividade saem e 66 ficam marcadas (45 em grupo com duas
+  ativas, 16 com ASN, 5 com SICI depois da baixa). O grupo da Claro perde a Telmex, baixada, e muda de id; o id publicado na produção
+  (`grp_08170849`) continua resolvido pela tabela de equivalência.
+- **API e MCP:** os campos da empresa extinta saem nas linhas de CNPJ e nos membros de `/grupos/{id}` e em `/grupos/empresa/{cnpj}` (a
+  própria empresa, os integrantes e as relacionadas), e pelas mesmas rotinas nas tools de grupo do MCP.
+- **Etiqueta "Baixada":** em cinza escuro com texto branco (destaque sem juízo de valor), na página do grupo (tabela e resumo), na lista
+  de grupos, no cabeçalho da operadora (ela e os integrantes) e no cabeçalho do ASN, pelo cadastro do CNPJ. Data e sinais de atividade
+  vão no título e no texto para o leitor de tela.
+
 ## v2.2.102 (licitações com propostas em aberto, 2026-12-06)
 
 - **Fonte nova `pncp_contratacoes`** (API de consulta do PNCP, todas as esferas e plataformas), na trilha contínua, com orçamento de 150

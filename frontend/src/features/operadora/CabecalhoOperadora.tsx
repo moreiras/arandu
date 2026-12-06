@@ -10,7 +10,8 @@ import { Link } from '../../components/layout/LinkDatado'
 import { EntityHeader } from '../../components/entidade'
 import { ContactsReveal, type ContactsAvailable } from '../../components/ContactsReveal'
 import { OutorgaBadge, OutorgaBadges } from '../../components/OutorgaBadge'
-import type { AsnVinculado, GrupoCnpjEntry, GrupoSocietarioResumo } from '../../types/api'
+import { EtiquetaBaixada } from '../../components/EtiquetaBaixada'
+import type { AsnVinculado, ExtincaoReceita, GrupoCnpjEntry, GrupoSocietarioResumo } from '../../types/api'
 import { fmtCnpj } from './ui'
 import { ROTULO_SA_NAO_INFERIVEL, COMO_LER_SA } from '../grupo/SemInferenciaSA'
 import { ComoLer } from '../../components/ui/ComoLer'
@@ -21,7 +22,7 @@ import type { ServicoOperadora } from './servicos'
 const ROTULO_VINCULO: Record<string, string> = { cnpj: 'mesmo CNPJ', raiz: 'mesma raiz do CNPJ', grupo: 'ASN de outra empresa do mesmo grupo', marca: 'mesma marca', rede_terceiro: 'rede de outra empresa', estrangeiro: 'AS estrangeiro' }
 
 /** Cabeçalho da página de operadora: nome com selos de outorga, grupo, porte, razão social/CNPJ/sede, outros CNPJs do grupo, contatos e ASNs. */
-export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc, hasSeac, credenciadaSmp, razaoSocial, cnpjFinal, municipio, uf, grupoCnpjs, grupoSocietario, grupoSocietarioCarregando, contactsAvailable, fetchContacts, asns, nomeDeclarado, nomeBase, vinculados = [], snapshot }: {
+export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc, hasSeac, credenciadaSmp, razaoSocial, cnpjFinal, municipio, uf, grupoCnpjs, grupoSocietario, grupoSocietarioCarregando, contactsAvailable, fetchContacts, asns, nomeDeclarado, nomeBase, vinculados = [], snapshot, extincao }: {
   nome: string
   grupo?: string
   porte?: string
@@ -48,6 +49,8 @@ export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc
   /** Vínculo ASN ↔ CNPJ (D5) além do mesmo CNPJ: raiz, marca, rede de terceiro e estrangeiro, com selo inferido. */
   vinculados?: AsnVinculado[]
   snapshot?: string
+  /** A própria empresa baixada ou nula na Receita (`GET /grupos/empresa/{cnpj}`): mostra a etiqueta "Baixada" ao lado do nome. */
+  extincao?: ExtincaoReceita | null
 }) {
   return (
     <EntityHeader
@@ -55,6 +58,7 @@ export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc
       nome={nome}
       ladoDoNome={
         <>
+          <EtiquetaBaixada situacao={extincao?.situacao_cadastral} data={extincao?.data_situacao} atividade={extincao?.atividade_apos_baixa} />
           {grupo && grupo !== 'OUTROS' && (
           <span className="text-xs bg-gray-100 text-gray-600 rounded px-2 py-0.5">
             grupo {grupo}
@@ -127,6 +131,7 @@ export function CabecalhoOperadora({ nome, grupo, porte, hasScm, hasSmp, hasStfc
                     {grupoSocietario.integrantes.map(e => (
                       <span key={e.cnpj} className="inline-flex items-center gap-1">
                         <Link to={`/operadora/${e.cnpj}`} className="text-primario-600 hover:underline">{e.empresa || fmtCnpj(e.cnpj)}</Link>
+                        <EtiquetaBaixada situacao={e.situacao_cadastral} data={e.data_situacao} atividade={e.atividade_apos_baixa} />
                         <OutorgaBadges flags={e} />
                       </span>
                     ))}

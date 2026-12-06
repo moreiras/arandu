@@ -2124,7 +2124,9 @@ export interface paths {
          *     transitividade): `mesmo_grupo` (quadro de sócios idêntico ou controle
          *     exclusivo) e `relacionadas_parcial` (sócio em comum, com a contagem, ou
          *     controle não exclusivo). Listas vazias se o CNPJ não tiver nenhuma relação
-         *     detectada.
+         *     detectada. Empresa baixada ou nula na Receita (o próprio CNPJ, os integrantes do
+         *     grupo e as relacionadas) traz `situacao_cadastral`, `data_situacao` e, com sinal de
+         *     atividade depois da baixa, `atividade_apos_baixa` (`asn`, `sici_apos_baixa`).
          */
         get: operations["get_empresas_relacionadas_api_v1_grupos_empresa__cnpj__get"];
         put?: never;
@@ -2144,7 +2146,7 @@ export interface paths {
         };
         /**
          * Um grupo societário consolidado (composição, mercado, rede, crédito, sanções e contratos)
-         * @description Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga` e o `papel` quando é titular de ASN ou holding; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,
+         * @description Página de grupo: composição (`membros`: uma entrada por empresa, com `grau` forte ou provável, `tipos` de ligação com rótulo, se está `sem_outorga`, o `papel` quando é titular de ASN ou holding e, na empresa baixada ou nula na Receita, `situacao_cadastral`, `data_situacao` e `atividade_apos_baixa` (`asn`, `sici_apos_baixa`), também em cada CNPJ; CNPJs com serviços e ASNs, classificação da correspondência), mercado consolidado (acessos fixos declarados ao SICI, usuários APNIC,
          *     municípios), rede (ASNs) e as somas de crédito público (BNDES), sanções (CEIS/CNEP) e contratos públicos (Compras.gov.br) **das empresas do grupo**.
          *
          *     **Só estrutura entre empresas (PJ):** a resposta não traz sócio pessoa física, nome de sócio nem CPF. Cada soma vem com a contagem de empresas que têm o dado: ausência não é zero

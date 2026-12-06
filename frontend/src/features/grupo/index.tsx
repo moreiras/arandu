@@ -7,6 +7,7 @@ import { Link } from '../../components/layout/LinkDatado'
 import { Kpi } from '../../components/ui'
 import { AccessMunicipioMap } from '../../components/acessos/AccessMunicipioMap'
 import { AsnBadge, OutorgaBadges } from '../../components/OutorgaBadge'
+import { EtiquetaBaixada } from '../../components/EtiquetaBaixada'
 import { registrarAbas, registrarBloco, type BlocoDef, type BlocoProps } from '../entidade/registry'
 import { ConcorrentesBloco, SeriePosicaoBloco, UfsBloco } from './blocks/MercadoBlocos'
 import { OndeAtuaGrupoBloco } from './blocks/OndeAtuaGrupoBloco'
@@ -58,11 +59,13 @@ function Composicao({ dados }: BlocoProps<GrupoCtx>) {
   })
   const resumo = resumoDoGrau(g)
   const semOutorga = (g.membros ?? []).filter((m) => m.sem_outorga).length
+  const extintas = (g.membros ?? []).filter((m) => m.situacao_cadastral).length
   return (
     <div className="space-y-3">
       <p className="text-sm text-gray-600">{CLASSES[g.classificacao]} O grupo reúne empresas ligadas por participação societária (quadro da Receita Federal), administração em comum, titular, contato, domínio, site ou vínculo curado, e cada empresa mostra o tipo da ligação e o grau (forte ou provável). Cada ligação entre duas empresas é direta, e o grupo reúne as empresas ligadas em cadeia, então duas empresas podem estar nele sem ligação direta entre si; <strong>só a estrutura entre empresas é mostrada</strong>.</p>
       {resumo && <p className="text-sm text-gray-800" data-testid="grupo-resumo-graus">{resumo}</p>}
       {semOutorga > 0 && <p className="text-xs text-gray-600" data-testid="grupo-sem-outorga">{n(semOutorga)} {palavra(semOutorga, 'empresa está', 'empresas estão')} no grupo sem outorga da Anatel (titular de ASN no Registro.br ou holding), por isso sem acessos declarados.</p>}
+      {extintas > 0 && <p className="text-xs text-gray-600" data-testid="grupo-extintas">{n(extintas)} {palavra(extintas, 'empresa do grupo está baixada ou nula', 'empresas do grupo estão baixadas ou nulas')} na Receita Federal. Uma empresa extinta fica no grupo quando ainda tem ASN no Registro.br ou declara acessos ao SICI depois da baixa, ou quando o grupo tem pelo menos duas empresas ativas.</p>}
       <table className="w-full text-sm" aria-label="Empresas do grupo">
         <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200">
           <ThOrdenavel {...props('empresa')} className="py-1 pr-3">Empresa</ThOrdenavel>
@@ -79,7 +82,7 @@ function Composicao({ dados }: BlocoProps<GrupoCtx>) {
             const nome = c.empresa && c.empresa !== c.cnpj ? c.empresa : m?.empresa || fmtCnpj(c.cnpj)
             return (
               <tr key={c.cnpj} className="border-b border-gray-100 align-top" data-sem-outorga={m?.sem_outorga || undefined}>
-                <td className="py-1 pr-3"><Link to={`/operadora/${c.cnpj}`} className="text-primario-600 hover:underline">{nome}</Link>{c.grupo_inferivel === false && <SeloSA className="ml-2" />}</td>
+                <td className="py-1 pr-3"><Link to={`/operadora/${c.cnpj}`} className="text-primario-600 hover:underline">{nome}</Link><EtiquetaBaixada className="ml-2" situacao={c.situacao_cadastral ?? m?.situacao_cadastral} data={c.data_situacao ?? m?.data_situacao} atividade={c.atividade_apos_baixa ?? m?.atividade_apos_baixa} />{c.grupo_inferivel === false && <SeloSA className="ml-2" />}</td>
                 <td className="pr-3 font-mono text-xs text-gray-500">{fmtCnpj(c.cnpj)}</td>
                 {comGrau && <td className="pr-3 text-gray-700">{m ? listaDeTipos(m.tipos.map((t) => t.tipo)) : <span className="text-gray-500">—</span>}{m?.papel && <span className="block text-xs text-gray-500">{PAPEL[m.papel] ?? m.papel}</span>}</td>}
                 {comGrau && <td className="pr-3">{m ? <SeloGrau grau={m.grau} /> : <span className="text-gray-500">—</span>}</td>}

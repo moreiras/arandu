@@ -1340,7 +1340,14 @@ export interface OperadoraRede {
 }
 
 /** Outro CNPJ do mesmo grupo econômico declarado ao SICI (fixo ou móvel). */
-export interface GrupoCnpjEntry {
+/** Empresa baixada ou nula na Receita (`grupos_societarios`): situação, data e sinais de atividade depois da baixa. Ausente na empresa ativa. */
+export interface ExtincaoReceita {
+  situacao_cadastral?: 'baixada' | 'nula'
+  data_situacao?: string | null
+  atividade_apos_baixa?: Array<'asn' | 'sici_apos_baixa'>
+}
+
+export interface GrupoCnpjEntry extends ExtincaoReceita {
   cnpj: string
   empresa: string
   has_scm?: boolean
@@ -1384,7 +1391,7 @@ export interface GrupoSocietarioMunicipio {
   pj: number
 }
 
-export interface GrupoSocietarioCnpj {
+export interface GrupoSocietarioCnpj extends ExtincaoReceita {
   cnpj: string
   empresa: string
   assinantes: number
@@ -1409,7 +1416,7 @@ export interface GrupoNaoInferivel {
 }
 
 /** Empresa (raiz de CNPJ) do grupo, com o grau e o tipo da ligação; `sem_outorga` é a que está no grupo sem outorga da Anatel (titular de ASN, holding). */
-export interface GrupoMembro {
+export interface GrupoMembro extends ExtincaoReceita {
   cnpj_basico: string
   cnpjs: string[]
   empresa: string | null
@@ -1491,7 +1498,7 @@ export interface GrupoDetalhe extends GrupoNaoInferivel {
 }
 
 /** Empresa relacionada a um CNPJ com evidência direta (par a par, não a cadeia do grupo). */
-export interface EmpresaRelacionada {
+export interface EmpresaRelacionada extends ExtincaoReceita {
   cnpj: string
   empresa: string
   tipo_relacao: TipoRelacaoSocietaria
@@ -1524,7 +1531,7 @@ export interface GrupoSocietarioResumo extends GrupoNaoInferivel {
   integrantes_total: number
 }
 
-export interface EmpresasRelacionadasResponse extends GrupoNaoInferivel {
+export interface EmpresasRelacionadasResponse extends GrupoNaoInferivel, ExtincaoReceita {
   snapshot_date: string
   cnpj: string
   /** `null` se o CNPJ não está no cruzamento. */

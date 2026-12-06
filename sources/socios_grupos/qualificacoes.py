@@ -161,7 +161,8 @@ def regra_publicada() -> dict:
             "a_confirmar": [f"{c:02d}" for c in sorted(A_CONFIRMAR)],
             "modos": {"participacao": "a mesma pessoa (ou a mesma holding) com qualificação de participação nas duas empresas: vínculo societário",
                       "gestao": "a mesma pessoa com cargo de administração numa empresa e qualquer qualificação de participação ou administração na outra, "
-                                "inclusive no quadro de sociedade anônima: vínculo operacional de gestão (decisão M3)"},
+                                "inclusive no quadro de sociedade anônima: vínculo operacional de gestão (decisão M3); o quadro de empresa baixada ou nula não "
+                                "liga por gestão, porque fica congelado na baixa e não mostra a saída de quem administrava"},
             "classes": {c: {"liga": liga, "liga_por": (["participacao"] if liga else []) + (["gestao"] if c in CLASSES_DE_GESTAO else []),
                             "gestao_do_outro_lado": liga or c in CLASSES_DE_GESTAO, "descricao": d, "codigos": [f"{x:02d}" for x in cods]}
                         for c, (liga, d, cods) in CLASSES.items()},

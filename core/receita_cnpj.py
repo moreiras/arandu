@@ -28,6 +28,8 @@ TELECOM = "61"                           # divisão 61 da CNAE: telecomunicaçõ
 MAX_CNAES_SECUNDARIOS = 20
 SITUACAO = {"01": "nula", "02": "ativa", "03": "suspensa", "04": "inapta", "08": "baixada"}
 PORTE = {"00": "nao_informado", "01": "micro", "03": "pequeno", "05": "demais"}
+#: Situações em que a empresa deixou de existir (baixada ou nula): o quadro de sócios dela fica congelado na data da baixa
+SITUACOES_EXTINTAS = frozenset({"01", "08"})
 
 # colunas de Estabelecimentos*.csv
 E_BASICO, E_ORDEM, E_DV, E_MATRIZ, E_FANTASIA, E_SITUACAO, E_DATA_SITUACAO, E_INICIO, E_CNAE, E_CNAE_SEC, E_UF, E_MUNICIPIO = 0, 1, 2, 3, 4, 5, 6, 10, 11, 12, 19, 20
@@ -141,6 +143,32 @@ def estabelecimento(row: list[str]) -> dict:
         out["n"] = fantasia
     out.update(contato(row))
     return out
+
+
+def extincao(estabelecimentos: list[dict]) -> Optional[dict]:
+    """`{"situacao": "baixada" | "nula", "data": AAAA-MM-DD | None}` se a empresa está extinta, senão None. Vale a situação da matriz; sem matriz
+    no recorte, todos os estabelecimentos precisam estar extintos (a data é a mais recente). Sem estabelecimento, None: sem dado não se presume
+    extinção."""
+    matriz = [e for e in estabelecimentos or [] if e.get("m") == 1]
+    alvo = matriz or list(estabelecimentos or [])
+    if not alvo or not all(e.get("s") in SITUACOES_EXTINTAS for e in alvo):
+        return None
+    datas = [e["ds"] for e in alvo if e.get("ds")]
+    return {"situacao": SITUACAO[alvo[0]["s"]], "data": max(datas) if datas else None}
+
+
+#: Campos da empresa extinta numa linha de `grupos_societarios` (by_cnpj e membros): saem na API e no MCP para a etiqueta "Baixada"
+CAMPOS_EXTINCAO = ("situacao_cadastral", "data_situacao", "atividade_apos_baixa")
+
+
+def campos_de_extincao(registro: Optional[dict]) -> dict:
+    """Os campos de `CAMPOS_EXTINCAO` presentes no registro (vazio para empresa que não está baixada nem nula)."""
+    return {k: registro[k] for k in CAMPOS_EXTINCAO if (registro or {}).get(k)}
+
+
+def extinta(estabelecimentos: list[dict]) -> bool:
+    """A empresa está baixada ou nula (ver `extincao`)."""
+    return extincao(estabelecimentos) is not None
 
 
 def capital(valor: str) -> Optional[float]:

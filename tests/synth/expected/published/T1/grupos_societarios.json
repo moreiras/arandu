@@ -1973,7 +1973,18 @@
   },
   "cnpjs_basicos_em_grupo": 16,
   "cnpjs_basicos_em_grupo_pela_regra_anterior": 36,
+  "empresa_extinta_no_grupo": {
+   "com_atividade": 0,
+   "em_grupo": 0,
+   "no_universo": 0,
+   "regra": "a empresa baixada ou nula fica no grupo se tem ASN no Registro.br ou declara acessos ao SICI depois da baixa, ou se o grupo tem pelo menos duas empresas ativas",
+   "retiradas_sem_atividade": 0
+  },
   "fusoes_bloqueadas": 0,
+  "gestao_de_empresa_extinta": {
+   "arestas_nao_criadas": 0,
+   "raizes_extintas_com_quadro": 0
+  },
   "grupos": 7,
   "grupos_desfeitos_ou_reduzidos": 1,
   "grupos_pela_regra_anterior": 5,
@@ -2530,7 +2541,7 @@
   },
   "fonte": "Receita Federal, dados abertos do CNPJ, tabela de qualificação do sócio (Qualificacoes.zip, pasta 2026-11, consultada em 2026-11-25)",
   "modos": {
-   "gestao": "a mesma pessoa com cargo de administração numa empresa e qualquer qualificação de participação ou administração na outra, inclusive no quadro de sociedade anônima: vínculo operacional de gestão (decisão M3)",
+   "gestao": "a mesma pessoa com cargo de administração numa empresa e qualquer qualificação de participação ou administração na outra, inclusive no quadro de sociedade anônima: vínculo operacional de gestão (decisão M3); o quadro de empresa baixada ou nula não liga por gestão, porque fica congelado na baixa e não mostra a saída de quem administrava",
    "participacao": "a mesma pessoa (ou a mesma holding) com qualificação de participação nas duas empresas: vínculo societário"
   },
   "nao_classificada": {
