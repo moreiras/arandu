@@ -1,0 +1,15 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: siasg_precos
+nome: Preços homologados de serviços de telecomunicações (Compras.gov.br, pesquisa de preço)
+ordem: -39
+modulo: sources.siasg_precos.collect
+fontes:
+- siasg_precos
+aceita_force: true
+tentativas: 1
+espera_s: 0
+memoria_mb: 300   # pico de 54 MiB (RSS, macOS) na carga dos 3.574 itens de 2026 lidos em 2026-12-06, servidos sem rede (fora do repositório); nos dois maiores códigos o histórico desde 2021 tem perto de 6 vezes os itens de 2026 (8.279 e 3.556 em 2026-12-06); refine com `arandu memoria`
+depois_de:
+- siasg_contratos   # mesmo host: roda logo depois dela, sem disputar o destino
+politica_falha: opcional
+descricao: 'Coleta diária no pipeline, com orçamento de requisições: janela de 120 dias por código, releitura completa a cada 30 dias e o número de controle do PNCP com o que sobra. Mesmo host de `siasg_contratos` (o lock por destino serializa as duas).'

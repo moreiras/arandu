@@ -30,6 +30,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
     { rotulo: 'Operadoras', to: '/operadoras', descricao: 'Provedores e operadoras: assinantes, outorgas e rede', ativoEm: ['/operadora/', '/scms', '/smps', '/stfcs', '/seacs'] },
     { rotulo: 'Grupos econômicos', to: '/grupos', descricao: 'Empresas que pertencem ao mesmo grupo' },
     { rotulo: 'Panorama de mercado', to: '/panorama/mercado', descricao: 'Banda larga, telefonia e TV por assinatura, por serviço', ativoEm: ['/estatisticas'] },
+    { rotulo: 'Compras públicas', to: '/compras-publicas', descricao: 'O que órgãos públicos compram de telecomunicações: quem fornece e o preço homologado por Mbps' },
     { rotulo: 'Rankings do SICI', to: '/rankings', descricao: 'Operadoras por acessos declarados e outorgas sem declaração (abre em Operadoras)' },
   ] },
   { id: 'regulacao', rotulo: 'Regulação e qualidade', itens: [

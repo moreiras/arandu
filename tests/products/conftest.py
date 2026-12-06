@@ -111,6 +111,9 @@ def run_pipeline(base, date, monkeypatch):
     from products.licitacoes_abertas import build as licitacoes_abertas
 
     licitacoes_abertas.publicar_licitacoes_abertas(base, date, log)    # licitações de telecom com propostas em aberto (só o normalizado do PNCP)
+    from products.precos_servicos import build as precos_servicos
+
+    precos_servicos.publicar_precos_servicos(base, date, log)          # preço homologado por Mbps (depois de `contratos`, de onde vêm os nomes)
     coleta_checks.refresh_manifest(base, date, log, checksums=True)    # o manifesto passa a conter o arquivo novo
     return result
 

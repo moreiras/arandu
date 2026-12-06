@@ -493,7 +493,7 @@ def test_nomes_por_dominio_e_aliases_ocultos(srv):
     dominios = ("asn_", "ixp_", "rota_", "operadora_", "municipio_", "uf_", "outorga_", "infra_", "historico_", "geo_", "cdn_", "facility_", "grupo_")
     fora = sorted(n for n in visiveis if not n.startswith(dominios) and n not in {"query", "describe_schema", "viz"})
     assert fora == [], f"tool visível sem nome de domínio: {fora}"
-    assert len(visiveis) <= 62, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia; +1: ixp_influencia; +1: ixp_adesao; +1: uf_contratos)
+    assert len(visiveis) <= 63, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia; +1: ixp_influencia; +1: ixp_adesao; +1: uf_contratos; +1: uf_precos_contratos)
     todas = set(srv.mcp._tool_manager._tools)
     assert set(srv.mcp.ocultas) == todas - visiveis
     for antigo in sorted(srv.mcp.ocultas):
@@ -573,7 +573,7 @@ def test_instrucoes_nao_aumentaram(srv):
     # +40: uf_contratos na lista de tarefas e na regra 6 (contratações públicas por classe de serviço e UF)
     assert len(srv.mcp.instructions) <= 6700
     descricoes = sum(len(srv.mcp._tool_manager._tools[n].description or "") for n in tools_of(srv))
-    assert len(srv.mcp.instructions) + descricoes <= 19200, descricoes      # +350: ixp_influencia e a regra 5 que a distingue de ixp_area_influencia; +350: ixp_adesao; +300: uf_contratos e a quebra por classe de operadora_contratos (de 18892 para 19189)
+    assert len(srv.mcp.instructions) + descricoes <= 19360, descricoes      # +350: ixp_influencia e a regra 5 que a distingue de ixp_area_influencia; +350: ixp_adesao; +300: uf_contratos e a quebra por classe de operadora_contratos (de 18892 para 19189); +160: uf_precos_contratos (descrição e linha do guia, de 19189 para 19360)
 
 
 def test_describe_schema_liga_tarefas_e_collections_a_tools(srv):
@@ -797,3 +797,27 @@ def test_ixp_detalhe_e_ixp_lista_trazem_o_trafego_semanal(srv):
     assert "trafego" not in call(srv, "ixp_detalhe", {"code": "zc"})
     lista = {e["code"]: e for e in call(srv, "ixp_lista", {})["ixps"]}
     assert lista["zb"]["trafego"]["p95_bps"] is None and "trafego" not in lista["zc"]
+
+
+def test_uf_precos_contratos_agregados_e_observacoes_batem_com_as_rotas_e_sem_texto_livre(srv, api):
+    from tests.products.api_contract import ALLOWED
+    r = api.get("/api/v1/contratos/precos", headers=ALLOWED).json()
+    m = call(srv, "uf_precos_contratos", {})
+    assert m["agregados"] == r["agregados"][:25] and m["total_agregados"] == r["total_agregados"] and m["funil"] == r["funil"] and m["limit"] == 25
+    assert m["avaliacao"] == r["metodo"]["avaliacao"] and m["compras_minimo"] == r["compras_minimo"] and "preço de mercado" in m["nota"]
+    uf = call(srv, "uf_precos_contratos", {"uf": "sp"})
+    assert uf["filtros"] == {"recorte": "uf", "territorio": "SP"} and uf["agregados"] and {a["territorio"] for a in uf["agregados"]} == {"SP"}
+    api_obs = api.get("/api/v1/contratos/precos/observacoes", headers=ALLOWED, params={"limit": 500}).json()
+    o = call(srv, "uf_precos_contratos", {"observacoes": True, "limit": 1000})
+    assert o["limit"] == 100 and o["total"] == api_obs["total"] and len(o["observacoes"]) == min(100, api_obs["total"])
+    assert [x["id"] for x in o["observacoes"]] == [x["id"] for x in api_obs["observacoes"]][:100]
+    assert o["observacoes"] and all("objeto" not in x and "trecho_capacidade" not in x and "cnpj" in x and "preco_mbps_mes" in x for x in o["observacoes"])
+    assert all("objeto" in x for x in api_obs["observacoes"])                       # a API segue trazendo o texto
+    p = call(srv, "uf_precos_contratos", {"observacoes": True, "limit": 2, "offset": 1, "classe": "internet_dedicada"})
+    assert [x["id"] for x in p["observacoes"]] == [x["id"] for x in api.get("/api/v1/contratos/precos/observacoes", headers=ALLOWED, params={"classe": "internet_dedicada"}).json()["observacoes"]][1:3]
+
+
+def test_uf_precos_contratos_pedido_invalido_e_erro(srv):
+    for args in ({"uf": "SP", "regiao": "Sul"}, {"uf": "S"}, {"regiao": "x"}, {"forma": "x"}, {"observacoes": True, "uf": "1A"}):
+        with pytest.raises(Exception):
+            run(srv.mcp.call_tool("uf_precos_contratos", args))

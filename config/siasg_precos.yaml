@@ -1,0 +1,55 @@
+# Coleta de preços homologados de serviços de telecomunicações no Compras.gov.br (fonte `siasg_precos`, módulo de pesquisa de preço).
+# Lida por `sources/siasg_precos/collect.py` e, para nome, grupo e papel de cada código, por `core/precos_servicos.py`. Lista editável.
+#
+# Volumes medidos em 2026-12-06 (registros com data da compra de 2026-01-01 a 2026-12-05): 26484: 1.400; 26506: 629; 26387: 341; 26344: 223;
+# 26557: 218; 26166: 212; 26476: 190; 26174: 102; 26565: 101; 26522: 59; 26379: 31; 26492: 23; 26549: 18; 25755: 17; 26530: 7; 26514: 4;
+# 25135, 20206, 24783, 14958 e 30356: 0. Os nomes são os do catálogo de serviços (CATSER) lido na mesma data.
+
+# Primeira carga: tudo desde esta data de compra (o histórico do módulo começa em dezembro de 2021).
+inicio: "2021-01-01"
+
+# Rodada comum: só as compras com data nos últimos N dias. Medido em 2026-12-06 no 26484: o resultado sai até 128 dias depois da
+# compra (P90 ~35 dias, P99 60 a 92); 120 dias pega quase tudo o que ainda muda. Item antigo também é atualizado depois (114 itens
+# do 26484 atualizados depois de 2026-11-01, 58 de compras anteriores), e a API não filtra por data de atualização: por isso a releitura
+# completa de cada código a cada `releitura_completa_dias`.
+janela_dias: 120
+releitura_completa_dias: 30
+
+tamanho_pagina: 500                 # máximo aceito pela API (501 dá HTTP 400, medido em 2026-12-06)
+espera_s: 1.1                       # pausa mínima entre requisições ao host
+orcamento_requisicoes: 400          # por rodada, somando preços e número de controle do PNCP
+tempo_max_s: 3600
+falhas_seguidas_max: 8
+paginas_max_por_consulta: 60        # 30 mil itens; acima disso a leitura do código fica marcada incompleta
+
+# Número de controle do PNCP: um GET por compra (`2.1_consultarItensContratacoes_PNCP_14133_Id`), com o orçamento que sobra.
+pncp:
+  por_rodada: 150
+  reconsulta_sem_resposta_dias: 30  # compra sem número na resposta é consultada de novo depois disto
+
+# Códigos do catálogo de serviços (CATSER). `grupo`: agrupamento do projeto. `preco_mbps`: se o extrator tenta o preço por Mbps
+# (false = o código não é de link com capacidade: telefonia móvel, chip, taxa de instalação, cessão de infraestrutura, implantação).
+# `classe`: classe de serviço (`config/contratos_classes.yaml`) usada quando o texto do item e o do objeto não dizem; `classe_fixa`
+# vale sempre (o meio físico do código manda).
+codigos:
+  26484: {nome: ACESSO A INTERNET VIA CABO, grupo: link_cabo, preco_mbps: true, classe: internet_nao_especificada}
+  26506: {nome: SERVICO DE LINK VIA CABO, grupo: link_cabo, preco_mbps: true, classe: internet_nao_especificada}
+  26476: {nome: TRAFEGO DE DADOS VIA CABO, grupo: link_cabo, preco_mbps: true, classe: internet_nao_especificada}
+  26492: {nome: INFOVIA BRASILIA, grupo: link_cabo, preco_mbps: true, classe: transporte_l2}
+  25135: {nome: SERVICO REDE COMUNICACAO DADOS E IMAGEM, grupo: link_cabo, preco_mbps: true, classe: transporte_l2}
+  26522: {nome: ACESSO A INTERNET VIA RADIO, grupo: link_radio, preco_mbps: true, classe: internet_nao_especificada}
+  26530: {nome: ASSINATURA DO SERVICO DE LINK VIA RADIO, grupo: link_radio, preco_mbps: true, classe: internet_nao_especificada}
+  26514: {nome: TRAFEGO DE DADOS VIA RADIO, grupo: link_radio, preco_mbps: true, classe: internet_nao_especificada}
+  26557: {nome: ACESSO A INTERNET VIA SATELITE, grupo: link_satelite, preco_mbps: true, classe_fixa: satelite}
+  26565: {nome: ASSINATURA DO SERVICO DE LINK VIA SATELITE, grupo: link_satelite, preco_mbps: true, classe_fixa: satelite}
+  26549: {nome: TRAFEGO DE DADOS VIA SATELITE, grupo: link_satelite, preco_mbps: true, classe_fixa: satelite}
+  26174: {nome: ACESSO A INTERNET - STFC (BANDA LARGA), grupo: stfc_banda_larga, preco_mbps: true, classe: banda_larga}
+  26166: {nome: TAXA DE INSTALAÇÃO LINK DE INTERNET - STFC (BANDA LARGA), grupo: stfc_banda_larga, preco_mbps: false}
+  14958: {nome: INFORMATICA - INTERNET, grupo: internet, preco_mbps: true, classe: internet_nao_especificada}
+  30356: {nome: Serviço de Acesso Dedicado à Internet para Unidades Hospitalares, grupo: internet, preco_mbps: true, classe: internet_dedicada}
+  20206: {nome: SISTEMA LINHA DEDICADA DIGITAL / ANALOGICA, grupo: linha_dedicada, preco_mbps: true, classe: transporte_l2}
+  26344: {nome: ACESSO A INTERNET MOVEL (BANDA LARGA), grupo: movel, preco_mbps: false}
+  26387: {nome: PACOTE DE SERVICOS SMP (VOZ, DADOS, SMS, ETC), grupo: movel, preco_mbps: false}
+  26379: {nome: CHIP AVULSO, grupo: movel, preco_mbps: false}
+  25755: {nome: CESSAO USO INFRAESTRUTURA REDE AEREA / SUBTERRANEA, grupo: infraestrutura, preco_mbps: false}
+  24783: {nome: IMPLANTACAO / REMANEJAMENTO / INFOVIA / FIBRA OPTICA, grupo: infraestrutura, preco_mbps: false}

@@ -1617,6 +1617,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contratos/precos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preço homologado por Mbps por mês em contratações públicas do Compras.gov.br: método, funil e agregados
+         * @description **Preço homologado em contratações públicas realizadas no Compras.gov.br**, extraído por regra do texto do item (capacidade, prazo e papel da quantidade); a precisão da extração, medida em amostra rotulada, está em
+         *     `metodo.avaliacao`. É o preço unitário registrado nessas compras, em R$ por Mbps por mês, sem correção monetária; prazo, nível de serviço, última milha, instalação e impostos podem estar embutidos
+         *     (`nao_afirma`). A UF é a do órgão comprador, não a da entrega. Só os códigos de serviço do catálogo listados em `coleta`; compra feita em outra plataforma não aparece.
+         *
+         *     Devolve os metadados (`metodo`, `nao_afirma`, `unidade`, `fonte`, `coleta`, `n_minimo`, `compras_minimo`), o `funil` (registros lidos até utilizáveis), os `descartes` por motivo e os `agregados` do recorte pedido
+         *     (`recorte`: `brasil`, o padrão, `regiao` ou `uf`; `territorio`: `BR`, a região ou a sigla da UF). Cada agregado é uma célula de classe de serviço × faixa de capacidade × ano × forma (`compra_firme` ou
+         *     `registro_de_preco`, que não se misturam), com `n` observações, `compras` distintas, `maior_compra_parcela` e `esferas`; `preco_mbps_mes` (mínimo, quartis, mediana e máximo; **nunca média**) só existe com
+         *     `n` ≥ `n_minimo` e `compras` ≥ `compras_minimo`; do contrário é nulo e `sem_estatistica_por` diz qual faltou (`n` ou `compras`). Sem ranking de fornecedor nem ordenação por preço.
+         *
+         *     Inferido. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).
+         */
+        get: operations["contratos_precos_api_v1_contratos_precos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos/precos/observacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Observações de preço homologado por Mbps por mês em contratações públicas do Compras.gov.br
+         * @description **Preço homologado em contratações públicas realizadas no Compras.gov.br**, extraído por regra do texto do item (capacidade, prazo e papel da quantidade); a precisão da extração, medida em amostra rotulada, está em
+         *     `metodo.avaliacao`. É o preço unitário registrado nessas compras, em R$ por Mbps por mês, sem correção monetária; prazo, nível de serviço, última milha, instalação e impostos podem estar embutidos
+         *     (`nao_afirma`). A UF é a do órgão comprador, não a da entrega. Só os códigos de serviço do catálogo listados em `coleta`; compra feita em outra plataforma não aparece.
+         *
+         *     Uma linha por item de compra com preço utilizável: ids da compra e do PNCP, data, UF e município do órgão, esfera, modalidade, forma, classe, capacidade (Mbps), faixa, papel da quantidade, prazo, mensalidade,
+         *     `preco_mbps_mes`, a regra aplicada, os valores da fonte, o `objeto` resumido, o `trecho_capacidade` e o `cnpj` e a `empresa` do fornecedor (titular pessoa natural sai pelo nome público). A ordem é a do arquivo,
+         *     **data da compra decrescente e depois o id**, sem opção de ordenar por preço nem por fornecedor; `total` é o do filtro. Filtros: `uf`, `regiao`, `classe`, `faixa`, `forma`, `ano`.
+         *
+         *     Inferido. Até 100 linhas por página (`limit`), sem `offset`, sem login; mais que isso exige login. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).
+         */
+        get: operations["contratos_precos_observacoes_api_v1_contratos_precos_observacoes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contratos/resumo": {
         parameters: {
             query?: never;
@@ -8792,6 +8849,102 @@ export interface operations {
             path: {
                 cnpj: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contratos_precos_api_v1_contratos_precos_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+                /** @description `brasil`, `regiao` ou `uf`. */
+                recorte?: string;
+                /** @description `BR`, a região (ex.: `Sudeste`) ou a sigla da UF, conforme o recorte. */
+                territorio?: string | null;
+                /** @description Classe de serviço (ex.: `internet_dedicada`, `banda_larga`, `satelite`). */
+                classe?: string | null;
+                /** @description Faixa de capacidade (`ate_10`, `de_10_a_50`, … ver `faixas_capacidade`). */
+                faixa?: string | null;
+                /** @description `compra_firme` ou `registro_de_preco`. */
+                forma?: string | null;
+                /** @description Ano da compra. */
+                ano?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contratos_precos_observacoes_api_v1_contratos_precos_observacoes_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+                /** @description Sigla da UF do órgão comprador. */
+                uf?: string | null;
+                /** @description Região do órgão comprador (ex.: `Sudeste`). */
+                regiao?: string | null;
+                /** @description Classe de serviço. */
+                classe?: string | null;
+                /** @description Faixa de capacidade. */
+                faixa?: string | null;
+                /** @description `compra_firme` ou `registro_de_preco`. */
+                forma?: string | null;
+                /** @description Ano da compra. */
+                ano?: number | null;
+                /** @description Linhas por página (até 100 sem login). */
+                limit?: number;
+                /** @description Linhas a pular (qualquer valor acima de 0 exige login). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

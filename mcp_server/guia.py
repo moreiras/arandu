@@ -40,6 +40,7 @@ TAREFAS: list[tuple[str, tuple[str, ...], str]] = [
     ("Crédito público e sanções de uma operadora", ("operadora_financiamento", "operadora_sancoes"), ""),
     ("Contratos públicos de uma operadora (Compras.gov.br)", ("operadora_contratos",), ""),
     ("Contratações públicas por classe de serviço e fornecedores por UF", ("uf_contratos",), "inferido; sem `uf`, o país; contagem, não participação de mercado."),
+    ("Preço homologado de links em compras públicas", ("uf_precos_contratos",), "inferido; não é preço de mercado."),
     ("Bloqueios medidos (OONI)", ("asn_bloqueios",), ""),
     ("IPv6, tráfego e BGP (Cloudflare Radar)", ("asn_radar", "uf_radar"), ""),
     ("Serviços expostos (Shodan, só contagens)", ("asn_exposicao",), "`asn=` ou `uf=`; não prova vulnerabilidade."),

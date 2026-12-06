@@ -40,6 +40,7 @@ const CommunitiesPage = lazy(() => import('./pages/CommunitiesPage').then(m => (
 const SegurancaRoteamentoPage = lazy(() => import('./pages/SegurancaRoteamentoPage').then(m => ({ default: m.SegurancaRoteamentoPage })))
 const QualidadePage = lazy(() => import('./pages/QualidadePage').then(m => ({ default: m.QualidadePage })))
 const RegulatorioPage = lazy(() => import('./pages/RegulatorioPage').then(m => ({ default: m.RegulatorioPage })))
+const ComprasPublicasPage = lazy(() => import('./pages/ComprasPublicasPage').then(m => ({ default: m.ComprasPublicasPage })))
 const MercadoIpv4Page = lazy(() => import('./pages/MercadoIpv4Page').then(m => ({ default: m.MercadoIpv4Page })))
 const UsoInternetPage = lazy(() => import('./pages/UsoInternetPage').then(m => ({ default: m.UsoInternetPage })))
 const MudancasPage    = lazy(() => import('./pages/MudancasPage').then(m => ({ default: m.MudancasPage })))
@@ -142,6 +143,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="communities" element={<P><CommunitiesPage /></P>} />
                 <Route path="uso-da-internet" element={<P><UsoInternetPage /></P>} />
                 <Route path="mercado-ipv4" element={<P><MercadoIpv4Page /></P>} />
+                <Route path="compras-publicas" element={<P><ComprasPublicasPage /></P>} />
                 <Route path="regulatorio" element={<P><RegulatorioPage /></P>} />
                 <Route path="qualidade" element={<P><QualidadePage /></P>} />
                 <Route path="seguranca-de-roteamento" element={<P><SegurancaRoteamentoPage /></P>} />

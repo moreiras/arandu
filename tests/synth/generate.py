@@ -19,7 +19,7 @@ import json
 import shutil
 from pathlib import Path
 
-from tests.synth import consumidor, contratos, exposicao, financiamento, infra, licitacoes, market, qualidade, radar, receita
+from tests.synth import consumidor, contratos, exposicao, financiamento, infra, licitacoes, market, precos, qualidade, radar, receita
 from tests.synth.world import MUNICIPIOS, PTTS, T0, T1, World, build_world
 
 HEADER = "   Network          Next Hop            Metric LocPrf Weight Path"
@@ -285,6 +285,7 @@ def generate_instant(world: World, out: Path) -> None:
     write_gz(summary / "cgu_ceis_cnep.json.gz", financiamento.cgu(world, d))
     write_gz(summary / "siasg_contratos.json.gz", contratos.siasg_contratos(world, d))
     write_gz(summary / "pncp_contratacoes.json.gz", licitacoes.pncp_contratacoes(world, d))
+    write_gz(summary / "siasg_precos.json.gz", precos.siasg_precos(world, d))
     write_gz(summary / "anatel_pdff.json.gz", market.pdff(world, d))
     write_gz(summary / "anatel_satelites.json.gz", market.satelites(world, d))
     ipv4_doc, ipv4_estado, ipv4_ev = market.ipv4(world, d)

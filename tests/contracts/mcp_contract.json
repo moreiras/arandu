@@ -1479,6 +1479,29 @@
    ],
    "tipo": "objeto"
   },
+  "uf_precos_contratos": {
+   "chaves": [
+    "agregados",
+    "avaliacao",
+    "compras_minimo",
+    "consultado_em",
+    "descartes",
+    "filtros",
+    "fonte",
+    "funil",
+    "limit",
+    "metodo_versao",
+    "n_minimo",
+    "nao_afirma",
+    "natureza",
+    "nota",
+    "offset",
+    "snapshot_date",
+    "total_agregados",
+    "unidade"
+   ],
+   "tipo": "objeto"
+  },
   "uf_radar": {
    "chaves": [
     "asns",
@@ -2133,6 +2156,21 @@
     "blocos",
     "date",
     "include",
+    "uf"
+   ]
+  },
+  "uf_precos_contratos": {
+   "obrigatorios": [],
+   "parametros": [
+    "ano",
+    "classe",
+    "date",
+    "faixa",
+    "forma",
+    "limit",
+    "observacoes",
+    "offset",
+    "regiao",
     "uf"
    ]
   },

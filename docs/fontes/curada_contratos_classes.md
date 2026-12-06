@@ -34,7 +34,7 @@ Regras (expressões regulares sobre o texto do objeto), exclusões, precedência
 
 | Campo | Tipo | Significado | Tratamento | Publicado em |
 |---|---|---|---|---|
-| `metodo_versao / classes / marcadores / conectividade / avaliacao / limites` | int / dict / dict / list / dict / str | Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada à mão e limites do método. | — | contratos → contratos/operadoras.json.gz#classificacao; contratos → contratos/municipios.json.gz#classificacao; contratos → contratos/resumo.json.gz#classificacao |
+| `metodo_versao / classes / marcadores / conectividade / avaliacao / limites` | int / dict / dict / list / dict / str | Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada por leitura e limites do método. | — | contratos → contratos/operadoras.json.gz#classificacao; contratos → contratos/municipios.json.gz#classificacao; contratos → contratos/resumo.json.gz#classificacao |
 
 ## Limites
 
@@ -47,4 +47,4 @@ Regras escolhidas por decisão editorial e ajustadas a uma amostra de objetos ro
 ## Quem usa
 
 - **Fontes derivadas:** `pncp_contratacoes`
-- **Produtos:** `contratos`, `contratos_servicos`, `licitacoes_abertas`
+- **Produtos:** `contratos`, `contratos_servicos`, `licitacoes_abertas`, `precos_servicos`
