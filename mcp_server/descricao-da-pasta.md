@@ -40,6 +40,7 @@ login; com a chave da conta (`Authorization: Bearer <esquema>_mcp_…`), o níve
 | `tools_bloqueios.py` | Bloqueios medidos pelo OONI. |
 | `tools_radar.py` | Cloudflare Radar por ASN e por UF. |
 | `tools_exposicao.py` | Exposição de serviços por ASN e por UF. |
+| `tools_licitacoes.py` | Licitações com propostas em aberto (`licitacao_abertas`), estado atual ou snapshot. |
 | `tools_contratos.py` | Contratos públicos de operadoras, por classe de serviço e UF, e preço homologado de links (`uf_precos_contratos`). |
 | `tools_financiamento.py` | Crédito público (BNDES) e sanções (CEIS e CNEP). |
 | `tools_infra.py` | Infraestrutura física perto de um ponto (resumo das camadas do mapa). |

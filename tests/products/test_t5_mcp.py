@@ -490,10 +490,10 @@ def _sem_aviso(r):
 def test_nomes_por_dominio_e_aliases_ocultos(srv):
     """Os nomes antigos não aparecem na listagem, seguem chamáveis e dizem qual é o substituto; a listagem tem só nomes de domínio."""
     visiveis = set(tools_of(srv))
-    dominios = ("asn_", "ixp_", "rota_", "operadora_", "municipio_", "uf_", "outorga_", "infra_", "historico_", "geo_", "cdn_", "facility_", "grupo_")
+    dominios = ("asn_", "ixp_", "rota_", "operadora_", "municipio_", "uf_", "outorga_", "infra_", "historico_", "geo_", "cdn_", "facility_", "grupo_", "licitacao_")
     fora = sorted(n for n in visiveis if not n.startswith(dominios) and n not in {"query", "describe_schema", "viz"})
     assert fora == [], f"tool visível sem nome de domínio: {fora}"
-    assert len(visiveis) <= 63, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia; +1: ixp_influencia; +1: ixp_adesao; +1: uf_contratos; +1: uf_precos_contratos)
+    assert len(visiveis) <= 64, f"{len(visiveis)} tools visíveis"   # teto: cada tool nova é uma escolha consciente (+2: contatos com chave; +1: ixp_area_influencia; +1: ixp_influencia; +1: ixp_adesao; +1: uf_contratos; +1: uf_precos_contratos; +1: licitacao_abertas)
     todas = set(srv.mcp._tool_manager._tools)
     assert set(srv.mcp.ocultas) == todas - visiveis
     for antigo in sorted(srv.mcp.ocultas):
@@ -573,7 +573,7 @@ def test_instrucoes_nao_aumentaram(srv):
     # +40: uf_contratos na lista de tarefas e na regra 6 (contratações públicas por classe de serviço e UF)
     assert len(srv.mcp.instructions) <= 6700
     descricoes = sum(len(srv.mcp._tool_manager._tools[n].description or "") for n in tools_of(srv))
-    assert len(srv.mcp.instructions) + descricoes <= 19360, descricoes      # +350: ixp_influencia e a regra 5 que a distingue de ixp_area_influencia; +350: ixp_adesao; +300: uf_contratos e a quebra por classe de operadora_contratos (de 18892 para 19189); +160: uf_precos_contratos (descrição e linha do guia, de 19189 para 19360)
+    assert len(srv.mcp.instructions) + descricoes <= 19510, descricoes      # +350: ixp_influencia e a regra 5 que a distingue de ixp_area_influencia; +350: ixp_adesao; +300: uf_contratos e a quebra por classe de operadora_contratos (de 18892 para 19189); +160: uf_precos_contratos (descrição e linha do guia, de 19189 para 19360); +147: licitacao_abertas (descrição, de 19360 para 19507)
 
 
 def test_describe_schema_liga_tarefas_e_collections_a_tools(srv):
@@ -821,3 +821,29 @@ def test_uf_precos_contratos_pedido_invalido_e_erro(srv):
     for args in ({"uf": "SP", "regiao": "Sul"}, {"uf": "S"}, {"regiao": "x"}, {"forma": "x"}, {"observacoes": True, "uf": "1A"}):
         with pytest.raises(Exception):
             run(srv.mcp.call_tool("uf_precos_contratos", args))
+
+
+def test_licitacao_abertas_bate_com_a_rota_e_limita_o_texto(srv, api):
+    from tests.products.api_contract import ALLOWED
+    r = api.get("/api/v1/licitacoes/abertas", headers=ALLOWED, params={"limit": 100}).json()
+    m = call(srv, "licitacao_abertas", {})
+    assert m["estado"] == "atual" and m["coletado_em"] == r["coletado_em"] and m["referencia"] == r["referencia"] and m["total"] == r["total"] and m["limit"] == 15
+    assert [x["numero_controle"] for x in m["licitacoes"]] == [x["numero_controle"] for x in r["licitacoes"]][:15]
+    assert "segundo o PNCP em" in m["frase_modelo"] and "muda em horas" in m["aviso"] and m["resumo"] == api.get("/api/v1/licitacoes/abertas/resumo").json()["resumo"]
+    assert all("link_origem" in x and len(x["objeto"]) <= 200 for x in m["licitacoes"])
+    assert call(srv, "licitacao_abertas", {"limit": 1000})["limit"] == 25
+    sp = call(srv, "licitacao_abertas", {"uf": "sp", "classe": "internet_dedicada"})
+    assert sp["filtros"] == {"uf": "SP", "classe": "internet_dedicada"} and sp["total"] == len([x for x in r["licitacoes"] if x["uf"] == "SP" and x["classe"] == "internet_dedicada"])
+    assert sp["resumo"]["total"]["licitacoes"] == sp["total"]
+    p = call(srv, "licitacao_abertas", {"limit": 2, "offset": 1})
+    assert [x["numero_controle"] for x in p["licitacoes"]] == [x["numero_controle"] for x in r["licitacoes"]][1:3]
+
+
+def test_licitacao_abertas_com_date_le_o_snapshot_e_pedido_invalido_e_erro(srv):
+    from tests.synth.world import T1
+    s = call(srv, "licitacao_abertas", {"date": T1})
+    assert s["snapshot_date"] == T1 and "estado" not in s and s["total"] > 0
+    assert call(srv, "licitacao_abertas", {})["snapshot_date"] is None          # estado atual: sem data de snapshot
+    for args in ({"uf": "S"}, {"regiao": "x"}, {"ibge": "1"}, {"grupo": "x"}, {"esfera": "x"}, {"date": "1999-01-01"}):
+        with pytest.raises(Exception):
+            run(srv.mcp.call_tool("licitacao_abertas", args))

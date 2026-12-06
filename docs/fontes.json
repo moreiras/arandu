@@ -3656,7 +3656,7 @@
       "arquivo": "config/contratos_classes.yaml",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Regras (expressões regulares sobre o texto do objeto), exclusões, precedência entre classes, grupo \"conectividade\", rótulos de exibição e medição de avaliação do produto `contratos`. A classificação é inferida por regra, sem modelo de linguagem e sem rede.",
+      "descricao": "Regras (expressões regulares sobre o texto do objeto), exclusões, precedência entre classes, grupo \"conectividade\", rótulos de exibição e medição de avaliação em dois universos (contratos de fornecedores de telecomunicações do Compras.gov.br e editais de todo tipo do PNCP). A classificação é inferida por regra, sem modelo de linguagem e sem rede.",
       "origem": {
         "formato": "YAML mantido à mão em config/",
         "licenca": "Curadoria do projeto (regras de método, sem dado de terceiros)",
@@ -3682,8 +3682,9 @@
         {
           "nome": "metodo_versao / classes / marcadores / conectividade / avaliacao / limites",
           "tipo": "int / dict / dict / list / dict / str",
-          "significado": "Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada por leitura e limites do método.",
+          "significado": "Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada por leitura (uma por universo, `contratos` e `editais`; cada produto publica a do seu) e limites do método.",
           "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#classificacao",
             "contratos → contratos/operadoras.json.gz#classificacao",
             "contratos → contratos/municipios.json.gz#classificacao",
             "contratos → contratos/resumo.json.gz#classificacao"
@@ -3691,7 +3692,7 @@
           "sensivel": false
         }
       ],
-      "limites": "Regras escolhidas por decisão editorial e ajustadas a uma amostra de objetos rotulada à mão; não são reajustadas a cada snapshot, e a classe resultante erra.",
+      "limites": "Regras escolhidas por decisão editorial e ajustadas às metades de desenvolvimento de duas amostras rotuladas por leitura de modelo de linguagem, sem revisão humana; não são reajustadas a cada snapshot, e a classe resultante erra.",
       "retencao": {
         "normalizado": "git"
       },
@@ -6801,6 +6802,109 @@
       ],
       "nao_verificado": 0,
       "uso_comercial_efetivo": "restrito"
+    },
+    {
+      "id": "pncp_contratacoes",
+      "nome": "PNCP — contratações de telecom publicadas e com recebimento de propostas em aberto (trilha contínua)",
+      "tipo": "bruta",
+      "ativa": true,
+      "modulo": "sources.pncp_contratacoes.collect",
+      "publicavel": true,
+      "exposicao": "aberta",
+      "descricao": "Contratações publicadas no PNCP (Portal Nacional de Contratações Públicas, Lei 14.133), lidas pela API pública de consulta em rodadas diárias da trilha contínua, com orçamento de tempo (150 minutos) e de requisições. Duas frentes: (1) leitura incremental por data de publicação, dia a dia, por modalidade (pregão eletrônico e presencial, dispensa, concorrência eletrônica e presencial, credenciamento e inexigibilidade), consulta nacional com queda para UF a UF quando a nacional falha; (2) reconciliação pela consulta de contratações com recebimento de propostas em aberto, em rodízio de fatias (modalidade × UF, ou modalidade nacional), a de leitura mais antiga primeiro, que faz a carga das que já estavam em aberto e vê suspensão, revogação e prorrogação. O objeto de cada contratação lida é classificado por regra (`core.contratos_classes`); só as de telecomunicações são guardadas, com os campos de uma lista branca (órgão, unidade, modalidade, objeto, valores, datas, situação, link do sistema de origem), e das demais ficam só contagens. A rota não traz fornecedor. Ao fim de cada rodada, o estado atual vai para `cache/licitacoes/abertas_atual.json.gz` (`core.licitacoes_abertas`).",
+      "origem": {
+        "url": "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta",
+        "formato": "JSON (`data[]`, `totalRegistros`, `totalPaginas`, `numeroPagina`, `paginasRestantes`, `empty`; sem registros, HTTP 204 sem corpo); sem chave. `/contratacoes/proposta`: `dataFinal` (AAAAMMDD, limita o encerramento das propostas) e `pagina` obrigatórios, filtros `codigoModalidadeContratacao`, `uf`, `codigoMunicipioIbge`, `cnpj`; `/contratacoes/publicacao`: `dataInicial`, `dataFinal` e `codigoModalidadeContratacao` obrigatórios. `tamanhoPagina` de 10 a 50 (100 dá HTTP 400). Sem filtro por texto. Datas sem fuso, do horário de Brasília.",
+        "licenca": "Dados abertos pela Lei 12.527/2011 (LAI) e pela Lei 14.133/2021 (art. 174, PNCP); sem licença nominal publicada. Decisão do mantenedor (2026-11-10, Compras.gov.br), estendida ao PNCP em 2026-12-05",
+        "termos": "https://www.gov.br/pncp/pt-br",
+        "uso_comercial": "permitido",
+        "nota": "Decisão do mantenedor (2026-12-05): estende-se ao PNCP a decisão de 2026-11-10 registrada em `siasg_contratos`: dados abertos pela LAI e pelo art. 174 da Lei 14.133, sem licença nominal publicada, tratados como abertos com crédito à fonte; não é parecer jurídico. Medição de 2026-12-06 (118 GET e mais 4 sondas, uma por vez, pausa de 3 s): sem chave, sem `robots.txt` (404), sem cabeçalho de limite de taxa, só IPv4 observado; latência de 5 a 43 s por página (média 22 s), HTTP 500/504 esporádicos, uma resposta que demorou 400 s e reset de conexão ocasional. Sem filtro de UF, a consulta de propostas em aberto falhou para pregão eletrônico (500), dispensa (500) e inexigibilidade (504) com horizonte de 60 dias; a de pregão eletrônico respondeu (6.401 registros, 129 páginas, 21 s) com horizonte de 4 dias. Por data de publicação, nacional, 2026-12-04: pregão eletrônico 1.569 registros em 32 páginas (8,6 s), dispensa 2.516 em 51 páginas (5,1 s). Por data de atualização (`/contratacoes/atualizacao`), pregão eletrônico em 2026-12-04: 5.262 registros em 106 páginas, a maioria de compras já encerradas; não é usada. Coletor com User-Agent identificado, uma requisição por vez (lock do host no executor), pausa de 2 s, prazo TOTAL de 120 s por requisição; HTTP 403 ou 429, ou resposta que não é JSON, encerram a rodada na hora (código 3), sem contornar."
+      },
+      "cadencia": {
+        "fonte_atualiza": "continua",
+        "coleta": "diaria",
+        "coleta_atual": "diaria",
+        "frescor_maximo": "3d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [
+        "curada_contratos_classes"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [
+          "summary/pncp_contratacoes.json.gz"
+        ],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [
+        "cnpj",
+        "ibge",
+        "uf"
+      ],
+      "campos": [
+        {
+          "nome": "contratacoes[numero_controle]",
+          "tipo": "dict",
+          "significado": "Contratação de telecomunicações (classe principal de telecom pelo classificador por regras): número de controle do PNCP, ano e sequencial da compra, CNPJ e razão social do órgão, esfera e poder, UF, município e código IBGE da unidade, nome da unidade, modalidade (código e nome), modo de disputa, SRP, objeto inteiro (só com os espaços normalizados), valor total estimado e homologado (zero vira ausente), datas de abertura e de encerramento do recebimento de propostas, de publicação e de atualização (horário de Brasília, como na fonte), situação (código e nome), link do sistema de origem (só URL http ou https sem credencial), classe, classes e marcadores, `lida_em` (instante UTC da última leitura), `vista_em_aberto_em` (última vez em que apareceu na consulta de propostas em aberto), `ausente_da_consulta_em` (deixou de constar numa leitura completa da sua fatia) e `itens` (nulo: reservado para a etapa de itens e resultados).",
+          "tratamento": "Lista branca (`core.pncp.registro_compacto`): `informacaoComplementar`, `usuarioNome`, `processo`, fontes orçamentárias, sub-rogação e qualquer campo novo da fonte não são gravados. Registro que deixa de aparecer não é apagado: fica com a última situação conhecida e a data. Retenção: publicada nos últimos 400 dias, ou com encerramento das propostas ainda por vir.",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#licitacoes",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#suspensas"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "fatias[chave]",
+          "tipo": "dict",
+          "significado": "Cada fatia de leitura (`publicacao:<modalidade>:<dia>:<UF ou BR>` e `proposta:<modalidade>:<UF ou BR>`): instante da última leitura completa (`lida_em`), da última tentativa, registros e páginas na fonte, progresso de uma leitura em curso, erro da última tentativa e as contagens do que foi lido (por modalidade, UF, esfera e classe, de telecom ou não).",
+          "tratamento": "A reconciliação lê primeiro a fatia sem leitura e depois a de leitura mais antiga; a fatia de publicação do dia corrente nunca fica completa e é retomada da última página.",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#cobertura"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "publicacao_inicio / modalidades_por_uf / parametros",
+          "tipo": "dict",
+          "significado": "Primeiro dia de publicação lido de cada modalidade, as modalidades cuja consulta nacional de propostas em aberto falhou e que estão sendo lidas UF a UF (desde quando) e os parâmetros da coleta (modalidades, horizonte, retenção, pausa, versão do classificador).",
+          "publicado_em": [],
+          "sensivel": false
+        },
+        {
+          "nome": "ultima_execucao",
+          "tipo": "dict",
+          "significado": "Medição da rodada: início e fim, requisições, segundos, falhas por tipo, fatias completas por frente, fatias de propostas sem leitura e em curso, dias de publicação completos e pendentes, registros lidos e de telecom, novos, marcados como ausentes da consulta, retirados pela retenção, contagens por modalidade, UF, esfera e classe, e o motivo da parada.",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#cobertura"
+          ],
+          "sensivel": false
+        }
+      ],
+      "limites": "Só o que foi publicado no PNCP; sem filtro por texto na fonte, então toda contratação das modalidades lidas é consultada e a seleção de telecom é feita por regra (erra; precisão do classificador medida em contratos do Compras.gov.br, não em editais em aberto). A consulta de propostas em aberto só devolve o que encerra até o horizonte (90 dias); uma varredura nacional completa leva cerca de 600 requisições (~4 h), então a reconciliação cobre o país em mais de uma rodada e cada fatia tem a própria idade. Valor estimado zero na fonte quer dizer não informado. O município é o da unidade do órgão comprador.",
+      "retencao": {
+        "normalizado": "2 versões (o estado da coleta vive no mais recente; as contratações guardadas têm retenção própria de 400 dias)"
+      },
+      "fixture": "tests/fixtures/raw/pncp_contratacoes/",
+      "pendencias": [
+        "Medir a rodada real (requisições, minutos, pico de memória) nas primeiras execuções da trilha contínua e ajustar `tempo_max_min`, `requisicoes_max` e `memoria_mb`.",
+        "Link do PNCP por contratação: o padrão do endereço da página do edital a partir do número de controle não foi confirmado nos dados (um único caso, que apontava para outra compra); por isso não é montado."
+      ],
+      "etapa": {
+        "args": [
+          "--date",
+          "{date}"
+        ],
+        "tentativas": 1,
+        "espera_s": 0,
+        "memoria_mb": 192,
+        "continua": true,
+        "destinos": [],
+        "aceita_force": true
+      },
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "permitido"
     },
     {
       "id": "prefix_geo",
@@ -11161,7 +11265,7 @@
         {
           "nome": "classificacao",
           "tipo": "dict",
-          "significado": "Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `avaliacao` (medição sobre amostra rotulada por leitura, nula enquanto não houver) e limites.",
+          "significado": "Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `universo` (`contratos`), `avaliacao` (medição sobre amostra de contratos de fornecedores de telecomunicações rotulada por leitura, nula enquanto não houver) e limites.",
           "publicado_em": [
             "contratos → contratos/operadoras.json.gz#classificacao",
             "contratos → contratos/municipios.json.gz#classificacao",
@@ -13331,6 +13435,114 @@
         "municipio_sem_ptt"
       ],
       "limites": "Visão do Route Server: membro bilateral só aparece pelo cadastro. AP não coletou em 2026-10-11.",
+      "pendencias": []
+    },
+    {
+      "id": "licitacoes_abertas",
+      "nome": "Licitações de telecom com recebimento de propostas em aberto",
+      "descricao": "Contratações de telecomunicações publicadas no PNCP com recebimento de propostas até uma data posterior ao instante da coleta, segundo o PNCP nesse instante: órgão, esfera, UF, região e município da unidade compradora, modalidade, classe de serviço inferida do objeto, objeto resumido, valor estimado (quando informado), datas e link do sistema de origem; e o resumo por classe, grupo (telecom e conectividade), UF, região, esfera e modalidade, com a faixa de datas de encerramento. As suspensas saem numa lista à parte; revogadas e anuladas só são contadas. Ordem declarada: encerramento das propostas, crescente. O snapshot leva a cópia imutável (\"o que estava em aberto em D\"); o estado atual, sem data, fica em `cache/licitacoes/abertas_atual.json.gz`, regravado a cada rodada da coleta.",
+      "modulo": "products.licitacoes_abertas.build",
+      "entradas": [
+        {
+          "source": "pncp_contratacoes"
+        },
+        {
+          "source": "curada_contratos_classes"
+        }
+      ],
+      "chaves_de_juncao": [
+        "cnpj",
+        "ibge",
+        "uf"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [
+          "licitacoes/abertas.json.gz"
+        ],
+        "fragmentos": []
+      },
+      "campos": [
+        {
+          "nome": "licitacoes",
+          "tipo": "list",
+          "significado": "Uma linha por contratação de telecomunicações com situação \"Divulgada no PNCP\" e encerramento do recebimento de propostas posterior ao instante da coleta: número de controle do PNCP, ano e sequencial, CNPJ e razão social do órgão, esfera, poder, UF, região, município e código IBGE da unidade, nome da unidade, modalidade (código e nome), modo de disputa, SRP, classe, classes, marcadores, se é de conectividade, objeto resumido (300 caracteres), valor total estimado (ausente = não informado), datas de abertura e de encerramento das propostas, de publicação e de atualização (com o fuso de Brasília), situação, link do sistema de origem, instante da leitura (`lida_em`) e da última vez em que constou na consulta de propostas em aberto (`vista_em_aberto_em`).",
+          "tratamento": "Classe INFERIDA por regra sobre o objeto. Ordem: encerramento das propostas, crescente; empate pelo número de controle. Fica fora a contratação que deixou de constar numa leitura completa da consulta de propostas em aberto da sua fatia. O órgão é pessoa jurídica (razão social e CNPJ como na fonte); a fonte não traz fornecedor.",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#licitacoes"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "suspensas",
+          "tipo": "list",
+          "significado": "Contratações de telecomunicações com situação \"Suspensa\" e encerramento das propostas posterior à coleta (ou sem data), no mesmo formato e na mesma ordem da lista principal.",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#suspensas"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "resumo",
+          "tipo": "dict",
+          "significado": "Totais da lista: licitações, de conectividade, com e sem valor estimado e a soma dos valores informados; por grupo (telecom e conectividade), por classe principal, UF, região, esfera e modalidade; marcadores; primeira e última data de encerramento; e o que ficou fora da lista (suspensas, revogadas, anuladas, encerramento já passado, sem data de encerramento e ausentes da consulta), contado entre as de encerramento nos 30 dias anteriores à coleta ou depois.",
+          "tratamento": "Soma de valor só sobre as licitações com valor informado, com a contagem ao lado; valor ausente não é zero.",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#resumo"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "cobertura",
+          "tipo": "dict",
+          "significado": "O que a coleta leu: fatias da consulta de propostas em aberto (modalidade e UF, ou BR), quantas lidas e sem leitura, a leitura mais antiga e a mais recente, a idade de cada fatia em horas e os registros na fonte; contratações em aberto lidas nas fatias, de telecom, fora de telecom e sem objeto; dias de publicação completos e pendentes por modalidade; a rodada (início, fim, requisições, segundos, motivo da parada) e o horizonte da consulta.",
+          "tratamento": "Ausência de leitura não é ausência de licitação: fatia sem leitura ou antiga é declarada.",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#cobertura"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "coletado_em / referencia",
+          "tipo": "str",
+          "significado": "Instante (UTC) do fim da rodada de coleta que gerou o documento, e o instante de referência da seleção (o mesmo, salvo quando o estado atual é montado à mão com outra referência).",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#coletado_em",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#referencia"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "classificacao",
+          "tipo": "dict",
+          "significado": "O bloco do classificador por regras (`core.contratos_classes`): natureza inferida, versão do método, rótulos das classes e marcadores, grupo de conectividade, `universo` (`editais`) e a medição de precisão e revocação no gabarito de editais do PNCP (amostra estratificada, com a estimativa ponderada pela população dos estratos), e os limites. A publicação reclassifica cada registro do normalizado com a versão corrente do método.",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#classificacao"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "metodo / limites / aviso / ordem / natureza / fonte / licenca / regioes / snapshot_date / generated_at",
+          "tipo": "dict / list / str",
+          "significado": "O método em texto, os limites (situação muda em horas, sem filtro de texto na fonte, classe por regra que erra, valor ausente não é zero, município do órgão, o PNCP só tem o que foi publicado nele, horizonte da consulta), o aviso, a regra de ordenação, o rótulo de natureza, a fonte e a licença, as regiões, a data do snapshot e o instante da montagem.",
+          "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#metodo",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#limites",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#aviso",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#ordem",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#natureza",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#fonte",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#licenca",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#regioes",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#snapshot_date",
+            "licitacoes_abertas → licitacoes/abertas.json.gz#generated_at"
+          ],
+          "sensivel": false
+        }
+      ],
+      "cenarios_de_teste": [],
+      "limites": "A situação muda em horas e cada fatia da consulta tem a própria idade; só o que foi publicado no PNCP; sem filtro de texto na fonte, a seleção de telecom é feita por regra e erra; valor estimado ausente não é zero; o município é o da unidade compradora; licitação com encerramento além do horizonte da consulta só aparece se a leitura por publicação a alcançou. Lista de dados da fonte, sem juízo de valor e sem recomendação.",
       "pendencias": []
     },
     {
@@ -17586,7 +17798,7 @@
     {
       "id": "sites_cnpj",
       "nome": "CNPJ publicado na página inicial dos sites das empresas e redirecionamento de domínio",
-      "ordem": -140,
+      "ordem": -141,
       "runner": "worker",
       "modulo": "sources.sites_cnpj.collect",
       "args": [
@@ -17616,7 +17828,7 @@
     {
       "id": "siasg_contratos",
       "nome": "Compras.gov.br (Lei 14.133) — resultados de itens por fornecedor de telecom, em rodízio",
-      "ordem": -139,
+      "ordem": -140,
       "runner": "worker",
       "modulo": "sources.siasg_contratos.collect",
       "args": [
@@ -17647,7 +17859,7 @@
     {
       "id": "receita_cnpj",
       "nome": "Cadastro das empresas de telecom (dados abertos do CNPJ — Receita Federal)",
-      "ordem": -138,
+      "ordem": -139,
       "runner": "worker",
       "modulo": "sources.receita_cnpj.collect",
       "args": [
@@ -17677,7 +17889,7 @@
     {
       "id": "rdap_dominios",
       "nome": "Titular dos domínios .br corporativos no RDAP do Registro.br (CNPJ)",
-      "ordem": -137,
+      "ordem": -138,
       "runner": "worker",
       "modulo": "sources.rdap_dominios.collect",
       "args": [
@@ -17707,7 +17919,7 @@
     {
       "id": "rdap_contatos",
       "nome": "Contatos dos ASNs do Brasil no RDAP do Registro.br (administrativo e abuso)",
-      "ordem": -136,
+      "ordem": -137,
       "runner": "worker",
       "modulo": "sources.rdap_contatos.collect",
       "args": [
@@ -17733,6 +17945,37 @@
       "destinos": [],
       "aceita_force": true,
       "descricao": "Etapa declarada em catalog/sources/rdap_contatos.yaml."
+    },
+    {
+      "id": "pncp_contratacoes",
+      "nome": "PNCP — contratações de telecom publicadas e com recebimento de propostas em aberto (trilha contínua)",
+      "ordem": -136,
+      "runner": "worker",
+      "modulo": "sources.pncp_contratacoes.collect",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [
+        "pncp_contratacoes"
+      ],
+      "produtos": [],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 0,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": false,
+      "memoria_mb": 192,
+      "continua": true,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Etapa declarada em catalog/sources/pncp_contratacoes.yaml."
     },
     {
       "id": "peeringdb_fac",
@@ -19603,6 +19846,7 @@
         "influencia_ptt",
         "adesao_ptt",
         "contratos_servicos",
+        "licitacoes_abertas",
         "precos_servicos",
         "bloqueios",
         "radar",
@@ -20681,6 +20925,40 @@
       "destinos": [],
       "aceita_force": true,
       "descricao": "Passo do build do snapshot: por PTT do IX.br, a que distância estão os grupos econômicos das operadoras com acessos de banda larga fixa que têm sessão própria (vizinho direto do route server) e quantos grupos há a cada distância sem sessão ali (com prefixo por terceiros, com sessão em outro PTT ou em nenhum). Só contagens medidas, sem estimar adesão; parâmetros fixos em config/adesao_ptt.yaml."
+    },
+    {
+      "id": "licitacoes_abertas",
+      "nome": "Licitações de telecom com recebimento de propostas em aberto (PNCP)",
+      "ordem": -42,
+      "runner": "worker",
+      "modulo": "products.licitacoes_abertas.build",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [],
+      "produtos": [
+        "licitacoes_abertas"
+      ],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [
+        "pncp_contratacoes"
+      ],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": true,
+      "replay_se_publicado": "licitacoes/abertas.json.gz",
+      "memoria_mb": 128,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Passo do build do snapshot: a cópia imutável das licitações de telecom com recebimento de propostas em aberto, \"o que estava em aberto em D\", montada (`core.licitacoes_abertas`) do normalizado de `pncp_contratacoes` que o pipeline restaura do armazém, com o instante de referência da coleta e não o da montagem. O estado atual, sem data, é gravado pelo próprio coletor no fim de cada rodada da trilha contínua em `cache/licitacoes/abertas_atual.json.gz` (`--atual` o regrava à mão). Sem o normalizado não gera nada."
     },
     {
       "id": "contratos_servicos",

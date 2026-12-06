@@ -92,6 +92,7 @@
  "/api/v1/ixps/{code}/potential",
  "/api/v1/ixps/{code}/rejeicoes",
  "/api/v1/ixps/{code}/route-servers",
+ "/api/v1/licitacoes/abertas",
  "/api/v1/map/asns",
  "/api/v1/map/erbs",
  "/api/v1/map/pix",

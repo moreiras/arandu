@@ -15,7 +15,7 @@ from arandu.runner import FakeRunner
 from core.catalog.loader import load_catalog, ordem_de_execucao
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTINUAS = ["ixbr_alice", "ixbr_alice_rotas", "rdap_contatos", "rdap_dominios", "sites_cnpj"]
+CONTINUAS = ["ixbr_alice", "ixbr_alice_rotas", "rdap_contatos", "rdap_dominios", "sites_cnpj", "pncp_contratacoes"]
 
 
 @pytest.fixture(autouse=True)

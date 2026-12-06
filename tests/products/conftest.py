@@ -108,6 +108,10 @@ def run_pipeline(base, date, monkeypatch):
     from products.contratos_servicos import build as contratos_servicos
 
     contratos_servicos.publicar_contratos_servicos(base, date, log)    # contratos de telecom por classe, UF e esfera (depois do SICI, dos grupos e dos documentos de ASN)
+    from products.licitacoes_abertas import build as licitacoes_abertas
+
+    licitacoes_abertas.publicar_licitacoes_abertas(base, date, log)    # licitações de telecom com propostas em aberto (só o normalizado do PNCP)
+    licitacoes_abertas.regravar_atual(base, log)                       # estado atual em `cache/` (dentro do DATA_DIR sintético), como o coletor faz a cada rodada
     from products.precos_servicos import build as precos_servicos
 
     precos_servicos.publicar_precos_servicos(base, date, log)          # preço homologado por Mbps (depois de `contratos`, de onde vêm os nomes)

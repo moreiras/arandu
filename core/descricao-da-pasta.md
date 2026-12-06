@@ -56,7 +56,9 @@ Formato de arquivo e recorte de cada fonte, compartilhados pelo coletor (`source
 | `financiamento.py` | BNDES e sanções da CGU (CEIS e CNEP). |
 | `receita_cnpj.py` | Dados abertos do CNPJ da Receita Federal. |
 | `siasg.py` | Contratos públicos (Compras.gov.br). |
-| `contratos_classes.py` | Classificação por regras do objeto das contratações públicas (`config/contratos_classes.yaml`): classe, classes e marcadores. |
+| `contratos_classes.py` | Classificação por regras do objeto das contratações públicas (`config/contratos_classes.yaml`): classe, classes e marcadores; medição por universo (contratos do Compras.gov.br, editais do PNCP). |
+| `pncp.py` | PNCP (API de consulta): constantes, domínios (modalidade, esfera, poder, situação) e o registro de lista branca de uma contratação. |
+| `licitacoes_abertas.py` | Documento das licitações de telecom com propostas em aberto, montado do normalizado de `pncp_contratacoes`; usado pelo coletor (estado atual em `cache/`) e pelo produto (snapshot). |
 | `siasg_precos.py` | Preços homologados do módulo de pesquisa de preço do Compras.gov.br: parâmetros (`config/siasg_precos.yaml`), lista branca do item, `idCompra` e modalidade. |
 | `precos_servicos.py` | Extração por regras do preço por Mbps por mês de um item de compra (`config/precos_servicos.yaml`): capacidade, papel da quantidade, mensalidade, classe e motivo do descarte. |
 | `ipv4_listas.py`, `listas_numeracao.py`, `ipv4_eventos.py` | Listas de numeração do Registro.br e do LACNIC (transferências, recuperação, `delegated-extended`) e o diff diário em eventos do IPv4. |

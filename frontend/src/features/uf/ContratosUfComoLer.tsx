@@ -51,7 +51,7 @@ export function ComoLerContratosUf({ d }: { d: ContratosUf }) {
             <ul className="list-disc space-y-0.5 pl-5">
               <li>Separar telecom de fora de telecom: precisão de {pct(a.telecom.precisao)} e revocação de {pct(a.telecom.revocacao)}.</li>
               <li>Marcar conectividade: precisão de {pct(a.conectividade.precisao)} e revocação de {pct(a.conectividade.revocacao)}.</li>
-              <li>Acertar a classe fina: acurácia de {pct(a.acuracia_classe)}.</li>
+              {a.acuracia_classe != null && <li>Acertar a classe fina: acurácia de {pct(a.acuracia_classe)}.</li>}
             </ul>
             <p>Precisão é a parte das contratações marcadas que de fato pertencem ao recorte. Revocação é a parte das contratações do recorte que a regra encontrou.</p>
             {semMedida.length > 0 && <p>Sem medida, por falta de exemplos na amostra: {semMedida.join('; ')}.</p>}

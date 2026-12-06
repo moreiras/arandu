@@ -59,7 +59,7 @@ def config() -> dict:
     cfg["_marcadores"] = {k: _rx(v) for k, v in cfg["marcadores"].items()}
     cfg["_int"] = {"contexto": _rx(i["contexto"]), "dedicada_propria": _rx(i["dedicada_propria"]), "dedicada_contextual": _rx(i["dedicada_contextual"]),
                    "perto_de": re.compile(r"\b(" + "|".join(i["dedicada_perto_de"]) + r")\b"), "banda_larga": _rx(i["banda_larga"]), "separador": re.compile(i["separador"]),
-                   "janela": int(i["janela_contradicao"])}
+                   "janela": int(i["janela_contradicao"]), "negacao": re.compile(i["negacao"])}
     cfg["_conectividade"] = frozenset(cfg["conectividade"])
     return cfg
 
@@ -88,7 +88,7 @@ def _internet(cfg: dict, texto: str, marcadores: list[str]) -> dict[str, int]:
                 ded.append(m)
         if "bgp_as" in marcadores and ctx:
             ded.append(ctx[0])
-    ded.sort(key=lambda m: m.start())
+    ded = sorted((m for m in ded if not c["negacao"].search(texto[max(0, m.start() - 6):m.start()])), key=lambda m: m.start())
     if not (ctx or bl or ded):
         return {}
     if ded and bl:
@@ -187,8 +187,19 @@ def eh_conectividade(classes) -> bool:
     return any(c in g for c in classes or [])
 
 
-def metadados() -> dict:
-    """Bloco `classificacao` dos arquivos publicados."""
+#: universos medidos em `avaliacao` do config: contratos de fornecedores de telecom (Compras.gov.br) e editais de todo tipo (PNCP)
+UNIVERSOS = ("contratos", "editais")
+
+
+def avaliacao(universo: str = "contratos") -> Optional[dict]:
+    """Medição do método no universo pedido (o gabarito e a metade de teste de cada um diferem; ver `config/contratos_classes.yaml`)."""
+    if universo not in UNIVERSOS:
+        raise ValueError(f"universo desconhecido: {universo}")
+    return (config().get("avaliacao") or {}).get(universo)
+
+
+def metadados(universo: str = "contratos") -> dict:
+    """Bloco `classificacao` dos arquivos publicados, com a medição do universo do produto (`contratos` ou `editais`)."""
     cfg = config()
     return {"natureza": "inferido", "metodo": "regras sobre o objeto da contratação", "metodo_versao": metodo_versao(), "classes": rotulos_classes(), "marcadores": rotulos_marcadores(),
-            "conectividade": grupo_conectividade(), "avaliacao": cfg.get("avaliacao"), "limites": " ".join(str(cfg["limites"]).split())}
+            "conectividade": grupo_conectividade(), "universo": universo, "avaliacao": avaliacao(universo), "limites": " ".join(str(cfg["limites"]).split())}

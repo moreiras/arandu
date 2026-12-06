@@ -81,10 +81,10 @@ beforeEach(() => {
 
 describe('registro de blocos de município e UF', () => {
   it('município: painel → mercado fixo → mercado móvel → rede → infraestrutura', () => {
-    expect(blocosDe('municipio').map((b) => b.id)).toEqual(['painel', 'penetracao', 'semelhantes', 'mercado-fixo', 'mercado-grupos', 'serie-mercado', 'indicadores', 'mercado-movel', 'estacoes-smp', 'quem-atende', 'fust', 'qualidade', 'reclamacoes', 'consumidor', 'contratos', 'rede-territorio', 'rede', 'regiao-provedores', 'regiao-ptts', 'regiao-transito', 'regiao-carregadores', 'regiao-prontidao', 'infraestrutura'])
+    expect(blocosDe('municipio').map((b) => b.id)).toEqual(['painel', 'penetracao', 'semelhantes', 'mercado-fixo', 'mercado-grupos', 'serie-mercado', 'indicadores', 'mercado-movel', 'estacoes-smp', 'quem-atende', 'fust', 'qualidade', 'reclamacoes', 'consumidor', 'contratos', 'licitacoes-abertas', 'rede-territorio', 'rede', 'regiao-provedores', 'regiao-ptts', 'regiao-transito', 'regiao-carregadores', 'regiao-prontidao', 'infraestrutura'])
   })
   it('UF: síntese → painel → PTTs → municípios → sem PTT → operadoras → linha do tempo', () => {
-    expect(blocosDe('uf').map((b) => b.id)).toEqual(['painel', 'sintese', 'mapa-municipios', 'posicao', 'penetracao', 'tic-domicilios', 'demanda-oferta', 'estacoes-smp', 'fust', 'empresas-telecom', 'contratos-uf', 'declaracao-sici', 'qualidade', 'reclamacoes', 'usuarios-sede', 'consumidor', 'prontidao', 'rede-territorio', 'transito', 'radar', 'exposicao', 'ptts', 'mercado-grupos', 'municipios', 'sem-ptt', 'operadoras', 'linha-do-tempo'])
+    expect(blocosDe('uf').map((b) => b.id)).toEqual(['painel', 'sintese', 'mapa-municipios', 'posicao', 'penetracao', 'tic-domicilios', 'demanda-oferta', 'estacoes-smp', 'fust', 'empresas-telecom', 'contratos-uf', 'licitacoes-abertas-uf', 'declaracao-sici', 'qualidade', 'reclamacoes', 'usuarios-sede', 'consumidor', 'prontidao', 'rede-territorio', 'transito', 'radar', 'exposicao', 'ptts', 'mercado-grupos', 'municipios', 'sem-ptt', 'operadoras', 'linha-do-tempo'])
   })
 })
 

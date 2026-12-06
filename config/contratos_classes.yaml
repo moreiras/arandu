@@ -1,34 +1,59 @@
-# Classificação por regras do objeto das contratações públicas (fonte `siasg_contratos`, produto `contratos`).
+# Classificação por regras do objeto das contratações públicas: contratos do Compras.gov.br (`siasg_contratos`, produtos `contratos`, `contratos_servicos` e
+# `precos_servicos`) e editais do PNCP (`pncp_contratacoes`, produto `licitacoes_abertas`). Só conta o SERVIÇO de telecomunicações contratado: compra de
+# equipamento, software ou SaaS, rede local e termos ambíguos (rede, chip, celular, satélite, data center, nuvem, internet) fora desse contexto ficam fora.
 # Lida uma vez por `core/contratos_classes.py`. Texto casado: minúsculas e sem acento. Mudança aqui muda a série e sobe `metodo_versao`.
-metodo_versao: 1
+metodo_versao: 2
 
-# Medição do método na metade de teste da amostra rotulada (`tests/fixtures/classificacao_contratos/teste.json`), que não orientou as regras.
-# Regrave com `python scripts/avaliar_classes_contratos.py tests/fixtures/classificacao_contratos/teste.json` ao mudar as regras e o `metodo_versao`.
+# Medição do método em dois universos, cada um na metade de teste do seu gabarito (que não orientou as regras). `core.contratos_classes.metadados(universo)` publica a do
+# universo do produto: `contratos` (contratos, contratos_servicos, precos_servicos) e `editais` (licitacoes_abertas). Ao mudar as regras e o `metodo_versao`, regrave com
+# `python scripts/avaliar_classes_contratos.py tests/fixtures/classificacao_contratos/teste.json` e `python scripts/avaliar_classes_editais.py tests/fixtures/classificacao_editais/teste.json`.
 avaliacao:
-  medida_em: "2026-12-05"
-  amostra: "149 objetos de contratações do Compras.gov.br (103 sorteados e 46 escolhidos por termos de classes raras), rotulados por leitura por modelo de linguagem, sem revisão humana"
-  n: 149
-  n_aleatorio: 103
-  acuracia_classe: 0.852
-  acuracia_classe_aleatorio: 0.874
-  acuracia_4_niveis: 0.906
-  acuracia_4_niveis_aleatorio: 0.913
-  telecom: {precisao: 0.975, revocacao: 0.967}
-  conectividade: {precisao: 0.956, revocacao: 0.942}
-  por_classe:            # precisão, revocação e número de objetos da classe no gabarito
-    banda_larga: {precisao: 1.0, revocacao: 0.875, n: 16}
-    fora_telecom: {precisao: 0.862, revocacao: 0.893, n: 28}
-    internet_dedicada: {precisao: 1.0, revocacao: 0.688, n: 16}
-    internet_nao_especificada: {precisao: 0.818, revocacao: 0.947, n: 19}
-    nuvem_datacenter: {precisao: 0.571, revocacao: 0.8, n: 5}
-    outros_telecom: {precisao: 0.5, revocacao: 0.5, n: 6}
-    satelite: {precisao: 1.0, revocacao: 1.0, n: 9}
-    telefonia_fixa: {precisao: 0.96, revocacao: 0.96, n: 25}
-    telefonia_movel: {precisao: 1.0, revocacao: 0.846, n: 13}
-    transporte_l2: {precisao: 0.417, revocacao: 0.556, n: 9}
-    tv: {precisao: 1.0, revocacao: 1.0, n: 3}
-  sem_medida: [transito_ip, seguranca_ddos]     # nenhum objeto dessas classes na metade de teste
-  leitura: "A separação entre telecom e fora de telecom e a marca de conectividade erram em cerca de 1 objeto a cada 20. A classe fina erra mais, em especial transporte de dados e redes privadas, outros serviços de telecomunicações e nuvem e datacenter, em que cerca de metade das atribuições não confere com a leitura. A amostra é pequena: cada número por classe tem margem larga."
+  contratos:
+    universo: "contratos de fornecedores de telecomunicações no Compras.gov.br"
+    medida_em: "2026-12-06"
+    amostra: "149 objetos de contratações do Compras.gov.br (103 sorteados e 46 escolhidos por termos de classes raras), rotulados por leitura por modelo de linguagem, sem revisão humana"
+    rotulagem: "leitura por modelo de linguagem, sem revisão humana"
+    n: 149
+    n_aleatorio: 103
+    acuracia_classe: 0.879
+    acuracia_classe_aleatorio: 0.883
+    acuracia_4_niveis: 0.926
+    acuracia_4_niveis_aleatorio: 0.913
+    telecom: {precisao: 1.0, revocacao: 0.967}
+    conectividade: {precisao: 0.956, revocacao: 0.942}
+    por_classe:            # precisão, revocação e número de objetos da classe no gabarito
+      banda_larga: {precisao: 1.0, revocacao: 0.875, n: 16}
+      fora_telecom: {precisao: 0.875, revocacao: 1.0, n: 28}
+      internet_dedicada: {precisao: 1.0, revocacao: 0.75, n: 16}
+      internet_nao_especificada: {precisao: 0.818, revocacao: 0.947, n: 19}
+      nuvem_datacenter: {precisao: 1.0, revocacao: 0.8, n: 5}
+      outros_telecom: {precisao: 0.429, revocacao: 0.5, n: 6}
+      satelite: {precisao: 1.0, revocacao: 1.0, n: 9}
+      telefonia_fixa: {precisao: 1.0, revocacao: 0.96, n: 25}
+      telefonia_movel: {precisao: 1.0, revocacao: 0.846, n: 13}
+      transporte_l2: {precisao: 0.455, revocacao: 0.556, n: 9}
+      tv: {precisao: 1.0, revocacao: 1.0, n: 3}
+    sem_medida: [transito_ip, seguranca_ddos]     # nenhum objeto dessas classes na metade de teste
+    leitura: "Entre contratos de fornecedores de telecomunicações, a separação entre telecom e fora de telecom e a marca de conectividade erram em cerca de 1 objeto a cada 20. A classe fina erra mais, em especial transporte de dados e redes privadas e outros serviços de telecomunicações, em que cerca de metade das atribuições não confere com a leitura. A amostra é pequena: cada número por classe tem margem larga."
+  editais:
+    universo: "editais de todo tipo publicados no PNCP (licitações e contratações diretas de qualquer objeto)"
+    medida_em: "2026-12-06"
+    amostra: "203 objetos de editais do PNCP numa amostra estratificada: 55 do censo do que a regra da versão 1 marcava como telecom, 73 sorteados entre os que têm termo vizinho de telecom e 75 sorteados do resto; rotulados por leitura por modelo de linguagem, sem revisão humana"
+    rotulagem: "leitura por modelo de linguagem, sem revisão humana"
+    n: 203
+    estratos:              # população no universo de 2.751 editais, objetos na amostra, telecom no gabarito, falsos positivos e falsos negativos da regra
+      previsto_telecom: {populacao: 111, n: 55, gabarito_telecom: 25, falsos_positivos: 7, falsos_negativos: 0}
+      vizinho: {populacao: 235, n: 73, gabarito_telecom: 1, falsos_positivos: 0, falsos_negativos: 1}
+      aleatorio: {populacao: 2405, n: 75, gabarito_telecom: 0, falsos_positivos: 0, falsos_negativos: 0}
+    telecom: {precisao: 0.781, revocacao: 0.962}
+    conectividade: {precisao: 0.923, revocacao: 0.923}
+    acuracia_classe_telecom: 0.885     # classe principal certa entre os objetos que o gabarito diz de telecom
+    n_telecom: 26
+    ponderada:             # estimativa para o universo: cada objeto do estrato pesa população/amostra do estrato
+      telecom: {precisao: 0.781, taxa_falso_negativo: 0.06}
+      conectividade: {precisao: 0.923, taxa_falso_negativo: 0.077}
+      conta: "peso = população/amostra: previsto_telecom 111/55 = 2,018; vizinho 235/73 = 3,219; aleatório 2.405/75 = 32,067. Telecom: VP = 25×2,018 = 50,5; FP = 7×2,018 = 14,1; FN = 1×3,219 = 3,2; precisão = 50,5/(50,5+14,1) = 78,1%; falso negativo = 3,2/(50,5+3,2) = 6,0%."
+    leitura: "Entre editais de todo tipo, cerca de 1 em cada 5 licitações que a regra marca como de telecomunicações não é, pela leitura (antes da versão 2, mais da metade). A amostra é estratificada, enriquecida com os objetos que a regra antiga marcava e com termos vizinhos: as medidas brutas não são a taxa na população, e a estimativa ponderada depende de poucos objetos (um falso negativo no estrato vizinho vale 3,2 editais), com margem larga."
 
 # Uma contratação é de conectividade se alguma de suas `classes` está neste grupo.
 conectividade: [internet_dedicada, banda_larga, internet_nao_especificada, transporte_l2, transito_ip, satelite]
@@ -72,22 +97,37 @@ exclusoes:
   - {nome: garantia de equipamento, padrao: '\b(extensao d[ae] )?garantia (e suporte|estendida|tecnica|dos? equipamentos|da solucao)\b[^.]*'}
   - {nome: sistema ou licença de software, padrao: '\b(desenvolvimento e sustentacao de sistemas|sustentacao de sistemas|fabrica de software|licenciamento (perpetuo|de uso)|licenca de uso)\b[^.]*'}
   - {nome: compra de equipamento, padrao: '\b(aquisicao|compra) d[eoa]s? (equipamentos?|switch\w*|roteadores?|computadores?|notebooks?|cameras?|estacoes|monitores?|impressoras?|nobreaks?|aparelhos?|smartphones?|celulares?|tablets?|antenas?|radios?)\b[^.]*'}
+  # Editais de todo tipo (PNCP): compra de bem sem serviço nenhum no objeto fica fora, ainda que o bem cite Wi-Fi, GPS, chip ou celular.
+  - {nome: compra sem serviço, padrao: '^\W*(?:\[[^\]]*\]\W*)?(?:registro de precos?\b[^.;]{0,60}?)?(?:aquisicao|compra)\b(?![\s\S]*\b(servicos?|prestacao|assinaturas?|locacao|links?|planos?|franquias?|linhas?|acessos?|telefonia|internet)\b)[\s\S]*'}
+  - {nome: cartão com chip, padrao: '\bcart(?:ao|oes)\b(?! sim\b)[^.;]{0,60}?\b(?P<x>chips?)\b|\b(?P<y>chips?) (de seguranca|e(/ou)? tarja)\b'}
+  - {nome: celular que não é telefone, padrao: '\b(galerias?|concreto|blocos?|caixas?|aduelas?|carregamento|carregadores?|carregar|estrutura) (\w+ )?celular\w*'}
+  - {nome: estudo com dados de telefonia, padrao: '\bdados (anonimizados|agregados|de deslocamento|de localizacao)\b[^.;]{0,40}\btelefonia (movel|celular)\b'}
+  - {nome: telemarketing e central de atendimento, padrao: '\b(telemarketing|teleatendimento|call ?center)\b[\s\S]*'}
+  - {nome: envio de mensagens, padrao: '\b(e-?mail marketing|mensageria eletronica|envio (massivo )?de (mensagens|e-?mails|sms))\b[\s\S]*'}
+  - {nome: navegação e imagem por satélite, padrao: '\b(posicionamento|navegacao|navegadores?|localizacao|rastreamento|imagens?|sensoriamento|georreferenciamento)\b(?:(?!internet|dados|links?\b|comunicac|telefon)[^.;]){0,40}\bsatelit\w*|\bsatelit\w* \(?(gps|gnss)\b|\bgps\b'}
+  - {nome: sistema acessado pela Internet, padrao: '\b(via|pela|atraves da|por meio da) (rede mundial de computadores|internet)\b|\b(plataformas?|sistemas?|softwares?|portal|sites?|aplicativos?|aplicac\w+|navegador\w*)( \w+){0,3} (na|da|de|via|pela) internet\b'}
+  - {nome: infraestrutura física de data center, padrao: '\b(manutencao|climatizacao|ar condicionado|refrigeracao|eletric\w*|nobreaks?|grupos? geradores?|predial|cabeamento|piso elevado|incendio|obras?|reforma)\b[^.;]{0,60}\bdata ?cent(er|re)s?\b'}
+  - {nome: edição de software com nome de data center, padrao: '\b(windows )?server data ?cent(er|re)\b|\bedicao data ?cent(er|re)\b'}
+  - {nome: fornecimento de aparelho, padrao: '\b(fornecimento|aquisicao|compra|entrega) de (\d+ )?(\([^)]*\) )?(aparelhos?|telefones?|headsets?|smartphones?|celulares?|rádios?|radios?|pontos de acesso|access points?|switch\w*|roteadores?)\b(?:(?!servicos?|linhas?|planos?|comodato|locacao|acessos?|chips?)[^.;])*'}
+  - {nome: manutenção de rede local, padrao: '\b(manutencao|suporte tecnico|gerenciamento)\b[^.;]{0,120}\b(rede local|lan|cabeamento estruturado|pontos de rede)\b[^.]*'}
 
 # Regras em ordem. `consome`: o trecho casado sai do texto para as regras seguintes. `absorve`: classes que a regra tira do resultado.
 # A regra `internet` é tratada à parte (ver `internet:`).
 estagios:
   - {classe: satelite, nome: satélite composto, consome: true, absorve: [internet_dedicada, banda_larga, internet_nao_especificada, telefonia_fixa, telefonia_movel],
      padroes: ['\b(internet|comunicacao|comunicacoes|telecomunicacao|telecomunicacoes|conectividade|dados|telefonia|link|links)\W+(?:\w+\W+){0,3}satelit\w*', '\bstarlink\b', '\bvsat\b']}
+  - {classe: telefonia_fixa, nome: locação de central telefônica, consome: true,
+     padroes: ['\b(locacao|fornecimento|prestacao de servicos?)\b[^.;]{0,40}?\b(pabx|pbx|central telefonica|centrais telefonicas|sistema de telefonia)\b']}
   - {classe: outros_telecom, nome: manutenção de rede e telefonia, consome: true,
-     padroes: ['\b(reparo|reparos|manutencao|assistencia tecnica|conserto)\b[^.;]{0,80}?\b(pabx|pbx|central telefonica|sistema de telefonia|telefonia)\b',
+     padroes: ['\b(reparo|reparos|manutencao|assistencia tecnica|conserto|recomposicao)\b[^.;]{0,120}?\b(pabx|pbx|central telefonica|centrais telefonicas|sistema de telefonia|telefonia|cabeamento telefonico)\b[^.;]*',
                '\bfaturas? d[aeo]s? (telefonica|vivo|claro|oi|tim|embratel|algar)\b']}
   - {classe: outros_telecom, nome: manutenção de rede,
-     padroes: ['\b(reparo|reparos|manutencao|assistencia tecnica|conserto)\b[^.;]{0,80}?\b(antenas?|radios?|rede|redes|cabeamento|fibra|enlace|roteador\w*)\b']}
+     padroes: ['\b(reparo|reparos|manutencao|assistencia tecnica|conserto)\b[^.;]{0,80}?\b(antenas?|radios?|radiocomunicacao|redes? (de )?(telecomunicac\w+|fibra\w*|optica|radio\w*|telefon\w*)|fibra (otica|optica)|enlaces?)\b']}
   - {classe: telefonia_movel, consome: true,
      padroes: ['\btelefonia (movel|celular)\b', '\bsmp\b', '\bservico movel pessoal\b', '\bchips?\b', '\bsim ?cards?\b', '\besim\b', '\bdados moveis\b', '\binternet movel\b',
                '\blinhas? (avulsas? )?(de dados |telefonicas )?(moveis|celulares|para tablets?)\b', '\bconectividade movel\b', '\bcelulares?\b', '\bsmartphones?\b', '\bdados patrocinados\b', '\b[345]g\b', '\bfixa? e movel\b', '\bfixo e movel\b']}
   - {classe: telefonia_fixa, consome: true,
-     padroes: ['\bstfc\b', '\bservico telefonico fixo\b', '\btelefonia fixa\b', '\btelefone fixo\b', '\bfixo comutado\b', '\bvoip\b', '\bvoz sobre ip\b', '\btronco\w*', '\bentroncamento\b', '\b0800\b',
+     padroes: ['\bstfc\b', '\bservico telefonico fixo\b', '\btelefonia fixa\b', '\btelefone fixo\b', '\bfixo comutado\b', '\bvoip\b', '\bvoz sobre ip\b', '\b(entroncamentos?|troncos?) (sip|e1|digita\w*|analogic\w*|telefonic\w*|de (voz|ramais|linhas|telefonia))\b', '\b0800\b',
                '\bpabx\b', '\bpbx\b', '\bcentral telefonica\b', '\blinhas? (telefonicas?|analogicas?|digitais)\b', '\bramais\b', '\bligacoes (locais|telefonicas|ilimitadas|nacionais|de longa distancia)\b',
                '\btelefonia\b', '\btelefonicos?\b', '\btelefones?\b', '\bpcm\b', '\brede unica de voz\b', '\bsip trunk\b', '\bservico de voz\b']}
   - {interno: internet}
@@ -95,18 +135,20 @@ estagios:
      padroes: ['\btransito ip\b', '\bip transit\b', '\btransito de (trafego|dados|internet|ip)\b', '\bservico de transito (de )?(internet|ip|dados)\b']}
   - {classe: transporte_l2,
      padroes: ['\bponto[ -]a[ -]ponto\b', '\blan[ -]to[ -]lan\b', '\bclear ?channel\b', '\bcircuitos? (de dados|dedicados?)\b', '\bmpls\b', '\bvpn\b', '\bwan\b', '\bsd-?wan\b', '\brede metropolitana\b', '\bmetro ?ethernet\b',
-               '\bfibras? apagadas?\b', '\bfibra escura\b', '\benlaces?\b', '\btransporte de dados\b', '\bcomunicacao de dados\b(?!\s+(dedicad\w+\s+)?(de |a |para |da )?(internet|banda larga))', '\brede corporativa\b', '\bintranet\b', '\brede privada\b', '\bepl\b',
+               '\bfibras? apagadas?\b', '\bfibra escura\b', '\benlaces?\b', '\btransporte de dados\b', '\bcomunicacao de dados\b(?![^.;]{0,80}\b(internet|banda larga)\b)', '\brede corporativa\b', '\bintranet\b', '\brede privada\b', '\bepl\b',
                '\bethernet private\b', '\brede fixa dedicada\b', '\bcomunicacao entre (as |os )?(unidades|sedes|predios|filiais|agencias)\b',
                '\binterligacao (de|entre|das|dos|da|do)\b[^.;]{0,40}\b(unidades?|sedes?|predios?|campus|filiais|agencias|ambientes?|cameras?|redes?)\b', '\binterligar\b[^.;]{0,40}\b(unidades?|sedes?|predios?|campus|filiais|agencias)\b']}
   - {classe: seguranca_ddos, marcadores: [anti_ddos],
      padroes: ['\bddos\b', '\bmitigacao de ataques\b', '\bprotecao de borda\b', '\bwaf\b', '\bseguranca de rede\b', '\bfirewall (como servico|gerenciado)\b']}
   - {classe: nuvem_datacenter,
-     padroes: ['\bnuvem\b', '\bcloud\b', '\bmulticloud\b', '\bmultinuvem\b', '\bdata ?cent(er|re)s?\b', '\bcolocation\b', '\bhospedagem de (servidores|sites|dados|sistemas)\b']}
+     padroes: ['\bcomputacao em nuvem\b', '\bnuvem (publica|privada|hibrida|de governo|governamental)\b', '\bservicos? (de|em) nuvem\b', '\binfraestrutura (de \w+ )?(em nuvem|como servico)\b', '\biaas\b',
+               '\binfrastructure as a service\b', '\bcloud (computing|services?|broker\w*|publica)\b', '\bmulti ?cloud\b', '\bmultinuvem\b', '\bcolocation\b', '\bhospedagem de (servidores|sites|dados|sistemas)\b',
+               '\b(locacao|hospedagem|servicos?|uso|espaco)( \w+){0,5} (de |em |no )?data ?cent(er|re)s?\b(?! (em|na|no) )', '\bdata ?cent(er|re)s? (em container|como servico|externo)\b']}
   - {classe: tv,
      padroes: ['\btv (por|a) (assinatura|cabo)\b', '\btelevisao (por|a) (assinatura|cabo)\b', '\bacesso a tv\b', '\bseac\b', '\biptv\b', '\btv digital por assinatura\b']}
   - {classe: satelite, nome: satélite simples, padroes: ['\bsatelit\w*', '\bvsat\b']}
   - {classe: outros_telecom,
-     padroes: ['\brede interna\b', '\bcabeamento\b', '\bwi-?fi\b', '\brede sem fio\b', '\blancamento de (cabos? de )?fibra\b', '\bradiocomunicacao\b', '\bradio ?enlace\b', '\bcabo de fibra\b', '\bservicos? de telecomunicacoes?\b']}
+     padroes: ['\blancamento de (cabos? de )?fibra\b', '\bradiocomunicacao\b', '\bradio ?enlace\b', '\bcabo de fibra\b', '\bservicos? de telecomunicacoes?\b']}
 
 # Só valem se nada mais casou: termos genéricos de rede e telecomunicações.
 reserva_outros_telecom: ['\bfibra (otica|optica)\b', '\bscm\b', '\bcomunicacao multimidia\b', '\btelecomunicacoes?\b', '\bconectividade\b']
@@ -121,10 +163,12 @@ internet:
   # Valem só com contexto de Internet no texto.
   dedicada_contextual: ['\bdedicad[oa]s?\b']
   dedicada_perto_de: ['link', 'acesso', 'ip', 'internet', 'conexao', 'banda', 'canal']
-  banda_larga: ['\bbanda larga\b', '\badsl\b', '\bvdsl\b', '\blinks? compartilhad\w+', '\binternet compartilhad\w+']
+  banda_larga: ['\b(nao|sem) dedicad\w+', '\bbanda larga\b', '\badsl\b', '\bvdsl\b', '\blinks? compartilhad\w+', '\binternet compartilhad\w+']
   # Entre um sinal dedicado e um de banda larga, isto indica dois serviços (pacote); sem isto, é contradição.
   separador: '\b(e|ou|bem como)\s+(o |um |uma |1 |01 |um servico de )?(servico|internet|link|links|banda|acesso)\b|[,;]\s*(servico|internet|link|links|banda|acesso)\b'
   janela_contradicao: 250
+  # Sinal de dedicado logo depois disto está negado ("não dedicada", "sem garantia de banda") e não conta.
+  negacao: '\b(nao|sem)\W+$'
 
 marcadores:
   bgp_as: ['\bbgp\b', '\bsistema autonomo\b', '\basn\b', '\bnumero de as\b', '\banuncio de prefixos\b', '\broteamento bgp\b']

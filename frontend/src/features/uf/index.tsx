@@ -30,6 +30,7 @@ import { PttsBloco } from './blocks/PttsBloco'
 import { DeclaracaoSiciUfBloco } from './blocks/DeclaracaoSiciUfBloco'
 import { SemPttBloco } from './blocks/SemPttBloco'
 import { ContratosUfBloco } from './blocks/ContratosUfBloco'
+import { LicitacoesAbertasUfBloco } from './blocks/LicitacoesAbertasUfBloco'
 import { SITE } from '../../lib/site'
 import { ResumoEmTexto } from '../../components/ui/ResumoEmTexto'
 import { REGRAS_SINTESE_UF, sinteseUf } from './sinteseUf'
@@ -43,7 +44,7 @@ registrarAbas('uf', [
   { id: 'mercado', rotulo: 'Mercado', descricao: 'Municípios, operadoras e as estimativas de penetração e de demanda × oferta.' },
   { id: 'infraestrutura', rotulo: 'Infraestrutura', descricao: 'PTTs, municípios sem PTT próximo e estações do SMP licenciadas.' },
   { id: 'rede', rotulo: 'Rede', descricao: 'Segurança de roteamento, trânsito, radar e exposição dos ASNs da UF.' },
-  { id: 'qualidade', rotulo: 'Qualidade e regulação', descricao: 'RQUAL, reclamações, FUST, empresas de telecom e contratações públicas de telecomunicações.' },
+  { id: 'qualidade', rotulo: 'Qualidade e regulação', descricao: 'RQUAL, reclamações, FUST, empresas de telecom, contratações públicas e licitações de telecomunicações com propostas em aberto.' },
   { id: 'contexto', rotulo: 'Contexto', descricao: 'Acesso à Internet nos domicílios (TIC Domicílios).' },
   { id: 'historico', rotulo: 'Histórico', descricao: 'O que mudou na UF entre os snapshots.' },
 ])
@@ -52,7 +53,7 @@ const ABA: Record<string, string> = {
   municipios: 'mercado', operadoras: 'mercado', 'mercado-grupos': 'mercado', penetracao: 'mercado', 'demanda-oferta': 'mercado',
   ptts: 'infraestrutura', 'sem-ptt': 'infraestrutura', 'estacoes-smp': 'infraestrutura',
   'usuarios-sede': 'rede', prontidao: 'rede', 'rede-territorio': 'rede', transito: 'rede', radar: 'rede', exposicao: 'rede',
-  'declaracao-sici': 'qualidade', qualidade: 'qualidade', reclamacoes: 'qualidade', consumidor: 'qualidade', fust: 'qualidade', 'empresas-telecom': 'qualidade', 'contratos-uf': 'qualidade',
+  'declaracao-sici': 'qualidade', qualidade: 'qualidade', reclamacoes: 'qualidade', consumidor: 'qualidade', fust: 'qualidade', 'empresas-telecom': 'qualidade', 'contratos-uf': 'qualidade', 'licitacoes-abertas-uf': 'qualidade',
   'tic-domicilios': 'contexto',
   'linha-do-tempo': 'historico',
 }
@@ -83,6 +84,8 @@ def({ id: 'empresas-telecom', titulo: 'Empresas de telecom da UF (CNPJ)', ordem:
   nota: 'cadastro da Receita na data do dump mensal; uma contagem por empresa (a matriz com CNAE 61 principal), sem separar operadora de revenda ou de MEI', aplicavel: (c) => !!c.cadastro, Componente: EmpresasTelecomUfBloco })
 def({ id: 'contratos-uf', titulo: 'Quem vende telecomunicações a órgãos públicos (Compras.gov.br)', ordem: 19.56, depende: ['useContratosUf'], fontes: ['siasg_contratos', 'curada_contratos_servicos', 'curada_contratos_classes', 'socios_grupos', 'lg_ixbr', 'anatel_sici'], selo: 'inferido',
   nota: 'contagens de contratações da Lei 14.133 realizadas no Compras.gov.br, com a classe de serviço inferida por regra sobre o objeto; a UF é a do órgão comprador; sem valor por empresa; não é participação de mercado', aplicavel: (c) => !!c.contratos || !!c.contratosErro, Componente: ContratosUfBloco })
+def({ id: 'licitacoes-abertas-uf', titulo: 'Licitações de telecomunicações com propostas em aberto', ordem: 19.57, depende: ['useLicitacoesAbertasResumo'], fontes: ['pncp_contratacoes', 'curada_contratos_classes'], selo: 'inferido',
+  nota: 'situação segundo o PNCP na última coleta, que muda em horas; classe de serviço inferida por regra sobre o objeto; a UF é a do órgão, não a do local do serviço; leitura parcial, sem juízo sobre órgão ou empresa', aplicavel: (c) => !!c.licitacoes || !!c.licitacoesErro, Componente: LicitacoesAbertasUfBloco })
 def({ id: 'declaracao-sici', titulo: 'Declaração de acessos à Anatel (SICI)', ordem: 19.58, depende: ['useUfPerfil'], fontes: ['anatel_sici', 'anatel_scm', 'apnic_pop'], selo: 'fato',
   nota: 'contagens de CNPJs, sem nomes; usuários estimados (APNIC) são estimativa; sem declaração não indica causa nem intenção', aplicavel: (c) => !!c.indicadores, Componente: DeclaracaoSiciUfBloco })
 def({ id: 'qualidade', titulo: 'Qualidade (RQUAL da Anatel)', ordem: 19.6, depende: ['useUfPerfil'], fontes: ['anatel_rqual'], selo: 'fato',

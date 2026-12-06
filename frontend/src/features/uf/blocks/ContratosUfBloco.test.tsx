@@ -58,9 +58,9 @@ describe('contratações de telecomunicações de uma UF (Compras.gov.br)', () =
     for (const v of ['Lei 14.133', 'sistema Compras.gov.br', 'órgãos federais', 'PNCP por outra plataforma', 'Só o CNPJ de matriz', 'universo de telecom consultado', '7 de 43 empresas',
       'A UF é a do órgão comprador', 'local onde o serviço é prestado', 'Órgãos federais sediados na UF pesam muito',
       'Não indicam participação de mercado nem valor pago', 'ausência não é zero', 'não é contrato assinado nem pagamento',
-      'precisão de 98% e revocação de 97%', 'precisão de 96% e revocação de 94%', 'acurácia de 85%', '149 objetos',
+      'precisão de 100% e revocação de 97%', 'precisão de 96% e revocação de 94%', 'acurácia de 88%', '149 objetos',
       'Sem medida, por falta de exemplos na amostra: Trânsito IP; Segurança de rede e mitigação de DDoS',
-      'A separação entre telecom e fora de telecom e a marca de conectividade erram em cerca de 1 objeto a cada 20']) expect(c, v).toContain(v)
+      'Entre contratos de fornecedores de telecomunicações, a separação entre']) expect(c, v).toContain(v)
     expect(c).not.toMatch(/[—–]/)
   })
 

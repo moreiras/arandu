@@ -3314,6 +3314,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/licitacoes/abertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Licitações de telecom com recebimento de propostas em aberto (PNCP): linhas por data de encerramento
+         * @description **Licitações de telecomunicações com recebimento de propostas até uma data, segundo o PNCP no instante da coleta** (`coletado_em`). Não afirma que a licitação está aberta: a situação muda em horas
+         *     (suspensão, revogação, prorrogação) e o sistema de origem de cada licitação (`link_origem`) é a referência. Dado declarado pela fonte; a classe de serviço é inferida por regra automática sobre o objeto
+         *     e erra (precisão medida em `classificacao.avaliacao`). A UF e o município são os da unidade do órgão que compra, não os do local do serviço. `valor_estimado` nulo é "não informado", não zero.
+         *
+         *     Sem `date`: o estado atual da coleta (`Cache-Control: public, max-age=900`). Com `date`: o que a coleta daquele snapshot tinha (imutável). A API não filtra pelo relógio do servidor: a lista é a do instante
+         *     da coleta, e o que já passou do encerramento desde então continua nela. Ordem: data e hora de encerramento do recebimento de propostas, depois o número de controle; sem ordenação por valor.
+         *
+         *     Uma linha por licitação: órgão (`cnpj` do órgão público), esfera, UF, município, modalidade, modo de disputa, SRP, `classe` e `classes`, marcadores, `conectividade`, `objeto` resumido, `valor_estimado`,
+         *     abertura e encerramento do recebimento de propostas, situação, `link_origem` e as datas de leitura. `total` é o do filtro. Filtros: `uf`, `regiao`, `ibge`, `classe`, `grupo` (`conectividade` ou `telecom`),
+         *     `esfera`, `modalidade` (código do PNCP), `srp`; `suspensas=true` devolve a lista das suspensas no lugar da principal.
+         *
+         *     Até 100 linhas por página (`limit`), sem `offset`, sem login; mais que isso exige login. Sem o arquivo: 404 (204 com `?opcional=1`).
+         */
+        get: operations["licitacoes_abertas_api_v1_licitacoes_abertas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licitacoes/abertas/resumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Licitações de telecom com recebimento de propostas em aberto (PNCP): resumo, método e cobertura da coleta
+         * @description **Licitações de telecomunicações com recebimento de propostas até uma data, segundo o PNCP no instante da coleta** (`coletado_em`). Não afirma que a licitação está aberta: a situação muda em horas
+         *     (suspensão, revogação, prorrogação) e o sistema de origem de cada licitação (`link_origem`) é a referência. Dado declarado pela fonte; a classe de serviço é inferida por regra automática sobre o objeto
+         *     e erra (precisão medida em `classificacao.avaliacao`). A UF e o município são os da unidade do órgão que compra, não os do local do serviço. `valor_estimado` nulo é "não informado", não zero.
+         *
+         *     Sem `date`: o estado atual da coleta (`Cache-Control: public, max-age=900`). Com `date`: o que a coleta daquele snapshot tinha (imutável). A API não filtra pelo relógio do servidor: a lista é a do instante
+         *     da coleta, e o que já passou do encerramento desde então continua nela. Ordem: data e hora de encerramento do recebimento de propostas, depois o número de controle; sem ordenação por valor.
+         *
+         *     Devolve `coletado_em`, `referencia`, `aviso`, `limites`, `fonte`, `licenca`, `classificacao` e `metodo`, `cobertura` (idade da leitura de cada fatia) e `resumo` (total, grupo, classe, UF, região, esfera,
+         *     modalidade, marcadores, janela de encerramentos). Com `uf`, as contagens são recalculadas das linhas da UF (`resumo.fora_da_lista` é nacional e vai nulo no recorte). Sem linhas. Inferido e declarado.
+         *
+         *     Sem o arquivo: 404 (204 com `?opcional=1`).
+         */
+        get: operations["licitacoes_abertas_resumo_api_v1_licitacoes_abertas_resumo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/limites": {
         parameters: {
             query?: never;
@@ -11347,6 +11408,98 @@ export interface operations {
             path: {
                 code: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    licitacoes_abertas_api_v1_licitacoes_abertas_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). Omita para o estado atual da coleta. */
+                date?: string | null;
+                /** @description Sigla da UF do órgão. */
+                uf?: string | null;
+                /** @description Região do órgão (ex.: `Sudeste`). */
+                regiao?: string | null;
+                /** @description Código IBGE (7 dígitos) do município do órgão. */
+                ibge?: string | null;
+                /** @description Classe de serviço (ex.: `internet_dedicada`). */
+                classe?: string | null;
+                /** @description `conectividade` (só as classes de conectividade) ou `telecom` (todas). */
+                grupo?: string | null;
+                /** @description `federal`, `estadual`, `distrital`, `municipal` ou `nao_se_aplica`. */
+                esfera?: string | null;
+                /** @description Código da modalidade no PNCP (ex.: 6 = Pregão eletrônico). */
+                modalidade?: number | null;
+                /** @description Só as de sistema de registro de preços (`true`) ou só as que não são (`false`). */
+                srp?: boolean | null;
+                /** @description `true`: devolve as licitações suspensas no lugar da lista principal. */
+                suspensas?: boolean;
+                /** @description Linhas por página (até 100 sem login). */
+                limit?: number;
+                /** @description Linhas a pular (qualquer valor acima de 0 exige login). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    licitacoes_abertas_resumo_api_v1_licitacoes_abertas_resumo_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). Omita para o estado atual da coleta. */
+                date?: string | null;
+                /** @description Sigla da UF do órgão (recalcula o resumo para a UF). */
+                uf?: string | null;
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

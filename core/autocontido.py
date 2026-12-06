@@ -24,6 +24,12 @@ e os formatos, para o gravador e os leitores não montarem caminho à mão.
     interno/geoip/<base>.mmdb + base.json            a base de geolocalização por IP que o snapshot usou, copiada inteira
     interno/fontes_legado.json                       `sources[]` de snapshot antigo (índice lateral), quando houver
     interno/autocontido.json                         o que foi gravado (SHA-256), de onde e o que faltou; escrito por último
+
+Fora de `published/`, a API e o MCP só leem `auth/`, `ops/` e `cache/` (da instância, não de uma data). Os arquivos de `cache/` que um passo do pipeline ou
+da trilha contínua grava para a leitura ficam declarados aqui:
+
+    cache/licitacoes/abertas_atual.json.gz           estado atual das licitações de telecom com propostas em aberto (`core.licitacoes_abertas`), regravado ao
+                                                     fim de cada rodada da trilha contínua (`pncp_contratacoes`); o snapshot do dia leva a cópia imutável
 """
 from __future__ import annotations
 
@@ -54,6 +60,8 @@ IPV4_EVENTOS = "ipv4/eventos_br.jsonl.gz"
 GEOIP = "geoip"
 GEOIP_META = "geoip/base.json"
 FONTES_LEGADO = "fontes_legado.json"
+CACHE = "cache"
+LICITACOES_ABERTAS_ATUAL = "licitacoes/abertas_atual.json.gz"
 
 #: só prefixos, ASNs e coordenadas: a máscara de CPF e de pessoa natural do fechamento (`core.cpf.mascarar_snapshot`) não tem o que fazer aqui e
 #: as rotas dos PTTs grandes custariam segundos por arquivo
@@ -63,6 +71,11 @@ SEM_NOMES = tuple(f"{PASTA}/{p}/" for p in ("ptt", "tabela_global", "registro_br
 def caminho(base: Path, date_str: str, *partes: str) -> Path:
     """`published/<data>/interno/<partes>`."""
     return published_path(base, date_str, PASTA, *partes)
+
+
+def caminho_cache(base: Path, *partes: str) -> Path:
+    """`cache/<partes>`: o que a instância guarda fora das datas e a API pode ler (estado atual de uma coleta contínua)."""
+    return base / CACHE / Path(*partes)
 
 
 def pasta_ptt(base: Path, date_str: str, code: str) -> Optional[Path]:

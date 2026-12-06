@@ -116,7 +116,7 @@ GOLDEN_T1_MERCADO = ["scm.json.gz", "smp.json.gz", "stfc.json.gz", "seac.json.gz
                      "sici_movel.json.gz", "grupos_societarios.json.gz", "asns/64504.json", "asns/64505.json", "asns/64510.json",
                      "asns/64500.json", "asns/64501.json", "empresas/cadastro.json.gz", "financiamento/operadoras.json.gz", "radar/asns.json.gz", "contratos/operadoras.json.gz", "contratos/municipios.json.gz", "contratos/resumo.json.gz", "exposicao/asns.json.gz", "territorio/area_influencia_ptt.json.gz",
                      "territorio/influencia_ptt.json.gz", "territorio/adesao_ptt.json.gz", "territorio/adesao_ptt_grupos.json.gz", "contratos/servicos.json.gz", "contratos/ufs.json.gz",
-                     "contratos/precos.json.gz", "contratos/precos_observacoes.json.gz"]
+                     "contratos/precos.json.gz", "contratos/precos_observacoes.json.gz", "licitacoes/abertas.json.gz"]
 
 
 def load_gz(base, date, name):
@@ -325,7 +325,7 @@ def test_sem_vazamento_de_arquivos_inesperados(pipeline):
     topo = {n.split("/")[0] for n in nomes}
     assert topo == {"asns", "cdns.json", "external-ixps", "grupos_societarios.json.gz", "hilbert_v4.json", "hilbert_v6.json",
                     "ixps", "manifest.json", "maps", "rpki", "scm.json.gz", "seac.json.gz", "sici.json.gz", "snapshot_detail.json",
-                    "sici_indicadores.json.gz", "sici_serie_municipio.json.gz", "mercado_grupos.json.gz", "sem_declaracao_sici.json.gz", "territorio", "seguranca", "prontidao", "manrs", "route_servers", "as2org", "rs_policy", "qualidade", "consumidor", "empresas", "financiamento", "bloqueios", "radar", "contratos", "exposicao", "instalacoes", "prefixos_ptt", "abuso_agregado", "cetic", "mercado", "erbs", "regulatorio", "ipv4", "sici_movel.json.gz", "sici_movel_municipios.json.gz", "sici_municipios.json.gz", "smp.json.gz",
+                    "sici_indicadores.json.gz", "sici_serie_municipio.json.gz", "mercado_grupos.json.gz", "sem_declaracao_sici.json.gz", "territorio", "seguranca", "prontidao", "manrs", "route_servers", "as2org", "rs_policy", "qualidade", "consumidor", "empresas", "financiamento", "bloqueios", "radar", "contratos", "licitacoes", "exposicao", "instalacoes", "prefixos_ptt", "abuso_agregado", "cetic", "mercado", "erbs", "regulatorio", "ipv4", "sici_movel.json.gz", "sici_movel_municipios.json.gz", "sici_municipios.json.gz", "smp.json.gz",
                     "stfc.json.gz", "summary.json", "interno"}
     assert not any("peeringdb_contacts" in n for n in nomes)                # contatos só em interno/contatos/ (cenário 7)
     assert not [n for n in nomes if "contato" in n and not n.startswith("interno/contatos/")]

@@ -93,6 +93,7 @@ from api.routes import ipv4, regulatorio, prontidao, erbs, cetic, acessos, acess
 from api.routes import bloqueios
 from api.routes import radar as radar_routes
 from api.routes import contratos as contratos_routes
+from api.routes import licitacoes as licitacoes_routes
 from api.routes import exposicao as exposicao_routes
 from api.routes import area_influencia as area_influencia_routes
 from api.routes import influencia as influencia_routes
@@ -370,6 +371,9 @@ async def limitar_corpo_da_consulta(request: Request, call_next):
 # Rotas com `?date=` cuja resposta depende também do código (não só de `published/{data}/`): nunca `immutable`.
 _SAIDA_DEPENDE_DO_CODIGO = frozenset({"/api/v1/busca"})
 
+# Sem `date`, a resposta é o estado atual de `cache/` (regravado a cada rodada de coleta), não função do latest: sem ETag do latest, sem 304 por ele, `max-age=900` e nunca `immutable`.
+_ESTADO_ATUAL = frozenset({"/api/v1/licitacoes/abertas", "/api/v1/licitacoes/abertas/resumo"})
+
 
 @app.middleware("http")
 async def add_cache_headers(request: Request, call_next):
@@ -388,6 +392,7 @@ async def add_cache_headers(request: Request, call_next):
         and not path.endswith("/contacts")
         and not request.query_params.get("date")
         and not request.query_params.get("v")
+        and path not in _ESTADO_ATUAL
     )
     etag = None
     if cacheable_get:
@@ -416,6 +421,8 @@ async def add_cache_headers(request: Request, call_next):
         if getattr(request.state, "cache_imutavel", False):
             # Camada endereçada por hash do conteúdo (`?v=`): a URL identifica os bytes.
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif path in _ESTADO_ATUAL and not date:
+            response.headers["Cache-Control"] = "public, max-age=900"
         elif path in _SAIDA_DEPENDE_DO_CODIGO:
             # A resposta não é função só do snapshot: o índice da busca muda com o código (a razão social entrou na 2.0.19). Com
             # `immutable` o navegador guardaria por um ano o "nada encontrado" de uma versão anterior.
@@ -560,6 +567,7 @@ app.include_router(transito.router, prefix="/api/v1", tags=["transito"])
 app.include_router(bloqueios.router, prefix="/api/v1", tags=["bloqueios"])
 app.include_router(radar_routes.router, prefix="/api/v1", tags=["radar"])
 app.include_router(contratos_routes.router, prefix="/api/v1", tags=["contratos"])
+app.include_router(licitacoes_routes.router, prefix="/api/v1", tags=["licitacoes"])
 app.include_router(exposicao_routes.router, prefix="/api/v1", tags=["exposicao"])
 app.include_router(instalacoes.router, prefix="/api/v1", tags=["instalacoes"])
 app.include_router(historico.router, prefix="/api/v1", tags=["historico"])      # antes de snapshots: /snapshots/diff não pode cair em /snapshots/{date_str}

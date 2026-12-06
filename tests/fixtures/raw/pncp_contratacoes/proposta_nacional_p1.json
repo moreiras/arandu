@@ -1,0 +1,62 @@
+{
+ "data": [
+  {
+   "amparoLegal": {
+    "codigo": 1,
+    "descricao": "texto sintético",
+    "nome": "Lei 14.133/2021, Art. 28, I"
+   },
+   "anoCompra": 2026,
+   "sequencialCompra": 20,
+   "numeroCompra": "20/2026",
+   "processo": "PROCESSO-FICTICIO-20",
+   "numeroControlePNCP": "77888999000126-1-000020/2026",
+   "orgaoEntidade": {
+    "cnpj": "77888999000126",
+    "esferaId": "F",
+    "poderId": "E",
+    "razaoSocial": "MUNICIPIO FICTICIO DE EXEMPLO"
+   },
+   "unidadeOrgao": {
+    "codigoIbge": "3199901",
+    "codigoUnidade": "1",
+    "municipioNome": "Terceira Cidade Ficticia",
+    "nomeUnidade": "SECRETARIA FICTICIA",
+    "ufNome": "MG",
+    "ufSigla": "MG"
+   },
+   "modalidadeId": 7,
+   "modalidadeNome": "Pregão - Presencial",
+   "modoDisputaId": 1,
+   "modoDisputaNome": "Aberto",
+   "tipoInstrumentoConvocatorioCodigo": 1,
+   "tipoInstrumentoConvocatorioNome": "Edital",
+   "srp": false,
+   "objetoCompra": "Serviço de rede MPLS para interligar as unidades",
+   "informacaoComplementar": "INFORMACAO COMPLEMENTAR FICTICIA QUE NAO PODE SER GRAVADA",
+   "usuarioNome": "PLATAFORMA FICTICIA DE COMPRAS",
+   "valorTotalEstimado": 250000.5,
+   "valorTotalHomologado": null,
+   "dataAberturaProposta": "2026-12-01T08:00:00",
+   "dataEncerramentoProposta": "2026-12-20T10:00:00",
+   "dataInclusao": "2026-12-04T09:00:00",
+   "dataPublicacaoPncp": "2026-12-04T09:00:00",
+   "dataAtualizacao": "2026-12-04T09:00:00",
+   "dataAtualizacaoGlobal": "2026-12-04T09:00:01",
+   "situacaoCompraId": 1,
+   "situacaoCompraNome": "Divulgada no PNCP",
+   "linkSistemaOrigem": "https://compras.exemplo.invalid/p/1",
+   "linkProcessoEletronico": null,
+   "fontesOrcamentarias": [],
+   "emendaParlamentar": null,
+   "justificativaPresencial": null,
+   "orgaoSubRogado": null,
+   "unidadeSubRogada": null
+  }
+ ],
+ "totalRegistros": 1,
+ "totalPaginas": 1,
+ "numeroPagina": 1,
+ "paginasRestantes": 0,
+ "empty": false
+}

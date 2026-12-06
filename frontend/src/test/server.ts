@@ -13,8 +13,10 @@ import contratosServicos from './fixtures/contratos_servicos.json'
 import grupoContratos from './fixtures/grupo_contratos.json'
 import contratosPrecos from './fixtures/contratos_precos.json'
 import contratosPrecosObservacoes from './fixtures/contratos_precos_observacoes.json'
+import licitacoesAbertasResumo from './fixtures/licitacoes_abertas_resumo.json'
+import licitacoesAbertas from './fixtures/licitacoes_abertas.json'
 
-export const fixtures = { snapshots, ixps, asnsPage1, asnDetail, health, limites, contratosUf, contratosServicos, grupoContratos, contratosPrecos, contratosPrecosObservacoes }
+export const fixtures = { snapshots, ixps, asnsPage1, asnDetail, health, limites, contratosUf, contratosServicos, grupoContratos, contratosPrecos, contratosPrecosObservacoes, licitacoesAbertasResumo, licitacoesAbertas }
 
 /** Cabeçalhos da última requisição a cada caminho (os testes conferem X-Arandu-Area etc.). */
 export const seenHeaders: Record<string, Record<string, string>> = {}
@@ -53,6 +55,8 @@ export const handlers = [
   http.get('*/api/v1/financiamento/*', () => new HttpResponse(null, { status: 204 })),
   // contratos públicos (operadora, município, UF e resumo): sem leitura na maioria dos testes (204 com `opcional=1`); os que precisam servem `fixtures.contratosUf` etc. com `server.use`
   http.get('*/api/v1/contratos/*', () => new HttpResponse(null, { status: 204 })),
+  // licitações com propostas em aberto: sem leitura por padrão (204); os testes que precisam servem `fixtures.licitacoesAbertas*` com `server.use`
+  http.get('*/api/v1/licitacoes/*', () => new HttpResponse(null, { status: 204 })),
 ]
 
 export const server = setupServer(...handlers)

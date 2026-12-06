@@ -114,7 +114,7 @@ def test_execucao_completa_ok_e_relatorio_gravado(cat, tmp_path):
     assert _primeira(runner) == "lg_ixbr" and "host_warmup" not in runner.chamadas
     dados = json.loads(executor.caminho_relatorio(tmp_path, "2026-10-18").read_text())
     assert dados["ok"] is True and dados["falhas_criticas"] == [] and dados["versao"] == "t"
-    assert [e["id"] for e in dados["etapas"]][36:38] == ["lg_ixbr", "ixbr_api"]      # antes vêm as 36 etapas só do arandu
+    assert [e["id"] for e in dados["etapas"]][38:40] == ["lg_ixbr", "ixbr_api"]      # antes vêm as 38 etapas só do arandu
 
 
 def test_falha_critica_aborta_o_resto(cat, tmp_path):
@@ -343,7 +343,7 @@ def test_etapa_sem_tentativas_extras_roda_uma_vez(cat, tmp_path):
 
 def _primeira(runner):
     """Primeira etapa chamada, sem as que rodam no início por ordem negativa (download das outorgas, listas diárias, CAIDA, IBGE, APNIC Labs, bogons…)."""
-    return next(c for c in runner.chamadas if c not in ("apnic_dnssec", "apnic_irov", "bogons", "caida_asrank", "caida_as2org", "abusech", "ioda_outages", "ooni_bloqueios", "caida_asrel", "ibge_censo_pnad", "cetic_tic_domicilios_tabelas", "cetic_tic_provedores_tabelas", "cetic_tic_domicilios_microdados", "ixbr_alice", "ixbr_alice_rotas", "ixbr_trafego", "decix_alice", "anatel_rqual", "anatel_reclamacoes", "qualidade", "consumidor_gov", "consumidor", "rs_policy", "route_servers", "cetic", "registrobr_listas", "lacnic_listas", "anatel_outorgas", "anatel_erbs", "anatel_fust", "anatel_multas", "anatel_pdff", "anatel_satelites", "caida_spoofer", "irr_route_objects", "manrs_participantes", "manrs", "regulatorio", "ipv4_vigia", "ipv4_listas", "ipv4_delegated", "ipv4_subasignacao"))
+    return next(c for c in runner.chamadas if c not in ("apnic_dnssec", "apnic_irov", "bogons", "caida_asrank", "caida_as2org", "abusech", "ioda_outages", "ooni_bloqueios", "caida_asrel", "ibge_censo_pnad", "cetic_tic_domicilios_tabelas", "cetic_tic_provedores_tabelas", "cetic_tic_domicilios_microdados", "ixbr_alice", "ixbr_alice_rotas", "ixbr_trafego", "decix_alice", "anatel_rqual", "anatel_reclamacoes", "qualidade", "consumidor_gov", "consumidor", "rs_policy", "route_servers", "cetic", "registrobr_listas", "lacnic_listas", "anatel_outorgas", "anatel_erbs", "anatel_fust", "anatel_multas", "anatel_pdff", "anatel_satelites", "caida_spoofer", "irr_route_objects", "manrs_participantes", "manrs", "regulatorio", "ipv4_vigia", "ipv4_listas", "ipv4_delegated", "ipv4_subasignacao", "licitacoes_abertas"))
 
 
 def test_painel_le_o_relatorio_do_arandu(cat, tmp_path):

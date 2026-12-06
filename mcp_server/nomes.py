@@ -5,7 +5,7 @@
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """Nomes por domínio das tools do MCP e os aliases dos nomes antigos.
 
-Nome novo = `<domínio>_<ação>` (`asn_`, `ixp_`, `rota_`, `operadora_`, `municipio_`, `uf_`, `outorga_`, `infra_`, `historico_`, `geo_`, `cdn_`, `grupo_`),
+Nome novo = `<domínio>_<ação>` (`asn_`, `ixp_`, `rota_`, `operadora_`, `municipio_`, `uf_`, `licitacao_`, `outorga_`, `infra_`, `historico_`, `geo_`, `cdn_`, `grupo_`),
 mais `query`, `describe_schema` e `viz`. As tools continuam definidas com o nome antigo em `tools_*.py`; `aplicar` registra a de nome novo
 (com o envelope padrão) e transforma a antiga em **alias oculto**: some da listagem (`tools/list`), segue chamável, leva `[obsoleta]` na
 descrição e devolve `aviso_obsoleta` na resposta. Remover um alias é apagar a linha daqui, depois de duas versões.

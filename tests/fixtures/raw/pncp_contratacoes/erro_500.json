@@ -1,0 +1,7 @@
+{
+ "path": "/pncp-consulta/v1/contratacoes/proposta",
+ "message": "Erro ao processar a consulta.",
+ "error": "500 INTERNAL_SERVER_ERROR",
+ "timestamp": "2026-12-06T12:05:50.774237912-03:00",
+ "status": "500"
+}

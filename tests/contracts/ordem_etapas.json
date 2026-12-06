@@ -1,4 +1,5 @@
 [
+ "pncp_contratacoes",
  "ooni_bloqueios",
  "manrs_participantes",
  "ixbr_trafego",
@@ -31,6 +32,7 @@
  "rs_policy",
  "regulatorio",
  "cetic",
+ "licitacoes_abertas",
  "anatel_outorgas",
  "lacnic_listas",
  "registrobr_listas",

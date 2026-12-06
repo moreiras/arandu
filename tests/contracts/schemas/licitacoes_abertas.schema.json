@@ -1,0 +1,1216 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Licitações de telecom com recebimento de propostas em aberto",
+ "description": "Contrato T3 do artefato publicado licitacoes/abertas.json.gz (produto licitacoes_abertas) e do estado atual em cache/licitacoes/abertas_atual.json.gz (mesmo formato, com `estado` no lugar de `snapshot_date`). Campos novos são permitidos, remoção ou mudança de tipo falham.",
+ "type": "object",
+ "required": [
+  "generated_at",
+  "coletado_em",
+  "referencia",
+  "natureza",
+  "fonte",
+  "licenca",
+  "aviso",
+  "limites",
+  "metodo",
+  "ordem",
+  "classificacao",
+  "cobertura",
+  "resumo",
+  "regioes",
+  "licitacoes",
+  "suspensas"
+ ],
+ "anyOf": [
+  {
+   "required": [
+    "snapshot_date"
+   ]
+  },
+  {
+   "required": [
+    "estado"
+   ]
+  }
+ ],
+ "properties": {
+  "snapshot_date": {
+   "type": "string"
+  },
+  "estado": {
+   "const": "atual"
+  },
+  "generated_at": {
+   "type": "string"
+  },
+  "coletado_em": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "referencia": {
+   "type": "string"
+  },
+  "natureza": {
+   "type": "string"
+  },
+  "fonte": {
+   "type": "object",
+   "required": [
+    "nome",
+    "url",
+    "api",
+    "licenca",
+    "consultado_em"
+   ],
+   "properties": {
+    "nome": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "api": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "licenca": {
+     "type": "string"
+    },
+    "consultado_em": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "licenca": {
+   "type": "string"
+  },
+  "aviso": {
+   "type": "string"
+  },
+  "limites": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1
+  },
+  "metodo": {
+   "type": "object"
+  },
+  "ordem": {
+   "type": "string"
+  },
+  "classificacao": {
+   "type": "object",
+   "required": [
+    "natureza",
+    "metodo_versao",
+    "classes",
+    "conectividade",
+    "avaliacao"
+   ]
+  },
+  "cobertura": {
+   "type": "object",
+   "required": [
+    "fatias_proposta",
+    "fatias_proposta_lidas",
+    "fatias_proposta_sem_leitura",
+    "leitura_mais_antiga",
+    "leitura_mais_recente",
+    "fatias",
+    "contratacoes_em_aberto_lidas",
+    "publicacao",
+    "rodada",
+    "horizonte_dias"
+   ],
+   "properties": {
+    "fatias_proposta": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "fatias_proposta_lidas": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "fatias_proposta_sem_leitura": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "leitura_mais_antiga": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "leitura_mais_recente": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "fatias": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "fatia",
+       "modalidade_id",
+       "modalidade",
+       "uf",
+       "lida_em",
+       "idade_horas",
+       "registros",
+       "erro"
+      ],
+      "properties": {
+       "fatia": {
+        "type": "string"
+       },
+       "modalidade_id": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "modalidade": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "uf": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+       },
+       "lida_em": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "idade_horas": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "registros": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "erro": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "contratacoes_em_aberto_lidas": {
+     "type": "object",
+     "required": [
+      "contratacoes",
+      "telecom",
+      "fora_telecom",
+      "nao_classificada"
+     ],
+     "properties": {
+      "contratacoes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "telecom": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "fora_telecom": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "nao_classificada": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "publicacao": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "required": [
+       "modalidade",
+       "dias_completos",
+       "dias_pendentes",
+       "ultimo_dia_completo"
+      ]
+     }
+    },
+    "rodada": {
+     "type": "object"
+    },
+    "horizonte_dias": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   }
+  },
+  "resumo": {
+   "type": "object",
+   "required": [
+    "total",
+    "por_grupo",
+    "por_classe",
+    "por_uf",
+    "por_regiao",
+    "por_esfera",
+    "por_modalidade",
+    "marcadores",
+    "encerramento",
+    "fora_da_lista",
+    "janela_fora_da_lista_dias"
+   ],
+   "properties": {
+    "total": {
+     "type": "object",
+     "required": [
+      "licitacoes",
+      "conectividade",
+      "com_valor_estimado",
+      "sem_valor_estimado",
+      "valor_estimado_informado"
+     ],
+     "properties": {
+      "licitacoes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "conectividade": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "com_valor_estimado": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sem_valor_estimado": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "valor_estimado_informado": {
+       "type": "number",
+       "minimum": 0
+      }
+     }
+    },
+    "por_grupo": {
+     "type": "object",
+     "required": [
+      "telecom",
+      "conectividade"
+     ],
+     "properties": {
+      "telecom": {
+       "type": "object",
+       "required": [
+        "licitacoes",
+        "conectividade",
+        "com_valor_estimado",
+        "sem_valor_estimado",
+        "valor_estimado_informado"
+       ],
+       "properties": {
+        "licitacoes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "conectividade": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "com_valor_estimado": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "sem_valor_estimado": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "valor_estimado_informado": {
+         "type": "number",
+         "minimum": 0
+        }
+       }
+      },
+      "conectividade": {
+       "type": "object",
+       "required": [
+        "licitacoes",
+        "conectividade",
+        "com_valor_estimado",
+        "sem_valor_estimado",
+        "valor_estimado_informado"
+       ],
+       "properties": {
+        "licitacoes": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "conectividade": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "com_valor_estimado": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "sem_valor_estimado": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "valor_estimado_informado": {
+         "type": "number",
+         "minimum": 0
+        }
+       }
+      }
+     }
+    },
+    "por_classe": {
+     "type": "array",
+     "items": {
+      "allOf": [
+       {
+        "type": "object",
+        "required": [
+         "licitacoes",
+         "conectividade",
+         "com_valor_estimado",
+         "sem_valor_estimado",
+         "valor_estimado_informado"
+        ],
+        "properties": {
+         "licitacoes": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "conectividade": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "com_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "sem_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "valor_estimado_informado": {
+          "type": "number",
+          "minimum": 0
+         }
+        }
+       },
+       {
+        "type": "object",
+        "required": [
+         "classe"
+        ],
+        "properties": {
+         "classe": {
+          "type": "string"
+         }
+        }
+       }
+      ]
+     }
+    },
+    "por_uf": {
+     "type": "array",
+     "items": {
+      "allOf": [
+       {
+        "type": "object",
+        "required": [
+         "licitacoes",
+         "conectividade",
+         "com_valor_estimado",
+         "sem_valor_estimado",
+         "valor_estimado_informado"
+        ],
+        "properties": {
+         "licitacoes": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "conectividade": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "com_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "sem_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "valor_estimado_informado": {
+          "type": "number",
+          "minimum": 0
+         }
+        }
+       },
+       {
+        "type": "object",
+        "required": [
+         "uf"
+        ],
+        "properties": {
+         "uf": {
+          "type": "string"
+         }
+        }
+       }
+      ]
+     }
+    },
+    "por_regiao": {
+     "type": "array",
+     "items": {
+      "allOf": [
+       {
+        "type": "object",
+        "required": [
+         "licitacoes",
+         "conectividade",
+         "com_valor_estimado",
+         "sem_valor_estimado",
+         "valor_estimado_informado"
+        ],
+        "properties": {
+         "licitacoes": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "conectividade": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "com_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "sem_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "valor_estimado_informado": {
+          "type": "number",
+          "minimum": 0
+         }
+        }
+       },
+       {
+        "type": "object",
+        "required": [
+         "regiao"
+        ],
+        "properties": {
+         "regiao": {
+          "type": "string"
+         }
+        }
+       }
+      ]
+     }
+    },
+    "por_esfera": {
+     "type": "array",
+     "items": {
+      "allOf": [
+       {
+        "type": "object",
+        "required": [
+         "licitacoes",
+         "conectividade",
+         "com_valor_estimado",
+         "sem_valor_estimado",
+         "valor_estimado_informado"
+        ],
+        "properties": {
+         "licitacoes": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "conectividade": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "com_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "sem_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "valor_estimado_informado": {
+          "type": "number",
+          "minimum": 0
+         }
+        }
+       },
+       {
+        "type": "object",
+        "required": [
+         "esfera"
+        ],
+        "properties": {
+         "esfera": {
+          "type": "string"
+         }
+        }
+       }
+      ]
+     }
+    },
+    "por_modalidade": {
+     "type": "array",
+     "items": {
+      "allOf": [
+       {
+        "type": "object",
+        "required": [
+         "licitacoes",
+         "conectividade",
+         "com_valor_estimado",
+         "sem_valor_estimado",
+         "valor_estimado_informado"
+        ],
+        "properties": {
+         "licitacoes": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "conectividade": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "com_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "sem_valor_estimado": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "valor_estimado_informado": {
+          "type": "number",
+          "minimum": 0
+         }
+        }
+       },
+       {
+        "type": "object",
+        "required": [
+         "modalidade_id"
+        ],
+        "properties": {
+         "modalidade_id": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    "marcadores": {
+     "type": "object"
+    },
+    "encerramento": {
+     "type": "object",
+     "required": [
+      "primeiro",
+      "ultimo"
+     ],
+     "properties": {
+      "primeiro": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+      },
+      "ultimo": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+      }
+     }
+    },
+    "fora_da_lista": {
+     "type": "object",
+     "required": [
+      "suspensas",
+      "revogadas",
+      "anuladas",
+      "encerramento_passado",
+      "sem_data_de_encerramento",
+      "ausentes_da_consulta"
+     ],
+     "properties": {
+      "suspensas": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "revogadas": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "anuladas": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "encerramento_passado": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sem_data_de_encerramento": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "ausentes_da_consulta": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "janela_fora_da_lista_dias": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "regioes": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "licitacoes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "numero_controle",
+     "ano",
+     "sequencial",
+     "cnpj",
+     "orgao",
+     "esfera",
+     "poder",
+     "uf",
+     "regiao",
+     "municipio",
+     "ibge",
+     "unidade",
+     "modalidade_id",
+     "modalidade",
+     "modo_disputa",
+     "srp",
+     "classe",
+     "classes",
+     "marcadores",
+     "conectividade",
+     "objeto",
+     "valor_estimado",
+     "abertura_propostas",
+     "encerramento_propostas",
+     "publicada_em",
+     "atualizada_em",
+     "situacao",
+     "link_origem",
+     "lida_em",
+     "vista_em_aberto_em"
+    ],
+    "properties": {
+     "numero_controle": {
+      "type": "string",
+      "pattern": "^\\d{14}-\\d+-\\d+/\\d{4}$"
+     },
+     "ano": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "sequencial": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "cnpj": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{14}$"
+     },
+     "orgao": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "esfera": {
+      "enum": [
+       "federal",
+       "estadual",
+       "municipal",
+       "distrital",
+       "nao_se_aplica",
+       null
+      ]
+     },
+     "poder": {
+      "enum": [
+       "executivo",
+       "legislativo",
+       "judiciario",
+       "nao_se_aplica",
+       null
+      ]
+     },
+     "uf": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[A-Z]{2}$"
+     },
+     "regiao": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "municipio": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ibge": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{7}$"
+     },
+     "unidade": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "modalidade_id": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "modalidade": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "modo_disputa": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "srp": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "classe": {
+      "type": "string"
+     },
+     "classes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     },
+     "marcadores": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "conectividade": {
+      "type": "boolean"
+     },
+     "objeto": {
+      "type": "string",
+      "maxLength": 301
+     },
+     "valor_estimado": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "exclusiveMinimum": 0
+     },
+     "abertura_propostas": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+     },
+     "encerramento_propostas": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+     },
+     "publicada_em": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+     },
+     "atualizada_em": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+     },
+     "situacao": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "link_origem": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^https?://"
+     },
+     "lida_em": {
+      "type": "string"
+     },
+     "vista_em_aberto_em": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "informacaoComplementar"
+       ]
+      },
+      {
+       "required": [
+        "usuarioNome"
+       ]
+      },
+      {
+       "required": [
+        "processo"
+       ]
+      },
+      {
+       "required": [
+        "itens"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "suspensas": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "numero_controle",
+     "ano",
+     "sequencial",
+     "cnpj",
+     "orgao",
+     "esfera",
+     "poder",
+     "uf",
+     "regiao",
+     "municipio",
+     "ibge",
+     "unidade",
+     "modalidade_id",
+     "modalidade",
+     "modo_disputa",
+     "srp",
+     "classe",
+     "classes",
+     "marcadores",
+     "conectividade",
+     "objeto",
+     "valor_estimado",
+     "abertura_propostas",
+     "encerramento_propostas",
+     "publicada_em",
+     "atualizada_em",
+     "situacao",
+     "link_origem",
+     "lida_em",
+     "vista_em_aberto_em"
+    ],
+    "properties": {
+     "numero_controle": {
+      "type": "string",
+      "pattern": "^\\d{14}-\\d+-\\d+/\\d{4}$"
+     },
+     "ano": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "sequencial": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "cnpj": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{14}$"
+     },
+     "orgao": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "esfera": {
+      "enum": [
+       "federal",
+       "estadual",
+       "municipal",
+       "distrital",
+       "nao_se_aplica",
+       null
+      ]
+     },
+     "poder": {
+      "enum": [
+       "executivo",
+       "legislativo",
+       "judiciario",
+       "nao_se_aplica",
+       null
+      ]
+     },
+     "uf": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[A-Z]{2}$"
+     },
+     "regiao": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "municipio": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ibge": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{7}$"
+     },
+     "unidade": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "modalidade_id": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "modalidade": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "modo_disputa": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "srp": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "classe": {
+      "type": "string"
+     },
+     "classes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1
+     },
+     "marcadores": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "conectividade": {
+      "type": "boolean"
+     },
+     "objeto": {
+      "type": "string",
+      "maxLength": 301
+     },
+     "valor_estimado": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "exclusiveMinimum": 0
+     },
+     "abertura_propostas": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+     },
+     "encerramento_propostas": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+     },
+     "publicada_em": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+     },
+     "atualizada_em": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?-03:00$"
+     },
+     "situacao": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "link_origem": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^https?://"
+     },
+     "lida_em": {
+      "type": "string"
+     },
+     "vista_em_aberto_em": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "informacaoComplementar"
+       ]
+      },
+      {
+       "required": [
+        "usuarioNome"
+       ]
+      },
+      {
+       "required": [
+        "processo"
+       ]
+      },
+      {
+       "required": [
+        "itens"
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

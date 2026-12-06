@@ -26,7 +26,7 @@
     "cobertura": 0.952
    },
    "capacidade_certa": 1.0,
-   "classe_concorda": 0.687,
+   "classe_concorda": 0.704,
    "sem_medida": [
     "satelite",
     "link_radio_utilizavel",
