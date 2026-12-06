@@ -9,15 +9,16 @@ import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstac
 import {
   AccessError,
   fetchASN, fetchASNPerfil, fetchGruposSocietarios, fetchIXP, fetchIXPPerfil, fetchMunicipioPerfil,
-  fetchCadastroMercadoUf, fetchCadastroOperadora, fetchContratosMunicipio, fetchContratosOperadora, fetchContratosResumo, fetchContratosServicos, fetchContratosPrecos, fetchContratosPrecosObservacoes, fetchContratosUf, fetchFinanciamentoOperadora, fetchGrupo, fetchGrupoBloco, fetchGrupoMercado, fetchOperadoraPerfil, fetchRegiao, fetchSnapshot, fetchUfPerfil, fetchUfs,
+  fetchCadastroMercadoUf, fetchCadastroOperadora, fetchContratosMunicipio, fetchContratosOperadora, fetchContratosResumo, fetchContratosServicos, fetchContratosPrecos, fetchContratosPrecosObservacoes, fetchContratosUf, fetchLicitacoesAbertas, fetchLicitacoesAbertasResumo, fetchFinanciamentoOperadora, fetchGrupo, fetchGrupoBloco, fetchGrupoMercado, fetchOperadoraPerfil, fetchRegiao, fetchSnapshot, fetchUfPerfil, fetchUfs,
 } from '../../services/api'
 import { useActiveDate } from '../useSnapshot'
 import { useAuth } from '../../auth/AuthContext'
+import { useAppStore } from '../../store/app'
 import { IMUTAVEL, chaves } from './chaves'
 import type { FonteEntrada } from '../../components/entidade'
 import type { LonLat } from '../../lib/geo'
 import type { FiltroPrecos } from '../../services/api'
-import type { FormaCompra, OperadoraDetalhe, OperadoraMovelDetalhe, SEACDetailResponse, STFCDetailResponse } from '../../types/api'
+import type { FiltroLicitacoesAbertas, FormaCompra, OperadoraDetalhe, OperadoraMovelDetalhe, SEACDetailResponse, STFCDetailResponse } from '../../types/api'
 
 /**
  * Série histórica inteira nos perfis só com login (ou IP na allowlist, que o `/auth/me` devolve como usuário): é outra URL
@@ -379,6 +380,51 @@ export function useContratosPrecosObservacoes(filtro: { uf?: string; regiao?: st
     enabled: !!date,
     placeholderData: keepPreviousData,
     ...IMUTAVEL,
+    retry: false,
+  })
+}
+
+/** Quanto tempo o estado atual das licitações com propostas em aberto vale no cache do navegador (a API o serve com `max-age=900`). */
+export const STALE_LICITACOES_ATUAL = 15 * 60 * 1000
+
+/**
+ * Qual cópia das licitações com propostas em aberto a tela pede. Snapshot selecionado igual ao mais recente (ou nenhum): o ESTADO ATUAL, sem `date`, que a API regrava
+ * a cada rodada de coleta. Snapshot mais antigo escolhido: a cópia datada e imutável, como estava naquela data.
+ */
+export function useModoLicitacoesAbertas(): { atual: boolean; date: string | undefined } {
+  const ativa = useActiveDate()
+  const recente = useAppStore((s) => s.latestSnapshot)
+  const atual = !ativa || !recente || ativa >= recente
+  return { atual, date: atual ? undefined : (ativa ?? undefined) }
+}
+
+const opcoesLicitacoes = (atual: boolean) => (atual ? { staleTime: STALE_LICITACOES_ATUAL } : IMUTAVEL)
+
+/** Resumo das licitações com propostas em aberto (nacional ou de uma UF). Sem leitura: 404 (204 na rede). O estado atual não usa as opções de dado imutável. `manter`: a aba mantém o resumo anterior enquanto o da nova UF chega (os blocos de UF não). */
+export function useLicitacoesAbertasResumo(uf?: string, ativo = true, manter = false) {
+  const { atual, date } = useModoLicitacoesAbertas()
+  return useQuery({
+    queryKey: ['licitacoes-abertas-resumo', uf ?? null, atual ? 'atual' : date] as const,
+    queryFn: () => fetchLicitacoesAbertasResumo({ date, uf }),
+    enabled: ativo,
+    placeholderData: manter ? keepPreviousData : undefined,
+    ...opcoesLicitacoes(atual),
+    retry: false,
+  })
+}
+
+/**
+ * Lista das licitações com propostas em aberto do filtro, por encerramento crescente. `ativo` falso não busca (bloco que depende de um código). `manter` mostra a resposta
+ * anterior enquanto a nova chega (filtros da aba); o bloco de um município não mantém, para não mostrar a lista de outro.
+ */
+export function useLicitacoesAbertas(filtro: FiltroLicitacoesAbertas, limit: number, ativo = true, manter = true) {
+  const { atual, date } = useModoLicitacoesAbertas()
+  return useQuery({
+    queryKey: ['licitacoes-abertas', filtro, limit, atual ? 'atual' : date] as const,
+    queryFn: () => fetchLicitacoesAbertas(filtro, { date, limit }),
+    enabled: ativo,
+    placeholderData: manter ? keepPreviousData : undefined,
+    ...opcoesLicitacoes(atual),
     retry: false,
   })
 }

@@ -48,6 +48,9 @@ import type { BrasilIndicadores,
   ContratosServicos,
   ContratosPrecos,
   ContratosPrecosObservacoes,
+  FiltroLicitacoesAbertas,
+  LicitacoesAbertas,
+  LicitacoesAbertasResumo,
   FormaCompra,
   CadastroMercadoUf,
   RankingOperadoras,
@@ -1061,6 +1064,19 @@ export function fetchContratosPrecos(f: FiltroPrecos = {}, date?: string): Promi
 export function fetchContratosPrecosObservacoes(f: { uf?: string; regiao?: string; classe?: string; faixa?: string; forma?: FormaCompra; ano?: number } = {},
   p: { date?: string; limit?: number; offset?: number } = {}): Promise<ContratosPrecosObservacoes> {
   return get('/api/v1/contratos/precos/observacoes', { date: p.date, limit: p.limit, offset: p.offset, uf: f.uf, regiao: f.regiao, classe: f.classe, faixa: f.faixa, forma: f.forma, ano: f.ano, opcional: true, esquema: ESQUEMA_CONTRATOS })
+}
+
+/**
+ * Resumo das licitações com propostas em aberto. Sem `date` é o ESTADO ATUAL (regravado a cada rodada de coleta, cache de 15 minutos); com `date`, a cópia imutável do snapshot.
+ * `opcional`: 204 quando ainda não há leitura.
+ */
+export function fetchLicitacoesAbertasResumo(p: { date?: string; uf?: string } = {}): Promise<LicitacoesAbertasResumo> {
+  return get('/api/v1/licitacoes/abertas/resumo', { date: p.date, uf: p.uf, opcional: true })
+}
+
+/** Lista das licitações com propostas em aberto, por encerramento crescente. Mais de 100 linhas ou `offset` > 0 exigem login (401 abre o modal). Sem `date`, estado atual. */
+export function fetchLicitacoesAbertas(f: FiltroLicitacoesAbertas = {}, p: { date?: string; limit?: number; offset?: number } = {}): Promise<LicitacoesAbertas> {
+  return get('/api/v1/licitacoes/abertas', { date: p.date, limit: p.limit, offset: p.offset, uf: f.uf, regiao: f.regiao, ibge: f.ibge, classe: f.classe, grupo: f.grupo, esfera: f.esfera, modalidade: f.modalidade, srp: f.srp, opcional: true })
 }
 
 /** Cobertura e totais dos contratos lidos; o bloco do grupo só usa a `classificacao` (rótulos das classes). */

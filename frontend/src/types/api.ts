@@ -3209,6 +3209,57 @@ export interface ContratosPrecosObservacoes {
   snapshot_date: string; ordem: string; filtros: Record<string, string | number>; total: number; limit: number; offset: number; observacoes: PrecosObservacao[]
 }
 
+/** Licitações com recebimento de propostas em aberto (`/licitacoes/abertas` e `/licitacoes/abertas/resumo`): contratações de telecomunicações do PNCP, segundo a última coleta. */
+export interface LicitacaoAbertaTotais { licitacoes: number; conectividade: number; com_valor_estimado: number; sem_valor_estimado: number; valor_estimado_informado: number }
+export interface LicitacaoAbertaFatia {
+  fatia: string; modalidade_id: number | null; modalidade: string | null; uf: string; lida_em: string | null; idade_horas: number | null; registros: number | null; erro: string | null
+}
+export interface LicitacoesAbertasCabecalho {
+  /** Cópia datada do snapshot (`?date=`); o estado atual não traz `snapshot_date`, traz `estado: "atual"`. */
+  snapshot_date?: string; estado?: 'atual'
+  generated_at: string; coletado_em: string | null; referencia: string; natureza: string
+  fonte: { nome: string; url: string; api: string[]; licenca: string; consultado_em: string | null }
+  licenca: string; aviso: string; limites: string[]; ordem: string; frase_modelo: string
+  filtros: Record<string, string | number | boolean>
+}
+export interface LicitacoesAbertasResumo extends LicitacoesAbertasCabecalho {
+  classificacao: ContratosClassificacao; metodo: Record<string, string>
+  cobertura: {
+    fatias_proposta: number; fatias_proposta_lidas: number; fatias_proposta_sem_leitura: number
+    leitura_mais_antiga: string | null; leitura_mais_recente: string | null
+    fatias: LicitacaoAbertaFatia[]
+    contratacoes_em_aberto_lidas: { contratacoes: number; telecom: number; fora_telecom: number; nao_classificada: number }
+    publicacao: Record<string, { modalidade: string; dias_completos: number; dias_pendentes: number; ultimo_dia_completo: string | null }>
+    rodada: Record<string, unknown>; horizonte_dias: number | null
+  }
+  resumo: {
+    total: LicitacaoAbertaTotais
+    por_grupo: { telecom: LicitacaoAbertaTotais; conectividade: LicitacaoAbertaTotais }
+    por_classe: Array<{ classe: string; rotulo?: string } & LicitacaoAbertaTotais>
+    por_uf: Array<{ uf: string; regiao: string | null } & LicitacaoAbertaTotais>
+    por_regiao: Array<{ regiao: string } & LicitacaoAbertaTotais>
+    por_esfera: Array<{ esfera: string } & LicitacaoAbertaTotais>
+    por_modalidade: Array<{ modalidade_id: number | null; modalidade: string | null } & LicitacaoAbertaTotais>
+    marcadores: Record<string, { rotulo?: string; licitacoes: number }>
+    encerramento: { primeiro: string | null; ultimo: string | null }
+    fora_da_lista: { suspensas: number; revogadas: number; anuladas: number; encerramento_passado: number; sem_data_de_encerramento?: number; ausentes_da_consulta?: number }
+    janela_fora_da_lista_dias: number
+  }
+}
+export interface LicitacaoAberta {
+  numero_controle: string; cnpj: string | null; orgao: string | null; esfera: string | null; poder: string | null; uf: string | null; regiao: string | null
+  municipio: string | null; ibge: string | null; unidade: string | null; modalidade: string | null; modo_disputa: string | null; srp: boolean | null
+  classe: string | null; classes: string[]; marcadores: string[]; conectividade: boolean; objeto: string | null
+  /** `null` é "não informado" (a fonte devolve zero), nunca zero. */
+  valor_estimado: number | null
+  abertura_propostas: string | null; encerramento_propostas: string | null; publicada_em: string | null; atualizada_em: string | null
+  situacao: string | null; link_origem: string | null; lida_em: string | null
+}
+export interface LicitacoesAbertas extends LicitacoesAbertasCabecalho {
+  lista: string; total: number; limit: number; offset: number; licitacoes: LicitacaoAberta[]
+}
+export interface FiltroLicitacoesAbertas { uf?: string; regiao?: string; ibge?: string; classe?: string; grupo?: 'conectividade' | 'telecom'; esfera?: string; modalidade?: string; srp?: boolean }
+
 /** `GET /territorio/municipio/{ibge}/semelhantes`: municípios do mesmo porte e a posição do município entre eles. */
 export interface SemelhanteMunicipio { ibge: string; nome: string; uf: string; acessos: number | null; penetracao: number | null; fibra_pct: number | null; km_ptt: number | null; domicilios: number | null }
 export interface MunicipiosSemelhantes extends TerritorioMeta {

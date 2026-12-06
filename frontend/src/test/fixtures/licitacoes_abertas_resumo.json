@@ -1,0 +1,804 @@
+{
+ "estado": "atual",
+ "generated_at": "2026-12-06T16:53:10Z",
+ "coletado_em": "2026-09-20T21:30:00Z",
+ "referencia": "2026-09-20T21:30:00Z",
+ "natureza": "declarado pela fonte (PNCP); classe de serviço inferida por regra",
+ "fonte": {
+  "nome": "PNCP, Portal Nacional de Contratações Públicas (API de consulta), Lei 14.133",
+  "url": "https://pncp.gov.br",
+  "api": [
+   "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao",
+   "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta"
+  ],
+  "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
+  "consultado_em": "2026-09-20T21:30:00Z"
+ },
+ "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
+ "aviso": "Contratações de telecomunicações com recebimento de propostas até a data indicada, segundo o PNCP no instante da coleta (`coletado_em`). A situação muda em horas (suspensão, revogação, prorrogação): o sistema de origem de cada licitação é a referência. Lista de dados da fonte, não recomendação.",
+ "limites": [
+  "A situação de uma licitação muda em horas; a lista vale para o instante da coleta, e cada fatia da consulta tem a própria idade de leitura (`cobertura.fatias`).",
+  "A API de consulta do PNCP não filtra por texto: todas as contratações das modalidades lidas são consultadas e a seleção de telecomunicações é feita aqui.",
+  "A classe de serviço vem de regra automática sobre o objeto e erra (precisão medida do classificador em `classificacao.avaliacao`, numa amostra de contratos do Compras.gov.br, não de editais em aberto).",
+  "Valor estimado ausente quer dizer não informado pela fonte (a API devolve zero), não valor zero.",
+  "O município e a UF são os da unidade do órgão que compra, não os do local de prestação do serviço.",
+  "O PNCP só tem o que foi publicado nele: licitação divulgada só no sistema de origem ou no diário oficial não aparece.",
+  "Licitação com encerramento das propostas além do horizonte da consulta de propostas em aberto só aparece se a leitura por data de publicação a alcançou."
+ ],
+ "ordem": "data e hora de encerramento do recebimento de propostas, crescente; empate pelo número de controle do PNCP",
+ "frase_modelo": "com recebimento de propostas até {encerramento}, segundo o PNCP em {coletado_em}",
+ "classificacao": {
+  "natureza": "inferido",
+  "metodo": "regras sobre o objeto da contratação",
+  "metodo_versao": 1,
+  "classes": {
+   "internet_dedicada": "Internet dedicada",
+   "banda_larga": "Banda larga",
+   "internet_nao_especificada": "Acesso à Internet, tipo não informado",
+   "transporte_l2": "Transporte de dados e redes privadas",
+   "transito_ip": "Trânsito IP",
+   "satelite": "Satélite",
+   "telefonia_fixa": "Telefonia fixa",
+   "telefonia_movel": "Telefonia móvel",
+   "nuvem_datacenter": "Nuvem e datacenter",
+   "seguranca_ddos": "Segurança de rede e mitigação de DDoS",
+   "tv": "TV por assinatura",
+   "outros_telecom": "Outros serviços de telecomunicações",
+   "fora_telecom": "Fora de telecomunicações",
+   "nao_classificada": "Sem objeto lido"
+  },
+  "marcadores": {
+   "bgp_as": "Com BGP ou sistema autônomo",
+   "anti_ddos": "Com proteção contra DDoS"
+  },
+  "conectividade": [
+   "internet_dedicada",
+   "banda_larga",
+   "internet_nao_especificada",
+   "transporte_l2",
+   "transito_ip",
+   "satelite"
+  ],
+  "avaliacao": {
+   "medida_em": "2026-12-05",
+   "amostra": "149 objetos de contratações do Compras.gov.br (103 sorteados e 46 escolhidos por termos de classes raras), rotulados por leitura por modelo de linguagem, sem revisão humana",
+   "n": 149,
+   "n_aleatorio": 103,
+   "acuracia_classe": 0.852,
+   "acuracia_classe_aleatorio": 0.874,
+   "acuracia_4_niveis": 0.906,
+   "acuracia_4_niveis_aleatorio": 0.913,
+   "telecom": {
+    "precisao": 0.975,
+    "revocacao": 0.967
+   },
+   "conectividade": {
+    "precisao": 0.956,
+    "revocacao": 0.942
+   },
+   "por_classe": {
+    "banda_larga": {
+     "precisao": 1.0,
+     "revocacao": 0.875,
+     "n": 16
+    },
+    "fora_telecom": {
+     "precisao": 0.862,
+     "revocacao": 0.893,
+     "n": 28
+    },
+    "internet_dedicada": {
+     "precisao": 1.0,
+     "revocacao": 0.688,
+     "n": 16
+    },
+    "internet_nao_especificada": {
+     "precisao": 0.818,
+     "revocacao": 0.947,
+     "n": 19
+    },
+    "nuvem_datacenter": {
+     "precisao": 0.571,
+     "revocacao": 0.8,
+     "n": 5
+    },
+    "outros_telecom": {
+     "precisao": 0.5,
+     "revocacao": 0.5,
+     "n": 6
+    },
+    "satelite": {
+     "precisao": 1.0,
+     "revocacao": 1.0,
+     "n": 9
+    },
+    "telefonia_fixa": {
+     "precisao": 0.96,
+     "revocacao": 0.96,
+     "n": 25
+    },
+    "telefonia_movel": {
+     "precisao": 1.0,
+     "revocacao": 0.846,
+     "n": 13
+    },
+    "transporte_l2": {
+     "precisao": 0.417,
+     "revocacao": 0.556,
+     "n": 9
+    },
+    "tv": {
+     "precisao": 1.0,
+     "revocacao": 1.0,
+     "n": 3
+    }
+   },
+   "sem_medida": [
+    "transito_ip",
+    "seguranca_ddos"
+   ],
+   "leitura": "A separação entre telecom e fora de telecom e a marca de conectividade erram em cerca de 1 objeto a cada 20. A classe fina erra mais, em especial transporte de dados e redes privadas, outros serviços de telecomunicações e nuvem e datacenter, em que cerca de metade das atribuições não confere com a leitura. A amostra é pequena: cada número por classe tem margem larga."
+  },
+  "limites": "A classe vem de regra automática sobre o texto do objeto da contratação e erra. Objeto truncado ou genérico cai em classe menos específica, e um pacote de serviços conta na classe principal (as demais ficam em `classes`)."
+ },
+ "metodo": {
+  "fonte": "API pública de consulta do PNCP: contratações por data de publicação (leitura incremental, dia a dia, por modalidade) e contratações com recebimento de propostas em aberto (rodízio por modalidade e UF, a mais antiga primeiro).",
+  "selecao": "Contratação com classe principal de telecomunicações (`core.contratos_classes`), situação 'Divulgada no PNCP' e encerramento do recebimento de propostas posterior ao instante da coleta. A que deixou de constar numa leitura completa da consulta de propostas em aberto da sua fatia sai da lista e é contada em `resumo.fora_da_lista.ausentes_da_consulta`.",
+  "datas": "As datas da fonte são do horário de Brasília (UTC−3) e saem com o fuso explícito.",
+  "valores": "Valor total estimado como informado pelo órgão; zero vira ausente. Somas só sobre as licitações com valor informado, com a contagem ao lado.",
+  "suspensas": "Situação 'Suspensa' com encerramento posterior à coleta (ou sem data) vai em `suspensas`, fora da lista principal; revogadas e anuladas só são contadas."
+ },
+ "cobertura": {
+  "fatias_proposta": 31,
+  "fatias_proposta_lidas": 8,
+  "fatias_proposta_sem_leitura": 23,
+  "leitura_mais_antiga": "2026-09-16T17:30:00Z",
+  "leitura_mais_recente": "2026-09-20T19:30:00Z",
+  "fatias": [
+   {
+    "fatia": "proposta:4:BR",
+    "modalidade_id": 4,
+    "modalidade": "Concorrência - Eletrônica",
+    "uf": "BR",
+    "lida_em": "2026-09-19T15:30:00Z",
+    "idade_horas": 30.0,
+    "registros": 1,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:AC",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "AC",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:AL",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "AL",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:AM",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "AM",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:AP",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "AP",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:BA",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "BA",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:CE",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "CE",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:DF",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "DF",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:ES",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "ES",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:GO",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "GO",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:MA",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "MA",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:MG",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "MG",
+    "lida_em": "2026-09-16T17:30:00Z",
+    "idade_horas": 100.0,
+    "registros": 1,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:MS",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "MS",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:MT",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "MT",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:PA",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "PA",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:PB",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "PB",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:PE",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "PE",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:PI",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "PI",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:PR",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "PR",
+    "lida_em": "2026-09-19T19:30:00Z",
+    "idade_horas": 26.0,
+    "registros": 2,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:RJ",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "RJ",
+    "lida_em": "2026-09-20T15:30:00Z",
+    "idade_horas": 6.0,
+    "registros": 4,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:RN",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "RN",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:RO",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "RO",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:RR",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "RR",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:RS",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "RS",
+    "lida_em": "2026-09-18T19:30:00Z",
+    "idade_horas": 50.0,
+    "registros": 1,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:SC",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "SC",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:SE",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "SE",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:SP",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "SP",
+    "lida_em": "2026-09-20T19:30:00Z",
+    "idade_horas": 2.0,
+    "registros": 6,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:6:TO",
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "uf": "TO",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:7:BR",
+    "modalidade_id": 7,
+    "modalidade": "Pregão - Presencial",
+    "uf": "BR",
+    "lida_em": "2026-09-20T18:30:00Z",
+    "idade_horas": 3.0,
+    "registros": 2,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:8:BR",
+    "modalidade_id": 8,
+    "modalidade": "Dispensa",
+    "uf": "BR",
+    "lida_em": "2026-09-20T11:30:00Z",
+    "idade_horas": 10.0,
+    "registros": 3,
+    "erro": null
+   },
+   {
+    "fatia": "proposta:12:BR",
+    "modalidade_id": 12,
+    "modalidade": "Credenciamento",
+    "uf": "BR",
+    "lida_em": null,
+    "idade_horas": null,
+    "registros": null,
+    "erro": null
+   }
+  ],
+  "contratacoes_em_aberto_lidas": {
+   "contratacoes": 20,
+   "telecom": 17,
+   "fora_telecom": 2,
+   "nao_classificada": 1
+  },
+  "publicacao": {
+   "6": {
+    "modalidade": "Pregão - Eletrônico",
+    "dias_completos": 2,
+    "dias_pendentes": 1,
+    "ultimo_dia_completo": "2026-09-19"
+   },
+   "8": {
+    "modalidade": "Dispensa",
+    "dias_completos": 2,
+    "dias_pendentes": 1,
+    "ultimo_dia_completo": "2026-09-19"
+   }
+  },
+  "rodada": {
+   "inicio": "2026-09-20T19:00:00Z",
+   "fim": "2026-09-20T21:30:00Z",
+   "parada": "tempo máximo de 9000 s da rodada esgotado",
+   "bloqueio": false,
+   "requisicoes_gastas": 412,
+   "segundos": 9000.4
+  },
+  "horizonte_dias": 90
+ },
+ "filtros": {},
+ "resumo": {
+  "total": {
+   "licitacoes": 12,
+   "conectividade": 6,
+   "com_valor_estimado": 10,
+   "sem_valor_estimado": 2,
+   "valor_estimado_informado": 3768800.5
+  },
+  "por_grupo": {
+   "telecom": {
+    "licitacoes": 12,
+    "conectividade": 6,
+    "com_valor_estimado": 10,
+    "sem_valor_estimado": 2,
+    "valor_estimado_informado": 3768800.5
+   },
+   "conectividade": {
+    "licitacoes": 6,
+    "conectividade": 6,
+    "com_valor_estimado": 5,
+    "sem_valor_estimado": 1,
+    "valor_estimado_informado": 1119000.5
+   }
+  },
+  "por_classe": [
+   {
+    "classe": "internet_dedicada",
+    "rotulo": "Internet dedicada",
+    "licitacoes": 1,
+    "conectividade": 1,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 120000.0
+   },
+   {
+    "classe": "banda_larga",
+    "rotulo": "Banda larga",
+    "licitacoes": 1,
+    "conectividade": 1,
+    "com_valor_estimado": 0,
+    "sem_valor_estimado": 1,
+    "valor_estimado_informado": 0.0
+   },
+   {
+    "classe": "internet_nao_especificada",
+    "rotulo": "Acesso à Internet, tipo não informado",
+    "licitacoes": 1,
+    "conectividade": 1,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 15000.0
+   },
+   {
+    "classe": "transporte_l2",
+    "rotulo": "Transporte de dados e redes privadas",
+    "licitacoes": 1,
+    "conectividade": 1,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 900000.0
+   },
+   {
+    "classe": "transito_ip",
+    "rotulo": "Trânsito IP",
+    "licitacoes": 1,
+    "conectividade": 1,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 48000.0
+   },
+   {
+    "classe": "satelite",
+    "rotulo": "Satélite",
+    "licitacoes": 1,
+    "conectividade": 1,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 36000.5
+   },
+   {
+    "classe": "telefonia_fixa",
+    "rotulo": "Telefonia fixa",
+    "licitacoes": 1,
+    "conectividade": 0,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 9000.0
+   },
+   {
+    "classe": "telefonia_movel",
+    "rotulo": "Telefonia móvel",
+    "licitacoes": 1,
+    "conectividade": 0,
+    "com_valor_estimado": 0,
+    "sem_valor_estimado": 1,
+    "valor_estimado_informado": 0.0
+   },
+   {
+    "classe": "nuvem_datacenter",
+    "rotulo": "Nuvem e datacenter",
+    "licitacoes": 1,
+    "conectividade": 0,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 2500000.0
+   },
+   {
+    "classe": "seguranca_ddos",
+    "rotulo": "Segurança de rede e mitigação de DDoS",
+    "licitacoes": 1,
+    "conectividade": 0,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 70000.0
+   },
+   {
+    "classe": "tv",
+    "rotulo": "TV por assinatura",
+    "licitacoes": 1,
+    "conectividade": 0,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 4800.0
+   },
+   {
+    "classe": "outros_telecom",
+    "rotulo": "Outros serviços de telecomunicações",
+    "licitacoes": 1,
+    "conectividade": 0,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 66000.0
+   }
+  ],
+  "por_uf": [
+   {
+    "uf": "MG",
+    "regiao": "Sudeste",
+    "licitacoes": 2,
+    "conectividade": 1,
+    "com_valor_estimado": 2,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 40800.5
+   },
+   {
+    "uf": "PR",
+    "regiao": "Sul",
+    "licitacoes": 2,
+    "conectividade": 1,
+    "com_valor_estimado": 2,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 85000.0
+   },
+   {
+    "uf": "RJ",
+    "regiao": "Sudeste",
+    "licitacoes": 2,
+    "conectividade": 1,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 1,
+    "valor_estimado_informado": 2500000.0
+   },
+   {
+    "uf": "RS",
+    "regiao": "Sul",
+    "licitacoes": 2,
+    "conectividade": 1,
+    "com_valor_estimado": 2,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 57000.0
+   },
+   {
+    "uf": "SP",
+    "regiao": "Sudeste",
+    "licitacoes": 4,
+    "conectividade": 2,
+    "com_valor_estimado": 3,
+    "sem_valor_estimado": 1,
+    "valor_estimado_informado": 1086000.0
+   }
+  ],
+  "por_regiao": [
+   {
+    "regiao": "Sudeste",
+    "licitacoes": 8,
+    "conectividade": 4,
+    "com_valor_estimado": 6,
+    "sem_valor_estimado": 2,
+    "valor_estimado_informado": 3626800.5
+   },
+   {
+    "regiao": "Sul",
+    "licitacoes": 4,
+    "conectividade": 2,
+    "com_valor_estimado": 4,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 142000.0
+   }
+  ],
+  "por_esfera": [
+   {
+    "esfera": "federal",
+    "licitacoes": 3,
+    "conectividade": 2,
+    "com_valor_estimado": 3,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 3448000.0
+   },
+   {
+    "esfera": "estadual",
+    "licitacoes": 3,
+    "conectividade": 1,
+    "com_valor_estimado": 2,
+    "sem_valor_estimado": 1,
+    "valor_estimado_informado": 190000.0
+   },
+   {
+    "esfera": "municipal",
+    "licitacoes": 5,
+    "conectividade": 3,
+    "com_valor_estimado": 4,
+    "sem_valor_estimado": 1,
+    "valor_estimado_informado": 126000.5
+   },
+   {
+    "esfera": "nao_se_aplica",
+    "licitacoes": 1,
+    "conectividade": 0,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 4800.0
+   }
+  ],
+  "por_modalidade": [
+   {
+    "modalidade_id": 4,
+    "modalidade": "Concorrência - Eletrônica",
+    "licitacoes": 1,
+    "conectividade": 1,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 900000.0
+   },
+   {
+    "modalidade_id": 6,
+    "modalidade": "Pregão - Eletrônico",
+    "licitacoes": 7,
+    "conectividade": 3,
+    "com_valor_estimado": 5,
+    "sem_valor_estimado": 2,
+    "valor_estimado_informado": 2738800.0
+   },
+   {
+    "modalidade_id": 7,
+    "modalidade": "Pregão - Presencial",
+    "licitacoes": 1,
+    "conectividade": 1,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 36000.5
+   },
+   {
+    "modalidade_id": 8,
+    "modalidade": "Dispensa",
+    "licitacoes": 2,
+    "conectividade": 1,
+    "com_valor_estimado": 2,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 24000.0
+   },
+   {
+    "modalidade_id": 12,
+    "modalidade": "Credenciamento",
+    "licitacoes": 1,
+    "conectividade": 0,
+    "com_valor_estimado": 1,
+    "sem_valor_estimado": 0,
+    "valor_estimado_informado": 70000.0
+   }
+  ],
+  "marcadores": {
+   "bgp_as": {
+    "rotulo": "Com BGP ou sistema autônomo",
+    "licitacoes": 2
+   },
+   "anti_ddos": {
+    "rotulo": "Com proteção contra DDoS",
+    "licitacoes": 2
+   }
+  },
+  "encerramento": {
+   "primeiro": "2026-09-21T10:00:00-03:00",
+   "ultimo": "2026-11-04T10:00:00-03:00"
+  },
+  "fora_da_lista": {
+   "suspensas": 1,
+   "revogadas": 1,
+   "anuladas": 1,
+   "encerramento_passado": 1,
+   "sem_data_de_encerramento": 1,
+   "ausentes_da_consulta": 1
+  },
+  "janela_fora_da_lista_dias": 30
+ }
+}
