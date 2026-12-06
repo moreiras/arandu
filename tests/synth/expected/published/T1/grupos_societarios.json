@@ -1973,6 +1973,13 @@
   },
   "cnpjs_basicos_em_grupo": 16,
   "cnpjs_basicos_em_grupo_pela_regra_anterior": 36,
+  "empresa_extinta_no_grupo": {
+   "com_atividade": 0,
+   "em_grupo": 0,
+   "no_universo": 0,
+   "regra": "a empresa baixada ou nula fica no grupo se tem ASN no Registro.br ou declara acessos ao SICI depois da baixa, ou se o grupo tem pelo menos duas empresas ativas",
+   "retiradas_sem_atividade": 0
+  },
   "fusoes_bloqueadas": 0,
   "gestao_de_empresa_extinta": {
    "arestas_nao_criadas": 0,

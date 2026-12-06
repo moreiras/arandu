@@ -348,10 +348,11 @@ def _cn(raiz):
     return raiz + "0001" + sg._cnpj_check_digits(raiz + "0001")
 
 
-def _mundo(base, log, date_str, monkeypatch, quadros, *, outorgas, registro=None, natureza=None, config=None, produtores=None, situacao=None, curada=None):
+def _mundo(base, log, date_str, monkeypatch, quadros, *, outorgas, registro=None, natureza=None, config=None, produtores=None, situacao=None, curada=None, sici=None):
     """Roda o agrupamento com raízes arbitrárias: `outorgas` {raiz: razão social}, `quadros` {raiz: [registros]} (inclui holdings), `registro` {raiz: cnpj de 14 dígitos}
     dos titulares de ASN, `natureza` {raiz: nat}, `config` sobreposta ao config/vinculos.yaml, `produtores` {nome: [arestas]}, `situacao` {raiz: código da
-    situação cadastral da matriz} e `curada` (a tabela de grupos curados; padrão: vazia)."""
+    situação cadastral da matriz; a data da situação é 2025-01-02), `curada` (a tabela de grupos curados; padrão: vazia) e `sici` {raiz: [[mês,
+    acessos]]} (série do SICI)."""
     from core import vinculos as v
 
     monkeypatch.setattr(sg, "BRASILAPI_DELAY", 0)
@@ -365,7 +366,9 @@ def _mundo(base, log, date_str, monkeypatch, quadros, *, outorgas, registro=None
         write_gz(summary / "registro_br.json.gz", {"asns": [{"asn": 64500 + i, "name": "X", "cnpj": c} for i, c in enumerate(registro.values())]})
     if natureza is not None or situacao is not None:
         write_gz(summary / "receita_cnpj.json.gz", {"empresa": {r: {"nat": n} for r, n in (natureza or {}).items()},
-                                                   "estabelecimentos": {r: [{"c": _cn(r), "m": 1, "s": sit}] for r, sit in (situacao or {}).items()}})
+                                                   "estabelecimentos": {r: [{"c": _cn(r), "m": 1, "s": sit, "ds": "2025-01-02"}] for r, sit in (situacao or {}).items()}})
+    if sici is not None:
+        write_gz(summary / "sici_acessos.json.gz", {"serie_por_cnpj": {_cn(r): serie for r, serie in sici.items()}})
     for nome, arestas in (produtores or {}).items():
         v.gravar_produtor(base, date_str, nome, arestas, fontes={"teste": "x"})
     return sg.run(date_str, base, log, curada=curada or {"grupos_curados": []})
@@ -453,6 +456,37 @@ def test_quadro_de_empresa_baixada_nao_liga_por_gestao(base, log, date_str, monk
     assert r["efeito_da_regra"]["gestao_de_empresa_extinta"] == {"raizes_extintas_com_quadro": 1, "arestas_nao_criadas": 2}
     r = _mundo(base, log, "2026-12-02", monkeypatch, quadros, outorgas={A_: "A", B_: "B", C_: "C"}, situacao={A_: "02", B_: "04", C_: "02"})
     assert [g["cnpj_basicos"] for g in r["grupos"]] == [[A_, B_, C_]]                          # inapta não é extinta: continua ligando
+
+
+def test_extinta_sem_atividade_nao_sustenta_grupo_de_uma_ativa(base, log, date_str, monkeypatch):
+    X_ = "10000003"
+    quadros = {A_: [s("2", "Socia", "***111111**", "49")], X_: [s("2", "Socia", "***111111**", "49")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A", X_: "X"}, situacao={A_: "02", X_: "08"})
+    assert r["grupos"] == [] and r["by_cnpj"][_cn(X_)]["situacao_cadastral"] == "baixada" and r["by_cnpj"][_cn(X_)]["grupo_id"] is None
+    assert r["efeito_da_regra"]["empresa_extinta_no_grupo"] | {"regra": None} == {"regra": None, "no_universo": 1, "com_atividade": 0, "em_grupo": 0,
+                                                                                    "retiradas_sem_atividade": 1}
+    # SICI declarado depois da baixa (2025-01): é sinal de atividade, e a extinta fica, marcada
+    r = _mundo(base, log, "2026-12-02", monkeypatch, quadros, outorgas={A_: "A", X_: "X"}, situacao={A_: "02", X_: "08"},
+               sici={X_: [["2024-12", 10], ["2025-03", 7]]})
+    (g,) = r["grupos"]
+    (mx,) = [m for m in g["membros"] if m["cnpj_basico"] == X_]
+    assert mx["situacao_cadastral"] == "baixada" and mx["data_situacao"] == "2025-01-02" and mx["atividade_apos_baixa"] == ["sici_apos_baixa"]
+    assert "situacao_cadastral" not in [m for m in g["membros"] if m["cnpj_basico"] == A_][0]
+    # SICI só até o mês da baixa não conta
+    r = _mundo(base, log, "2026-12-03", monkeypatch, quadros, outorgas={A_: "A", X_: "X"}, situacao={A_: "02", X_: "08"}, sici={X_: [["2025-01", 10]]})
+    assert r["grupos"] == []
+
+
+def test_extinta_com_asn_ou_com_duas_ativas_fica_no_grupo(base, log, date_str, monkeypatch):
+    X_ = "10000003"
+    quadros = {A_: [s("2", "Socia", "***111111**", "49")], X_: [s("2", "Socia", "***111111**", "49")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A", X_: "X"}, situacao={A_: "02", X_: "01"}, registro={X_: _cn(X_)})
+    (g,) = r["grupos"]
+    assert [(m["cnpj_basico"], m.get("situacao_cadastral"), m.get("atividade_apos_baixa")) for m in g["membros"]] == [(A_, None, None), (X_, "nula", ["asn"])]
+    quadros[B_] = [s("2", "Socia", "***111111**", "49")]
+    r = _mundo(base, log, "2026-12-02", monkeypatch, quadros, outorgas={A_: "A", B_: "B", X_: "X"}, situacao={A_: "02", B_: "02", X_: "08"})
+    (g,) = r["grupos"]
+    assert g["cnpj_basicos"] == [A_, B_, X_] and r["efeito_da_regra"]["empresa_extinta_no_grupo"]["em_grupo"] == 1
 
 
 def test_vinculo_curado_une_sa_sem_acionistas_no_quadro(base, log, date_str, monkeypatch):
