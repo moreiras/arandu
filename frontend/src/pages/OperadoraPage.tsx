@@ -69,7 +69,9 @@ export function OperadoraPage() {
   const outorgaStfc = dataStfc?.outorgas[0]
   const outorgaSeac = dataSeac?.outorgas[0]
   const nome = data?.empresa || outorga?.razao_social || dataMovel?.empresa || outorgaSmp?.razao_social
-    || outorgaStfc?.razao_social || outorgaSeac?.razao_social || q.dados?.perfil?.multas?.por_grupo[0]?.entidade || fmtCnpj(cnpj ?? '')
+    || outorgaStfc?.razao_social || outorgaSeac?.razao_social || q.dados?.perfil?.multas?.por_grupo[0]?.entidade
+    // filial só com ASN (sem SICI nem outorga): o nome da empresa no cadastro da Receita, da raiz
+    || cadastro.data?.nome_fantasia || cadastro.data?.razao_social || fmtCnpj(cnpj ?? '')
   const cnpjFinal = data?.cnpj || dataMovel?.cnpj || dataStfc?.cnpj || dataSeac?.cnpj || cnpj || ''
   const grupo = data?.grupo || dataMovel?.grupo
   const grupoCnpjs = mergeGrupoCnpjs(data?.grupo_cnpjs, dataMovel?.grupo_cnpjs)

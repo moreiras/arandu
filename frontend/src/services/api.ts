@@ -939,9 +939,9 @@ const ESQUEMA_VINCULO_ASN = 2
 /** `esquema` 3 nas rotas de grupo: o grupo só se forma por sócio com participação, tem `nome` por regra visível, `grupo_id` estável (menor CNPJ básico; id antigo
  *  redireciona) e `grupo_societario` na resposta de `/grupos/empresa`. `esquema` 4 (P8): S.A. com `grupo_inferivel: false`, `grupo_inferivel_rotulo` e `como_ler`
  *  (o quadro da Receita de S.A. não traz acionistas). `esquema` 5 (PT-26): `indicadores.eventos` no município (sem declaração desde, primeira declaração). `esquema` 6 (PT-23): `municipios_detalhe` da operadora ganhou `municipio_acessos`, `share`, `municipio_operadores`, `municipio_hhi` e `avisos_hhi`. `esquema` 7: o bloco `contratos` do grupo ganhou a quebra por classe de serviço (`por_classe`, `telecom`, `fora_telecom`, `nao_classificada`, `conectividade`) e `somas_fortes`. `esquema` 8: empresa baixada ou nula com `situacao_cadastral`, `data_situacao` e `atividade_apos_baixa` (etiqueta "Baixada"), grupos
- *  recalculados (gestão de empresa extinta, extinta só com atividade ou duas ativas) e filial fora da base de outorgas com o grupo da raiz em `/grupos/empresa`.
- *  O mesmo `?date=` servia a versão antiga do cache imutável. */
-const ESQUEMA_GRUPOS = 8
+ *  recalculados (gestão de empresa extinta, extinta só com atividade ou duas ativas) e filial fora da base de outorgas com o grupo da raiz em `/grupos/empresa`. `esquema` 9: o CNPJ da mesma raiz que é titular de ASN no
+ *  Registro.br entra nos CNPJs do grupo (filial só com ASN, como a da Eletronet). O mesmo `?date=` servia a versão antiga do cache imutável. */
+const ESQUEMA_GRUPOS = 9
 
 /** Perfil consolidado da operadora (SCM, SMP, STFC e SeAC, ASNs e rede) numa chamada; 204 = CNPJ sem informação. */
 export function fetchOperadoraPerfil(cnpj: string, date?: string, historicoCompleto = false): Promise<PerfilOperadora | null> {

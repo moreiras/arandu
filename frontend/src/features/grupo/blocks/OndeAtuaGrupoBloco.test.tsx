@@ -56,7 +56,7 @@ describe('Onde o conjunto atua (grupo)', () => {
     expect(pedidos[0].searchParams.get('limit')).toBe('100')
     expect(pedidos[0].searchParams.get('ordem')).toBe('acessos')
     expect(pedidos[0].searchParams.get('desc')).toBe('true')
-    expect(pedidos[0].searchParams.get('esquema')).toBe('8')
+    expect(pedidos[0].searchParams.get('esquema')).toBe('9')
     fireEvent.click(within(screen.getByRole('columnheader', { name: /Município/ })).getByRole('button'))
     await waitFor(() => expect(ultimo().searchParams.get('ordem')).toBe('nome'))
     expect(ultimo().searchParams.get('desc')).toBe('false')
