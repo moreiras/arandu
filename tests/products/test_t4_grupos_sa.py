@@ -87,3 +87,11 @@ def test_mcp_operadora_grupo_traz_o_rotulo_da_sa(srv):
     assert g["grupo_inferivel"] is False and g["grupo_inferivel_rotulo"] == ROTULO and g["relacionadas"]["grupo_inferivel"] is False and "como_ler" in g["relacionadas"]
     assert "grupo_inferivel" not in _call(srv, "operadora_grupo", {"cnpj": LTDA})
     assert _call(srv, "grupo_perfil", {"grupo_id": g["grupo_id"]})["grupo_inferivel_rotulo"] == ROTULO
+
+
+def test_filial_fora_da_base_de_outorgas_herda_o_grupo_da_raiz(api):
+    # A filial que só aparece no SICI (ex.: Eletronet 03052673/0003-45) não está em `by_cnpj`; o grupo é da raiz
+    from sources.socios_grupos.enrich import _cnpj_check_digits
+    filial = LTDA[:8] + "0099" + _cnpj_check_digits(LTDA[:8] + "0099")
+    rel, ltda = _get(api, f"/grupos/empresa/{filial}"), _get(api, f"/grupos/empresa/{LTDA}")
+    assert rel["cnpj"] == filial and rel["grupo_id"] == ltda["grupo_id"] and rel["grupo_societario"]["tamanho"] == ltda["grupo_societario"]["tamanho"]
