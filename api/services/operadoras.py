@@ -21,6 +21,7 @@ from api.services.grupo_relacoes import evidencias_publicas
 from core.cpf import sem_socios_pessoa_fisica
 from core.nome_grupo import nome_do_grupo
 from core.outorgas import eh_outorga
+from core.receita_cnpj import campos_de_extincao
 from core.sociedade_anonima import marca_do_cnpj
 
 
@@ -402,6 +403,7 @@ class OperadorasService:
                     "tipos": list(tipos or []),
                     "sem_outorga": bool(m["sem_outorga"]) if "sem_outorga" in m else self._sem_outorga(date_str, cnpjs_por_raiz[raiz]),
                     **({"papel": m["papel"]} if m.get("papel") else {}),
+                    **campos_de_extincao(m),
                 }
         atual = cache[g["grupo_id"]] = {"membros": membros, "pares": pares}
         return atual
@@ -470,7 +472,9 @@ class OperadorasService:
             _log.warning("curada_marcas_operadoras ilegível: nome do grupo sem marca curada", exc_info=True)
             curada_marcas = None
 
-        sa_por_cnpj = {c: True for c, r in ((self._load_socios_grupos(date_str) or {}).get("by_cnpj") or {}).items() if r.get("grupo_inferivel") is False}
+        by_socios = (self._load_socios_grupos(date_str) or {}).get("by_cnpj") or {}
+        sa_por_cnpj = {c: True for c, r in by_socios.items() if r.get("grupo_inferivel") is False}
+        extincao_por_cnpj = {c: x for c, r in by_socios.items() if (x := campos_de_extincao(r))}
         rows: list[dict] = []
         for g in self._grupos_e_individuais(date_str):
             cnpjs = g["cnpjs"]
@@ -524,6 +528,7 @@ class OperadorasService:
                         "asns": cnpj_asns.get(cnpj, []),
                         **self.outorgas_flags_for_cnpj(date_str, cnpj),
                         **({"grupo_inferivel": False} if sa_por_cnpj.get(cnpj) else {}),
+                        **extincao_por_cnpj.get(cnpj, {}),
                     }
                     for cnpj in cnpjs
                 ),
@@ -626,7 +631,8 @@ class OperadorasService:
         nome comercial e ASNs resolvidos — para as seções "Empresas relacionadas"
         das páginas de Operadora e ASN."""
         socios_data = self._load_socios_grupos(date_str)
-        row = (socios_data or {}).get("by_cnpj", {}).get(cnpj, {})
+        by_socios = (socios_data or {}).get("by_cnpj") or {}
+        row = by_socios.get(cnpj, {})
         cnpj_asns = self.cnpj_asns_index(date_str)
 
         def _enrich(items: list[dict]) -> list[dict]:
@@ -637,6 +643,7 @@ class OperadorasService:
                     "asns": cnpj_asns.get(item["cnpj"], []),
                     **{k: v for k, v in self.vinculo_resumo(date_str, item["cnpj"]).items() if k != "com_asn"},
                     **self.outorgas_flags_for_cnpj(date_str, item["cnpj"]),
+                    **campos_de_extincao(by_socios.get(item["cnpj"])),
                 }
                 for item in items
             ]
@@ -654,7 +661,8 @@ class OperadorasService:
             resumo = {
                 "grupo_id": g["grupo_id"], "classificacao": g["classificacao"], "tamanho": g["tamanho"],
                 **nome_do_grupo(g["cnpjs"], acessos, lambda c: self._display_name_for_cnpj(date_str, c), curada, g.get("curado")),
-                "integrantes": [{"cnpj": c, "empresa": self._display_name_for_cnpj(date_str, c), **self.outorgas_flags_for_cnpj(date_str, c)}
+                "integrantes": [{"cnpj": c, "empresa": self._display_name_for_cnpj(date_str, c), **self.outorgas_flags_for_cnpj(date_str, c),
+                                 **campos_de_extincao(by_socios.get(c))}
                                 for c in g["cnpjs"] if c != cnpj][:LIMITE_INTEGRANTES_CABECALHO],
                 "integrantes_total": len([c for c in g["cnpjs"] if c != cnpj]),
                 **marca_do_cnpj(row),
@@ -662,6 +670,7 @@ class OperadorasService:
         return {
             "cnpj": cnpj,
             **marca_do_cnpj(row),
+            **campos_de_extincao(row),
             "grupo_id": grupo_id,     # leva à página do grupo (`GET /grupos/{grupo_id}`)
             "grupo_societario": resumo,
             "mesmo_grupo": _enrich(row.get("mesmo_grupo", [])),
