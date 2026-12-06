@@ -626,13 +626,26 @@ class OperadorasService:
         ]
         return {"type": "FeatureCollection", "features": features}
 
+    def _cnpj_da_raiz_nos_grupos(self, date_str: str, by_socios: dict) -> dict[str, str]:
+        """{raiz: CNPJ de `by_cnpj` de `grupos_societarios`} (o menor, que é a matriz quando ela está lá), cacheado por data."""
+        chave = f"{date_str}/grupos_cnpj_da_raiz"
+        atual = self._query_tables.get(chave)
+        if atual is None:
+            atual = {}
+            for c in sorted(by_socios):
+                atual.setdefault(c[:8], c)
+            self._query_tables[chave] = atual
+        return atual
+
     def empresas_relacionadas(self, date_str: str, cnpj: str) -> dict:
         """Empresas relacionadas a um CNPJ via quadro societário (Receita), com
         nome comercial e ASNs resolvidos — para as seções "Empresas relacionadas"
         das páginas de Operadora e ASN."""
         socios_data = self._load_socios_grupos(date_str)
         by_socios = (socios_data or {}).get("by_cnpj") or {}
-        row = by_socios.get(cnpj, {})
+        # O grupo é da raiz: filial fora da base de outorgas (vista só no SICI, por exemplo) não está em `by_cnpj` e herda a linha de outro CNPJ
+        # da mesma raiz (a matriz primeiro). Sem isso a página da filial dizia "sem informação do quadro societário".
+        row = by_socios.get(cnpj) or by_socios.get(self._cnpj_da_raiz_nos_grupos(date_str, by_socios).get(cnpj[:8], ""), {})
         cnpj_asns = self.cnpj_asns_index(date_str)
 
         def _enrich(items: list[dict]) -> list[dict]:

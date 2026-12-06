@@ -1,5 +1,11 @@
 # Notas de versão
 
+## v2.2.105 (grupo da filial pela raiz, 2026-12-06)
+
+- **`/grupos/empresa/{cnpj}`:** a filial que não está na base de outorgas (vista só no SICI, por exemplo a Eletronet 03052673/0003-45) herda o
+  grupo da raiz. A rota procurava o CNPJ exato em `by_cnpj`, que só traz os CNPJs com outorga, e o cabeçalho da operadora dizia "sem
+  informação do quadro societário" embora a matriz estivesse num grupo. Agora usa a linha de outro CNPJ da mesma raiz, a matriz primeiro.
+
 ## v2.2.104 (PNCP por serviço: itens, resultados e quem forneceu em todas as plataformas, 2026-12-06)
 
 - **Fonte `pncp_contratacoes`, frentes novas:** para as contratações que o classificador marca como de telecomunicações, lê os itens
