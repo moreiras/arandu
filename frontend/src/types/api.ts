@@ -3189,23 +3189,61 @@ export interface PrecosAgregado {
   n: number; compras: number; maior_compra_parcela: number | null; esferas: Record<string, number>
   preco_mbps_mes: PrecosEstatistica | null; sem_estatistica_por: 'n' | 'compras' | null
 }
+/** De onde vêm os números de "Quem fornece" e "Preços": o Compras.gov.br lido por fornecedor de telecom (padrão) ou o PNCP, de todas as esferas e plataformas. */
+export type OrigemCompras = 'compras_gov' | 'pncp'
+
+/** `cobertura` das rotas `/contratos/pncp/*`: o que a leitura por data de publicação alcançou até o snapshot. */
+export interface PncpPorPlataforma { telecom: number | null; com_itens: number | null; homologadas: number | null }
+export interface PncpCobertura {
+  dias_publicacao: Record<string, { modalidade: string | null; dias: number | null; de: string | null; ate: string | null; intervalos: Array<Array<string | null>> }>
+  historico: { ate: string | null; completo: boolean | null; dia_mais_antigo: Record<string, string | null> }
+  contratacoes_telecom: number | null; com_itens_lidos: number | null; homologadas: number | null; homologadas_sem_uf: number | null
+  itens_lidos: number | null; itens_com_resultado: number | null; resultados_pessoa_juridica: number | null
+  resultados_descartados: { pessoa_fisica: number | null; sem_cnpj: number | null }
+  por_plataforma: { via_compras_gov: PncpPorPlataforma; outras_plataformas: PncpPorPlataforma; desconhecida: PncpPorPlataforma }
+  rodada?: Record<string, unknown>
+}
+/** Contagens de um recorte do PNCP, com a quebra por plataforma de origem. */
+export interface PncpTotais { contratacoes: number; orgaos: number; fornecedores: number; grupos: number; grupos_fortes: number; via_compras_gov: number; outras_plataformas: number }
+export interface PncpContagem { telecom: PncpTotais; conectividade: PncpTotais }
+/** `GET /contratos/pncp/servicos`: contratações de telecomunicações homologadas no PNCP. Só contagens, sem valor e sem nome de empresa. */
+export interface ContratosPncpServicos {
+  snapshot_date: string; coletado_em: string | null; natureza: string; metodo_versao: number; metodo: Record<string, string>
+  fonte: ContratosCabecalho['fonte']; licenca: string; aviso: string; limites: string[] | string
+  cobertura: PncpCobertura; classificacao: ContratosClassificacao | null
+  regioes: string[]; grupos_classe: string[]
+  nacional: PncpContagem
+  por_classe: Array<{ classe: string; rotulo?: string } & PncpContagem>
+  por_regiao: Array<{ regiao: string } & PncpContagem>
+  por_uf: Array<{ uf: string; regiao: string | null } & PncpContagem>
+  por_esfera: Array<{ esfera: string } & PncpContagem>
+  por_modalidade: Array<{ modalidade_id: number | null; modalidade: string | null } & PncpContagem>
+  por_ano: Array<{ ano: number | null } & PncpContagem>
+}
+
 export interface ContratosPrecos {
   snapshot_date: string; coletado_em: string | null; natureza: string; metodo_versao: number
-  metodo: { natureza: string; metodo: string; metodo_versao: number; avaliacao?: PrecosAvaliacao | null; etapas: Array<keyof PrecosFunil>; motivos: Record<string, string> }
+  metodo: { natureza: string; metodo: string; metodo_versao: number; avaliacao?: PrecosAvaliacao | null; avaliacao_universo?: string; etapas: Array<keyof PrecosFunil>; motivos: Record<string, string> }
   fonte: ContratosCabecalho['fonte']; licenca: string; unidade: string; nao_afirma: string[]
   regioes: string[]; formas: FormaCompra[]; faixas_capacidade: PrecosFaixaCapacidade[]; n_minimo: number; compras_minimo: number
   funil: PrecosFunil; descartes: Record<string, number>; fora_da_faixa_por_classe?: Record<string, number>
-  funil_por_codigo?: Array<{ codigo_catser: number; nome_catser: string } & PrecosFunil>
+  funil_por_codigo?: Array<{ codigo_catser: number | null; nome_catser: string | null; fonte_codigo?: string } & PrecosFunil>
   observacoes: number; observacoes_por_forma: Partial<Record<FormaCompra, number>>
+  /** Só em `/contratos/pncp/precos`: observações pelo Compras.gov.br, por outras plataformas e sem plataforma identificada. */
+  observacoes_por_plataforma?: { via_compras_gov: number; outras_plataformas: number; desconhecida: number }
+  /** Só em `/contratos/pncp/precos`. */
+  cobertura?: PncpCobertura
   coleta?: { inicio?: string | null; janela_dias?: number | null }
   filtros: Record<string, string | number>; total_agregados: number; agregados: PrecosAgregado[]
 }
 export interface PrecosObservacao {
   id: string; id_compra: string; numero_pncp: string | null; ano: number | null; data_compra: string | null; uf: string | null; regiao: string | null; ibge_orgao: string | null
   esfera: string | null; poder: string | null; modalidade: { codigo: number | null; rotulo: string | null; natureza: string } | null; forma: FormaCompra
-  codigo_catser: number; nome_catser: string | null; classe: string | null; capacidade_mbps: number | null; faixa_capacidade: string | null; fonte_capacidade: string | null
+  codigo_catser: number | null; nome_catser: string | null; classe: string | null; capacidade_mbps: number | null; faixa_capacidade: string | null; fonte_capacidade: string | null
   papel_quantidade: string | null; meses: number | null; mensalidade: number | null; preco_mbps_mes: number; regra: string | null; quantidade: number | null; unidade: string | null
   preco_unitario: number | null; objeto: string | null; trecho_capacidade: string | null; cnpj: string | null; empresa: string | null
+  /** Só nas observações do PNCP. `via_compras_gov` é `null` quando a plataforma de origem não foi identificada. */
+  numero_item?: number | null; data_resultado?: string | null; fonte_codigo?: string | null; via_compras_gov?: boolean | null
 }
 export interface ContratosPrecosObservacoes {
   snapshot_date: string; ordem: string; filtros: Record<string, string | number>; total: number; limit: number; offset: number; observacoes: PrecosObservacao[]

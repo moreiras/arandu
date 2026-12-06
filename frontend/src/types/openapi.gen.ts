@@ -1617,6 +1617,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contratos/pncp/precos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preço homologado por Mbps por mês em itens de contratações publicadas no PNCP: método, funil e agregados
+         * @description **Preço homologado em itens de contratações publicadas no PNCP**, em R$ por Mbps por mês (valor unitário homologado, sem correção monetária), extraído por regra do texto do item pelo mesmo extrator das rotas `/contratos/precos`.
+         *     **A medição do extrator (`metodo.avaliacao`) foi feita em registros do Compras.gov.br com código do catálogo de serviços; não há medida para itens de outras plataformas** nem para itens sem código da lista
+         *     (`metodo.avaliacao_universo`). Prazo, nível de serviço, última milha, instalação e impostos podem estar embutidos (`nao_afirma`). A UF é a do órgão comprador, não a da entrega. Contratação publicada no PNCP: de todas as esferas e
+         *     plataformas; o histórico está em construção (`cobertura`); homologada é a que tem ao menos um resultado de fornecedor pessoa jurídica. São contagens e valores do que foi lido, não participação de mercado nem preço de referência.
+         *
+         *     Devolve os metadados (`metodo`, `nao_afirma`, `unidade`, `fonte`, `cobertura`, `n_minimo`, `compras_minimo`), o `funil` (e `funil_por_codigo`, com a origem do código do item em `fonte_codigo`), os `descartes` por motivo,
+         *     `observacoes_por_plataforma` e os `agregados` do recorte pedido (`recorte`: `brasil`, o padrão, `regiao` ou `uf`; `territorio`: `BR`, a região ou a sigla da UF). Cada agregado é uma célula de classe de serviço × faixa de capacidade ×
+         *     ano × forma (`compra_firme` ou `registro_de_preco`, que não se misturam), com `n` observações, `compras` distintas, `maior_compra_parcela` e `esferas`; `preco_mbps_mes` (mínimo, quartis, mediana e máximo; **nunca média**) só existe com
+         *     `n` ≥ `n_minimo` e `compras` ≥ `compras_minimo`; do contrário é nulo e `sem_estatistica_por` diz qual faltou. Sem ranking de fornecedor nem ordenação por preço.
+         *
+         *     Inferido.
+         */
+        get: operations["contratos_pncp_precos_api_v1_contratos_pncp_precos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos/pncp/precos/observacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Observações de preço homologado por Mbps por mês em itens de contratações publicadas no PNCP
+         * @description **Preço homologado em itens de contratações publicadas no PNCP**, em R$ por Mbps por mês (valor unitário homologado, sem correção monetária), extraído por regra do texto do item pelo mesmo extrator das rotas `/contratos/precos`.
+         *     **A medição do extrator (`metodo.avaliacao`) foi feita em registros do Compras.gov.br com código do catálogo de serviços; não há medida para itens de outras plataformas** nem para itens sem código da lista
+         *     (`metodo.avaliacao_universo`). Prazo, nível de serviço, última milha, instalação e impostos podem estar embutidos (`nao_afirma`). A UF é a do órgão comprador, não a da entrega. Contratação publicada no PNCP: de todas as esferas e
+         *     plataformas; o histórico está em construção (`cobertura`); homologada é a que tem ao menos um resultado de fornecedor pessoa jurídica. São contagens e valores do que foi lido, não participação de mercado nem preço de referência.
+         *
+         *     Uma linha por item com preço utilizável: ids da contratação (`numero_pncp`) e do item (`numero_item`), datas da compra e do resultado, UF e município do órgão, esfera, modalidade, forma, classe, capacidade (Mbps), faixa, papel da
+         *     quantidade, prazo, mensalidade, `preco_mbps_mes`, a regra aplicada, a origem do código (`fonte_codigo`), se a contratação foi `via_compras_gov`, o `objeto` resumido, o `trecho_capacidade` e o `cnpj` e a `empresa` do fornecedor (titular
+         *     pessoa natural sai pelo nome público). A ordem é a do arquivo, **data de publicação da contratação decrescente e depois o id do item**, sem opção de ordenar por preço nem por fornecedor; `total` é o do filtro. Filtros: `uf`,
+         *     `regiao`, `classe`, `faixa`, `forma`, `ano`.
+         *
+         *     Inferido. Até 100 linhas por página (`limit`), sem `offset`, sem login; mais que isso exige login.
+         */
+        get: operations["contratos_pncp_precos_observacoes_api_v1_contratos_pncp_precos_observacoes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos/pncp/servicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contratações de telecomunicações publicadas no PNCP por classe de serviço, região, UF, esfera, modalidade e ano
+         * @description **Contratações publicadas no PNCP, de todas as esferas e plataformas** (lidas pela API de integração do PNCP: itens e resultados de cada contratação de telecomunicações); o histórico está **em construção** e só cobre os dias
+         *     em `cobertura.dias_publicacao`. **Homologada** é a contratação com ao menos um resultado de fornecedor pessoa jurídica. São contagens do que foi lido, não participação de mercado. `via_compras_gov` e `outras_plataformas`
+         *     separam as contratações realizadas no Compras.gov.br (que também constam das rotas `/contratos/...` sem `pncp`) das de outras plataformas; `desconhecida` é a que a fonte não identifica. Inferido: a classe de serviço vem de regra
+         *     sobre o objeto do edital (`classificacao.avaliacao` traz a medição em amostra de editais do PNCP). Só dados e comparações, sem juízo sobre fornecedor ou órgão. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).
+         *
+         *     Devolve o recorte `nacional` (`telecom` e `conectividade`: contratações, órgãos, fornecedores, grupos econômicos e `grupos_fortes`, e quantas são `via_compras_gov` e de `outras_plataformas`), `por_classe`, `por_regiao`, `por_uf`,
+         *     `por_esfera`, `por_modalidade` e `por_ano`, e a `cobertura` da leitura (dias de publicação lidos por modalidade, contratações com itens lidos, homologadas, resultados descartados e a divisão por plataforma). Sem `linhas`; a tabela
+         *     plana classe × UF × esfera × modalidade × ano sai com `linhas=1`.
+         */
+        get: operations["contratos_pncp_servicos_api_v1_contratos_pncp_servicos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contratos/pncp/ufs/{uf}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fornecedores de telecom e grupos nas contratações publicadas no PNCP de órgãos de uma UF
+         * @description **Contratações publicadas no PNCP, de todas as esferas e plataformas** (lidas pela API de integração do PNCP: itens e resultados de cada contratação de telecomunicações); o histórico está **em construção** e só cobre os dias
+         *     em `cobertura.dias_publicacao`. **Homologada** é a contratação com ao menos um resultado de fornecedor pessoa jurídica. São contagens do que foi lido, não participação de mercado. `via_compras_gov` e `outras_plataformas`
+         *     separam as contratações realizadas no Compras.gov.br (que também constam das rotas `/contratos/...` sem `pncp`) das de outras plataformas; `desconhecida` é a que a fonte não identifica. Inferido: a classe de serviço vem de regra
+         *     sobre o objeto do edital (`classificacao.avaliacao` traz a medição em amostra de editais do PNCP). Só dados e comparações, sem juízo sobre fornecedor ou órgão. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).
+         *
+         *     Para uma UF (sigla, maiúsculas ou minúsculas), o `resumo` das contratações de telecomunicações de órgãos da UF, os `fornecedores` (raiz de CNPJ com ao menos uma contratação de telecom homologada de órgão da UF; `cnpj`, `empresa`,
+         *     `grupo_id`, `vinculo_provavel`, `asns`, `ptts`, `acessos_uf`, contagens, esferas, classes e marcadores) e os `grupos` econômicos com mais de um fornecedor ou membro (`fortes` repete as contagens só com vínculo de grau forte).
+         *     A ordem dos fornecedores é a publicada (`ordem`: alfabética pelo nome da empresa), **não é ranking**. `total_fornecedores` é o total da UF; `limit` e `offset` paginam. O órgão é o da UF do comprador, não o local de entrega.
+         *     Titular pessoa natural (empresário individual, MEI) sai pelo nome público. Até 100 fornecedores por página (`limit`), sem `offset`, sem login; mais que isso exige login. UF sem contratação nas leituras: 404 (204 com `?opcional=1`).
+         */
+        get: operations["contratos_pncp_uf_api_v1_contratos_pncp_ufs__uf__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contratos/precos": {
         parameters: {
             query?: never;
@@ -8909,6 +9024,178 @@ export interface operations {
             header?: never;
             path: {
                 cnpj: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contratos_pncp_precos_api_v1_contratos_pncp_precos_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+                /** @description `brasil`, `regiao` ou `uf`. */
+                recorte?: string;
+                /** @description `BR`, a região (ex.: `Sudeste`) ou a sigla da UF, conforme o recorte. */
+                territorio?: string | null;
+                /** @description Classe de serviço (ex.: `internet_dedicada`, `banda_larga`, `satelite`). */
+                classe?: string | null;
+                /** @description Faixa de capacidade (`ate_10`, `de_10_a_50`, … ver `faixas_capacidade`). */
+                faixa?: string | null;
+                /** @description `compra_firme` ou `registro_de_preco`. */
+                forma?: string | null;
+                /** @description Ano da compra. */
+                ano?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contratos_pncp_precos_observacoes_api_v1_contratos_pncp_precos_observacoes_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+                /** @description Sigla da UF do órgão comprador. */
+                uf?: string | null;
+                /** @description Região do órgão comprador (ex.: `Sudeste`). */
+                regiao?: string | null;
+                /** @description Classe de serviço. */
+                classe?: string | null;
+                /** @description Faixa de capacidade. */
+                faixa?: string | null;
+                /** @description `compra_firme` ou `registro_de_preco`. */
+                forma?: string | null;
+                /** @description Ano da compra. */
+                ano?: number | null;
+                /** @description Linhas por página (até 100 sem login). */
+                limit?: number;
+                /** @description Linhas a pular (qualquer valor acima de 0 exige login). */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contratos_pncp_servicos_api_v1_contratos_pncp_servicos_get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+                /** @description Inclui `linhas`, a tabela plana por classe, UF, esfera, modalidade e ano. */
+                linhas?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contratos_pncp_uf_api_v1_contratos_pncp_ufs__uf__get: {
+        parameters: {
+            query?: {
+                /** @description Data do snapshot (YYYY-MM-DD). */
+                date?: string | null;
+                /** @description Fornecedores por página (até 100 sem login). */
+                limit?: number;
+                /** @description Fornecedores a pular (qualquer valor acima de 0 exige login). */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                uf: string;
             };
             cookie?: never;
         };

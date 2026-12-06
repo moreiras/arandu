@@ -13,10 +13,14 @@ import contratosServicos from './fixtures/contratos_servicos.json'
 import grupoContratos from './fixtures/grupo_contratos.json'
 import contratosPrecos from './fixtures/contratos_precos.json'
 import contratosPrecosObservacoes from './fixtures/contratos_precos_observacoes.json'
+import contratosPncpServicos from './fixtures/contratos_pncp_servicos.json'
+import contratosPncpUf from './fixtures/contratos_pncp_uf.json'
+import contratosPncpPrecos from './fixtures/contratos_pncp_precos.json'
+import contratosPncpPrecosObservacoes from './fixtures/contratos_pncp_precos_observacoes.json'
 import licitacoesAbertasResumo from './fixtures/licitacoes_abertas_resumo.json'
 import licitacoesAbertas from './fixtures/licitacoes_abertas.json'
 
-export const fixtures = { snapshots, ixps, asnsPage1, asnDetail, health, limites, contratosUf, contratosServicos, grupoContratos, contratosPrecos, contratosPrecosObservacoes, licitacoesAbertasResumo, licitacoesAbertas }
+export const fixtures = { snapshots, ixps, asnsPage1, asnDetail, health, limites, contratosUf, contratosServicos, grupoContratos, contratosPrecos, contratosPrecosObservacoes, contratosPncpServicos, contratosPncpUf, contratosPncpPrecos, contratosPncpPrecosObservacoes, licitacoesAbertasResumo, licitacoesAbertas }
 
 /** Cabeçalhos da última requisição a cada caminho (os testes conferem X-Arandu-Area etc.). */
 export const seenHeaders: Record<string, Record<string, string>> = {}
