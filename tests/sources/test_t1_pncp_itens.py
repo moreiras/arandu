@@ -105,10 +105,6 @@ def _rodar(base, log, cfg=None, agora=AGORA, date=DATA, **kw):
     return fonte.run(date, base, log, cfg=cfg or _cfg(), agora=lambda: agora, dormir=lambda s: None, gravar_cache=False, **kw)
 
 
-def _rotas(api):
-    return [(c.rsplit("/", 3)[-3:] if "resultados" in c else "itens", p.get("pagina")) for c, p in api if _ITENS.match(c)]
-
-
 def test_itens_paginados_resultado_de_pessoa_fisica_descartado_e_sigiloso_sem_valor(api, base, log, fx):
     _semear(base, [_reg(fx, 1, "2026-11-20T10:00:00")])                  # encerrou há 16 dias: o primeiro recuo (7) já venceu
     m = _rodar(base, log)
