@@ -4,7 +4,7 @@ nome: Fornecedores e preços de telecom pelos resultados publicados no PNCP
 ordem: -38
 modulo: products.pncp_servicos.build
 aceita_force: true
-memoria_mb: 600   # provisório: medir com `arandu memoria` (lê o normalizado de pncp_contratacoes, que cresce com o histórico, e os mesmos insumos de contratos_servicos, que mediu 357 MiB)
+memoria_mb: 1280   # sobre o normalizado real de 2026-12-07 (114 contratações) o pico foi de 44 MiB sem os insumos publicados; com o histórico inteiro o normalizado pode ocupar perto de 0,7 GiB em memória, mais os insumos de contratos_servicos (357 MiB medidos no produto inteiro): medir com `arandu memoria`
 produtos:
 - pncp_servicos
 depois_de:

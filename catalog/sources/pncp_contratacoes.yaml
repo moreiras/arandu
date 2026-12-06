@@ -75,7 +75,7 @@ etapa:
   aceita_force: true
   tentativas: 1
   espera_s: 0
-  memoria_mb: 768   # pico de 41 MiB na rodada sobre as respostas reais de 2026-12-06 (2.662 registros, sem rede); com itens, resultados e o histórico desde 2025 o normalizado cresce para dezenas de milhares de contratações com itens (estimativa no relatório da etapa): medir com `arandu memoria` e rever
+  memoria_mb: 1024   # rodada sobre os brutos reais de 2026-12-06 (114 contratações de telecom, 12 com itens; sem rede): pico de 42 MiB. Com o histórico desde 2025 a estimativa é de 50 a 90 mil contratações de telecom, ~4 KB de JSON cada com itens (medido: 3,8 KB, 2,3 itens), 200 a 350 MB de JSON e o dobro em objetos Python (medido: 2,0x): perto de 1 GiB no pior caso; medir com `arandu memoria` conforme o histórico avança
   continua: true   # rodízio diário com orçamento: roda em `arandu continuo` (scripts/arandu-continuo.sh), fora do pipeline
 pendencias:
 - 'Histórico desde 2025-01-01: a conta pela medição (cerca de 85 a 100 páginas de consulta por dia útil, de 7 a 30 s cada) dá meses de rodadas com o teto atual; decidir se a dispensa entra no histórico e se o relógio da rodada cresce.'
