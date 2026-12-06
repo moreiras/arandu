@@ -3151,6 +3151,64 @@ export interface ContratosUf {
   grupos: ContratosUfGrupo[]
 }
 
+/** `GET /contratos/servicos`: contagens nacionais por classe de serviço, marcadores, região e UF (conectividade). Sem valor por empresa. */
+export interface ContratosServicosTotais {
+  contratacoes: number; itens: number; orgaos: number; fornecedores: number; grupos: number; grupos_fortes: number; valor: number; valor_mediano_por_contratacao: number | null
+}
+export interface ContratosServicosTerritorio {
+  contratacoes_telecom: number; contratacoes_conectividade: number; orgaos_conectividade: number; fornecedores_conectividade: number
+  grupos_conectividade: number; grupos_conectividade_fortes: number; valor_conectividade: number; maior_contratacao_parcela_do_valor: number | null
+}
+export interface ContratosServicos {
+  snapshot_date: string; coletado_em: string | null; natureza: string; metodo_versao: number; metodo: Record<string, string>
+  fonte: ContratosCabecalho['fonte']; licenca: string; aviso: string; limites: string[] | string
+  cobertura: Record<string, number>; classificacao: ContratosClassificacao
+  regioes: string[]
+  nacional: { telecom: ContratosServicosTotais; conectividade: ContratosServicosTotais; fora_telecom: ContratosServicosTotais; nao_classificada: ContratosServicosTotais }
+  por_classe: Array<{ classe: string; contratacoes: number; itens: number; orgaos: number; fornecedores: number; valor: number; valor_mediano_por_contratacao: number | null }>
+  marcadores: Record<string, { contratacoes: number }>
+  por_regiao: Array<{ regiao: string } & ContratosServicosTerritorio>
+  por_uf: Array<{ uf: string; regiao: string | null } & ContratosServicosTerritorio>
+}
+
+/** Preço homologado por Mbps por mês (`/contratos/precos`): agregados por classe, faixa de capacidade, ano e forma, com o funil de aproveitamento. */
+export type FormaCompra = 'compra_firme' | 'registro_de_preco'
+export interface PrecosAvaliacaoConjunto { utilizaveis: number; precisao_preco: number; falso_utilizavel: number; cobertura: number }
+export interface PrecosAvaliacao {
+  medida_em: string; amostra: string; n: number; n_aleatorio?: number; tolerancia_preco: number
+  geral: PrecosAvaliacaoConjunto; aleatorio?: PrecosAvaliacaoConjunto
+  capacidade_certa?: number; classe_concorda?: number; sem_medida?: string[]; leitura: string
+}
+export interface PrecosFaixaCapacidade { id: string; ate: number | null; rotulo: string }
+export interface PrecosFunil { lidos: number; e_link: number; com_capacidade: number; papel_decidido: number; dentro_da_faixa: number; utilizaveis: number }
+export interface PrecosEstatistica { minimo: number; p25: number; mediana: number; p75: number; maximo: number }
+export interface PrecosAgregado {
+  recorte: string; territorio: string; ano: number | null; forma: FormaCompra; classe: string; faixa_capacidade: string
+  n: number; compras: number; maior_compra_parcela: number | null; esferas: Record<string, number>
+  preco_mbps_mes: PrecosEstatistica | null; sem_estatistica_por: 'n' | 'compras' | null
+}
+export interface ContratosPrecos {
+  snapshot_date: string; coletado_em: string | null; natureza: string; metodo_versao: number
+  metodo: { natureza: string; metodo: string; metodo_versao: number; avaliacao?: PrecosAvaliacao | null; etapas: Array<keyof PrecosFunil>; motivos: Record<string, string> }
+  fonte: ContratosCabecalho['fonte']; licenca: string; unidade: string; nao_afirma: string[]
+  regioes: string[]; formas: FormaCompra[]; faixas_capacidade: PrecosFaixaCapacidade[]; n_minimo: number; compras_minimo: number
+  funil: PrecosFunil; descartes: Record<string, number>; fora_da_faixa_por_classe?: Record<string, number>
+  funil_por_codigo?: Array<{ codigo_catser: number; nome_catser: string } & PrecosFunil>
+  observacoes: number; observacoes_por_forma: Partial<Record<FormaCompra, number>>
+  coleta?: { inicio?: string | null; janela_dias?: number | null }
+  filtros: Record<string, string | number>; total_agregados: number; agregados: PrecosAgregado[]
+}
+export interface PrecosObservacao {
+  id: string; id_compra: string; numero_pncp: string | null; ano: number | null; data_compra: string | null; uf: string | null; regiao: string | null; ibge_orgao: string | null
+  esfera: string | null; poder: string | null; modalidade: { codigo: number | null; rotulo: string | null; natureza: string } | null; forma: FormaCompra
+  codigo_catser: number; nome_catser: string | null; classe: string | null; capacidade_mbps: number | null; faixa_capacidade: string | null; fonte_capacidade: string | null
+  papel_quantidade: string | null; meses: number | null; mensalidade: number | null; preco_mbps_mes: number; regra: string | null; quantidade: number | null; unidade: string | null
+  preco_unitario: number | null; objeto: string | null; trecho_capacidade: string | null; cnpj: string | null; empresa: string | null
+}
+export interface ContratosPrecosObservacoes {
+  snapshot_date: string; ordem: string; filtros: Record<string, string | number>; total: number; limit: number; offset: number; observacoes: PrecosObservacao[]
+}
+
 /** `GET /territorio/municipio/{ibge}/semelhantes`: municípios do mesmo porte e a posição do município entre eles. */
 export interface SemelhanteMunicipio { ibge: string; nome: string; uf: string; acessos: number | null; penetracao: number | null; fibra_pct: number | null; km_ptt: number | null; domicilios: number | null }
 export interface MunicipiosSemelhantes extends TerritorioMeta {

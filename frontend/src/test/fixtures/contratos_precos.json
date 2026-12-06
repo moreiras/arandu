@@ -1,0 +1,355 @@
+{
+ "snapshot_date": "2026-09-20",
+ "coletado_em": "2026-09-20T00:00:00+00:00",
+ "natureza": "inferido",
+ "metodo_versao": 1,
+ "metodo": {
+  "natureza": "inferido",
+  "metodo": "regras sobre o texto do item e do objeto, a unidade e a quantidade",
+  "metodo_versao": 1,
+  "avaliacao": {
+   "medida_em": "2026-12-06",
+   "amostra": "115 registros do módulo de pesquisa de preço (compras de 2026, códigos 26484, 26506, 26476, 26174 e 26522; 60 sorteados e 55 de reforço por unidade, quantidade e preço), rotulados por leitura por modelo de linguagem, sem revisão humana",
+   "n": 115,
+   "n_aleatorio": 60,
+   "tolerancia_preco": 0.02,
+   "geral": {
+    "utilizaveis": 42,
+    "precisao_preco": 0.905,
+    "falso_utilizavel": 0.095,
+    "cobertura": 0.974
+   },
+   "aleatorio": {
+    "utilizaveis": 22,
+    "precisao_preco": 0.909,
+    "falso_utilizavel": 0.091,
+    "cobertura": 0.952
+   },
+   "capacidade_certa": 1.0,
+   "classe_concorda": 0.687,
+   "sem_medida": [
+    "satelite",
+    "link_radio_utilizavel",
+    "codigos_fora_da_amostra"
+   ],
+   "leitura": "Cerca de 1 em cada 10 observações publicadas é um caso que a leitura humana considera não calculável (preço de evento por diária, ativação, quantidade que não é prazo); quando o preço sai, ele confere com a leitura. A classe de serviço erra em cerca de 1 a cada 3. A amostra é pequena e itens da mesma compra repetem texto e preço: a margem é larga."
+  },
+  "faixa_preco_mbps_mes": {
+   "padrao": [
+    0.05,
+    300
+   ],
+   "internet_dedicada": [
+    0.1,
+    300
+   ],
+   "banda_larga": [
+    0.05,
+    100
+   ],
+   "satelite": [
+    0.3,
+    3000
+   ],
+   "transporte_l2": [
+    0.05,
+    1000
+   ]
+  },
+  "faixas_capacidade": [
+   {
+    "id": "ate_10",
+    "ate": 10,
+    "rotulo": "até 10 Mbps"
+   },
+   {
+    "id": "de_10_a_50",
+    "ate": 50,
+    "rotulo": "de 10 a 50 Mbps"
+   },
+   {
+    "id": "de_50_a_100",
+    "ate": 100,
+    "rotulo": "de 50 a 100 Mbps"
+   },
+   {
+    "id": "de_100_a_300",
+    "ate": 300,
+    "rotulo": "de 100 a 300 Mbps"
+   },
+   {
+    "id": "de_300_a_1000",
+    "ate": 1000,
+    "rotulo": "de 300 a 1.000 Mbps"
+   },
+   {
+    "id": "acima_de_1000",
+    "ate": null,
+    "rotulo": "acima de 1.000 Mbps"
+   }
+  ],
+  "n_minimo": 10,
+  "compras_minimo": 5,
+  "etapas": [
+   "lidos",
+   "e_link",
+   "com_capacidade",
+   "papel_decidido",
+   "dentro_da_faixa"
+  ],
+  "motivos": {
+   "codigo_sem_preco_por_mbps": "e_link",
+   "nao_e_link": "e_link",
+   "classe_fora_de_conectividade": "e_link",
+   "sem_capacidade": "com_capacidade",
+   "varias_capacidades": "com_capacidade",
+   "preco_simbolico": "papel_decidido",
+   "prazo_desconhecido": "papel_decidido",
+   "quantidade_ambigua": "papel_decidido",
+   "fora_da_faixa": "dentro_da_faixa"
+  }
+ },
+ "fonte": {
+  "nome": "Compras.gov.br (dados abertos), módulo de pesquisa de preço",
+  "url": "https://dadosabertos.compras.gov.br",
+  "api": "sintético",
+  "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
+  "consultado_em": "2026-09-20"
+ },
+ "licenca": "dados abertos (Lei 12.527/2011, LAI; PNCP, Lei 14.133/2021, art. 174); sem licença nominal publicada",
+ "unidade": "R$ por Mbps por mês (preço unitário homologado, sem correção monetária)",
+ "nao_afirma": [
+  "Prazo, nível de serviço (SLA), última milha, instalação e equipamento podem estar embutidos no preço mensal: o registro não separa.",
+  "Impostos e ICMS variam por UF e não são separados do preço.",
+  "Um item pode ser parte de um lote com vários serviços, e o preço do lote pode ter sido distribuído entre os itens de forma que não reflete cada um.",
+  "Registro de preço (forma `registro_de_preco`) é preço registrado em ata, não despesa: pode nunca ser contratado. Compra firme e registro de preço saem separados.",
+  "O município e a UF são os do órgão comprador, não os do local de entrega do serviço.",
+  "Só compras realizadas no sistema Compras.gov.br, e só os códigos do catálogo de serviços listados: contratação feita em outra plataforma, ou com outro código, não aparece.",
+  "Capacidade, papel da quantidade e classe de serviço são inferidos por regra sobre o texto e erram; registro que a regra não sabe ler é descartado e contado, não estimado.",
+  "Não diz o que empresas privadas pagam pelo mesmo serviço, nem se o preço foi adequado: é o preço homologado nessas compras."
+ ],
+ "regioes": [
+  "Norte",
+  "Nordeste",
+  "Centro-Oeste",
+  "Sudeste",
+  "Sul"
+ ],
+ "formas": [
+  "compra_firme",
+  "registro_de_preco"
+ ],
+ "faixas_capacidade": [
+  {
+   "id": "ate_10",
+   "ate": 10,
+   "rotulo": "até 10 Mbps"
+  },
+  {
+   "id": "de_10_a_50",
+   "ate": 50,
+   "rotulo": "de 10 a 50 Mbps"
+  },
+  {
+   "id": "de_50_a_100",
+   "ate": 100,
+   "rotulo": "de 50 a 100 Mbps"
+  },
+  {
+   "id": "de_100_a_300",
+   "ate": 300,
+   "rotulo": "de 100 a 300 Mbps"
+  },
+  {
+   "id": "de_300_a_1000",
+   "ate": 1000,
+   "rotulo": "de 300 a 1.000 Mbps"
+  },
+  {
+   "id": "acima_de_1000",
+   "ate": null,
+   "rotulo": "acima de 1.000 Mbps"
+  }
+ ],
+ "n_minimo": 10,
+ "compras_minimo": 5,
+ "funil": {
+  "lidos": 23,
+  "e_link": 21,
+  "com_capacidade": 19,
+  "papel_decidido": 16,
+  "dentro_da_faixa": 15,
+  "utilizaveis": 15
+ },
+ "descartes": {
+  "codigo_sem_preco_por_mbps": 1,
+  "fora_da_faixa": 1,
+  "nao_e_link": 1,
+  "prazo_desconhecido": 1,
+  "preco_simbolico": 1,
+  "quantidade_ambigua": 1,
+  "sem_capacidade": 1,
+  "varias_capacidades": 1
+ },
+ "fora_da_faixa_por_classe": {
+  "internet_dedicada": 1
+ },
+ "funil_por_codigo": [
+  {
+   "codigo_catser": 26387,
+   "nome_catser": "PACOTE DE SERVICOS SMP (VOZ, DADOS, SMS, ETC)",
+   "lidos": 1,
+   "e_link": 0,
+   "com_capacidade": 0,
+   "papel_decidido": 0,
+   "dentro_da_faixa": 0,
+   "utilizaveis": 0
+  },
+  {
+   "codigo_catser": 26484,
+   "nome_catser": "ACESSO A INTERNET VIA CABO",
+   "lidos": 21,
+   "e_link": 20,
+   "com_capacidade": 18,
+   "papel_decidido": 15,
+   "dentro_da_faixa": 14,
+   "utilizaveis": 14
+  },
+  {
+   "codigo_catser": 26557,
+   "nome_catser": "ACESSO A INTERNET VIA SATELITE",
+   "lidos": 1,
+   "e_link": 1,
+   "com_capacidade": 1,
+   "papel_decidido": 1,
+   "dentro_da_faixa": 1,
+   "utilizaveis": 1
+  }
+ ],
+ "observacoes": 15,
+ "observacoes_por_forma": {
+  "compra_firme": 14,
+  "registro_de_preco": 1
+ },
+ "observacoes_com_numero_pncp": 1,
+ "observacoes_com_nome": 11,
+ "coleta": {
+  "inicio": "2021-01-01",
+  "janela_dias": 120,
+  "releitura_completa_dias": 30,
+  "codigos": {
+   "26484": {
+    "nome": "ACESSO A INTERNET VIA CABO",
+    "grupo": "link_cabo",
+    "preco_mbps": true,
+    "classe": "internet_nao_especificada"
+   },
+   "26557": {
+    "nome": "ACESSO A INTERNET VIA SATELITE",
+    "grupo": "link_satelite",
+    "preco_mbps": true,
+    "classe_fixa": "satelite"
+   },
+   "26387": {
+    "nome": "PACOTE DE SERVICOS SMP (VOZ, DADOS, SMS, ETC)",
+    "grupo": "movel",
+    "preco_mbps": false
+   }
+  },
+  "por_codigo": {
+   "26484": {
+    "lida_em": "2026-09-20",
+    "completa_em": "2026-09-20",
+    "desde": "2021-01-01",
+    "total_ultima_consulta": 21
+   }
+  },
+  "ultima_execucao": {
+   "codigos_lidos": 3,
+   "codigos_relidos_inteiros": null,
+   "itens": 23,
+   "compras": null,
+   "compras_com_numero_pncp": null,
+   "descartados_sem_cnpj": null,
+   "requisicoes_gastas": 5,
+   "parada": null,
+   "bloqueio": false
+  }
+ },
+ "filtros": {
+  "recorte": "brasil"
+ },
+ "total_agregados": 4,
+ "agregados": [
+  {
+   "recorte": "brasil",
+   "territorio": "BR",
+   "ano": 2026,
+   "forma": "compra_firme",
+   "classe": "internet_dedicada",
+   "faixa_capacidade": "de_100_a_300",
+   "n": 12,
+   "compras": 12,
+   "maior_compra_parcela": 0.0833,
+   "esferas": {
+    "federal": 12
+   },
+   "sem_estatistica_por": null,
+   "preco_mbps_mes": {
+    "minimo": 4.0,
+    "p25": 5.375,
+    "mediana": 6.75,
+    "p75": 8.125,
+    "maximo": 9.5
+   }
+  },
+  {
+   "recorte": "brasil",
+   "territorio": "BR",
+   "ano": 2026,
+   "forma": "compra_firme",
+   "classe": "satelite",
+   "faixa_capacidade": "de_50_a_100",
+   "n": 1,
+   "compras": 1,
+   "maior_compra_parcela": 1.0,
+   "esferas": {
+    "federal": 1
+   },
+   "sem_estatistica_por": "n",
+   "preco_mbps_mes": null
+  },
+  {
+   "recorte": "brasil",
+   "territorio": "BR",
+   "ano": 2026,
+   "forma": "registro_de_preco",
+   "classe": "banda_larga",
+   "faixa_capacidade": "de_100_a_300",
+   "n": 1,
+   "compras": 1,
+   "maior_compra_parcela": 1.0,
+   "esferas": {
+    "municipal": 1
+   },
+   "sem_estatistica_por": "n",
+   "preco_mbps_mes": null
+  },
+  {
+   "recorte": "brasil",
+   "territorio": "BR",
+   "ano": 2025,
+   "forma": "compra_firme",
+   "classe": "internet_dedicada",
+   "faixa_capacidade": "de_50_a_100",
+   "n": 1,
+   "compras": 1,
+   "maior_compra_parcela": 1.0,
+   "esferas": {
+    "federal": 1
+   },
+   "sem_estatistica_por": "n",
+   "preco_mbps_mes": null
+  }
+ ]
+}

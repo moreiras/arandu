@@ -29,6 +29,9 @@ ROUTES = {
     "contratos_servicos": "/api/v1/contratos/servicos",
     "contratos_uf": "/api/v1/contratos/ufs/RJ?limit=5",
     "grupo_contratos": "/api/v1/grupos/grp_90000011",
+    # preço homologado por Mbps (Brasil, compra firme e registro de preço) e a lista de observações
+    "contratos_precos": "/api/v1/contratos/precos",
+    "contratos_precos_observacoes": "/api/v1/contratos/precos/observacoes?limit=50",
 }
 
 
