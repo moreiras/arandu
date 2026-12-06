@@ -116,7 +116,8 @@ GOLDEN_T1_MERCADO = ["scm.json.gz", "smp.json.gz", "stfc.json.gz", "seac.json.gz
                      "sici_movel.json.gz", "grupos_societarios.json.gz", "asns/64504.json", "asns/64505.json", "asns/64510.json",
                      "asns/64500.json", "asns/64501.json", "empresas/cadastro.json.gz", "financiamento/operadoras.json.gz", "radar/asns.json.gz", "contratos/operadoras.json.gz", "contratos/municipios.json.gz", "contratos/resumo.json.gz", "exposicao/asns.json.gz", "territorio/area_influencia_ptt.json.gz",
                      "territorio/influencia_ptt.json.gz", "territorio/adesao_ptt.json.gz", "territorio/adesao_ptt_grupos.json.gz", "contratos/servicos.json.gz", "contratos/ufs.json.gz",
-                     "contratos/precos.json.gz", "contratos/precos_observacoes.json.gz", "licitacoes/abertas.json.gz"]
+                     "contratos/precos.json.gz", "contratos/precos_observacoes.json.gz", "licitacoes/abertas.json.gz",
+                     "contratos/pncp_servicos.json.gz", "contratos/pncp_ufs.json.gz", "contratos/pncp_precos.json.gz", "contratos/pncp_precos_observacoes.json.gz"]
 
 
 def load_gz(base, date, name):

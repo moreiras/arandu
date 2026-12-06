@@ -1,0 +1,739 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Preço homologado de links em contratações publicadas no PNCP",
+ "description": "Contrato T3 do artefato publicado contratos/pncp_precos.json.gz (produto pncp_servicos), no formato de contratos/precos.json.gz: funil, descartes e agregados sem nome de ninguém. Campos novos são permitidos, remoção ou mudança de tipo falham.",
+ "type": "object",
+ "required": [
+  "agregados",
+  "cobertura",
+  "coletado_em",
+  "compras_minimo",
+  "descartes",
+  "faixas_capacidade",
+  "fonte",
+  "fora_da_faixa_por_classe",
+  "formas",
+  "funil",
+  "funil_por_codigo",
+  "generated_at",
+  "licenca",
+  "metodo",
+  "metodo_versao",
+  "n_minimo",
+  "nao_afirma",
+  "natureza",
+  "nome",
+  "observacoes",
+  "observacoes_com_nome",
+  "observacoes_com_numero_pncp",
+  "observacoes_por_forma",
+  "observacoes_por_plataforma",
+  "regioes",
+  "resultados_adicionais_nao_usados",
+  "snapshot_date",
+  "unidade"
+ ],
+ "properties": {
+  "agregados": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "ano",
+     "classe",
+     "compras",
+     "esferas",
+     "faixa_capacidade",
+     "forma",
+     "maior_compra_parcela",
+     "n",
+     "preco_mbps_mes",
+     "recorte",
+     "sem_estatistica_por",
+     "territorio"
+    ],
+    "properties": {
+     "ano": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "classe": {
+      "type": "string"
+     },
+     "compras": {
+      "type": "integer"
+     },
+     "esferas": {
+      "type": "object"
+     },
+     "faixa_capacidade": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "forma": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "maior_compra_parcela": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "n": {
+      "type": "integer"
+     },
+     "preco_mbps_mes": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "required": [
+       "maximo",
+       "mediana",
+       "minimo",
+       "p25",
+       "p75"
+      ],
+      "properties": {
+       "maximo": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "mediana": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "minimo": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "p25": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "p75": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      }
+     },
+     "recorte": {
+      "type": "string"
+     },
+     "sem_estatistica_por": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "territorio": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "cobertura": {
+   "type": "object",
+   "required": [
+    "com_itens_lidos",
+    "contratacoes_telecom",
+    "dias_publicacao",
+    "historico",
+    "homologadas",
+    "homologadas_sem_uf",
+    "itens_com_resultado",
+    "itens_lidos",
+    "por_plataforma",
+    "resultados_descartados",
+    "resultados_pessoa_juridica",
+    "rodada"
+   ],
+   "properties": {
+    "com_itens_lidos": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "contratacoes_telecom": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "dias_publicacao": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "required": [
+       "ate",
+       "de",
+       "dias",
+       "intervalos",
+       "modalidade"
+      ],
+      "properties": {
+       "ate": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "de": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "dias": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "intervalos": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "modalidade": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "historico": {
+     "type": "object",
+     "required": [
+      "ate",
+      "completo",
+      "dia_mais_antigo"
+     ],
+     "properties": {
+      "ate": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "completo": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "dia_mais_antigo": {
+       "type": "object"
+      }
+     }
+    },
+    "homologadas": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "homologadas_sem_uf": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "itens_com_resultado": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "itens_lidos": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "por_plataforma": {
+     "type": "object",
+     "required": [
+      "desconhecida",
+      "outras_plataformas",
+      "via_compras_gov"
+     ],
+     "properties": {
+      "desconhecida": {
+       "type": "object",
+       "required": [
+        "com_itens",
+        "homologadas",
+        "telecom"
+       ],
+       "properties": {
+        "com_itens": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "homologadas": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "telecom": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      },
+      "outras_plataformas": {
+       "type": "object",
+       "required": [
+        "com_itens",
+        "homologadas",
+        "telecom"
+       ],
+       "properties": {
+        "com_itens": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "homologadas": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "telecom": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      },
+      "via_compras_gov": {
+       "type": "object",
+       "required": [
+        "com_itens",
+        "homologadas",
+        "telecom"
+       ],
+       "properties": {
+        "com_itens": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "homologadas": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "telecom": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "resultados_descartados": {
+     "type": "object",
+     "required": [
+      "pessoa_fisica",
+      "sem_cnpj"
+     ],
+     "properties": {
+      "pessoa_fisica": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "sem_cnpj": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      }
+     }
+    },
+    "resultados_pessoa_juridica": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "rodada": {
+     "type": "object",
+     "required": [
+      "bloqueio",
+      "fim",
+      "inicio",
+      "parada",
+      "requisicoes_gastas",
+      "requisicoes_rapidas_gastas"
+     ],
+     "properties": {
+      "bloqueio": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "fim": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "inicio": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "parada": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "requisicoes_gastas": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "requisicoes_rapidas_gastas": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "coletado_em": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "compras_minimo": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "descartes": {
+   "type": "object"
+  },
+  "faixas_capacidade": {
+   "type": "array",
+   "items": {}
+  },
+  "fonte": {
+   "type": "object",
+   "required": [
+    "api",
+    "consultado_em",
+    "licenca",
+    "nome",
+    "url"
+   ],
+   "properties": {
+    "api": {
+     "type": "array",
+     "items": {}
+    },
+    "consultado_em": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "licenca": {
+     "type": "string"
+    },
+    "nome": {
+     "type": "string"
+    },
+    "url": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "fora_da_faixa_por_classe": {
+   "type": "object"
+  },
+  "formas": {
+   "type": "array",
+   "items": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "funil": {
+   "type": "object",
+   "required": [
+    "com_capacidade",
+    "dentro_da_faixa",
+    "e_link",
+    "lidos",
+    "papel_decidido",
+    "utilizaveis"
+   ],
+   "properties": {
+    "com_capacidade": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "dentro_da_faixa": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "e_link": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "lidos": {
+     "type": "integer"
+    },
+    "papel_decidido": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "utilizaveis": {
+     "type": "integer"
+    }
+   }
+  },
+  "funil_por_codigo": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "codigo_catser",
+     "com_capacidade",
+     "dentro_da_faixa",
+     "e_link",
+     "fonte_codigo",
+     "lidos",
+     "nome_catser",
+     "papel_decidido",
+     "utilizaveis"
+    ],
+    "properties": {
+     "codigo_catser": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "com_capacidade": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "dentro_da_faixa": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "e_link": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "fonte_codigo": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "lidos": {
+      "type": "integer"
+     },
+     "nome_catser": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "papel_decidido": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "utilizaveis": {
+      "type": "integer"
+     }
+    }
+   }
+  },
+  "generated_at": {
+   "type": "string"
+  },
+  "licenca": {
+   "type": "string"
+  },
+  "metodo": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "metodo_versao": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "n_minimo": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "nao_afirma": {
+   "type": "array",
+   "items": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "minItems": 1
+  },
+  "natureza": {
+   "const": "inferido"
+  },
+  "nome": {
+   "type": "string"
+  },
+  "observacoes": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "observacoes_com_nome": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "observacoes_com_numero_pncp": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "observacoes_por_forma": {
+   "type": "object"
+  },
+  "observacoes_por_plataforma": {
+   "type": "object",
+   "required": [
+    "desconhecida",
+    "outras_plataformas",
+    "via_compras_gov"
+   ],
+   "properties": {
+    "desconhecida": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "outras_plataformas": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "via_compras_gov": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   }
+  },
+  "regioes": {
+   "type": "array",
+   "items": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "resultados_adicionais_nao_usados": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "snapshot_date": {
+   "type": "string"
+  },
+  "unidade": {
+   "type": "string"
+  }
+ }
+}

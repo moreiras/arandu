@@ -6805,20 +6805,20 @@
     },
     {
       "id": "pncp_contratacoes",
-      "nome": "PNCP — contratações de telecom publicadas e com recebimento de propostas em aberto (trilha contínua)",
+      "nome": "PNCP — contratações de telecom publicadas e com recebimento de propostas em aberto, com itens e resultados (trilha contínua)",
       "tipo": "bruta",
       "ativa": true,
       "modulo": "sources.pncp_contratacoes.collect",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Contratações publicadas no PNCP (Portal Nacional de Contratações Públicas, Lei 14.133), lidas pela API pública de consulta em rodadas diárias da trilha contínua, com orçamento de tempo (150 minutos) e de requisições. Duas frentes: (1) leitura incremental por data de publicação, dia a dia, por modalidade (pregão eletrônico e presencial, dispensa, concorrência eletrônica e presencial, credenciamento e inexigibilidade), consulta nacional com queda para UF a UF quando a nacional falha; (2) reconciliação pela consulta de contratações com recebimento de propostas em aberto, em rodízio de fatias (modalidade × UF, ou modalidade nacional), a de leitura mais antiga primeiro, que faz a carga das que já estavam em aberto e vê suspensão, revogação e prorrogação. O objeto de cada contratação lida é classificado por regra (`core.contratos_classes`); só as de telecomunicações são guardadas, com os campos de uma lista branca (órgão, unidade, modalidade, objeto, valores, datas, situação, link do sistema de origem), e das demais ficam só contagens. A rota não traz fornecedor. Ao fim de cada rodada, o estado atual vai para `cache/licitacoes/abertas_atual.json.gz` (`core.licitacoes_abertas`).",
+      "descricao": "Contratações publicadas no PNCP (Portal Nacional de Contratações Públicas, Lei 14.133), de todas as esferas e plataformas, lidas pela API pública de consulta em rodadas diárias da trilha contínua, com orçamento de tempo (150 minutos) e de requisições, e os itens e resultados das de telecomunicações, pela API pública de integração. Cinco frentes, cada uma até o seu teto acumulado do orçamento (`frentes` em `config/pncp_contratacoes.yaml`): (1) leitura incremental por data de publicação, dia a dia, por modalidade (pregão eletrônico e presencial, dispensa, concorrência eletrônica e presencial, credenciamento e inexigibilidade), consulta nacional com queda para UF a UF quando a nacional falha; (2) reconciliação pela consulta de contratações com recebimento de propostas em aberto, em rodízio de fatias (modalidade × UF, ou modalidade nacional), a de leitura mais antiga primeiro, que faz a carga das que já estavam em aberto e vê suspensão, revogação e prorrogação; (3) itens de cada contratação de telecom guardada, uma vez logo que é conhecida (as de propostas em aberto primeiro); (4) resultados, em revisitas com recuo crescente depois do encerramento das propostas (7, 21, 45, 90, 180 e 365 dias) até todos os itens estarem em situação final ou a contratação passar de 365 dias, relendo os itens e os resultados que mudaram; revogadas e anuladas não são lidas; (5) histórico: a leitura por data de publicação anda para trás, um dia por vez, até 2025-01-01, e a sobra volta para a reconciliação. O objeto de cada contratação lida é classificado por regra (`core.contratos_classes`); só as de telecomunicações são guardadas, com os campos de uma lista branca (órgão, unidade, modalidade, objeto, valores, datas, situação, link do sistema de origem, e o booleano `via_compras_gov`, sem o nome da plataforma), e das demais ficam só contagens. Dos resultados fica só o fornecedor pessoa jurídica com CNPJ válido, sem o nome (que sai da Receita na publicação); o de pessoa física (CPF) é descartado na leitura e contado. Ao fim de cada rodada, o estado atual vai para `cache/licitacoes/abertas_atual.json.gz` (`core.licitacoes_abertas`).",
       "origem": {
         "url": "https://pncp.gov.br/api/consulta/v1/contratacoes/proposta",
-        "formato": "JSON (`data[]`, `totalRegistros`, `totalPaginas`, `numeroPagina`, `paginasRestantes`, `empty`; sem registros, HTTP 204 sem corpo); sem chave. `/contratacoes/proposta`: `dataFinal` (AAAAMMDD, limita o encerramento das propostas) e `pagina` obrigatórios, filtros `codigoModalidadeContratacao`, `uf`, `codigoMunicipioIbge`, `cnpj`; `/contratacoes/publicacao`: `dataInicial`, `dataFinal` e `codigoModalidadeContratacao` obrigatórios. `tamanhoPagina` de 10 a 50 (100 dá HTTP 400). Sem filtro por texto. Datas sem fuso, do horário de Brasília.",
+        "formato": "JSON (`data[]`, `totalRegistros`, `totalPaginas`, `numeroPagina`, `paginasRestantes`, `empty`; sem registros, HTTP 204 sem corpo); sem chave. `/contratacoes/proposta`: `dataFinal` (AAAAMMDD, limita o encerramento das propostas) e `pagina` obrigatórios, filtros `codigoModalidadeContratacao`, `uf`, `codigoMunicipioIbge`, `cnpj`; `/contratacoes/publicacao`: `dataInicial`, `dataFinal` e `codigoModalidadeContratacao` obrigatórios. `tamanhoPagina` de 10 a 50 (100 dá HTTP 400). Sem filtro por texto. Datas sem fuso, do horário de Brasília. Itens (`/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{sequencial}/itens`, `pagina` e `tamanhoPagina`, padrão 10, 50 aceito) e resultados (`…/itens/{n}/resultados`): lista JSON sem envelope; página além da última devolve `[]`.",
         "licenca": "Dados abertos pela Lei 12.527/2011 (LAI) e pela Lei 14.133/2021 (art. 174, PNCP); sem licença nominal publicada. Decisão do mantenedor (2026-11-10, Compras.gov.br), estendida ao PNCP em 2026-12-05",
         "termos": "https://www.gov.br/pncp/pt-br",
         "uso_comercial": "permitido",
-        "nota": "Decisão do mantenedor (2026-12-05): estende-se ao PNCP a decisão de 2026-11-10 registrada em `siasg_contratos`: dados abertos pela LAI e pelo art. 174 da Lei 14.133, sem licença nominal publicada, tratados como abertos com crédito à fonte; não é parecer jurídico. Medição de 2026-12-06 (118 GET e mais 4 sondas, uma por vez, pausa de 3 s): sem chave, sem `robots.txt` (404), sem cabeçalho de limite de taxa, só IPv4 observado; latência de 5 a 43 s por página (média 22 s), HTTP 500/504 esporádicos, uma resposta que demorou 400 s e reset de conexão ocasional. Sem filtro de UF, a consulta de propostas em aberto falhou para pregão eletrônico (500), dispensa (500) e inexigibilidade (504) com horizonte de 60 dias; a de pregão eletrônico respondeu (6.401 registros, 129 páginas, 21 s) com horizonte de 4 dias. Por data de publicação, nacional, 2026-12-04: pregão eletrônico 1.569 registros em 32 páginas (8,6 s), dispensa 2.516 em 51 páginas (5,1 s). Por data de atualização (`/contratacoes/atualizacao`), pregão eletrônico em 2026-12-04: 5.262 registros em 106 páginas, a maioria de compras já encerradas; não é usada. Coletor com User-Agent identificado, uma requisição por vez (lock do host no executor), pausa de 2 s, prazo TOTAL de 120 s por requisição; HTTP 403 ou 429, ou resposta que não é JSON, encerram a rodada na hora (código 3), sem contornar."
+        "nota": "Decisão do mantenedor (2026-12-05): estende-se ao PNCP a decisão de 2026-11-10 registrada em `siasg_contratos`: dados abertos pela LAI e pelo art. 174 da Lei 14.133, sem licença nominal publicada, tratados como abertos com crédito à fonte; não é parecer jurídico. Medição de 2026-12-06 (118 GET e mais 4 sondas, uma por vez, pausa de 3 s): sem chave, sem `robots.txt` (404), sem cabeçalho de limite de taxa, só IPv4 observado; latência de 5 a 43 s por página (média 22 s), HTTP 500/504 esporádicos, uma resposta que demorou 400 s e reset de conexão ocasional. Sem filtro de UF, a consulta de propostas em aberto falhou para pregão eletrônico (500), dispensa (500) e inexigibilidade (504) com horizonte de 60 dias; a de pregão eletrônico respondeu (6.401 registros, 129 páginas, 21 s) com horizonte de 4 dias. Por data de publicação, nacional, 2026-12-04: pregão eletrônico 1.569 registros em 32 páginas (8,6 s), dispensa 2.516 em 51 páginas (5,1 s). Por data de atualização (`/contratacoes/atualizacao`), pregão eletrônico em 2026-12-04: 5.262 registros em 106 páginas, a maioria de compras já encerradas; não é usada. Sondagem de itens e resultados em 2026-12-06 (49 GET, uma por vez, pausa de 3 s, User-Agent genérico): 11 páginas de `/contratacoes/publicacao` por UF (pregão eletrônico e dispensa, dias de setembro e outubro de 2026) levaram de 8 a 30 s (mediana 27 s, mais lentas que as nacionais de dezembro) e deram 12 contratações classificadas como de telecom em 549 registros; 38 GET de itens e resultados levaram de 0,02 a 1,1 s (mediana 0,04 s), todos HTTP 200. Itens \"Em andamento\" com `temResultado` verdadeiro e resultado publicado foram vistos: a situação do item nem sempre acompanha o resultado. `unidadeMedida` de outras plataformas veio com acentos corrompidos (\"SERVIÃO\", \"MÃS\"). Coletor com User-Agent identificado, uma requisição por vez (lock do host no executor), pausa de 2 s (1,1 s antes das rotas rápidas de itens e resultados), prazo TOTAL de 120 s por requisição; HTTP 403 ou 429, ou resposta que não é JSON, encerram a rodada na hora (código 3), sem contornar."
       },
       "cadencia": {
         "fonte_atualiza": "continua",
@@ -6847,11 +6847,33 @@
         {
           "nome": "contratacoes[numero_controle]",
           "tipo": "dict",
-          "significado": "Contratação de telecomunicações (classe principal de telecom pelo classificador por regras): número de controle do PNCP, ano e sequencial da compra, CNPJ e razão social do órgão, esfera e poder, UF, município e código IBGE da unidade, nome da unidade, modalidade (código e nome), modo de disputa, SRP, objeto inteiro (só com os espaços normalizados), valor total estimado e homologado (zero vira ausente), datas de abertura e de encerramento do recebimento de propostas, de publicação e de atualização (horário de Brasília, como na fonte), situação (código e nome), link do sistema de origem (só URL http ou https sem credencial), classe, classes e marcadores, `lida_em` (instante UTC da última leitura), `vista_em_aberto_em` (última vez em que apareceu na consulta de propostas em aberto), `ausente_da_consulta_em` (deixou de constar numa leitura completa da sua fatia) e `itens` (nulo: reservado para a etapa de itens e resultados).",
-          "tratamento": "Lista branca (`core.pncp.registro_compacto`): `informacaoComplementar`, `usuarioNome`, `processo`, fontes orçamentárias, sub-rogação e qualquer campo novo da fonte não são gravados. Registro que deixa de aparecer não é apagado: fica com a última situação conhecida e a data. Retenção: publicada nos últimos 400 dias, ou com encerramento das propostas ainda por vir.",
+          "significado": "Contratação de telecomunicações (classe principal de telecom pelo classificador por regras): número de controle do PNCP, ano e sequencial da compra, CNPJ e razão social do órgão, esfera e poder, UF, município e código IBGE da unidade, nome da unidade, modalidade (código e nome), modo de disputa, SRP, objeto inteiro (só com os espaços normalizados), valor total estimado e homologado (zero vira ausente), datas de abertura e de encerramento do recebimento de propostas, de publicação e de atualização (horário de Brasília, como na fonte), situação (código e nome), link do sistema de origem (só URL http ou https sem credencial), classe, classes e marcadores, `lida_em` (instante UTC da última leitura), `vista_em_aberto_em` (última vez em que apareceu na consulta de propostas em aberto), `ausente_da_consulta_em` (deixou de constar numa leitura completa da sua fatia), `via_compras_gov` (a plataforma de origem é o Compras.gov.br, pelo `usuarioNome` ou pelo host do link; nulo sem nenhum dos dois) e o estado de itens e resultados: `itens` (nulo enquanto não lidos), `itens_lidos_em`, `itens_erro` e `itens_tentou_em` (falha da rota de itens), `itens_incompletos`, `resultados_lidos_em`, `visitas`, `proxima_visita` e `revisita_encerrada` (`itens_finais` ou `idade_maxima`).",
+          "tratamento": "Lista branca (`core.pncp.registro_compacto`): `informacaoComplementar`, `usuarioNome`, `processo`, fontes orçamentárias, sub-rogação e qualquer campo novo da fonte não são gravados. Registro que deixa de aparecer não é apagado: fica com a última situação conhecida e a data. Retenção: publicada nos últimos 400 dias ou desde `historico.ate` (2025-01-01), ou com encerramento das propostas ainda por vir.",
           "publicado_em": [
             "licitacoes_abertas → licitacoes/abertas.json.gz#licitacoes",
-            "licitacoes_abertas → licitacoes/abertas.json.gz#suspensas"
+            "licitacoes_abertas → licitacoes/abertas.json.gz#suspensas",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#linhas",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#ufs"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "contratacoes[numero_controle].itens[]",
+          "tipo": "list",
+          "significado": "Itens da contratação (`core.pncp.item_compacto`): número, descrição inteira (só com os espaços normalizados), material ou serviço, quantidade, unidade, orçamento sigiloso, valor unitário e total estimados (nulos quando o orçamento é sigiloso ou a fonte manda zero), critério de julgamento, situação (código e nome; 2 a 5 são finais), `tem_resultado`, benefício, código NCM/NBS, catálogo (`catalogo_id`: 1 é o do Compras.gov.br) e código do item no catálogo, data de atualização e `resultados` (nulo enquanto não lidos): CNPJ do fornecedor, porte, natureza jurídica (código e nome), quantidade, valor unitário e total homologados, desconto, situação do resultado e `cancelado`, ordem no registro de preço, sequencial e data do resultado. `resultados_descartados` conta, por item, o que foi descartado na leitura (`pessoa_fisica`, `sem_cnpj`); `resultados_erro` guarda a falha não transitória da rota de resultados (404), que deixa o item sem resultado naquela visita.",
+          "tratamento": "Lista branca; `informacaoComplementar` do item, imagem, patrimônio e o nome do fornecedor (`nomeRazaoSocialFornecedor`) não são gravados. Resultado de pessoa física (CPF de 11 dígitos ou `tipoPessoa` PF) e de NI sem CNPJ válido (estrangeiro, dígito verificador errado) é descartado na leitura e só contado.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_precos.json.gz#agregados",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#observacoes"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "historico / dias_lidos",
+          "tipo": "dict",
+          "significado": "Por modalidade: o dia de publicação mais antigo lido por completo pela frente do histórico (`historico`) e os intervalos de dias de publicação lidos por completo, pela leitura incremental ou pelo histórico (`dias_lidos`, [de, até]).",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_servicos.json.gz#cobertura"
           ],
           "sensivel": false
         },
@@ -6875,19 +6897,21 @@
         {
           "nome": "ultima_execucao",
           "tipo": "dict",
-          "significado": "Medição da rodada: início e fim, requisições, segundos, falhas por tipo, fatias completas por frente, fatias de propostas sem leitura e em curso, dias de publicação completos e pendentes, registros lidos e de telecom, novos, marcados como ausentes da consulta, retirados pela retenção, contagens por modalidade, UF, esfera e classe, e o motivo da parada.",
+          "significado": "Medição da rodada: início e fim, requisições (de consulta e rápidas), segundos, falhas por tipo, fatias completas por frente, fatias de propostas sem leitura e em curso, dias de publicação completos e pendentes, registros lidos e de telecom, novos, marcados como ausentes da consulta, retirados pela retenção, contagens por modalidade, UF, esfera e classe, o motivo da parada; por frente (`frentes`) requisições, segundos, teto e motivo da parada; itens e resultados lidos, visitas, resultados de pessoa jurídica guardados e descartados por motivo, revisitas encerradas; dias do histórico completos e o dia mais antigo por modalidade; e o retrato do estado (`estado_itens`: com e sem itens, com resultado, revisitas vencidas e agendadas, por plataforma de origem).",
           "publicado_em": [
             "licitacoes_abertas → licitacoes/abertas.json.gz#cobertura"
           ],
           "sensivel": false
         }
       ],
-      "limites": "Só o que foi publicado no PNCP; sem filtro por texto na fonte, então toda contratação das modalidades lidas é consultada e a seleção de telecom é feita por regra (erra; precisão do classificador medida em contratos do Compras.gov.br, não em editais em aberto). A consulta de propostas em aberto só devolve o que encerra até o horizonte (90 dias); uma varredura nacional completa leva cerca de 600 requisições (~4 h), então a reconciliação cobre o país em mais de uma rodada e cada fatia tem a própria idade. Valor estimado zero na fonte quer dizer não informado. O município é o da unidade do órgão comprador.",
+      "limites": "Só o que foi publicado no PNCP; o resultado de uma contratação só aparece semanas depois do encerramento das propostas (e só quando o órgão o publica) e o histórico desde 2025-01-01 leva meses de rodadas para ser lido; sem filtro por texto na fonte, então toda contratação das modalidades lidas é consultada e a seleção de telecom é feita por regra (erra; precisão do classificador medida em contratos do Compras.gov.br, não em editais em aberto). A consulta de propostas em aberto só devolve o que encerra até o horizonte (90 dias); uma varredura nacional completa leva cerca de 600 requisições (~4 h), então a reconciliação cobre o país em mais de uma rodada e cada fatia tem a própria idade. Valor estimado zero na fonte quer dizer não informado. O município é o da unidade do órgão comprador.",
       "retencao": {
         "normalizado": "2 versões (o estado da coleta vive no mais recente; as contratações guardadas têm retenção própria de 400 dias)"
       },
       "fixture": "tests/fixtures/raw/pncp_contratacoes/",
       "pendencias": [
+        "Histórico desde 2025-01-01: a conta pela medição (cerca de 85 a 100 páginas de consulta por dia útil, de 7 a 30 s cada) dá meses de rodadas com o teto atual; decidir se a dispensa entra no histórico e se o relógio da rodada cresce.",
+        "Tamanho do normalizado com o histórico inteiro (dezenas de milhares de contratações com descrição inteira dos itens): medir e, se preciso, separar itens em arquivo próprio.",
         "Medir a rodada real (requisições, minutos, pico de memória) nas primeiras execuções da trilha contínua e ajustar `tempo_max_min`, `requisicoes_max` e `memoria_mb`.",
         "Link do PNCP por contratação: o padrão do endereço da página do edital a partir do número de controle não foi confirmado nos dados (um único caso, que apontava para outra compra); por isso não é montado."
       ],
@@ -6898,7 +6922,7 @@
         ],
         "tentativas": 1,
         "espera_s": 0,
-        "memoria_mb": 192,
+        "memoria_mb": 1024,
         "continua": true,
         "destinos": [],
         "aceita_force": true
@@ -13467,7 +13491,7 @@
         {
           "nome": "licitacoes",
           "tipo": "list",
-          "significado": "Uma linha por contratação de telecomunicações com situação \"Divulgada no PNCP\" e encerramento do recebimento de propostas posterior ao instante da coleta: número de controle do PNCP, ano e sequencial, CNPJ e razão social do órgão, esfera, poder, UF, região, município e código IBGE da unidade, nome da unidade, modalidade (código e nome), modo de disputa, SRP, classe, classes, marcadores, se é de conectividade, objeto resumido (300 caracteres), valor total estimado (ausente = não informado), datas de abertura e de encerramento das propostas, de publicação e de atualização (com o fuso de Brasília), situação, link do sistema de origem, instante da leitura (`lida_em`) e da última vez em que constou na consulta de propostas em aberto (`vista_em_aberto_em`).",
+          "significado": "Uma linha por contratação de telecomunicações com situação \"Divulgada no PNCP\" e encerramento do recebimento de propostas posterior ao instante da coleta: número de controle do PNCP, ano e sequencial, CNPJ e razão social do órgão, esfera, poder, UF, região, município e código IBGE da unidade, nome da unidade, modalidade (código e nome), modo de disputa, SRP, classe, classes, marcadores, se é de conectividade, objeto resumido (300 caracteres), valor total estimado (ausente = não informado), datas de abertura e de encerramento das propostas, de publicação e de atualização (com o fuso de Brasília), situação, link do sistema de origem, instante da leitura (`lida_em`) e da última vez em que constou na consulta de propostas em aberto (`vista_em_aberto_em`); quando os itens já foram lidos, `itens_total`, `itens_sigilosos` (orçamento sigiloso) e, sem valor estimado da contratação, `valor_estimado_itens` (soma do valor total estimado dos itens que o informam; nulos enquanto os itens não foram lidos).",
           "tratamento": "Classe INFERIDA por regra sobre o objeto. Ordem: encerramento das propostas, crescente; empate pelo número de controle. Fica fora a contratação que deixou de constar numa leitura completa da consulta de propostas em aberto da sua fatia. O órgão é pessoa jurídica (razão social e CNPJ como na fonte); a fonte não traz fornecedor.",
           "publicado_em": [
             "licitacoes_abertas → licitacoes/abertas.json.gz#licitacoes"
@@ -14673,6 +14697,238 @@
         }
       ],
       "cenarios_de_teste": [],
+      "pendencias": []
+    },
+    {
+      "id": "pncp_servicos",
+      "nome": "Quem forneceu telecom ao poder público e por quanto (resultados publicados no PNCP)",
+      "descricao": "Contratações de telecomunicações publicadas no PNCP, de todas as esferas e plataformas (não só o Compras.gov.br), com resultado de fornecedor pessoa jurídica: contagens de contratações homologadas por classe de serviço (inferida do objeto), grupo (telecom e conectividade), UF, região, esfera, modalidade e ano, com órgãos, fornecedores e grupos econômicos distintos (e a versão só de vínculos fortes ao lado); por UF, os fornecedores em ordem alfabética, com o que só este projeto cruza (ASN, PTTs do IX.br com sessão própria, acessos SICI na UF, grupo econômico e grau); e o preço homologado por Mbps por mês dos itens de link, pelo mesmo extrator de `precos_servicos`, com funil, descartes, agregados só com n mínimo (mediana e quartis, nunca média) e as observações uma a uma. Quanto vem do Compras.gov.br e quanto de outras plataformas fica contado. Sem valor por empresa, sem ranking e sem juízo de valor; o histórico está em construção e o resultado demora semanas.",
+      "modulo": "products.pncp_servicos.build",
+      "entradas": [
+        {
+          "source": "pncp_contratacoes"
+        },
+        {
+          "source": "curada_contratos_classes"
+        },
+        {
+          "source": "curada_contratos_servicos"
+        },
+        {
+          "source": "curada_precos_servicos"
+        },
+        {
+          "source": "curada_siasg_precos"
+        },
+        {
+          "source": "anatel_sici"
+        },
+        {
+          "source": "lg_ixbr"
+        },
+        {
+          "product": "contratos"
+        },
+        {
+          "product": "sici"
+        },
+        {
+          "product": "asn_docs"
+        },
+        {
+          "product": "ixp_docs"
+        },
+        {
+          "product": "grupos_societarios"
+        }
+      ],
+      "chaves_de_juncao": [
+        "cnpj",
+        "asn",
+        "ixp",
+        "ibge"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [
+          "contratos/pncp_servicos.json.gz",
+          "contratos/pncp_ufs.json.gz",
+          "contratos/pncp_precos.json.gz",
+          "contratos/pncp_precos_observacoes.json.gz"
+        ],
+        "fragmentos": []
+      },
+      "campos": [
+        {
+          "nome": "cobertura",
+          "tipo": "dict",
+          "significado": "Dias de publicação lidos por completo por modalidade (`dias_publicacao`: dias, de, até e os intervalos), o estado do histórico (data-limite, dia mais antigo por modalidade, completo ou não), contratações de telecom conhecidas, com itens lidos e homologadas (com ao menos um resultado não cancelado de pessoa jurídica), homologadas sem UF, itens lidos e com resultado, resultados de pessoa jurídica, resultados descartados na leitura (`pessoa_fisica`, `sem_cnpj`), as mesmas contagens por plataforma de origem (`via_compras_gov`, `outras_plataformas`, `desconhecida`) e a última rodada da coleta.",
+          "tratamento": "DECLARADO pela coleta (contagens do normalizado). A plataforma de origem vem do nome do sistema que enviou ao PNCP, que não é guardado.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_servicos.json.gz#cobertura",
+            "pncp_servicos → contratos/pncp_precos.json.gz#cobertura"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "nacional / por_classe / por_regiao / por_uf / por_esfera / por_modalidade / por_ano",
+          "tipo": "dict / list",
+          "significado": "Contratações homologadas, em `telecom` e em `conectividade`: contratações, órgãos, fornecedores (raízes de CNPJ), grupos (unidades distintas: grupo econômico, ou a raiz sem grupo), `grupos_fortes` (só vínculo de fato e de grau forte) e quantas vieram pelo Compras.gov.br e por outras plataformas. Uma lista por dimensão, em ordem declarada (classe na ordem do classificador, região, UF, esfera, modalidade, ano decrescente).",
+          "tratamento": "INFERIDO: a classe vem de regra sobre o objeto. Cada contratação conta uma vez, mesmo com itens de duas empresas. Contagem, não participação de mercado; sem valor.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_servicos.json.gz#nacional",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#por_classe",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#por_uf",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#por_regiao",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#por_esfera",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#por_modalidade",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#por_ano"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "snapshot_date / generated_at / coletado_em / natureza / metodo_versao / fonte / licenca",
+          "tipo": "str / dict",
+          "significado": "Metadados de cada arquivo: data do snapshot, instante da geração, fim da rodada de coleta que gerou o normalizado, natureza (`inferido`), versão do método (dos parâmetros de `contratos_servicos` nos arquivos de contagem, do extrator de preço nos de preço), a fonte (nome, endereço, rotas da API, licença e data da consulta) e a licença.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_servicos.json.gz#snapshot_date",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#generated_at",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#coletado_em",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#natureza",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#metodo_versao",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#fonte",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#licenca",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#snapshot_date",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#generated_at",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#coletado_em",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#natureza",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#metodo_versao",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#fonte",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#licenca",
+            "pncp_servicos → contratos/pncp_precos.json.gz#snapshot_date",
+            "pncp_servicos → contratos/pncp_precos.json.gz#generated_at",
+            "pncp_servicos → contratos/pncp_precos.json.gz#coletado_em",
+            "pncp_servicos → contratos/pncp_precos.json.gz#natureza",
+            "pncp_servicos → contratos/pncp_precos.json.gz#metodo_versao",
+            "pncp_servicos → contratos/pncp_precos.json.gz#fonte",
+            "pncp_servicos → contratos/pncp_precos.json.gz#licenca",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#snapshot_date",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#generated_at",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#coletado_em",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#natureza",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#metodo_versao",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#fonte",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#licenca"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "aviso / limites / metodo / classificacao / insumos / regioes / grupos_classe / ordem / criterio_fornecedor",
+          "tipo": "str / list / dict",
+          "significado": "Aviso de leitura, o que os números não dizem (`limites`), o método por tópico (contratação, classe, unidade, recortes, plataforma, fornecedores), a classificação por regra com a medição publicada do classificador, os insumos cruzados (grupos, PTTs com sessão, SICI e mês de referência, nomes já publicados), as regiões e os grupos de classe na ordem em que saem, a ordem declarada dos fornecedores e o critério para entrar na lista.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_servicos.json.gz#aviso",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#limites",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#metodo",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#classificacao",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#insumos",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#regioes",
+            "pncp_servicos → contratos/pncp_servicos.json.gz#grupos_classe",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#aviso",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#limites",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#metodo",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#classificacao",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#insumos",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#cobertura",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#ordem",
+            "pncp_servicos → contratos/pncp_ufs.json.gz#criterio_fornecedor"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "nome / unidade / nao_afirma / regioes / formas / faixas_capacidade / n_minimo / compras_minimo / ordem",
+          "tipo": "str / list / dict / int",
+          "significado": "Nos arquivos de preço: o nome do número (\"preço homologado em contratações públicas publicadas no PNCP\"), a unidade (R$ por Mbps por mês), o método do extrator (com a avaliação medida no Compras.gov.br e `avaliacao_universo`, que diz que ela não vale para outras plataformas), o que o preço não afirma, regiões, formas, faixas de capacidade, o n mínimo e o mínimo de compras distintas para haver estatística, e a ordem das observações.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_precos.json.gz#nome",
+            "pncp_servicos → contratos/pncp_precos.json.gz#unidade",
+            "pncp_servicos → contratos/pncp_precos.json.gz#metodo",
+            "pncp_servicos → contratos/pncp_precos.json.gz#nao_afirma",
+            "pncp_servicos → contratos/pncp_precos.json.gz#regioes",
+            "pncp_servicos → contratos/pncp_precos.json.gz#formas",
+            "pncp_servicos → contratos/pncp_precos.json.gz#faixas_capacidade",
+            "pncp_servicos → contratos/pncp_precos.json.gz#n_minimo",
+            "pncp_servicos → contratos/pncp_precos.json.gz#compras_minimo",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#nome",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#unidade",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#metodo",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#nao_afirma",
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#ordem"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "descartes / fora_da_faixa_por_classe / funil_por_codigo / resultados_adicionais_nao_usados / observacoes / observacoes_por_forma / observacoes_por_plataforma / observacoes_com_numero_pncp / observacoes_com_nome",
+          "tipo": "dict / list / int",
+          "significado": "Descartes do extrator por motivo e fora da faixa por classe; o funil por origem do código; resultados além do primeiro classificado de cada item (cadastro de reserva do registro de preço), que não viram observação; total de observações utilizáveis, por forma, por plataforma de origem (a sobreposição com `precos_servicos` é a de `via_compras_gov`), com número de controle do PNCP (todas) e com nome de empresa.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_precos.json.gz#descartes",
+            "pncp_servicos → contratos/pncp_precos.json.gz#fora_da_faixa_por_classe",
+            "pncp_servicos → contratos/pncp_precos.json.gz#funil_por_codigo",
+            "pncp_servicos → contratos/pncp_precos.json.gz#resultados_adicionais_nao_usados",
+            "pncp_servicos → contratos/pncp_precos.json.gz#observacoes",
+            "pncp_servicos → contratos/pncp_precos.json.gz#observacoes_por_forma",
+            "pncp_servicos → contratos/pncp_precos.json.gz#observacoes_por_plataforma",
+            "pncp_servicos → contratos/pncp_precos.json.gz#observacoes_com_numero_pncp",
+            "pncp_servicos → contratos/pncp_precos.json.gz#observacoes_com_nome"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "linhas",
+          "tipo": "list",
+          "significado": "Uma linha por UF × esfera × modalidade × ano × classe × conectividade com ao menos uma contratação homologada: as mesmas contagens. Contagens distintas (órgãos, fornecedores, grupos) não se somam entre linhas.",
+          "tratamento": "INFERIDO. Ordem por UF, esfera, modalidade, ano decrescente e classe.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_servicos.json.gz#linhas"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "ufs[UF]",
+          "tipo": "dict",
+          "significado": "Por UF: resumo (contratações de telecom e de conectividade, órgãos, fornecedores e grupos de conectividade, por esfera e por classe), `fornecedores` (raiz e CNPJ, `empresa` com o nome já publicado pelo projeto ou nulo, grupo e se o vínculo é provável, ASNs, PTTs do IX.br com sessão própria, acessos SICI de banda larga fixa na UF, contratações de telecom e de conectividade, órgãos, esferas, classes, marcadores e a data do último resultado) em ordem alfabética, e `grupos` (empresas, ASNs, PTTs, contagens e `fortes`). Mesmo formato de `contratos/ufs.json.gz`.",
+          "tratamento": "INFERIDO e DECLARADO. Traz `cnpj` e `empresa`, por isso passa pela regra de pessoa natural (empresário individual e MEI pelo nome fantasia ou pelo rótulo). O nome não vem da fonte (o PNCP manda a razão social, que não é guardada): só do que o projeto já publicou. Sem valor por fornecedor.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_ufs.json.gz#ufs"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "funil / descartes / funil_por_codigo / agregados",
+          "tipo": "dict / list",
+          "significado": "Itens homologados das contratações de telecom (o resultado de pessoa jurídica mais bem classificado de cada item) passados pelo extrator de `precos_servicos`: o funil por etapa, os descartes por motivo, o funil por origem do código (`catser_da_lista`, `catser_fora_da_lista`, `sem_catser`, `material`) e os agregados por recorte, território, ano, forma, classe e faixa de capacidade, no mesmo formato de `contratos/precos.json.gz`; `observacoes_por_plataforma` conta a sobreposição com o Compras.gov.br.",
+          "tratamento": "INFERIDO. Mediana e quartis só com n e compras distintas no mínimo; nunca média; nada ordenado por preço. A medição do extrator foi feita no Compras.gov.br, não nos itens de outras plataformas.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_precos.json.gz#funil",
+            "pncp_servicos → contratos/pncp_precos.json.gz#agregados"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "observacoes[]",
+          "tipo": "list",
+          "significado": "Uma linha por observação utilizável, no formato de `contratos/precos_observacoes.json.gz`, com o número de controle do PNCP, o número do item, a data do resultado, `fonte_codigo`, `via_compras_gov`, `cnpj` do fornecedor e `empresa` (nome já publicado pelo projeto, ou nulo).",
+          "tratamento": "INFERIDO e DECLARADO (valor unitário homologado). Passa pela regra de pessoa natural. A descrição inteira do item não é publicada: só um trecho de até 160 caracteres em volta da capacidade e o objeto resumido. Ordem: data de publicação decrescente, depois o id.",
+          "publicado_em": [
+            "pncp_servicos → contratos/pncp_precos_observacoes.json.gz#observacoes"
+          ],
+          "sensivel": false
+        }
+      ],
+      "cenarios_de_teste": [],
+      "limites": "O histórico está em construção (só os dias de publicação lidos); o resultado aparece semanas depois do encerramento e só quando o órgão o publica; a classe é inferida por regra e erra; o município é o do órgão comprador; contagens de contratações, não participação de mercado; só fornecedor pessoa jurídica; o que veio pelo Compras.gov.br também está em `contratos/servicos.json.gz` e `contratos/precos.json.gz` (sobreposição contada, não removida); a medição do extrator de preço não vale para outras plataformas.",
       "pendencias": []
     },
     {
@@ -17948,7 +18204,7 @@
     },
     {
       "id": "pncp_contratacoes",
-      "nome": "PNCP — contratações de telecom publicadas e com recebimento de propostas em aberto (trilha contínua)",
+      "nome": "PNCP — contratações de telecom publicadas e com recebimento de propostas em aberto, com itens e resultados (trilha contínua)",
       "ordem": -136,
       "runner": "worker",
       "modulo": "sources.pncp_contratacoes.collect",
@@ -17971,7 +18227,7 @@
       "so_com_only": false,
       "pesada": false,
       "replay": false,
-      "memoria_mb": 192,
+      "memoria_mb": 1024,
       "continua": true,
       "destinos": [],
       "aceita_force": true,
@@ -19848,6 +20104,7 @@
         "contratos_servicos",
         "licitacoes_abertas",
         "precos_servicos",
+        "pncp_servicos",
         "bloqueios",
         "radar",
         "contratos",
@@ -21066,6 +21323,46 @@
       "destinos": [],
       "aceita_force": true,
       "descricao": "Coleta diária no pipeline, com orçamento de requisições: janela de 120 dias por código, releitura completa a cada 30 dias e o número de controle do PNCP com o que sobra. Mesmo host de `siasg_contratos` (o lock por destino serializa as duas)."
+    },
+    {
+      "id": "pncp_servicos",
+      "nome": "Fornecedores e preços de telecom pelos resultados publicados no PNCP",
+      "ordem": -38,
+      "runner": "worker",
+      "modulo": "products.pncp_servicos.build",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [],
+      "produtos": [
+        "pncp_servicos"
+      ],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [
+        "pncp_contratacoes",
+        "contratos",
+        "contratos_servicos",
+        "sici",
+        "asn_indice",
+        "ixp_indice",
+        "grupos_societarios"
+      ],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": true,
+      "replay_se_publicado": "contratos/pncp_servicos.json.gz",
+      "memoria_mb": 1280,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Passo do build do snapshot: quem forneceu telecomunicações ao poder público, de todas as esferas e plataformas, pelos resultados de itens publicados no PNCP (contagens de contratações homologadas por classe, grupo, UF, região, esfera, modalidade e ano, com órgãos, fornecedores e grupos econômicos distintos; por UF, os fornecedores com ASN, PTTs, acessos SICI e grupo), e o preço homologado por Mbps por mês dos itens, pelo mesmo extrator de `precos_servicos`. Lê o normalizado de `pncp_contratacoes` e, do publicado, grupos, ASNs, PTTs, SICI e nomes de empresa já publicados; sem o normalizado não gera nada."
     },
     {
       "id": "anatel_outorgas",

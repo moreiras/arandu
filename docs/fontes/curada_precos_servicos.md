@@ -47,4 +47,4 @@ Regras escolhidas por decisão editorial e ajustadas a uma amostra rotulada; nã
 ## Quem usa
 
 - **Fontes derivadas:** `siasg_precos`
-- **Produtos:** `precos_servicos`
+- **Produtos:** `pncp_servicos`, `precos_servicos`

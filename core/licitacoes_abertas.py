@@ -50,6 +50,7 @@ METODO = {
     "selecao": "Contratação com classe principal de telecomunicações (`core.contratos_classes`), situação 'Divulgada no PNCP' e encerramento do recebimento de propostas posterior ao instante da coleta. A que deixou de constar numa leitura completa da consulta de propostas em aberto da sua fatia sai da lista e é contada em `resumo.fora_da_lista.ausentes_da_consulta`.",
     "datas": "As datas da fonte são do horário de Brasília (UTC−3) e saem com o fuso explícito.",
     "valores": "Valor total estimado como informado pelo órgão; zero vira ausente. Somas só sobre as licitações com valor informado, com a contagem ao lado.",
+    "itens": "Quando os itens já foram lidos (API de integração do PNCP): `itens_total` é o número de itens e `itens_sigilosos` os de orçamento sigiloso; sem o valor estimado da contratação, `valor_estimado_itens` é a soma do valor total estimado dos itens que o informam (os sigilosos não entram). Nulos enquanto os itens não foram lidos.",
     "suspensas": "Situação 'Suspensa' com encerramento posterior à coleta (ou sem data) vai em `suspensas`, fora da lista principal; revogadas e anuladas só são contadas.",
 }
 
@@ -78,6 +79,8 @@ def _reclassificado(reg: dict) -> dict:
 
 def _linha(reg: dict, conectividade: frozenset) -> dict:
     uf = reg.get("uf")
+    itens = reg.get("itens")
+    com_valor = [it["valor_total_estimado"] for it in itens or [] if it.get("valor_total_estimado") is not None]
     return {
         "numero_controle": reg["numero_controle"], "ano": reg.get("ano"), "sequencial": reg.get("sequencial"),
         "cnpj": reg.get("cnpj"), "orgao": reg.get("orgao"), "esfera": reg.get("esfera"), "poder": reg.get("poder"),
@@ -86,6 +89,8 @@ def _linha(reg: dict, conectividade: frozenset) -> dict:
         "classe": reg.get("classe"), "classes": reg.get("classes") or [], "marcadores": reg.get("marcadores") or [],
         "conectividade": any(c in conectividade for c in reg.get("classes") or []),
         "objeto": objeto_resumido(reg.get("objeto")), "valor_estimado": reg.get("valor_estimado"),
+        "itens_total": len(itens) if itens is not None else None, "itens_sigilosos": sum(1 for it in itens if it.get("sigiloso")) if itens is not None else None,
+        "valor_estimado_itens": _r2(sum(com_valor)) if reg.get("valor_estimado") is None and com_valor else None,
         "abertura_propostas": pncp.com_fuso(reg.get("abertura_propostas")), "encerramento_propostas": pncp.com_fuso(reg.get("encerramento_propostas")),
         "publicada_em": pncp.com_fuso(reg.get("publicada_em")), "atualizada_em": pncp.com_fuso(reg.get("atualizada_em")),
         "situacao": reg.get("situacao"), "link_origem": reg.get("link_origem"), "lida_em": reg.get("lida_em"), "vista_em_aberto_em": reg.get("vista_em_aberto_em"),

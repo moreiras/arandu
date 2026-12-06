@@ -1,0 +1,21 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: pncp_servicos
+nome: Fornecedores e preços de telecom pelos resultados publicados no PNCP
+ordem: -38
+modulo: products.pncp_servicos.build
+aceita_force: true
+memoria_mb: 1280   # sobre o normalizado real de 2026-12-07 (114 contratações) o pico foi de 44 MiB sem os insumos publicados; com o histórico inteiro o normalizado pode ocupar perto de 0,7 GiB em memória, mais os insumos de contratos_servicos (357 MiB medidos no produto inteiro): medir com `arandu memoria`
+produtos:
+- pncp_servicos
+depois_de:
+- pncp_contratacoes
+- contratos
+- contratos_servicos
+- sici
+- asn_indice
+- ixp_indice
+- grupos_societarios
+politica_falha: opcional
+replay: true
+replay_se_publicado: contratos/pncp_servicos.json.gz
+descricao: 'Passo do build do snapshot: quem forneceu telecomunicações ao poder público, de todas as esferas e plataformas, pelos resultados de itens publicados no PNCP (contagens de contratações homologadas por classe, grupo, UF, região, esfera, modalidade e ano, com órgãos, fornecedores e grupos econômicos distintos; por UF, os fornecedores com ASN, PTTs, acessos SICI e grupo), e o preço homologado por Mbps por mês dos itens, pelo mesmo extrator de `precos_servicos`. Lê o normalizado de `pncp_contratacoes` e, do publicado, grupos, ASNs, PTTs, SICI e nomes de empresa já publicados; sem o normalizado não gera nada.'

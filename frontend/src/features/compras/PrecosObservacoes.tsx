@@ -8,10 +8,10 @@ import { EstadoDados } from '../../components/ui/EstadoDados'
 import { useActiveDate } from '../../hooks/useSnapshot'
 import { palavra } from '../../lib/sintese'
 import { fetchContratosPrecosObservacoes } from '../../services/api'
-import type { ContratosClassificacao, FormaCompra, PrecosObservacao } from '../../types/api'
+import type { ContratosClassificacao, FormaCompra, OrigemCompras, PrecosObservacao } from '../../types/api'
 import { ESFERA } from '../contratos/classes'
 import { DispersaoPrecos } from './DispersaoPrecos'
-import { cnpjFormatado, dataBr, mbps, n, nomeClasse, reais2, ROTULO_FORMA } from './formato'
+import { cnpjFormatado, dataBr, mbps, n, nomeClasse, plataformaRotulo, reais2, ROTULO_FORMA } from './formato'
 import { useContratosPrecosObservacoes } from '../../hooks/entidades/entidades'
 
 /** Quantas observações a tabela mostra de início e a cada "mostrar mais". */
@@ -35,9 +35,10 @@ function Empresa({ o }: { o: PrecosObservacao }) {
  * O primeiro pedido traz até 100 (o que a API entrega sem login); a tabela mostra 50 e "Mostrar mais" revela as já carregadas. Passando delas, o pedido seguinte
  * (offset > 0) exige login: o 401 abre o modal e a tabela segue com o que tinha. O gráfico de dispersão usa as observações carregadas.
  */
-export function PrecosObservacoes({ filtro, classificacao }: { filtro: FiltroObservacoes; classificacao: ContratosClassificacao | null | undefined }) {
+export function PrecosObservacoes({ filtro, classificacao, origem = 'compras_gov' }: { filtro: FiltroObservacoes; classificacao: ContratosClassificacao | null | undefined; origem?: OrigemCompras }) {
+  const pncp = origem === 'pncp'
   const date = useActiveDate()
-  const q = useContratosPrecosObservacoes(filtro, OBSERVACOES_POR_PEDIDO)
+  const q = useContratosPrecosObservacoes(filtro, OBSERVACOES_POR_PEDIDO, origem)
   const [extras, setExtras] = useState<PrecosObservacao[]>([])
   const [visiveis, setVisiveis] = useState(OBSERVACOES_VISIVEIS)
   const [carregando, setCarregando] = useState(false)
@@ -52,7 +53,7 @@ export function PrecosObservacoes({ filtro, classificacao }: { filtro: FiltroObs
     setCarregando(true)
     setErro(null)
     try {
-      const p = await fetchContratosPrecosObservacoes(filtro, { date: date ?? undefined, limit: OBSERVACOES_POR_PEDIDO, offset: carregadas.length })
+      const p = await fetchContratosPrecosObservacoes(filtro, { date: date ?? undefined, limit: OBSERVACOES_POR_PEDIDO, offset: carregadas.length, origem })
       setExtras((e) => [...e, ...p.observacoes])
       setVisiveis((v) => v + OBSERVACOES_VISIVEIS)
     } catch (e) {
@@ -77,6 +78,8 @@ export function PrecosObservacoes({ filtro, classificacao }: { filtro: FiltroObs
               <caption className="sr-only">Observações de preço homologado por Mbps por mês, da compra mais recente para a mais antiga</caption>
               <thead className="text-gray-600"><tr>
                 <th scope="col" className="px-2 py-1 text-left">Data da compra</th>
+                {pncp && <th scope="col" className="px-2 py-1 text-left">Data do resultado</th>}
+                {pncp && <th scope="col" className="px-2 py-1 text-left">Plataforma</th>}
                 <th scope="col" className="px-2 py-1 text-left">UF</th>
                 <th scope="col" className="px-2 py-1 text-left">Esfera</th>
                 <th scope="col" className="px-2 py-1 text-left">Forma</th>
@@ -92,6 +95,8 @@ export function PrecosObservacoes({ filtro, classificacao }: { filtro: FiltroObs
                 {mostradas.map((o) => (
                   <tr key={o.id}>
                     <th scope="row" className="px-2 py-1 text-left font-normal tabular-nums">{dataBr(o.data_compra)}</th>
+                    {pncp && <td className="px-2 py-1 tabular-nums">{dataBr(o.data_resultado)}</td>}
+                    {pncp && <td className="px-2 py-1">{plataformaRotulo(o.via_compras_gov)}</td>}
                     <td className="px-2 py-1">{o.uf ?? '—'}</td>
                     <td className="px-2 py-1">{o.esfera ? (ESFERA[o.esfera] ?? o.esfera) : '—'}</td>
                     <td className="px-2 py-1">{ROTULO_FORMA[o.forma] ?? o.forma}</td>
@@ -101,7 +106,7 @@ export function PrecosObservacoes({ filtro, classificacao }: { filtro: FiltroObs
                     <td className="px-2 py-1 text-right tabular-nums">{reais2(o.mensalidade)}</td>
                     <td className="px-2 py-1"><Empresa o={o} /></td>
                     <td className="max-w-xs px-2 py-1" title={o.objeto ?? undefined}>{resumirObjeto(o.objeto) ?? '—'}</td>
-                    <td className="px-2 py-1 tabular-nums">{o.numero_pncp ?? '—'}</td>
+                    <td className="px-2 py-1 tabular-nums">{o.numero_pncp ?? '—'}{pncp && o.numero_item != null ? `, item ${o.numero_item}` : ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -111,6 +116,7 @@ export function PrecosObservacoes({ filtro, classificacao }: { filtro: FiltroObs
         <p className="text-xs text-gray-600" data-testid="compras-observacoes-contagem">
           {n(mostradas.length)} {palavra(mostradas.length, 'observação mostrada', 'observações mostradas')} de {n(d.total)}. A empresa aparece pelo nome informado na compra e, sem ele, pelo CNPJ.
           "Mensalidade" é o valor mensal do item que a regra dividiu pela capacidade.
+          {pncp && ' "Plataforma" diz por onde a contratação chegou ao PNCP, e "Não identificada" quer dizer que isso não pôde ser lido. A data do resultado é a informada no PNCP para o resultado do item.'}
         </p>
         {erro != null && <EstadoDados erro={erro} oQue="mais observações" />}
         {mostradas.length < carregadas.length && (

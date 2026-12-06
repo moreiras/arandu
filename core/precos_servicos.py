@@ -235,10 +235,13 @@ def _fora(out: dict, motivo: str) -> dict:
     return out
 
 
-def extrair(item: dict) -> dict:
-    """Preço por Mbps por mês de um item do normalizado de `siasg_precos` (ou de `de_api`). Sempre devolve o dicionário; `utilizavel` diz se entra nos agregados."""
+def extrair(item: dict, cod: Optional[dict] = None) -> dict:
+    """Preço por Mbps por mês de um item do normalizado de `siasg_precos` (ou de `de_api`). Sempre devolve o dicionário; `utilizavel` diz se entra nos agregados.
+
+    `cod`: o papel do código do item (`preco_mbps`, `classe` ou `classe_fixa`), quando quem chama já o decidiu (item do PNCP sem código CATSER da lista); sem ele,
+    vem de `config/siasg_precos.yaml` pelo `codigo` do item."""
     cfg = config()
-    cod = siasg_precos.codigos().get(int(item.get("codigo") or 0)) or {}
+    cod = cod if cod is not None else (siasg_precos.codigos().get(int(item.get("codigo") or 0)) or {})
     classe = classe_de_servico(item, cod)
     out = _vazio(classe)
     if not cod.get("preco_mbps"):

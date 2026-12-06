@@ -47,4 +47,4 @@ Regras escolhidas por decisão editorial e ajustadas às metades de desenvolvime
 ## Quem usa
 
 - **Fontes derivadas:** `pncp_contratacoes`
-- **Produtos:** `contratos`, `contratos_servicos`, `licitacoes_abertas`, `precos_servicos`
+- **Produtos:** `contratos`, `contratos_servicos`, `licitacoes_abertas`, `pncp_servicos`, `precos_servicos`

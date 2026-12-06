@@ -1,0 +1,827 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Fornecedores de telecom ao poder público por UF, pelos resultados do PNCP",
+ "description": "Contrato T3 do artefato publicado contratos/pncp_ufs.json.gz (produto pncp_servicos), no formato de contratos/ufs.json.gz. Cada fornecedor traz cnpj e empresa: o arquivo fica sujeito à regra de pessoa natural. Campos novos são permitidos, remoção ou mudança de tipo falham.",
+ "type": "object",
+ "required": [
+  "aviso",
+  "classificacao",
+  "cobertura",
+  "coletado_em",
+  "criterio_fornecedor",
+  "fonte",
+  "generated_at",
+  "insumos",
+  "licenca",
+  "limites",
+  "metodo",
+  "metodo_versao",
+  "natureza",
+  "ordem",
+  "snapshot_date",
+  "ufs"
+ ],
+ "properties": {
+  "aviso": {
+   "type": "string"
+  },
+  "classificacao": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "cobertura": {
+   "type": "object",
+   "required": [
+    "com_itens_lidos",
+    "contratacoes_telecom",
+    "dias_publicacao",
+    "historico",
+    "homologadas",
+    "homologadas_sem_uf",
+    "itens_com_resultado",
+    "itens_lidos",
+    "por_plataforma",
+    "resultados_descartados",
+    "resultados_pessoa_juridica",
+    "rodada"
+   ],
+   "properties": {
+    "com_itens_lidos": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "contratacoes_telecom": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "dias_publicacao": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "required": [
+       "ate",
+       "de",
+       "dias",
+       "intervalos",
+       "modalidade"
+      ],
+      "properties": {
+       "ate": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "de": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "dias": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "intervalos": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "modalidade": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "historico": {
+     "type": "object",
+     "required": [
+      "ate",
+      "completo",
+      "dia_mais_antigo"
+     ],
+     "properties": {
+      "ate": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "completo": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "dia_mais_antigo": {
+       "type": "object"
+      }
+     }
+    },
+    "homologadas": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "homologadas_sem_uf": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "itens_com_resultado": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "itens_lidos": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "por_plataforma": {
+     "type": "object",
+     "required": [
+      "desconhecida",
+      "outras_plataformas",
+      "via_compras_gov"
+     ],
+     "properties": {
+      "desconhecida": {
+       "type": "object",
+       "required": [
+        "com_itens",
+        "homologadas",
+        "telecom"
+       ],
+       "properties": {
+        "com_itens": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "homologadas": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "telecom": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      },
+      "outras_plataformas": {
+       "type": "object",
+       "required": [
+        "com_itens",
+        "homologadas",
+        "telecom"
+       ],
+       "properties": {
+        "com_itens": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "homologadas": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "telecom": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      },
+      "via_compras_gov": {
+       "type": "object",
+       "required": [
+        "com_itens",
+        "homologadas",
+        "telecom"
+       ],
+       "properties": {
+        "com_itens": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "homologadas": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "telecom": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "resultados_descartados": {
+     "type": "object",
+     "required": [
+      "pessoa_fisica",
+      "sem_cnpj"
+     ],
+     "properties": {
+      "pessoa_fisica": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "sem_cnpj": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      }
+     }
+    },
+    "resultados_pessoa_juridica": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "rodada": {
+     "type": "object",
+     "required": [
+      "bloqueio",
+      "fim",
+      "inicio",
+      "parada",
+      "requisicoes_gastas",
+      "requisicoes_rapidas_gastas"
+     ],
+     "properties": {
+      "bloqueio": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "fim": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "inicio": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "parada": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "requisicoes_gastas": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "requisicoes_rapidas_gastas": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "coletado_em": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "criterio_fornecedor": {
+   "type": "string"
+  },
+  "fonte": {
+   "type": "object",
+   "required": [
+    "api",
+    "consultado_em",
+    "licenca",
+    "nome",
+    "url"
+   ],
+   "properties": {
+    "api": {
+     "type": "array",
+     "items": {}
+    },
+    "consultado_em": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "licenca": {
+     "type": "string"
+    },
+    "nome": {
+     "type": "string"
+    },
+    "url": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "generated_at": {
+   "type": "string"
+  },
+  "insumos": {
+   "type": "object",
+   "required": [
+    "grupos_societarios",
+    "nomes_publicados",
+    "ptts_com_sessoes",
+    "sici",
+    "sici_mes_referencia"
+   ],
+   "properties": {
+    "grupos_societarios": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "nomes_publicados": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "ptts_com_sessoes": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "sici": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "sici_mes_referencia": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "licenca": {
+   "type": "string"
+  },
+  "limites": {
+   "type": "array",
+   "items": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "minItems": 1
+  },
+  "metodo": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "metodo_versao": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "natureza": {
+   "const": "inferido"
+  },
+  "ordem": {
+   "type": "string"
+  },
+  "snapshot_date": {
+   "type": "string"
+  },
+  "ufs": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "fornecedores",
+     "grupos",
+     "regiao",
+     "resumo"
+    ],
+    "properties": {
+     "fornecedores": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "acessos_uf",
+        "asns",
+        "classes",
+        "cnpj",
+        "contratacoes_conectividade",
+        "contratacoes_telecom",
+        "empresa",
+        "esferas",
+        "grupo_id",
+        "marcadores",
+        "orgaos",
+        "ptts",
+        "raiz",
+        "ultimo_resultado",
+        "vinculo_provavel"
+       ],
+       "properties": {
+        "acessos_uf": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "asns": {
+         "type": "array",
+         "items": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         }
+        },
+        "classes": {
+         "type": "array",
+         "items": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "cnpj": {
+         "type": "string"
+        },
+        "contratacoes_conectividade": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "contratacoes_telecom": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "empresa": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "esferas": {
+         "type": "array",
+         "items": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "grupo_id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "marcadores": {
+         "type": "array",
+         "items": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "orgaos": {
+         "type": "integer"
+        },
+        "ptts": {
+         "type": "array",
+         "items": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "raiz": {
+         "type": "string"
+        },
+        "ultimo_resultado": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "vinculo_provavel": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "grupos": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "asns",
+        "asns_total",
+        "contratacoes_conectividade",
+        "contratacoes_telecom",
+        "empresas",
+        "fortes",
+        "grupo_id",
+        "orgaos",
+        "ptts",
+        "vinculo_provavel"
+       ],
+       "properties": {
+        "asns": {
+         "type": "array",
+         "items": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         }
+        },
+        "asns_total": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "contratacoes_conectividade": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "contratacoes_telecom": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "empresas": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "fortes": {
+         "type": "object",
+         "required": [
+          "contratacoes_conectividade",
+          "contratacoes_telecom",
+          "empresas",
+          "orgaos"
+         ],
+         "properties": {
+          "contratacoes_conectividade": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "contratacoes_telecom": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "empresas": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "orgaos": {
+           "type": "integer"
+          }
+         }
+        },
+        "grupo_id": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "orgaos": {
+         "type": "integer"
+        },
+        "ptts": {
+         "type": "array",
+         "items": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "vinculo_provavel": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "regiao": {
+      "type": "string"
+     },
+     "resumo": {
+      "type": "object",
+      "required": [
+       "contratacoes_conectividade",
+       "contratacoes_telecom",
+       "fornecedores_conectividade",
+       "grupos_conectividade",
+       "grupos_conectividade_fortes",
+       "orgaos_conectividade",
+       "por_classe",
+       "por_esfera"
+      ],
+      "properties": {
+       "contratacoes_conectividade": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "contratacoes_telecom": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "fornecedores_conectividade": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "grupos_conectividade": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "grupos_conectividade_fortes": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "orgaos_conectividade": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "por_classe": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "classe",
+          "contratacoes",
+          "fornecedores",
+          "orgaos"
+         ],
+         "properties": {
+          "classe": {
+           "type": "string"
+          },
+          "contratacoes": {
+           "type": "integer"
+          },
+          "fornecedores": {
+           "type": "integer"
+          },
+          "orgaos": {
+           "type": "integer"
+          }
+         }
+        }
+       },
+       "por_esfera": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "contratacoes_conectividade",
+          "contratacoes_telecom",
+          "esfera",
+          "fornecedores_conectividade",
+          "orgaos_conectividade"
+         ],
+         "properties": {
+          "contratacoes_conectividade": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "contratacoes_telecom": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "esfera": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "fornecedores_conectividade": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "orgaos_conectividade": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

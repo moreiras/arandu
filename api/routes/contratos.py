@@ -14,6 +14,8 @@ Contratos públicos de operadoras (Compras.gov.br, Lei 14.133).
   * `GET /contratos/precos` — preço homologado por Mbps por mês: método, funil e agregados (classe, faixa de capacidade, território, ano, forma).
   * `GET /contratos/precos/observacoes` — as observações (uma por item), por data da compra, sem ordenação por preço nem por fornecedor.
 
+  * `GET /contratos/pncp/servicos`, `/contratos/pncp/ufs/{uf}`, `/contratos/pncp/precos` e `/contratos/pncp/precos/observacoes` — as mesmas quatro, lidas dos itens e resultados do PNCP (todas as esferas e plataformas).
+
 Registro de resultado publicado, não contrato assinado nem pagamento; sem ranking de fornecedor; ausência não é zero (rodízio: cada raiz tem a data da sua leitura).
 """
 from __future__ import annotations
@@ -201,5 +203,122 @@ def contratos_precos_observacoes(
 ) -> dict:
     try:
         return ps.observacoes(_doc(request, date, "precos_observacoes"), limit, offset, uf=uf, regiao=regiao, classe=classe, faixa=faixa, forma=forma, ano=ano)
+    except EmpresasErro as e:
+        raise HTTPException(e.status, e.mensagem)
+
+
+# ── PNCP: as mesmas quatro leituras, sobre os itens e resultados publicados no PNCP (todas as esferas e plataformas) ──
+
+_PNCP_AVISO = """
+**Contratações publicadas no PNCP, de todas as esferas e plataformas** (lidas pela API de integração do PNCP: itens e resultados de cada contratação de telecomunicações); o histórico está **em construção** e só cobre os dias
+em `cobertura.dias_publicacao`. **Homologada** é a contratação com ao menos um resultado de fornecedor pessoa jurídica. São contagens do que foi lido, não participação de mercado. `via_compras_gov` e `outras_plataformas`
+separam as contratações realizadas no Compras.gov.br (que também constam das rotas `/contratos/...` sem `pncp`) das de outras plataformas; `desconhecida` é a que a fonte não identifica. Inferido: a classe de serviço vem de regra
+sobre o objeto do edital (`classificacao.avaliacao` traz a medição em amostra de editais do PNCP). Só dados e comparações, sem juízo sobre fornecedor ou órgão. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).
+"""
+
+
+@router.get(
+    "/contratos/pncp/servicos",
+    summary="Contratações de telecomunicações publicadas no PNCP por classe de serviço, região, UF, esfera, modalidade e ano",
+    description=_PNCP_AVISO + """
+Devolve o recorte `nacional` (`telecom` e `conectividade`: contratações, órgãos, fornecedores, grupos econômicos e `grupos_fortes`, e quantas são `via_compras_gov` e de `outras_plataformas`), `por_classe`, `por_regiao`, `por_uf`,
+`por_esfera`, `por_modalidade` e `por_ano`, e a `cobertura` da leitura (dias de publicação lidos por modalidade, contratações com itens lidos, homologadas, resultados descartados e a divisão por plataforma). Sem `linhas`; a tabela
+plana classe × UF × esfera × modalidade × ano sai com `linhas=1`.
+""",
+)
+def contratos_pncp_servicos(
+    request: Request,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    linhas: bool = Query(False, description="Inclui `linhas`, a tabela plana por classe, UF, esfera, modalidade e ano."),
+) -> dict:
+    return cs.nacional(_doc(request, date, "pncp_servicos"), linhas, pncp=True)
+
+
+@router.get(
+    "/contratos/pncp/ufs/{uf}",
+    summary="Fornecedores de telecom e grupos nas contratações publicadas no PNCP de órgãos de uma UF",
+    description=_PNCP_AVISO + """
+Para uma UF (sigla, maiúsculas ou minúsculas), o `resumo` das contratações de telecomunicações de órgãos da UF, os `fornecedores` (raiz de CNPJ com ao menos uma contratação de telecom homologada de órgão da UF; `cnpj`, `empresa`,
+`grupo_id`, `vinculo_provavel`, `asns`, `ptts`, `acessos_uf`, contagens, esferas, classes e marcadores) e os `grupos` econômicos com mais de um fornecedor ou membro (`fortes` repete as contagens só com vínculo de grau forte).
+A ordem dos fornecedores é a publicada (`ordem`: alfabética pelo nome da empresa), **não é ranking**. `total_fornecedores` é o total da UF; `limit` e `offset` paginam. O órgão é o da UF do comprador, não o local de entrega.
+Titular pessoa natural (empresário individual, MEI) sai pelo nome público. Até 100 fornecedores por página (`limit`), sem `offset`, sem login; mais que isso exige login. UF sem contratação nas leituras: 404 (204 com `?opcional=1`).
+""",
+)
+def contratos_pncp_uf(
+    request: Request,
+    uf: str,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    limit: int = Query(100, ge=1, le=500, description="Fornecedores por página (até 100 sem login)."),
+    offset: int = Query(0, ge=0, description="Fornecedores a pular (qualquer valor acima de 0 exige login)."),
+) -> dict:
+    try:
+        sig = cs.sigla(uf)
+        return cs.uf(_doc(request, date, "pncp_ufs"), sig, limit, offset, pncp=True)
+    except EmpresasErro as e:
+        raise HTTPException(e.status, e.mensagem)
+
+
+_PNCP_PRECO_AVISO = """
+**Preço homologado em itens de contratações publicadas no PNCP**, em R$ por Mbps por mês (valor unitário homologado, sem correção monetária), extraído por regra do texto do item pelo mesmo extrator das rotas `/contratos/precos`.
+**A medição do extrator (`metodo.avaliacao`) foi feita em registros do Compras.gov.br com código do catálogo de serviços; não há medida para itens de outras plataformas** nem para itens sem código da lista
+(`metodo.avaliacao_universo`). Prazo, nível de serviço, última milha, instalação e impostos podem estar embutidos (`nao_afirma`). A UF é a do órgão comprador, não a da entrega. Contratação publicada no PNCP: de todas as esferas e
+plataformas; o histórico está em construção (`cobertura`); homologada é a que tem ao menos um resultado de fornecedor pessoa jurídica. São contagens e valores do que foi lido, não participação de mercado nem preço de referência.
+"""
+
+
+@router.get(
+    "/contratos/pncp/precos",
+    summary="Preço homologado por Mbps por mês em itens de contratações publicadas no PNCP: método, funil e agregados",
+    description=_PNCP_PRECO_AVISO + """
+Devolve os metadados (`metodo`, `nao_afirma`, `unidade`, `fonte`, `cobertura`, `n_minimo`, `compras_minimo`), o `funil` (e `funil_por_codigo`, com a origem do código do item em `fonte_codigo`), os `descartes` por motivo,
+`observacoes_por_plataforma` e os `agregados` do recorte pedido (`recorte`: `brasil`, o padrão, `regiao` ou `uf`; `territorio`: `BR`, a região ou a sigla da UF). Cada agregado é uma célula de classe de serviço × faixa de capacidade ×
+ano × forma (`compra_firme` ou `registro_de_preco`, que não se misturam), com `n` observações, `compras` distintas, `maior_compra_parcela` e `esferas`; `preco_mbps_mes` (mínimo, quartis, mediana e máximo; **nunca média**) só existe com
+`n` ≥ `n_minimo` e `compras` ≥ `compras_minimo`; do contrário é nulo e `sem_estatistica_por` diz qual faltou. Sem ranking de fornecedor nem ordenação por preço.
+
+Inferido.
+""",
+)
+def contratos_pncp_precos(
+    request: Request,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    recorte: str = Query("brasil", pattern="^(brasil|regiao|uf)$", description="`brasil`, `regiao` ou `uf`."),
+    territorio: Optional[str] = Query(None, description="`BR`, a região (ex.: `Sudeste`) ou a sigla da UF, conforme o recorte."),
+    classe: Optional[str] = Query(None, description="Classe de serviço (ex.: `internet_dedicada`, `banda_larga`, `satelite`)."),
+    faixa: Optional[str] = Query(None, description="Faixa de capacidade (`ate_10`, `de_10_a_50`, … ver `faixas_capacidade`)."),
+    forma: Optional[str] = Query(None, description="`compra_firme` ou `registro_de_preco`."),
+    ano: Optional[int] = Query(None, ge=2000, le=2100, description="Ano da compra."),
+) -> dict:
+    try:
+        return ps.agregados(_doc(request, date, "pncp_precos"), recorte=recorte, territorio=territorio, classe=classe, faixa=faixa, forma=forma, ano=ano, pncp=True)
+    except EmpresasErro as e:
+        raise HTTPException(e.status, e.mensagem)
+
+
+@router.get(
+    "/contratos/pncp/precos/observacoes",
+    summary="Observações de preço homologado por Mbps por mês em itens de contratações publicadas no PNCP",
+    description=_PNCP_PRECO_AVISO + """
+Uma linha por item com preço utilizável: ids da contratação (`numero_pncp`) e do item (`numero_item`), datas da compra e do resultado, UF e município do órgão, esfera, modalidade, forma, classe, capacidade (Mbps), faixa, papel da
+quantidade, prazo, mensalidade, `preco_mbps_mes`, a regra aplicada, a origem do código (`fonte_codigo`), se a contratação foi `via_compras_gov`, o `objeto` resumido, o `trecho_capacidade` e o `cnpj` e a `empresa` do fornecedor (titular
+pessoa natural sai pelo nome público). A ordem é a do arquivo, **data de publicação da contratação decrescente e depois o id do item**, sem opção de ordenar por preço nem por fornecedor; `total` é o do filtro. Filtros: `uf`,
+`regiao`, `classe`, `faixa`, `forma`, `ano`.
+
+Inferido. Até 100 linhas por página (`limit`), sem `offset`, sem login; mais que isso exige login.
+""",
+)
+def contratos_pncp_precos_observacoes(
+    request: Request,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    uf: Optional[str] = Query(None, description="Sigla da UF do órgão comprador."),
+    regiao: Optional[str] = Query(None, description="Região do órgão comprador (ex.: `Sudeste`)."),
+    classe: Optional[str] = Query(None, description="Classe de serviço."),
+    faixa: Optional[str] = Query(None, description="Faixa de capacidade."),
+    forma: Optional[str] = Query(None, description="`compra_firme` ou `registro_de_preco`."),
+    ano: Optional[int] = Query(None, ge=2000, le=2100, description="Ano da compra."),
+    limit: int = Query(50, ge=1, le=500, description="Linhas por página (até 100 sem login)."),
+    offset: int = Query(0, ge=0, description="Linhas a pular (qualquer valor acima de 0 exige login)."),
+) -> dict:
+    try:
+        return ps.observacoes(_doc(request, date, "pncp_precos_observacoes"), limit, offset, uf=uf, regiao=regiao, classe=classe, faixa=faixa, forma=forma, ano=ano, pncp=True)
     except EmpresasErro as e:
         raise HTTPException(e.status, e.mensagem)

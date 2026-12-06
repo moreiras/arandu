@@ -46,6 +46,8 @@ import type { BrasilIndicadores,
   ContratosResumo,
   ContratosUf,
   ContratosServicos,
+  ContratosPncpServicos,
+  OrigemCompras,
   ContratosPrecos,
   ContratosPrecosObservacoes,
   FiltroLicitacoesAbertas,
@@ -1043,8 +1045,8 @@ export function fetchContratosMunicipio(ibge: string, date?: string): Promise<Co
 }
 
 /** Contratos públicos da UF do órgão comprador: fornecedores de telecom (em ordem alfabética, 100 por vez) e grupos econômicos. `offset` > 0 ou `limit` > 100 exigem login (401 abre o modal). `opcional`: 204 se a UF não tem contratação nas leituras. */
-export function fetchContratosUf(uf: string, p: { date?: string; limit?: number; offset?: number } = {}): Promise<ContratosUf> {
-  return get(`/api/v1/contratos/ufs/${uf}`, { date: p.date, limit: p.limit, offset: p.offset, opcional: true, esquema: ESQUEMA_CONTRATOS })
+export function fetchContratosUf(uf: string, p: { date?: string; limit?: number; offset?: number; origem?: OrigemCompras } = {}): Promise<ContratosUf> {
+  return get(p.origem === 'pncp' ? `/api/v1/contratos/pncp/ufs/${uf}` : `/api/v1/contratos/ufs/${uf}`, { date: p.date, limit: p.limit, offset: p.offset, opcional: true, esquema: ESQUEMA_CONTRATOS })
 }
 
 /** Contratações por classe de serviço, marcadores, região e UF (nacional). `opcional`: 204 se o snapshot não tem o arquivo. */
@@ -1052,18 +1054,23 @@ export function fetchContratosServicos(date?: string): Promise<ContratosServicos
   return get('/api/v1/contratos/servicos', { date, opcional: true, esquema: ESQUEMA_CONTRATOS })
 }
 
+/** Contratações de telecomunicações homologadas no PNCP (todas as esferas e plataformas): contagens e cobertura. `opcional`: 204 se o snapshot não tem o arquivo. */
+export function fetchContratosPncpServicos(date?: string): Promise<ContratosPncpServicos> {
+  return get('/api/v1/contratos/pncp/servicos', { date, opcional: true, esquema: ESQUEMA_CONTRATOS })
+}
+
 /** Filtros do preço homologado por Mbps: recorte e território, classe, faixa, forma e ano. */
 export interface FiltroPrecos { recorte?: 'brasil' | 'regiao' | 'uf'; territorio?: string; classe?: string; faixa?: string; forma?: FormaCompra; ano?: number }
 
 /** Preço homologado por Mbps por mês: método, funil, descartes e agregados do filtro. `opcional`: 204 se o snapshot não tem o arquivo. */
-export function fetchContratosPrecos(f: FiltroPrecos = {}, date?: string): Promise<ContratosPrecos> {
-  return get('/api/v1/contratos/precos', { date, recorte: f.recorte, territorio: f.territorio, classe: f.classe, faixa: f.faixa, forma: f.forma, ano: f.ano, opcional: true, esquema: ESQUEMA_CONTRATOS })
+export function fetchContratosPrecos(f: FiltroPrecos = {}, date?: string, origem?: OrigemCompras): Promise<ContratosPrecos> {
+  return get(origem === 'pncp' ? '/api/v1/contratos/pncp/precos' : '/api/v1/contratos/precos', { date, recorte: f.recorte, territorio: f.territorio, classe: f.classe, faixa: f.faixa, forma: f.forma, ano: f.ano, opcional: true, esquema: ESQUEMA_CONTRATOS })
 }
 
 /** Observações de preço (uma por item), por data da compra decrescente. `offset` > 0 ou `limit` > 100 exigem login (401 abre o modal). */
 export function fetchContratosPrecosObservacoes(f: { uf?: string; regiao?: string; classe?: string; faixa?: string; forma?: FormaCompra; ano?: number } = {},
-  p: { date?: string; limit?: number; offset?: number } = {}): Promise<ContratosPrecosObservacoes> {
-  return get('/api/v1/contratos/precos/observacoes', { date: p.date, limit: p.limit, offset: p.offset, uf: f.uf, regiao: f.regiao, classe: f.classe, faixa: f.faixa, forma: f.forma, ano: f.ano, opcional: true, esquema: ESQUEMA_CONTRATOS })
+  p: { date?: string; limit?: number; offset?: number; origem?: OrigemCompras } = {}): Promise<ContratosPrecosObservacoes> {
+  return get(p.origem === 'pncp' ? '/api/v1/contratos/pncp/precos/observacoes' : '/api/v1/contratos/precos/observacoes', { date: p.date, limit: p.limit, offset: p.offset, uf: f.uf, regiao: f.regiao, classe: f.classe, faixa: f.faixa, forma: f.forma, ano: f.ano, opcional: true, esquema: ESQUEMA_CONTRATOS })
 }
 
 /**

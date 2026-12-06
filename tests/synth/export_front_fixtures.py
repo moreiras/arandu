@@ -32,6 +32,11 @@ ROUTES = {
     # preço homologado por Mbps (Brasil, compra firme e registro de preço) e a lista de observações
     "contratos_precos": "/api/v1/contratos/precos",
     "contratos_precos_observacoes": "/api/v1/contratos/precos/observacoes?limit=50",
+    # PNCP, todas as esferas e plataformas: as irmãs das quatro rotas acima (RJ no sintético)
+    "contratos_pncp_servicos": "/api/v1/contratos/pncp/servicos",
+    "contratos_pncp_uf": "/api/v1/contratos/pncp/ufs/RJ?limit=5",
+    "contratos_pncp_precos": "/api/v1/contratos/pncp/precos",
+    "contratos_pncp_precos_observacoes": "/api/v1/contratos/pncp/precos/observacoes?limit=50",
     # licitações com propostas em aberto: o resumo nacional e a lista (estado atual, sem `date`)
     "licitacoes_abertas_resumo": "/api/v1/licitacoes/abertas/resumo",
     "licitacoes_abertas": "/api/v1/licitacoes/abertas?limit=50",

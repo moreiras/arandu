@@ -250,8 +250,8 @@ DESCRICOES: dict[str, str] = {
         'informado), com motivo e ROAs que cobrem. Args: prefix, asn.'
     ),
     'uf_contratos': (
-        'Contratações públicas por classe de serviço (inferido; contagem, não participação de mercado) e fornecedores de telecom por UF (Compras.gov.br). '
-        'Sem uf, o país. Args: uf, limit, offset.'
+        'Contratações públicas por classe de serviço (inferido; contagem, não participação de mercado) e fornecedores por UF. '
+        'Sem uf, o país. Args: uf, origem (compras_gov|pncp), limit, offset.'
     ),
     'uf_detalhe': (
         'Perfil de uma UF (totais, PTTs, municípios com distância ao PTT, maiores operadoras); sem uf, uma linha por UF (bom '
@@ -259,7 +259,7 @@ DESCRICOES: dict[str, str] = {
     ),
     'uf_precos_contratos': (
         'Preço homologado por Mbps por mês de links em compras públicas (inferido; não é preço de mercado): agregados e funil, ou linhas com observacoes=true. '
-        'Args: uf|regiao, classe, faixa, forma, ano, observacoes, limit, offset.'
+        'Args: uf|regiao, classe, faixa, forma, ano, observacoes, origem (compras_gov|pncp), limit, offset.'
     ),
     'uf_radar': (
         'Cloudflare Radar agregado por UF (mediana e média ponderada de IPv6, eventos BGP), derivado dos AS da UF. Args: uf.'
@@ -268,8 +268,8 @@ DESCRICOES: dict[str, str] = {
         '[Avançada] Dados para desenhar mapas (GeoJSON ou curva de Hilbert); por padrão resumo + amostra, full=true o blob '
         'inteiro. kind: asn_geo (asn, layer=fulltable_v4|fulltable_v6|ixp_v4|ixp_v6) · ixp_geo (code, '
         'layer=asns_members|asns_direct|asns_origin|prefixes_v4|prefixes_v6) · hilbert_v4 · hilbert_v6 · hilbert_v4_detail '
-        '(slash8) · ixp_hilbert_v4/ixp_hilbert_v6 (code) · map_asns/map_prefixes (uf) · map_pix. Para coordenadas em texto '
-        'use geo_localizar.'
+        '(slash8) · ixp_hilbert_v4/ixp_hilbert_v6 (code) · map_asns/map_prefixes (uf) · map_pix. Coordenadas em texto: '
+        'geo_localizar.'
     ),
     'asn_contatos': (
         'Contatos de UM AS (PeeringDB, RDAP do Registro.br, Receita, Anatel), com origem e função. Só com chave de MCP; gasta 1 da '

@@ -862,6 +862,18 @@ class Store:
 
     def contratos_precos_observacoes_doc(self, date_str: str) -> Optional[dict]:
         return self._contratos.precos_observacoes_doc(date_str)
+
+    def contratos_pncp_servicos_doc(self, date_str: str) -> Optional[dict]:
+        return self._contratos.pncp_servicos_doc(date_str)
+
+    def contratos_pncp_ufs_doc(self, date_str: str) -> Optional[dict]:
+        return self._contratos.pncp_ufs_doc(date_str)
+
+    def contratos_pncp_precos_doc(self, date_str: str) -> Optional[dict]:
+        return self._contratos.pncp_precos_doc(date_str)
+
+    def contratos_pncp_precos_observacoes_doc(self, date_str: str) -> Optional[dict]:
+        return self._contratos.pncp_precos_observacoes_doc(date_str)
     def licitacoes_abertas_doc(self, date_str: str) -> Optional[dict]:
         return self._licitacoes.abertas_doc(date_str)
 

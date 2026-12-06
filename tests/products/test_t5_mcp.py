@@ -823,6 +823,44 @@ def test_uf_precos_contratos_pedido_invalido_e_erro(srv):
             run(srv.mcp.call_tool("uf_precos_contratos", args))
 
 
+def test_origem_pncp_nas_tools_de_contratos_bate_com_as_rotas_e_o_padrao_nao_muda(srv, api):
+    """`origem="pncp"` lê os arquivos do PNCP (as rotas `/contratos/pncp/...`); sem `origem` ou com `compras_gov` a resposta é a de sempre, sem chave nova."""
+    from tests.products.api_contract import ALLOWED
+    padrao = call(srv, "uf_contratos", {})
+    assert call(srv, "uf_contratos", {"origem": "compras_gov"}) == padrao and "origem" not in padrao and "marcadores" in padrao
+    n = api.get("/api/v1/contratos/pncp/servicos", headers=ALLOWED).json()
+    m = call(srv, "uf_contratos", {"origem": "pncp"})
+    assert m["origem"] == "pncp" and "marcadores" not in m and "PNCP" in m["nota_cobertura"] and "Compras.gov.br" not in m["nota_cobertura"]
+    for k in ("nacional", "por_classe", "por_regiao", "por_uf", "por_esfera", "por_modalidade", "por_ano", "cobertura"):
+        assert m[k] == n[k], k
+    assert m["classificador"]["n"] == n["classificacao"]["avaliacao"]["n"] and "acuracia_classe_telecom" in m["classificador"] and "acuracia_classe_telecom" not in padrao["classificador"]
+    uf = next(x["uf"] for x in n["por_uf"] if x["telecom"]["contratacoes"])             # uma UF com contratação de telecom lida no PNCP
+    u = api.get(f"/api/v1/contratos/pncp/ufs/{uf}", headers=ALLOWED, params={"limit": 300}).json()
+    mu = call(srv, "uf_contratos", {"uf": uf.lower(), "origem": " PNCP ", "limit": 300})
+    assert mu["fornecedores"] == u["fornecedores"] and mu["resumo"] == u["resumo"] and mu["grupos"] == u["grupos"] and mu["total_fornecedores"] == u["total_fornecedores"]
+    with pytest.raises(Exception):
+        run(srv.mcp.call_tool("uf_contratos", {"uf": "ZZ", "origem": "pncp"}))             # UF sem contratação nas leituras do PNCP: erro da chamada
+
+    base = call(srv, "uf_precos_contratos", {})
+    assert call(srv, "uf_precos_contratos", {"origem": "compras_gov"}) == base and "origem" not in base
+    r = api.get("/api/v1/contratos/pncp/precos", headers=ALLOWED).json()
+    mp = call(srv, "uf_precos_contratos", {"origem": "pncp"})
+    assert mp["origem"] == "pncp" and mp["agregados"] == r["agregados"][:25] and mp["funil"] == r["funil"] and mp["cobertura"] == r["cobertura"]
+    assert mp["observacoes_por_plataforma"] == r["observacoes_por_plataforma"] and mp["avaliacao_universo"] == r["metodo"]["avaliacao_universo"]
+    assert "não há medida para itens de outras plataformas" in mp["nota"] and "preço de mercado" in mp["nota"]
+    ro = api.get("/api/v1/contratos/pncp/precos/observacoes", headers=ALLOWED, params={"limit": 500}).json()
+    mo = call(srv, "uf_precos_contratos", {"origem": "pncp", "observacoes": True, "limit": 100})
+    assert [x["id"] for x in mo["observacoes"]] == [x["id"] for x in ro["observacoes"]][:100] and mo["total"] == ro["total"]
+    assert mo["observacoes"] and all("objeto" not in x and "fonte_codigo" in x and "via_compras_gov" in x for x in mo["observacoes"])
+
+
+def test_origem_invalida_nas_tools_de_contratos_e_erro(srv):
+    for nome in ("uf_contratos", "uf_precos_contratos"):
+        for origem in ("siasg", "pncp,compras_gov", "x"):
+            with pytest.raises(Exception, match="Origem inválida"):
+                run(srv.mcp.call_tool(nome, {"origem": origem}))
+
+
 def test_licitacao_abertas_bate_com_a_rota_e_limita_o_texto(srv, api):
     from tests.products.api_contract import ALLOWED
     r = api.get("/api/v1/licitacoes/abertas", headers=ALLOWED, params={"limit": 100}).json()

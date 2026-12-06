@@ -1,5 +1,39 @@
 # Notas de versão
 
+## v2.2.104 (PNCP por serviço: itens, resultados e quem forneceu em todas as plataformas, 2026-12-06)
+
+- **Fonte `pncp_contratacoes`, frentes novas:** para as contratações que o classificador marca como de telecomunicações, lê os itens
+  (todas as páginas) e, quando há, os resultados por item pela API de integração do PNCP, com revisitas a 7, 21, 45, 90, 180 e 365 dias
+  do encerramento das propostas, porque o resultado demora semanas. Só fica fornecedor pessoa jurídica com CNPJ válido; CPF é descartado
+  e contado, e o nome vindo da fonte não é gravado. Item de orçamento sigiloso não guarda valor estimado. Com o orçamento que sobra, a
+  leitura por publicação anda para trás, um dia por vez, até 2025-01-01 (`historico.ate`). A rodada passa a dividir o orçamento por
+  frente (`frentes` em `config/pncp_contratacoes.yaml`): publicação sem teto, reconciliação das abertas até 70%, itens até 78%,
+  resultados até 88% e histórico até 100%. Cada contratação guarda `via_compras_gov` (se veio pela plataforma Compras.gov.br), sem o
+  nome da plataforma. Medido em 49 requisições de sonda: itens e resultados respondem em 0,04 s (mediana); a publicação por UF em datas
+  antigas, em 8 a 30 s por página; 12 contratações de telecom em 549 registros lidos.
+- **Produto novo `pncp_servicos`** (`contratos/pncp_servicos.json.gz`, `pncp_ufs.json.gz`, `pncp_precos.json.gz` e
+  `pncp_precos_observacoes.json.gz`): contratações de telecomunicações homologadas (com ao menos um resultado de fornecedor pessoa
+  jurídica) por classe, região, UF, esfera, modalidade e ano, com órgãos, fornecedores e grupos econômicos (e a versão só de vínculos
+  fortes), separando o que veio pelo Compras.gov.br do que veio por outras plataformas; por UF, os fornecedores com ASNs, PTTs, acessos e
+  grupo, em ordem alfabética, sem valor por empresa; e as observações de preço pelo mesmo extrator do `precos_servicos`, com as mesmas
+  regras de agregado. INFERIDO. A medição do extrator de preço foi feita em registros do Compras.gov.br: não há medida para itens de
+  outras plataformas, e o produto diz isso. A sobreposição com os produtos do Compras.gov.br é contada, não removida.
+- **Licitações com propostas em aberto:** cada linha ganha `itens_total`, `itens_sigilosos` e, quando a contratação não informa valor
+  estimado, `valor_estimado_itens` (soma dos estimados dos itens não sigilosos).
+- **API:** `GET /api/v1/contratos/pncp/servicos`, `/contratos/pncp/ufs/{uf}`, `/contratos/pncp/precos` e
+  `/contratos/pncp/precos/observacoes`, irmãs das do Compras.gov.br, todas `metered`, com as mesmas regras de login para ampliar listas.
+  As rotas existentes não mudam.
+- **MCP:** `uf_contratos` e `uf_precos_contratos` ganham o argumento `origem` (`compras_gov`, o padrão, ou `pncp`). Nenhuma tool nova;
+  os tetos do T5 ficam como estavam.
+- **Site:** seletor de origem ("Compras.gov.br, por fornecedor de telecom" ou "PNCP, todas as plataformas") nas abas "Quem fornece" e
+  "Preços" de Compras públicas, com o que cada origem cobre e o aviso de que as duas se sobrepõem e não devem ser somadas; linha do PNCP
+  no bloco de contratos da UF; na aba "Em aberto", a soma dos itens aparece quando o órgão não informa o valor estimado.
+- **Correção:** o nome do código CATSER 26387 saía truncado em `config/siasg_precos.yaml`.
+- **Não decidido nem medido:** o histórico até 2025-01-01 leva, pela conta, de 5 a 12 meses de rodadas diárias (de 2,5 a 5 sem a
+  dispensa); o normalizado com o histórico inteiro pode chegar perto de 1 GiB em memória (estimativa; `memoria_mb` declarado de 1024 e
+  1280); o teto de 70% deixa a reconciliação das abertas mais lenta. Não há ranking nominal nem mapa de preço por UF. O rodízio por CNPJ
+  do `siasg_contratos` não mudou. Nenhuma rodada real da fonte foi feita.
+
 ## v2.2.103 (grupo econômico: Eletronet na Axia, empresa extinta e etiqueta "Baixada", 2026-12-06)
 
 - **Vínculo curado Axia:** a Eletronet (03052673) entra no grupo da Axia Energia (00001180, ex-Eletrobras, com as subsidiárias Norte,

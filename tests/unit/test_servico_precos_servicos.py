@@ -70,3 +70,21 @@ def test_sigla():
     assert ps.sigla(None) is None and ps.sigla("  ") is None and ps.sigla("rj") == "RJ"
     with pytest.raises(EmpresasErro):
         ps.sigla("1A")
+
+
+def _pncp():
+    return {**_doc(), "nome": "pncp", "cobertura": {"itens_lidos": 3}, "observacoes_por_plataforma": {"via_compras_gov": 1}, "resultados_adicionais_nao_usados": 2}
+
+
+def test_agregados_do_pncp_trazem_a_cobertura_no_lugar_da_coleta():
+    d = _pncp()
+    a, p = ps.agregados(d), ps.agregados(d, pncp=True)
+    assert "coleta" in a and "cobertura" not in a and "observacoes_por_plataforma" not in a                          # o do Compras.gov.br não muda
+    assert "coleta" not in p and p["cobertura"] == {"itens_lidos": 3} and p["observacoes_por_plataforma"] == {"via_compras_gov": 1} and p["nome"] == "pncp"
+    assert p["agregados"] == a["agregados"] and p["filtros"] == a["filtros"] and p["total_agregados"] == a["total_agregados"]
+
+
+def test_observacoes_do_pncp_so_acrescentam_o_nome_do_arquivo():
+    d = _pncp()
+    a, p = ps.observacoes(d, 3, 1), ps.observacoes(d, 3, 1, pncp=True)
+    assert {k: v for k, v in p.items() if k != "nome"} == a and p["nome"] == "pncp" and "nome" not in a

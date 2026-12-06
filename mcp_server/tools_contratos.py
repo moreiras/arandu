@@ -5,6 +5,8 @@
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 """Tools de contratos públicos do MCP: `operadora_contratos`, `uf_contratos` e `uf_precos_contratos`.
 
+As duas últimas têm o argumento `origem`: `compras_gov` (padrão) lê os arquivos do Compras.gov.br e `pncp` os do PNCP (`contratos/pncp_*.json.gz`, as rotas `/contratos/pncp/...`).
+
 Mesma fonte da rota `/contratos/operadoras/{cnpj}` (`api.services.contratos` sobre `contratos/operadoras.json.gz`). Resultados de itens do Compras.gov.br, não contratos assinados nem pagamentos.
 `uf_contratos` lê `contratos/servicos.json.gz` e `contratos/ufs.json.gz` (`api.services.contratos_servicos`), as mesmas rotas `/contratos/servicos` e `/contratos/ufs/{uf}`.
 `uf_precos_contratos` lê `contratos/precos.json.gz` e `contratos/precos_observacoes.json.gz` (`api.services.precos_servicos`), as mesmas rotas `/contratos/precos` e `/contratos/precos/observacoes`.
@@ -48,8 +50,23 @@ _NOTA = ("Só contratações realizadas no Compras.gov.br (não todo o PNCP), li
          "a UF é a do órgão comprador, não a da entrega; ausência não é zero.")
 
 
+ORIGENS = ("compras_gov", "pncp")
+
+
+def _origem(origem: str) -> bool:
+    """`True` para o PNCP; valor que não seja uma das origens é erro da chamada."""
+    o = (origem or "compras_gov").strip().lower()
+    if o not in ORIGENS:
+        raise ValueError(f"Origem inválida: use {' ou '.join(ORIGENS)}.")
+    return o == "pncp"
+
+
+_NOTA_PNCP = ("Contratações publicadas no PNCP, de todas as esferas e plataformas; histórico em construção (`cobertura.dias_publicacao`); homologada é a que tem ao menos um resultado de fornecedor pessoa jurídica; "
+              "são contagens do que foi lido, não participação de mercado nem valor pago; a UF é a do órgão comprador, não a da entrega; ausência não é zero.")
+
+
 @mcp.tool()
-def uf_contratos(uf: Optional[str] = None, limit: int = 25, offset: int = 0, date: Optional[str] = None) -> dict:
+def uf_contratos(uf: Optional[str] = None, limit: int = 25, offset: int = 0, date: Optional[str] = None, origem: str = "compras_gov") -> dict:
     """Contratações do poder público por classe de serviço (INFERIDO por regra sobre o objeto; contagem, NÃO participação de mercado) e os fornecedores de telecom por UF, do Compras.gov.br.
 
     Sem `uf`: o resumo nacional (`nacional`: telecom, conectividade, fora_telecom, nao_classificada, com contratações, itens, órgãos, fornecedores, grupos, `grupos_fortes` e valor homologado),
@@ -63,21 +80,25 @@ def uf_contratos(uf: Optional[str] = None, limit: int = 25, offset: int = 0, dat
         limit: Fornecedores por página (1..300; sem login ou chave, até 100).
         offset: Fornecedores a pular (acima de 0 só com login ou chave).
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
+        origem: "compras_gov" (padrão: contratações realizadas no Compras.gov.br, em rodízio) ou "pncp" (itens e resultados publicados no PNCP, de todas as plataformas; histórico em construção; sem `marcadores`, com `por_esfera`, `por_modalidade` e `por_ano`).
     """
+    pncp = _origem(origem)
     d = _resolve(date)
-    nac = _store.contratos_servicos_doc(d)
+    nac = (_store.contratos_pncp_servicos_doc if pncp else _store.contratos_servicos_doc)(d)
     if not nac:
-        raise ValueError(f"Contratações por classe de serviço não publicadas no snapshot {d}.")
+        raise ValueError(f"Contratações por classe de serviço ({'PNCP' if pncp else 'Compras.gov.br'}) não publicadas no snapshot {d}.")
     base = {"snapshot_date": d, "natureza": nac.get("natureza"), "fonte": (nac.get("fonte") or {}).get("nome"), "consultado_em": (nac.get("fonte") or {}).get("consultado_em"),
-            "nota_cobertura": _NOTA, "cobertura": nac.get("cobertura"), "classificador": cs.medida_do_classificador(nac.get("classificacao"))}
+            "nota_cobertura": _NOTA_PNCP if pncp else _NOTA, "cobertura": nac.get("cobertura"), "classificador": cs.medida_do_classificador(nac.get("classificacao"))}
+    if pncp:
+        base["origem"] = "pncp"
     if not uf:
-        r = cs.nacional(nac)
-        return {**base, **{k: r[k] for k in ("nacional", "por_classe", "marcadores", "por_regiao", "por_uf")}}
-    doc = _store.contratos_ufs_doc(d)
+        r = cs.nacional(nac, pncp=pncp)
+        return {**base, **{k: r[k] for k in (("nacional", "por_classe", "por_regiao", "por_uf", "por_esfera", "por_modalidade", "por_ano") if pncp else ("nacional", "por_classe", "marcadores", "por_regiao", "por_uf"))}}
+    doc = (_store.contratos_pncp_ufs_doc if pncp else _store.contratos_ufs_doc)(d)
     if not doc:
-        raise ValueError(f"Fornecedores de telecom por UF não publicados no snapshot {d}.")
+        raise ValueError(f"Fornecedores de telecom por UF ({'PNCP' if pncp else 'Compras.gov.br'}) não publicados no snapshot {d}.")
     try:
-        r = cs.uf(doc, cs.sigla(uf), max(1, min(limit, 300)), max(0, offset))
+        r = cs.uf(doc, cs.sigla(uf), max(1, min(limit, 300)), max(0, offset), pncp=pncp)
     except EmpresasErro as e:
         raise ValueError(e.mensagem)
     return {**base, **{k: r[k] for k in ("uf", "regiao", "resumo", "fornecedores", "total_fornecedores", "limit", "offset", "grupos", "ordem", "criterio_fornecedor")}}
@@ -87,9 +108,14 @@ _NOTA_PRECOS = ("Preço homologado em contratações públicas realizadas no Com
                 "embutidos (`nao_afirma`); a UF é a do órgão comprador, não a da entrega; não é preço de mercado.")
 
 
+_NOTA_PRECOS_PNCP = ("Preço homologado em itens de contratações publicadas no PNCP, de todas as esferas e plataformas (histórico em construção; `cobertura`), extraído por regra do texto do item; a medição da extração "
+                     "(`avaliacao`) foi feita em registros do Compras.gov.br e não há medida para itens de outras plataformas (`avaliacao_universo`); prazo, SLA, última milha e impostos podem estar embutidos (`nao_afirma`); "
+                     "a UF é a do órgão comprador, não a da entrega; não é preço de mercado.")
+
+
 @mcp.tool()
 def uf_precos_contratos(uf: Optional[str] = None, regiao: Optional[str] = None, classe: Optional[str] = None, faixa: Optional[str] = None, forma: Optional[str] = None, ano: Optional[int] = None,
-                        observacoes: bool = False, limit: int = 25, offset: int = 0, date: Optional[str] = None) -> dict:
+                        observacoes: bool = False, limit: int = 25, offset: int = 0, date: Optional[str] = None, origem: str = "compras_gov") -> dict:
     """Preço homologado por Mbps por mês de links em contratações públicas do Compras.gov.br (INFERIDO por regra sobre o texto do item; NÃO é preço de mercado nem média), por classe de serviço, faixa de capacidade, território e ano.
 
     Sem `observacoes`: o `funil` (registros lidos até utilizáveis, `descartes` por motivo) e os `agregados` do recorte (Brasil; `regiao` ou `uf` trocam o recorte): `n`, `compras` distintas, `esferas` e
@@ -109,26 +135,30 @@ def uf_precos_contratos(uf: Optional[str] = None, regiao: Optional[str] = None, 
         limit: Linhas ou agregados por página (1..100).
         offset: A pular (acima de 0 só com login ou chave).
         date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
+        origem: "compras_gov" (padrão) ou "pncp" (itens e resultados do PNCP, de todas as plataformas; a medição da extração foi feita só em registros do Compras.gov.br: não há medida para os de outras plataformas).
     """
+    pncp = _origem(origem)
     d = _resolve(date)
     if uf and regiao:
         raise ValueError("Informe `uf` ou `regiao`, não os dois.")
     limit, offset = max(1, min(limit, 100)), max(0, offset)
-    agg = _store.contratos_precos_doc(d)
+    agg = (_store.contratos_pncp_precos_doc if pncp else _store.contratos_precos_doc)(d)
     if not agg:
-        raise ValueError(f"Preços homologados de serviços não publicados no snapshot {d}.")
-    base = {"snapshot_date": d, "natureza": agg.get("natureza"), "fonte": (agg.get("fonte") or {}).get("nome"), "consultado_em": (agg.get("fonte") or {}).get("consultado_em"), "nota": _NOTA_PRECOS,
+        raise ValueError(f"Preços homologados de serviços ({'PNCP' if pncp else 'Compras.gov.br'}) não publicados no snapshot {d}.")
+    base = {"snapshot_date": d, "natureza": agg.get("natureza"), "fonte": (agg.get("fonte") or {}).get("nome"), "consultado_em": (agg.get("fonte") or {}).get("consultado_em"), "nota": _NOTA_PRECOS_PNCP if pncp else _NOTA_PRECOS,
             "unidade": agg.get("unidade"), "metodo_versao": agg.get("metodo_versao"), "avaliacao": (agg.get("metodo") or {}).get("avaliacao"), "n_minimo": agg.get("n_minimo"),
             "compras_minimo": agg.get("compras_minimo"), "nao_afirma": agg.get("nao_afirma")}
+    if pncp:
+        base = {**base, "origem": "pncp", "avaliacao_universo": (agg.get("metodo") or {}).get("avaliacao_universo"), "cobertura": agg.get("cobertura"), "observacoes_por_plataforma": agg.get("observacoes_por_plataforma")}
     try:
         if observacoes:
-            doc = _store.contratos_precos_observacoes_doc(d)
+            doc = (_store.contratos_pncp_precos_observacoes_doc if pncp else _store.contratos_precos_observacoes_doc)(d)
             if not doc:
                 raise ValueError(f"Observações de preço não publicadas no snapshot {d}.")
-            r = ps.observacoes(doc, limit, offset, uf=uf, regiao=regiao, classe=classe, faixa=faixa, forma=forma, ano=ano, sem_texto_livre=True)
+            r = ps.observacoes(doc, limit, offset, uf=uf, regiao=regiao, classe=classe, faixa=faixa, forma=forma, ano=ano, sem_texto_livre=True, pncp=pncp)
             return {**base, **{k: r[k] for k in ("ordem", "filtros", "total", "limit", "offset", "observacoes")}}
         recorte, terr = ("uf", uf) if uf else (("regiao", regiao) if regiao else ("brasil", None))
-        r = ps.agregados(agg, recorte=recorte, territorio=terr, classe=classe, faixa=faixa, forma=forma, ano=ano)
+        r = ps.agregados(agg, recorte=recorte, territorio=terr, classe=classe, faixa=faixa, forma=forma, ano=ano, pncp=pncp)
     except EmpresasErro as e:
         raise ValueError(e.mensagem)
     return {**base, **{k: r[k] for k in ("funil", "descartes", "filtros", "total_agregados")}, "limit": limit, "offset": offset, "agregados": r["agregados"][offset:offset + limit]}

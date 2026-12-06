@@ -9,7 +9,7 @@ import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstac
 import {
   AccessError,
   fetchASN, fetchASNPerfil, fetchGruposSocietarios, fetchIXP, fetchIXPPerfil, fetchMunicipioPerfil,
-  fetchCadastroMercadoUf, fetchCadastroOperadora, fetchContratosMunicipio, fetchContratosOperadora, fetchContratosResumo, fetchContratosServicos, fetchContratosPrecos, fetchContratosPrecosObservacoes, fetchContratosUf, fetchLicitacoesAbertas, fetchLicitacoesAbertasResumo, fetchFinanciamentoOperadora, fetchGrupo, fetchGrupoBloco, fetchGrupoMercado, fetchOperadoraPerfil, fetchRegiao, fetchSnapshot, fetchUfPerfil, fetchUfs,
+  fetchCadastroMercadoUf, fetchCadastroOperadora, fetchContratosMunicipio, fetchContratosOperadora, fetchContratosResumo, fetchContratosServicos, fetchContratosPncpServicos, fetchContratosPrecos, fetchContratosPrecosObservacoes, fetchContratosUf, fetchLicitacoesAbertas, fetchLicitacoesAbertasResumo, fetchFinanciamentoOperadora, fetchGrupo, fetchGrupoBloco, fetchGrupoMercado, fetchOperadoraPerfil, fetchRegiao, fetchSnapshot, fetchUfPerfil, fetchUfs,
 } from '../../services/api'
 import { useActiveDate } from '../useSnapshot'
 import { useAuth } from '../../auth/AuthContext'
@@ -18,7 +18,7 @@ import { IMUTAVEL, chaves } from './chaves'
 import type { FonteEntrada } from '../../components/entidade'
 import type { LonLat } from '../../lib/geo'
 import type { FiltroPrecos } from '../../services/api'
-import type { FiltroLicitacoesAbertas, FormaCompra, OperadoraDetalhe, OperadoraMovelDetalhe, SEACDetailResponse, STFCDetailResponse } from '../../types/api'
+import type { FiltroLicitacoesAbertas, FormaCompra, OrigemCompras, OperadoraDetalhe, OperadoraMovelDetalhe, SEACDetailResponse, STFCDetailResponse } from '../../types/api'
 
 /**
  * Série histórica inteira nos perfis só com login (ou IP na allowlist, que o `/auth/me` devolve como usuário): é outra URL
@@ -249,6 +249,19 @@ export function useContratosUf(uf: string | undefined) {
   })
 }
 
+/** Contagens do PNCP (todas as plataformas) para a UF do órgão comprador: sem leitura é 204 e a linha do bloco não aparece. Pede só um fornecedor, porque a linha usa o resumo. */
+export function useContratosPncpUf(uf: string | undefined) {
+  const date = useActiveDate()
+  const sigla = uf?.toUpperCase()
+  return useQuery({
+    queryKey: ['contratos-pncp-uf', sigla, date] as const,
+    queryFn: () => fetchContratosUf(sigla!, { date: date ?? undefined, limit: 1, origem: 'pncp' }),
+    enabled: !!sigla && !!date,
+    ...IMUTAVEL,
+    retry: false,
+  })
+}
+
 /** Rótulos das classes de serviço (vêm da `classificacao` que a API publica); só busca quando `ativo`. */
 export function useContratosClassificacao(ativo: boolean) {
   const date = useActiveDate()
@@ -358,12 +371,24 @@ export function useContratosServicos() {
   })
 }
 
-/** Preço homologado por Mbps por mês, agregado pelo filtro (aba "Preços"). Snapshot sem o arquivo: 404 (204 na rede). */
-export function useContratosPrecos(filtro: FiltroPrecos) {
+/** Contratações de telecomunicações homologadas no PNCP, por classe, território, esfera, modalidade e ano (aba "Quem fornece", origem PNCP). Snapshot sem o arquivo: 204. */
+export function useContratosPncpServicos() {
   const date = useActiveDate()
   return useQuery({
-    queryKey: ['contratos-precos', filtro, date] as const,
-    queryFn: () => fetchContratosPrecos(filtro, date ?? undefined),
+    queryKey: ['contratos-pncp-servicos', date] as const,
+    queryFn: () => fetchContratosPncpServicos(date ?? undefined),
+    enabled: !!date,
+    ...IMUTAVEL,
+    retry: false,
+  })
+}
+
+/** Preço homologado por Mbps por mês, agregado pelo filtro (aba "Preços"), do Compras.gov.br ou do PNCP. Snapshot sem o arquivo: 404 (204 na rede). */
+export function useContratosPrecos(filtro: FiltroPrecos, origem: OrigemCompras = 'compras_gov') {
+  const date = useActiveDate()
+  return useQuery({
+    queryKey: ['contratos-precos', origem, filtro, date] as const,
+    queryFn: () => fetchContratosPrecos(filtro, date ?? undefined, origem),
     enabled: !!date,
     placeholderData: keepPreviousData,
     ...IMUTAVEL,
@@ -372,11 +397,11 @@ export function useContratosPrecos(filtro: FiltroPrecos) {
 }
 
 /** Primeira página (50) das observações de preço do filtro; as seguintes são pedidas pela tabela (a partir da segunda exige login). */
-export function useContratosPrecosObservacoes(filtro: { uf?: string; regiao?: string; classe?: string; faixa?: string; forma?: FormaCompra; ano?: number }, limit: number) {
+export function useContratosPrecosObservacoes(filtro: { uf?: string; regiao?: string; classe?: string; faixa?: string; forma?: FormaCompra; ano?: number }, limit: number, origem: OrigemCompras = 'compras_gov') {
   const date = useActiveDate()
   return useQuery({
-    queryKey: ['contratos-precos-observacoes', filtro, limit, date] as const,
-    queryFn: () => fetchContratosPrecosObservacoes(filtro, { date: date ?? undefined, limit }),
+    queryKey: ['contratos-precos-observacoes', origem, filtro, limit, date] as const,
+    queryFn: () => fetchContratosPrecosObservacoes(filtro, { date: date ?? undefined, limit, origem }),
     enabled: !!date,
     placeholderData: keepPreviousData,
     ...IMUTAVEL,

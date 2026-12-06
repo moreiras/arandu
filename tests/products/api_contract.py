@@ -91,6 +91,7 @@ PATH_OVERRIDE = {
     "/api/v1/contratos/operadoras/{cnpj}": {"cnpj": "cnpj_contratos"},
     "/api/v1/contratos/municipios/{ibge}": {"ibge": "ibge_contratos"},
     "/api/v1/contratos/ufs/{uf}": {"uf": "uf_contratos"},
+    "/api/v1/contratos/pncp/ufs/{uf}": {"uf": "uf_contratos"},
     "/api/v1/qualidade/municipios/{ibge}": {"ibge": "ibge_qualidade"},
     "/api/v1/reclamacoes/municipios/{ibge}": {"ibge": "ibge_qualidade"},
     "/api/v1/consumidor/municipios/{ibge}": {"ibge": "ibge_qualidade"},

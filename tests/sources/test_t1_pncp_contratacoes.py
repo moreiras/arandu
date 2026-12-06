@@ -25,6 +25,7 @@ def _cfg(**mud):
     cfg = fonte.carregar_config()
     cfg["publicacao"] = {**cfg["publicacao"], "modalidades": [6], "dias_iniciais": 3}
     cfg["proposta"] = {**cfg["proposta"], "modalidades": [6, 7], "por_uf": [6]}
+    cfg.pop("frentes", None)                     # só as duas frentes da consulta; itens, resultados e histórico em `test_t1_pncp_itens.py`
     for k, v in mud.items():
         cfg[k] = v
     return cfg
@@ -210,14 +211,16 @@ def test_contratacao_que_some_da_consulta_completa_sai_da_lista(api, base, log):
 
 
 def test_estado_anterior_e_o_de_fetched_at_mais_novo_e_retencao(base, log, api):
-    velho = {"numero_controle": "99999999000191-1-000001/2025", "modalidade_id": 6, "uf": "SP", "classe": "telefonia_fixa", "classes": ["telefonia_fixa"],
-             "publicada_em": "2025-06-01T09:00:00", "encerramento_propostas": "2025-06-20T10:00:00", "situacao_id": 1, "lida_em": "2025-06-02T00:00:00Z"}
+    velho = {"numero_controle": "99999999000191-1-000001/2024", "modalidade_id": 6, "uf": "SP", "classe": "telefonia_fixa", "classes": ["telefonia_fixa"],
+             "publicada_em": "2024-06-01T09:00:00", "encerramento_propostas": "2024-06-20T10:00:00", "situacao_id": 1, "lida_em": "2024-06-02T00:00:00Z"}
+    historico = dict(velho, numero_controle="99999999000191-1-000002/2025", publicada_em="2025-06-01T09:00:00", encerramento_propostas="2025-06-20T10:00:00")
     write_json_gz(base / "normalized" / "2026-12-05" / "summary" / "pncp_contratacoes.json.gz",
-                  {"fetched_at": "2026-12-05T20:00:00Z", "contratacoes": {velho["numero_controle"]: velho}, "publicacao_inicio": {"6": "2026-12-03"}})
+                  {"fetched_at": "2026-12-05T20:00:00Z", "contratacoes": {velho["numero_controle"]: velho, historico["numero_controle"]: historico}, "publicacao_inicio": {"6": "2026-12-03"}})
     write_json_gz(base / "normalized" / "2026-12-06" / "summary" / "pncp_contratacoes.json.gz", {"fetched_at": "2026-12-04T20:00:00Z", "contratacoes": {}})   # restaurada do armazém, mais velha
     assert fonte.anterior(base, DATA)["fetched_at"] == "2026-12-05T20:00:00Z"
     m = _rodar(base, log)
     assert m["retiradas_por_retencao"] == 1 and velho["numero_controle"] not in _ler_norm(base)["contratacoes"]
+    assert historico["numero_controle"] in _ler_norm(base)["contratacoes"]                          # depois de `historico.ate`: fica, mesmo com mais de 400 dias
     assert [(p["dataInicial"]) for c, p in api if c == pncp.ENDPOINT_PUBLICACAO][0] == "20261203"     # retoma do primeiro dia registrado, não dos últimos 3
 
 

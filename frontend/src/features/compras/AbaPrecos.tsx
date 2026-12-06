@@ -13,12 +13,13 @@ import { useContratosClassificacao, useContratosPrecos } from '../../hooks/entid
 import { palavra } from '../../lib/sintese'
 import { UFS } from '../../lib/ufs'
 import type { FiltroPrecos } from '../../services/api'
-import type { ContratosPrecos, FormaCompra, PrecosAgregado, PrecosFunil } from '../../types/api'
+import type { ContratosPrecos, FormaCompra, OrigemCompras, PrecosAgregado, PrecosFunil } from '../../types/api'
 import { SeloMarca } from '../../components/ui/SeloMarca'
 import { ComoLerPrecos } from './ComoLerCompras'
-import { FONTE_PRECOS, motivoSemEstatistica, n, nomeClasse, pct0, reais2, ROTULO_FORMA } from './formato'
+import { FONTE_PRECOS, FONTE_PRECOS_PNCP, motivoSemEstatistica, n, nomeClasse, pct0, reais2, ROTULO_FORMA } from './formato'
+import { dataMaisAntigaLida, FraseOrigem, SeletorOrigem, useOrigemCompras } from './origem'
 import { PrecosObservacoes } from './PrecosObservacoes'
-import { frasesPrecos, REGRAS_COMPRAS_PRECOS } from './sinteseCompras'
+import { frasesPrecos, REGRAS_COMPRAS_PRECOS, REGRAS_COMPRAS_PRECOS_PNCP } from './sinteseCompras'
 
 type Recorte = 'brasil' | 'regiao' | 'uf'
 
@@ -42,6 +43,12 @@ const MOTIVOS: Record<string, string> = {
   quantidade_ambigua: 'Quantidade que a regra não sabe interpretar',
   fora_da_faixa: 'Preço fora da faixa admitida para a classe',
 }
+const FONTE_CODIGO: Record<string, string> = {
+  catser_da_lista: 'Código da lista de serviços consultada',
+  sem_catser: 'Sem código do catálogo de serviços (lido só pelo texto)',
+  material: 'Item de material',
+}
+const fonteCodigo = (k: string) => FONTE_CODIGO[k] ?? k.replace(/_/g, ' ')
 const motivo = (k: string) => MOTIVOS[k] ?? k.replace(/_/g, ' ')
 
 function Filtros({ d, recorte, territorio, ano, forma, anos, aoMudar }: {
@@ -198,6 +205,19 @@ function Funil({ d }: { d: ContratosPrecos }) {
         </div>
       )}
       {foraClasse.length > 0 && <p>Preço fora da faixa, por classe: {foraClasse.map(([c, v]) => `${nomeClasse(null, c)}, ${n(v)}`).join('; ')}.</p>}
+      {d.observacoes_por_plataforma && (
+        <div className="overflow-x-auto">
+          <table className="w-full max-w-xl text-xs" data-testid="compras-observacoes-por-plataforma">
+            <caption className="sr-only">Observações de preço utilizáveis, por plataforma que enviou a contratação ao PNCP</caption>
+            <thead><tr className="text-gray-500"><th scope="col" className="py-1 pr-3 text-left">Plataforma</th><th scope="col" className="text-right">Observações utilizáveis</th></tr></thead>
+            <tbody>
+              <tr className="border-t border-gray-100"><th scope="row" className="py-1 pr-3 text-left font-normal">Pelo Compras.gov.br</th><td className="text-right tabular-nums">{n(d.observacoes_por_plataforma.via_compras_gov)}</td></tr>
+              <tr className="border-t border-gray-100"><th scope="row" className="py-1 pr-3 text-left font-normal">Por outras plataformas</th><td className="text-right tabular-nums">{n(d.observacoes_por_plataforma.outras_plataformas)}</td></tr>
+              <tr className="border-t border-gray-100"><th scope="row" className="py-1 pr-3 text-left font-normal">Plataforma não identificada</th><td className="text-right tabular-nums">{n(d.observacoes_por_plataforma.desconhecida)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      )}
       {d.funil_por_codigo && d.funil_por_codigo.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-xs" data-testid="compras-funil-codigos">
@@ -208,8 +228,11 @@ function Funil({ d }: { d: ContratosPrecos }) {
             </tr></thead>
             <tbody>
               {d.funil_por_codigo.map((c) => (
-                <tr key={c.codigo_catser} className="border-t border-gray-100">
-                  <th scope="row" className="py-1 pr-3 text-left font-normal">{c.codigo_catser}, {c.nome_catser}</th>
+                <tr key={`${c.fonte_codigo ?? ''}|${c.codigo_catser ?? ''}`} className="border-t border-gray-100">
+                  <th scope="row" className="py-1 pr-3 text-left font-normal">
+                    {c.codigo_catser != null ? `${c.codigo_catser}, ${c.nome_catser ?? ''}` : (c.fonte_codigo ? fonteCodigo(c.fonte_codigo) : 'Sem código')}
+                    {c.codigo_catser != null && c.fonte_codigo && <span className="block text-gray-600">{fonteCodigo(c.fonte_codigo)}</span>}
+                  </th>
                   {etapas.map((e) => <td key={e} className="pr-3 text-right tabular-nums">{n(c[e])}</td>)}
                 </tr>
               ))}
@@ -238,12 +261,29 @@ function NaoAfirma({ d }: { d: ContratosPrecos }) {
   )
 }
 
+const ESTADO_VAZIO_PNCP = 'Ainda há poucas observações: o histórico do PNCP está em construção.'
+
 /**
- * Aba "Preços" de Compras públicas: preço homologado em contratações públicas realizadas no Compras.gov.br, em R$ por Mbps por mês, extraído por regra do texto do item.
+ * Aba "Preços" de Compras públicas: o seletor de origem (Compras.gov.br, o padrão, ou PNCP de todas as plataformas) e, abaixo, o conteúdo da origem. O seletor fica aqui, que não é
+ * remontado ao trocar de origem, para o foco do teclado não se perder; o conteúdo é remontado (`key`) e volta aos filtros iniciais.
+ */
+export function AbaPrecos() {
+  const [origem, escolher] = useOrigemCompras()
+  return (
+    <div className="space-y-5" data-testid="compras-precos-aba">
+      <SeletorOrigem origem={origem} aoEscolher={escolher} />
+      <PrecosConteudo key={origem} origem={origem} />
+    </div>
+  )
+}
+
+/**
+ * Conteúdo da aba "Preços" de uma origem: preço homologado em contratações públicas realizadas no Compras.gov.br (ou publicadas no PNCP), em R$ por Mbps por mês, extraído por regra do texto do item.
  * Filtros por recorte, ano e forma (compra firme é o padrão; registro de preço não é despesa). Tabela de faixas com estatística só acima dos mínimos publicados, funil e
  * descartes recolhidos, dispersão e observações na ordem da API. Sem média, sem ranking e sem ordenação por preço.
  */
-export function AbaPrecos() {
+function PrecosConteudo({ origem }: { origem: OrigemCompras }) {
+  const pncp = origem === 'pncp'
   const [recorte, setRecorte] = useState<Recorte>('brasil')
   const [territorio, setTerritorio] = useState('')
   const [ano, setAno] = useState('')
@@ -251,7 +291,7 @@ export function AbaPrecos() {
   const [anos, setAnos] = useState<number[]>([])
   const efetivo: Recorte = recorte !== 'brasil' && territorio ? recorte : 'brasil'
   const filtro = useMemo<FiltroPrecos>(() => ({ recorte: efetivo, territorio: efetivo === 'brasil' ? undefined : territorio, forma, ano: ano ? Number(ano) : undefined }), [efetivo, territorio, forma, ano])
-  const q = useContratosPrecos(filtro)
+  const q = useContratosPrecos(filtro, origem)
   const cl = useContratosClassificacao(true)
   const d = q.data
   // Os anos da lista vêm das respostas sem filtro de ano; ao filtrar por um ano a lista não encolhe.
@@ -267,9 +307,21 @@ export function AbaPrecos() {
     const faixas = d.faixas_capacidade.map((f) => f.id)
     return [...d.agregados].sort((a, b) => rank(a.classe) - rank(b.classe) || a.classe.localeCompare(b.classe) || faixas.indexOf(a.faixa_capacidade) - faixas.indexOf(b.faixa_capacidade) || (b.ano ?? 0) - (a.ano ?? 0))
   }, [d, cl.data])
-  if (!d) return q.isLoading ? <EstadoDados estado="carregando" /> : <EstadoDados erro={q.error} oQue="o preço homologado por Mbps" mensagem="Este snapshot não tem este dado." />
+  if (!d) {
+    return (
+      <div className="space-y-5 text-sm" data-testid="compras-precos">
+        <FraseOrigem origem={origem} />
+        {q.isLoading ? <EstadoDados estado="carregando" /> : <EstadoDados erro={q.error} oQue="o preço homologado por Mbps" mensagem={pncp ? 'Este snapshot ainda não tem a leitura de preços do PNCP de todas as plataformas.' : 'Este snapshot não tem este dado.'} />}
+      </div>
+    )
+  }
   const f = d.funil
+  const fonte = pncp ? FONTE_PRECOS_PNCP : FONTE_PRECOS
   const dataRef = d.fonte.consultado_em
+  const plataformas = d.observacoes_por_plataforma
+  // Com o histórico do PNCP no começo, pode não haver observação alguma: a aba mostra o funil e a frase, sem tabela vazia nem erro.
+  const poucas = pncp && d.observacoes < d.n_minimo
+  const nenhuma = pncp && d.observacoes === 0
   const aoMudar = (p: Partial<{ recorte: Recorte; territorio: string; ano: string; forma: FormaCompra }>) => {
     if (p.recorte !== undefined) setRecorte(p.recorte)
     if (p.territorio !== undefined) setTerritorio(p.territorio)
@@ -280,24 +332,33 @@ export function AbaPrecos() {
   const comAno = !ano && new Set(d.agregados.map((a) => a.ano)).size > 1
   return (
     <div className="space-y-5 text-sm" data-testid="compras-precos">
-      <GrupoFontes snapshot={d.snapshot_date} comoLer={<ComoLerPrecos d={d} />}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="compras-precos-kpis">
-          <Kpi rotulo="Observações de preço utilizáveis" valor={n(d.observacoes)} selo="inferido" fonte={FONTE_PRECOS} dataRef={dataRef}
+      <FraseOrigem origem={origem} desde={pncp ? dataMaisAntigaLida(d.cobertura) : undefined} />
+      <GrupoFontes snapshot={d.snapshot_date} comoLer={<ComoLerPrecos d={d} origem={origem} />}>
+        <div className={`grid grid-cols-2 gap-3 ${plataformas ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`} data-testid="compras-precos-kpis">
+          <Kpi rotulo="Observações de preço utilizáveis" valor={n(d.observacoes)} selo="inferido" fonte={fonte} dataRef={dataRef}
             referencia={`${n(d.observacoes_por_forma.compra_firme ?? 0)} em compra firme, ${n(d.observacoes_por_forma.registro_de_preco ?? 0)} em registro de preço`}
             explicacao="Itens de compra de que a regra extraiu um preço por Mbps por mês. É o total do snapshot, sem filtro." />
-          <Kpi rotulo="Itens lidos" valor={n(f.lidos)} selo="inferido" fonte={FONTE_PRECOS} dataRef={dataRef}
-            explicacao="Itens de compra dos códigos do catálogo de serviços de comunicação de dados consultados, antes de qualquer descarte." />
-          <Kpi rotulo="Aproveitados do que foi lido" valor={f.lidos > 0 ? pct0(f.utilizaveis / f.lidos) : '—'} selo="inferido" fonte={FONTE_PRECOS} dataRef={dataRef}
+          <Kpi rotulo="Itens lidos" valor={n(f.lidos)} selo="inferido" fonte={fonte} dataRef={dataRef}
+            explicacao={pncp ? 'Itens de contratações de telecomunicações publicadas no PNCP que a leitura já alcançou, antes de qualquer descarte.' : 'Itens de compra dos códigos do catálogo de serviços de comunicação de dados consultados, antes de qualquer descarte.'} />
+          <Kpi rotulo="Aproveitados do que foi lido" valor={f.lidos > 0 ? pct0(f.utilizaveis / f.lidos) : '—'} selo="inferido" fonte={fonte} dataRef={dataRef}
             referencia={`${n(f.utilizaveis)} de ${n(f.lidos)} ${palavra(f.lidos, 'item', 'itens')}`}
             explicacao="Parte dos itens lidos que chegou ao fim do funil com capacidade, prazo e preço dentro da faixa admitida. Os demais foram descartados e contados." />
-          <Kpi rotulo="Observações com este filtro" valor={n(d.agregados.reduce((s, a) => s + a.n, 0))} selo="inferido" fonte={FONTE_PRECOS} dataRef={dataRef}
+          <Kpi rotulo="Observações com este filtro" valor={n(d.agregados.reduce((s, a) => s + a.n, 0))} selo="inferido" fonte={fonte} dataRef={dataRef}
             referencia={`${territorioNome}, ${ano || 'todos os anos'}, ${ROTULO_FORMA[forma].toLowerCase()}`}
             explicacao="Soma das observações das células da tabela de faixas, com o recorte, o ano e a forma escolhidos." />
+          {plataformas && (
+            <Kpi rotulo="Observações pelo Compras.gov.br" valor={n(plataformas.via_compras_gov)} selo="inferido" fonte={fonte} dataRef={dataRef}
+              referencia={`${n(plataformas.outras_plataformas)} por outras plataformas${plataformas.desconhecida > 0 ? `, ${n(plataformas.desconhecida)} sem plataforma identificada` : ''}`}
+              explicacao="Observações utilizáveis de contratações que o Compras.gov.br enviou ao PNCP, ao lado das de outras plataformas. A medida de precisão da extração só existe para registros do Compras.gov.br." />
+          )}
         </div>
-        <ResumoEmTexto frases={frasesPrecos(d)} regras={REGRAS_COMPRAS_PRECOS} snapshot={d.snapshot_date}
-          notaComoLer="O preço é extraído por regra do texto do item e a precisão foi medida em uma amostra pequena." />
+        <ResumoEmTexto frases={frasesPrecos(d, origem)} regras={pncp ? REGRAS_COMPRAS_PRECOS_PNCP : REGRAS_COMPRAS_PRECOS} snapshot={d.snapshot_date}
+          notaComoLer={pncp ? 'O preço é extraído por regra do texto do item. A medida de precisão vale só para registros do Compras.gov.br; para itens de outras plataformas não há medida.' : 'O preço é extraído por regra do texto do item e a precisão foi medida em uma amostra pequena.'} />
       </GrupoFontes>
 
+      {poucas && <p className="max-w-[80ch] rounded border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-800" data-testid="compras-pncp-poucas">{ESTADO_VAZIO_PNCP}</p>}
+
+      {nenhuma ? <Funil d={d} /> : <>
       <NaoAfirma d={d} />
 
       <Filtros d={d} recorte={recorte} territorio={territorio} ano={ano} forma={forma} anos={anos} aoMudar={aoMudar} />
@@ -310,10 +371,11 @@ export function AbaPrecos() {
 
       <TabelaFaixas d={d} linhas={linhas} classificacao={cl.data} comAno={comAno} />
 
-      <PrecosObservacoes key={JSON.stringify([efetivo, territorio, forma, ano])} classificacao={cl.data}
+      <PrecosObservacoes key={JSON.stringify([efetivo, territorio, forma, ano])} classificacao={cl.data} origem={origem}
         filtro={{ forma, ano: ano ? Number(ano) : undefined, uf: efetivo === 'uf' ? territorio : undefined, regiao: efetivo === 'regiao' ? territorio : undefined }} />
 
       <Funil d={d} />
+      </>}
     </div>
   )
 }

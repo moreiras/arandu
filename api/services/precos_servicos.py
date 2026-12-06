@@ -19,6 +19,10 @@ from api.services.empresas import EmpresasErro
 META_OBS = ("snapshot_date", "coletado_em", "natureza", "metodo_versao", "metodo", "fonte", "licenca", "unidade", "nao_afirma")
 #: metadados do arquivo de agregados
 META = ("snapshot_date", "coletado_em", "natureza", "metodo_versao", "metodo", "fonte", "licenca", "unidade", "nao_afirma", "regioes", "formas", "faixas_capacidade", "n_minimo", "compras_minimo")
+#: no PNCP a cobertura (`cobertura`) toma o lugar de `coleta`, e o funil e as observações vêm também por plataforma
+META_PNCP = tuple(k for k in META) + ("nome",)
+META_OBS_PNCP = META_OBS + ("nome",)
+_CORPO_PNCP_EXTRA = ("cobertura", "observacoes_por_plataforma", "resultados_adicionais_nao_usados")
 _CORPO = ("funil", "descartes", "fora_da_faixa_por_classe", "funil_por_codigo", "observacoes", "observacoes_por_forma", "observacoes_com_numero_pncp", "observacoes_com_nome")
 RECORTES = ("brasil", "regiao", "uf")
 # as listas de valores vêm do arquivo de agregados; o de observações não as traz, e a validação cai nestas (as mesmas do produto)
@@ -83,7 +87,7 @@ def filtros(doc: dict, *, uf=None, regiao=None, classe=None, faixa=None, forma=N
     return {k: v for k, v in f.items() if v is not None}
 
 
-def agregados(doc: dict, *, recorte: str = "brasil", territorio: Optional[str] = None, classe=None, faixa=None, forma=None, ano=None) -> dict:
+def agregados(doc: dict, *, recorte: str = "brasil", territorio: Optional[str] = None, classe=None, faixa=None, forma=None, ano=None, pncp: bool = False) -> dict:
     """Metadados, funil, descartes e os agregados do recorte (padrão Brasil), filtrados. `territorio`: `BR`, a região ou a UF, conforme o recorte."""
     if recorte not in RECORTES:
         raise EmpresasErro(400, f"Recorte inválido: use um de {', '.join(RECORTES)}.")
@@ -101,11 +105,12 @@ def agregados(doc: dict, *, recorte: str = "brasil", territorio: Optional[str] =
     linhas = [a for a in doc.get("agregados") or []
               if a["recorte"] == recorte and (terr is None or a["territorio"] == terr) and (f["classe"] is None or a["classe"] == f["classe"])
               and (f["faixa"] is None or a["faixa_capacidade"] == f["faixa"]) and (f["forma"] is None or a["forma"] == f["forma"]) and (ano is None or a["ano"] == ano)]
-    return {**{k: doc.get(k) for k in META}, **{k: doc.get(k) for k in _CORPO}, "coleta": doc.get("coleta"), "filtros": {k: v for k, v in f.items() if v is not None},
+    extra = {k: doc.get(k) for k in _CORPO_PNCP_EXTRA} if pncp else {"coleta": doc.get("coleta")}
+    return {**{k: doc.get(k) for k in (META_PNCP if pncp else META)}, **{k: doc.get(k) for k in _CORPO}, **extra, "filtros": {k: v for k, v in f.items() if v is not None},
             "total_agregados": len(linhas), "agregados": linhas}
 
 
-def observacoes(doc: dict, limit: int, offset: int, *, uf=None, regiao=None, classe=None, faixa=None, forma=None, ano=None, sem_texto_livre: bool = False) -> dict:
+def observacoes(doc: dict, limit: int, offset: int, *, uf=None, regiao=None, classe=None, faixa=None, forma=None, ano=None, sem_texto_livre: bool = False, pncp: bool = False) -> dict:
     """Uma página das observações filtradas, na ordem do arquivo (data da compra decrescente, depois o id). `total` é o do filtro."""
     f = filtros(doc, uf=uf, regiao=regiao, classe=classe, faixa=faixa, forma=forma, ano=ano)
     chaves = (("uf", "uf"), ("regiao", "regiao"), ("classe", "classe"), ("faixa", "faixa_capacidade"), ("forma", "forma"), ("ano", "ano"))
@@ -113,4 +118,4 @@ def observacoes(doc: dict, limit: int, offset: int, *, uf=None, regiao=None, cla
     pag = sel[offset:offset + limit]
     if sem_texto_livre:
         pag = [{k: v for k, v in o.items() if k not in TEXTO_LIVRE} for o in pag]
-    return {**{k: doc.get(k) for k in META_OBS}, "ordem": doc.get("ordem"), "filtros": f, "total": len(sel), "limit": limit, "offset": offset, "observacoes": pag}
+    return {**{k: doc.get(k) for k in (META_OBS_PNCP if pncp else META_OBS)}, "ordem": doc.get("ordem"), "filtros": f, "total": len(sel), "limit": limit, "offset": offset, "observacoes": pag}

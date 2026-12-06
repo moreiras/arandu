@@ -4,7 +4,7 @@ Gerado por `python3 scripts/gen_cobertura.py` a partir do OpenAPI, do MCP, do fr
 Não edite à mão. Rota nova precisa de uma entrada em `serve/capabilities/_manuais.yaml` (ou de uma capacidade declarada); lacuna
 sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rotas que os substituem.
 
-- Rotas de dados (GET, não deprecated): **193**; com tool no MCP: **156**; consumidas pela interface: **161**.
+- Rotas de dados (GET, não deprecated): **197**; com tool no MCP: **160**; consumidas pela interface: **165**.
 - Pendências marcadas (`pendente:`): **0**; lacunas sem justificativa: **0**.
 - Tools do MCP geradas de capacidade declarada: **2** de 64.
 
@@ -70,6 +70,10 @@ sem justificativa falha o CI. Alias `deprecated` ficam de fora: valem pelas rota
 | `GET /consumidor/resumo` | `query:consumidor_marca` | ✔ |  |
 | `GET /contratos/municipios/{ibge}` | — | ✔ | MCP: o teto de tools do MCP e a leitura parcial do rodízio (município sem contratação nas leituras não é município sem contratação) deixam o detalhe municipal na API e na interface; o MCP cobre o contrato por operadora |
 | `GET /contratos/operadoras/{cnpj}` | `operadora_contratos` | ✔ |  |
+| `GET /contratos/pncp/precos` | `uf_precos_contratos` | ✔ |  |
+| `GET /contratos/pncp/precos/observacoes` | `uf_precos_contratos` | ✔ |  |
+| `GET /contratos/pncp/servicos` | `uf_contratos` | ✔ |  |
+| `GET /contratos/pncp/ufs/{uf}` | `uf_contratos` | ✔ |  |
 | `GET /contratos/precos` | `uf_precos_contratos` | ✔ |  |
 | `GET /contratos/precos/observacoes` | `uf_precos_contratos` | ✔ |  |
 | `GET /contratos/resumo` | — | ✔ | MCP: cobertura do rodízio e totais por ano, UF e esfera, sem ranking de fornecedor; a tool operadora_contratos já traz a cobertura em cada resposta |

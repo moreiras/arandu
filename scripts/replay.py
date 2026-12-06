@@ -432,6 +432,10 @@ def _run_stages(work: Path, date: str, stages: tuple[str, ...], log, original: P
                 from products.precos_servicos import build as precos_servicos
 
                 precos_servicos.publicar_precos_servicos(work, date, log)
+            if original is None or (original / "contratos" / "pncp_servicos.json.gz").exists():      # fornecedores e preços pelos resultados do PNCP (normalizado de pncp_contratacoes)
+                from products.pncp_servicos import build as pncp_servicos
+
+                pncp_servicos.publicar_pncp_servicos(work, date, log)
             coleta_checks.refresh_manifest(work, date, log, checksums=True)
     return timings
 

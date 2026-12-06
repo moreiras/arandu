@@ -30,4 +30,42 @@ proposta:                      # frente 2: reconciliação pela consulta de prop
   horizonte_dias: 90           # `dataFinal` = hoje + N: só entra o que encerra as propostas até lá (a consulta nacional falha mais com horizonte longo)
   reavaliar_nacional_dias: 30  # modalidade que caiu para UF a UF volta a tentar a consulta nacional depois de N dias
 
-retencao_dias: 400             # contratação de telecom publicada há mais que isso (e sem propostas em aberto) sai do normalizado
+retencao_dias: 400             # contratação de telecom publicada há mais que isso (e sem propostas em aberto) sai do normalizado, a não ser que seja de depois de `historico.ate`
+
+# Plataforma de origem: a contratação é marcada `via_compras_gov` quando o `usuarioNome` (nome do sistema que enviou ao PNCP; não é guardado) ou o host do
+# `linkSistemaOrigem` é o do Compras.gov.br. Na amostra de 2026-12-06 (2.799 registros), 1.251 tinham `usuarioNome` "Compras.gov.br", 1.215 deles com link em
+# cnetmobile.estaleiro.serpro.gov.br e 34 sem link; nenhum outro sistema usava esse host. `sistema.comprasnet.se.gov.br` é o portal de Sergipe, não o federal.
+compras_gov:
+  usuario_nome: ["Compras.gov.br"]
+  hosts: [cnetmobile.estaleiro.serpro.gov.br, www.comprasnet.gov.br, comprasnet.gov.br]
+
+# ── Itens, resultados e histórico (API de integração, `/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens`) ──────────────────────────────────────────
+# Rotas rápidas (0,03 a 0,2 s por resposta, medido em 2026-12-06 em 28 GET), mas no mesmo host: a pausa mínima vale entre todas as requisições da rodada.
+intervalo_rapido_s: 1.1        # pausa mínima antes de uma requisição às rotas de itens e resultados (o piso do projeto é 1 s)
+requisicoes_rapidas_max: 2500  # orçamento próprio das rotas rápidas (as de consulta continuam em `requisicoes_max`): 2.500 × ~1,2 s ≈ 50 min no pior caso
+
+# Divisão do relógio da rodada entre as frentes, em fração ACUMULADA de `tempo_max_min` e de `requisicoes_max`: cada frente roda até o gasto da rodada chegar ao
+# seu teto (a publicação incremental não tem teto). O que uma frente não usa passa para as seguintes; se o histórico chegar à data-limite, a reconciliação continua
+# com o que sobrar. Por quê: a publicação do dia e as propostas em aberto envelhecem em horas e vêm primeiro; itens das novas custam pouco (rota rápida, ~1 GET por
+# contratação) e servem às abertas; resultados só aparecem semanas depois e esperam um dia sem prejuízo; o histórico é carga única e anda com o resto.
+frentes:
+  proposta_ate: 0.70           # reconciliação até 70% (105 min dos 150, menos o que a publicação gastou)
+  itens_ate: 0.78              # itens das contratações ainda sem leitura, as em aberto primeiro (só conta tempo: as requisições são rápidas)
+  resultados_ate: 0.88         # revisitas para resultado vencidas, a mais atrasada primeiro
+  historico_ate: 1.0           # publicação para trás, um dia por vez
+
+itens:
+  tamanho_pagina: 50           # a rota aceita 50 (padrão 10); página além da última volta `[]` (medido em 2026-12-06)
+  paginas_max: 40              # 2.000 itens: acima disso a leitura fica marcada incompleta
+  reler_apos_falha_dias: 3     # contratação cuja rota de itens falhou (404, 5xx) é tentada de novo depois disto
+
+resultados:
+  # Revisita depois do encerramento do recebimento de propostas (ou da publicação, sem encerramento), em dias: o resultado aparece semanas depois. Em cada visita os itens
+  # são relidos e os resultados dos itens com `temResultado` que mudaram (ou nunca lidos) são lidos. Para quando todos os itens estão em situação final, quando a
+  # contratação passa de `idade_maxima_dias` ou acaba a lista. Revogada e anulada não são revisitadas.
+  recuos_dias: [7, 21, 45, 90, 180, 365]
+  idade_maxima_dias: 365
+
+historico:                     # publicação para trás: a partir do dia mais antigo já lido de cada modalidade, um dia por vez, até `ate` (inclusive)
+  ate: "2025-01-01"
+  modalidades: [6, 7, 8, 4, 5, 12, 9]   # as mesmas da publicação; tirar a dispensa (8) corta ~60% do custo (51 das ~85 páginas de um dia útil)

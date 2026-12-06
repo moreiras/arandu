@@ -2183,6 +2183,7 @@
     "date",
     "limit",
     "offset",
+    "origem",
     "uf"
    ]
   },
@@ -2206,6 +2207,7 @@
     "limit",
     "observacoes",
     "offset",
+    "origem",
     "regiao",
     "uf"
    ]

@@ -461,6 +461,8 @@
    "encerramento_propostas": "2026-09-21T10:00:00-03:00",
    "esfera": "municipal",
    "ibge": "9900005",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T20:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/7",
    "marcadores": [],
@@ -480,6 +482,7 @@
    "uf": "RS",
    "unidade": "UNIDADE SINTETICA 7",
    "valor_estimado": 9000.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T20:30:00Z"
   },
   {
@@ -495,6 +498,8 @@
    "encerramento_propostas": "2026-09-22T10:00:00-03:00",
    "esfera": "municipal",
    "ibge": "9900006",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T21:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/6",
    "marcadores": [],
@@ -514,6 +519,7 @@
    "uf": "MG",
    "unidade": "UNIDADE SINTETICA 6",
    "valor_estimado": 36000.5,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T21:30:00Z"
   },
   {
@@ -529,6 +535,8 @@
    "encerramento_propostas": "2026-09-23T10:00:00-03:00",
    "esfera": "municipal",
    "ibge": "9900003",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T19:30:00Z",
    "link_origem": null,
    "marcadores": [],
@@ -548,6 +556,7 @@
    "uf": "PR",
    "unidade": "UNIDADE SINTETICA 3",
    "valor_estimado": 15000.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T19:30:00Z"
   },
   {
@@ -563,6 +572,8 @@
    "encerramento_propostas": "2026-09-24T10:00:00-03:00",
    "esfera": "nao_se_aplica",
    "ibge": "9900006",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T21:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/11",
    "marcadores": [],
@@ -582,6 +593,7 @@
    "uf": "MG",
    "unidade": "UNIDADE SINTETICA 11",
    "valor_estimado": 4800.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T21:30:00Z"
   },
   {
@@ -597,6 +609,8 @@
    "encerramento_propostas": "2026-09-25T10:00:00-03:00",
    "esfera": "municipal",
    "ibge": "9900002",
+   "itens_sigilosos": 1,
+   "itens_total": 3,
    "lida_em": "2026-09-20T20:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/2",
    "marcadores": [],
@@ -616,6 +630,7 @@
    "uf": "RJ",
    "unidade": "UNIDADE SINTETICA 2",
    "valor_estimado": null,
+   "valor_estimado_itens": 3006.0,
    "vista_em_aberto_em": "2026-09-20T20:30:00Z"
   },
   {
@@ -631,6 +646,8 @@
    "encerramento_propostas": "2026-09-28T10:00:00-03:00",
    "esfera": "federal",
    "ibge": "9900005",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T17:30:00Z",
    "link_origem": null,
    "marcadores": [
@@ -652,6 +669,7 @@
    "uf": "RS",
    "unidade": "UNIDADE SINTETICA 5",
    "valor_estimado": 48000.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T17:30:00Z"
   },
   {
@@ -667,6 +685,8 @@
    "encerramento_propostas": "2026-09-30T10:00:00-03:00",
    "esfera": "estadual",
    "ibge": "9900003",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T17:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/10",
    "marcadores": [
@@ -688,6 +708,7 @@
    "uf": "PR",
    "unidade": "UNIDADE SINTETICA 10",
    "valor_estimado": 70000.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T17:30:00Z"
   },
   {
@@ -703,6 +724,8 @@
    "encerramento_propostas": "2026-10-02T10:00:00-03:00",
    "esfera": "estadual",
    "ibge": "9900001",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T21:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/1",
    "marcadores": [
@@ -725,6 +748,7 @@
    "uf": "SP",
    "unidade": "UNIDADE SINTETICA 1",
    "valor_estimado": 120000.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T21:30:00Z"
   },
   {
@@ -740,6 +764,8 @@
    "encerramento_propostas": "2026-10-02T10:00:00-03:00",
    "esfera": "municipal",
    "ibge": "9900004",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T20:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/12",
    "marcadores": [],
@@ -759,6 +785,7 @@
    "uf": "SP",
    "unidade": "UNIDADE SINTETICA 12",
    "valor_estimado": 66000.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T20:30:00Z"
   },
   {
@@ -774,6 +801,8 @@
    "encerramento_propostas": "2026-10-10T10:00:00-03:00",
    "esfera": "estadual",
    "ibge": "9900001",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T19:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/8",
    "marcadores": [],
@@ -793,6 +822,7 @@
    "uf": "SP",
    "unidade": "UNIDADE SINTETICA 8",
    "valor_estimado": null,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T19:30:00Z"
   },
   {
@@ -808,6 +838,8 @@
    "encerramento_propostas": "2026-10-20T10:00:00-03:00",
    "esfera": "federal",
    "ibge": "9900004",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T18:30:00Z",
    "link_origem": null,
    "marcadores": [],
@@ -827,6 +859,7 @@
    "uf": "SP",
    "unidade": "UNIDADE SINTETICA 4",
    "valor_estimado": 900000.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T18:30:00Z"
   },
   {
@@ -842,6 +875,8 @@
    "encerramento_propostas": "2026-11-04T10:00:00-03:00",
    "esfera": "federal",
    "ibge": "9900002",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T18:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/9",
    "marcadores": [],
@@ -861,6 +896,7 @@
    "uf": "RJ",
    "unidade": "UNIDADE SINTETICA 9",
    "valor_estimado": 2500000.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T18:30:00Z"
   }
  ],
@@ -876,6 +912,7 @@
  "metodo": {
   "datas": "As datas da fonte são do horário de Brasília (UTC−3) e saem com o fuso explícito.",
   "fonte": "API pública de consulta do PNCP: contratações por data de publicação (leitura incremental, dia a dia, por modalidade) e contratações com recebimento de propostas em aberto (rodízio por modalidade e UF, a mais antiga primeiro).",
+  "itens": "Quando os itens já foram lidos (API de integração do PNCP): `itens_total` é o número de itens e `itens_sigilosos` os de orçamento sigiloso; sem o valor estimado da contratação, `valor_estimado_itens` é a soma do valor total estimado dos itens que o informam (os sigilosos não entram). Nulos enquanto os itens não foram lidos.",
   "selecao": "Contratação com classe principal de telecomunicações (`core.contratos_classes`), situação 'Divulgada no PNCP' e encerramento do recebimento de propostas posterior ao instante da coleta. A que deixou de constar numa leitura completa da consulta de propostas em aberto da sua fatia sai da lista e é contada em `resumo.fora_da_lista.ausentes_da_consulta`.",
   "suspensas": "Situação 'Suspensa' com encerramento posterior à coleta (ou sem data) vai em `suspensas`, fora da lista principal; revogadas e anuladas só são contadas.",
   "valores": "Valor total estimado como informado pelo órgão; zero vira ausente. Somas só sobre as licitações com valor informado, com a contagem ao lado."
@@ -1209,6 +1246,8 @@
    "encerramento_propostas": "2026-09-29T10:00:00-03:00",
    "esfera": "municipal",
    "ibge": "9900002",
+   "itens_sigilosos": null,
+   "itens_total": null,
    "lida_em": "2026-09-20T19:30:00Z",
    "link_origem": "https://compras.exemplo.invalid/edital/13",
    "marcadores": [],
@@ -1228,6 +1267,7 @@
    "uf": "RJ",
    "unidade": "UNIDADE SINTETICA 13",
    "valor_estimado": 22000.0,
+   "valor_estimado_itens": null,
    "vista_em_aberto_em": "2026-09-20T19:30:00Z"
   }
  ]

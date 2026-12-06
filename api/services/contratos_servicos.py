@@ -19,6 +19,9 @@ META_NACIONAL = ("snapshot_date", "coletado_em", "natureza", "metodo_versao", "m
 #: metadados da página de uma UF
 META_UF = ("snapshot_date", "natureza", "fonte", "licenca", "aviso", "limites", "cobertura", "classificacao", "ordem", "criterio_fornecedor")
 _CORPO_NACIONAL = ("nacional", "por_classe", "marcadores", "por_regiao", "por_uf")
+#: o documento nacional do PNCP (`contratos/pncp_servicos.json.gz`): o mesmo formato, sem `marcadores`, com os recortes por esfera, modalidade e ano
+META_NACIONAL_PNCP = tuple(k for k in META_NACIONAL if k != "regioes") + ("grupos_classe", "regioes")
+_CORPO_NACIONAL_PNCP = ("nacional", "por_classe", "por_regiao", "por_uf", "por_esfera", "por_modalidade", "por_ano")
 # o que a tool do MCP resume da medição do classificador
 _MEDIDA = ("medida_em", "n", "amostra", "acuracia_classe", "acuracia_4_niveis")
 
@@ -31,18 +34,21 @@ def sigla(uf: str) -> str:
     return s.upper()
 
 
-def nacional(doc: dict, com_linhas: bool = False) -> dict:
-    out = {**{k: doc.get(k) for k in META_NACIONAL}, **{k: doc.get(k) for k in _CORPO_NACIONAL}}
+def nacional(doc: dict, com_linhas: bool = False, pncp: bool = False) -> dict:
+    """O documento nacional sem `linhas` (a tabela plana só a pedido). `pncp`: o do PNCP, com os recortes dele (`por_esfera`, `por_modalidade`, `por_ano`)."""
+    meta, corpo = (META_NACIONAL_PNCP, _CORPO_NACIONAL_PNCP) if pncp else (META_NACIONAL, _CORPO_NACIONAL)
+    out = {**{k: doc.get(k) for k in meta}, **{k: doc.get(k) for k in corpo}}
     if com_linhas:
         out["linhas"] = doc.get("linhas") or []
     return out
 
 
-def uf(doc: dict, sig: str, limit: int, offset: int) -> dict:
+def uf(doc: dict, sig: str, limit: int, offset: int, pncp: bool = False) -> dict:
     """A UF, com o resumo, uma página dos fornecedores e os grupos. 404 se a UF não consta (não tem contratação de telecom nas leituras)."""
     d = (doc.get("ufs") or {}).get(sig)
     if not d:
-        raise EmpresasErro(404, f"UF {sig} sem contratação de telecomunicações de órgão da UF nas leituras do snapshot (a leitura é parcial; ausência não prova que não haja).")
+        onde = "nas leituras do PNCP do snapshot (o histórico está em construção; ausência não prova que não haja)" if pncp else "nas leituras do snapshot (a leitura é parcial; ausência não prova que não haja)"
+        raise EmpresasErro(404, f"UF {sig} sem contratação de telecomunicações de órgão da UF {onde}.")
     forn = d.get("fornecedores") or []
     return {**{k: doc.get(k) for k in META_UF}, "uf": sig, "regiao": d.get("regiao"), "resumo": d.get("resumo"),
             "fornecedores": forn[offset:offset + limit], "total_fornecedores": len(forn), "limit": limit, "offset": offset, "grupos": d.get("grupos") or []}
@@ -53,4 +59,7 @@ def medida_do_classificador(classificacao: Optional[dict]) -> Optional[dict]:
     a = (classificacao or {}).get("avaliacao")
     if not a:
         return None
-    return {**{k: a.get(k) for k in _MEDIDA}, "telecom": a.get("telecom"), "conectividade": a.get("conectividade")}
+    out = {**{k: a.get(k) for k in _MEDIDA}, "telecom": a.get("telecom"), "conectividade": a.get("conectividade")}
+    if "acuracia_classe_telecom" in a:      # a medição em editais do PNCP (universo `editais`) traz a acurácia entre os objetos de telecom
+        out["acuracia_classe_telecom"] = a["acuracia_classe_telecom"]
+    return out
