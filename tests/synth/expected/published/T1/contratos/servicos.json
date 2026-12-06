@@ -2,17 +2,17 @@
  "aviso": "Contagens de contratações do poder público por classe de serviço (inferida do objeto), não participação de mercado nem valor pago. Cada contratação é um resultado de compra realizado no Compras.gov.br, consultado na data indicada; o valor é o homologado nos itens, sem itens cancelados e sem correção.",
  "classificacao": {
   "avaliacao": {
-   "acuracia_4_niveis": 0.906,
+   "acuracia_4_niveis": 0.926,
    "acuracia_4_niveis_aleatorio": 0.913,
-   "acuracia_classe": 0.852,
-   "acuracia_classe_aleatorio": 0.874,
+   "acuracia_classe": 0.879,
+   "acuracia_classe_aleatorio": 0.883,
    "amostra": "149 objetos de contratações do Compras.gov.br (103 sorteados e 46 escolhidos por termos de classes raras), rotulados por leitura por modelo de linguagem, sem revisão humana",
    "conectividade": {
     "precisao": 0.956,
     "revocacao": 0.942
    },
-   "leitura": "A separação entre telecom e fora de telecom e a marca de conectividade erram em cerca de 1 objeto a cada 20. A classe fina erra mais, em especial transporte de dados e redes privadas, outros serviços de telecomunicações e nuvem e datacenter, em que cerca de metade das atribuições não confere com a leitura. A amostra é pequena: cada número por classe tem margem larga.",
-   "medida_em": "2026-12-05",
+   "leitura": "Entre contratos de fornecedores de telecomunicações, a separação entre telecom e fora de telecom e a marca de conectividade erram em cerca de 1 objeto a cada 20. A classe fina erra mais, em especial transporte de dados e redes privadas e outros serviços de telecomunicações, em que cerca de metade das atribuições não confere com a leitura. A amostra é pequena: cada número por classe tem margem larga.",
+   "medida_em": "2026-12-06",
    "n": 149,
    "n_aleatorio": 103,
    "por_classe": {
@@ -23,13 +23,13 @@
     },
     "fora_telecom": {
      "n": 28,
-     "precisao": 0.862,
-     "revocacao": 0.893
+     "precisao": 0.875,
+     "revocacao": 1.0
     },
     "internet_dedicada": {
      "n": 16,
      "precisao": 1.0,
-     "revocacao": 0.688
+     "revocacao": 0.75
     },
     "internet_nao_especificada": {
      "n": 19,
@@ -38,12 +38,12 @@
     },
     "nuvem_datacenter": {
      "n": 5,
-     "precisao": 0.571,
+     "precisao": 1.0,
      "revocacao": 0.8
     },
     "outros_telecom": {
      "n": 6,
-     "precisao": 0.5,
+     "precisao": 0.429,
      "revocacao": 0.5
     },
     "satelite": {
@@ -53,7 +53,7 @@
     },
     "telefonia_fixa": {
      "n": 25,
-     "precisao": 0.96,
+     "precisao": 1.0,
      "revocacao": 0.96
     },
     "telefonia_movel": {
@@ -63,7 +63,7 @@
     },
     "transporte_l2": {
      "n": 9,
-     "precisao": 0.417,
+     "precisao": 0.455,
      "revocacao": 0.556
     },
     "tv": {
@@ -72,14 +72,16 @@
      "revocacao": 1.0
     }
    },
+   "rotulagem": "leitura por modelo de linguagem, sem revisão humana",
    "sem_medida": [
     "transito_ip",
     "seguranca_ddos"
    ],
    "telecom": {
-    "precisao": 0.975,
+    "precisao": 1.0,
     "revocacao": 0.967
-   }
+   },
+   "universo": "contratos de fornecedores de telecomunicações no Compras.gov.br"
   },
   "classes": {
    "banda_larga": "Banda larga",
@@ -111,8 +113,9 @@
    "bgp_as": "Com BGP ou sistema autônomo"
   },
   "metodo": "regras sobre o objeto da contratação",
-  "metodo_versao": 1,
-  "natureza": "inferido"
+  "metodo_versao": 2,
+  "natureza": "inferido",
+  "universo": "contratos"
  },
  "cobertura": {
   "contratacoes": 7,

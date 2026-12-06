@@ -3656,7 +3656,7 @@
       "arquivo": "config/contratos_classes.yaml",
       "publicavel": true,
       "exposicao": "aberta",
-      "descricao": "Regras (expressões regulares sobre o texto do objeto), exclusões, precedência entre classes, grupo \"conectividade\", rótulos de exibição e medição de avaliação do produto `contratos`. A classificação é inferida por regra, sem modelo de linguagem e sem rede.",
+      "descricao": "Regras (expressões regulares sobre o texto do objeto), exclusões, precedência entre classes, grupo \"conectividade\", rótulos de exibição e medição de avaliação em dois universos (contratos de fornecedores de telecomunicações do Compras.gov.br e editais de todo tipo do PNCP). A classificação é inferida por regra, sem modelo de linguagem e sem rede.",
       "origem": {
         "formato": "YAML mantido à mão em config/",
         "licenca": "Curadoria do projeto (regras de método, sem dado de terceiros)",
@@ -3682,8 +3682,9 @@
         {
           "nome": "metodo_versao / classes / marcadores / conectividade / avaliacao / limites",
           "tipo": "int / dict / dict / list / dict / str",
-          "significado": "Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada por leitura e limites do método.",
+          "significado": "Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada por leitura (uma por universo, `contratos` e `editais`; cada produto publica a do seu) e limites do método.",
           "publicado_em": [
+            "licitacoes_abertas → licitacoes/abertas.json.gz#classificacao",
             "contratos → contratos/operadoras.json.gz#classificacao",
             "contratos → contratos/municipios.json.gz#classificacao",
             "contratos → contratos/resumo.json.gz#classificacao"
@@ -3691,7 +3692,7 @@
           "sensivel": false
         }
       ],
-      "limites": "Regras escolhidas por decisão editorial e ajustadas a uma amostra de objetos rotulada à mão; não são reajustadas a cada snapshot, e a classe resultante erra.",
+      "limites": "Regras escolhidas por decisão editorial e ajustadas às metades de desenvolvimento de duas amostras rotuladas por leitura de modelo de linguagem, sem revisão humana; não são reajustadas a cada snapshot, e a classe resultante erra.",
       "retencao": {
         "normalizado": "git"
       },
@@ -11264,7 +11265,7 @@
         {
           "nome": "classificacao",
           "tipo": "dict",
-          "significado": "Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `avaliacao` (medição sobre amostra rotulada por leitura, nula enquanto não houver) e limites.",
+          "significado": "Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `universo` (`contratos`), `avaliacao` (medição sobre amostra de contratos de fornecedores de telecomunicações rotulada por leitura, nula enquanto não houver) e limites.",
           "publicado_em": [
             "contratos → contratos/operadoras.json.gz#classificacao",
             "contratos → contratos/municipios.json.gz#classificacao",
@@ -13515,7 +13516,7 @@
         {
           "nome": "classificacao",
           "tipo": "dict",
-          "significado": "O bloco do classificador por regras (`core.contratos_classes`): natureza inferida, versão do método, rótulos das classes e marcadores, grupo de conectividade, a medição de precisão e revocação e os limites.",
+          "significado": "O bloco do classificador por regras (`core.contratos_classes`): natureza inferida, versão do método, rótulos das classes e marcadores, grupo de conectividade, `universo` (`editais`) e a medição de precisão e revocação no gabarito de editais do PNCP (amostra estratificada, com a estimativa ponderada pela população dos estratos), e os limites. A publicação reclassifica cada registro do normalizado com a versão corrente do método.",
           "publicado_em": [
             "licitacoes_abertas → licitacoes/abertas.json.gz#classificacao"
           ],

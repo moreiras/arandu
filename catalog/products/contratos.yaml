@@ -64,7 +64,7 @@ campos:
   - contratos → contratos/resumo.json.gz#conectividade
 - nome: classificacao
   tipo: dict
-  significado: 'Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `avaliacao` (medição sobre amostra rotulada por leitura, nula enquanto não houver) e limites.'
+  significado: 'Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `universo` (`contratos`), `avaliacao` (medição sobre amostra de contratos de fornecedores de telecomunicações rotulada por leitura, nula enquanto não houver) e limites.'
   publicado_em:
   - contratos → contratos/operadoras.json.gz#classificacao
   - contratos → contratos/municipios.json.gz#classificacao

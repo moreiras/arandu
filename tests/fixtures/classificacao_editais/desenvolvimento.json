@@ -1,0 +1,2849 @@
+[
+ {
+  "id": "00394452000103-1-001200/2027",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "AM",
+  "objeto": "Aquisição de óleo lubrificante",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394452000103-1-001209/2027",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "AQUISIÇÃO DE 1 (UM) CONJUNTO DE JANTAR, COMPOSTO POR MESA OVAL/ORGÂNICA COM TAMPO DE VIDRO E 8 (OITO) CADEIRAS ESTOFADAS, COM ENTREGA, MONTAGEM E INSTALAÇÃO, PARA A COPA DO DCT.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394452000103-1-024485/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "AM",
+  "objeto": "Aquisição de serviço de manutenção e recarga de extintores de incêndio",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394494010603-1-000002/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "PA",
+  "objeto": "Aquisição de material de consumo para o SETIC-PA",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394502000144-1-018059/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "RN",
+  "objeto": "Aquisição de uma Maquina de lavar roupa",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394502000144-1-018136/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "AM",
+  "objeto": "Aquisição de Cadeira Escolar",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394718000100-1-000038/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "D",
+  "uf": "DF",
+  "objeto": "O presente Termo de Referência tem por objeto o Registro de Preços para a eventual e futura aquisição de veículos automotores novos (zero quilômetro), de primeiro uso, com ano/modelo vigente ou superior à data de emissão da respectiva Nota de Empenho, integrantes da linha regular de produção do fabricante, de última geração, disponíveis no mercado varejista nacional, destinados à renovação, padronização e modernização da frota institucional da Secretaria de Estado de Segurança Pública do Distrito Federal – SSP/DF, com a participação da Polícia Militar do Distrito Federal – PMDF, na condição de órgão partícipe. Os veículos a serem adquiridos encontram-se segmentados por categorias, conforme as necessidades operacionais, administrativas e logísticas dos órgãos participantes, compreendendo, no mínimo: SUV compacto/médio, Sedan, Pick-up e Furgão de carga leve com Peso Bruto Total (PBT) de até 3.500 kg, observadas as especificações técnicas, condições de fornecimento, quantitativos estimados e demais exigências estabelecidas neste Termo de Referência e em seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00399857000126-1-000569/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "PI",
+  "objeto": "Contratação, por Sistema de Registro de Preços – SRP, de serviço de apoio técnico-administrativo na gestão de contratos e convênios de qualificação viária, exceto ensaios de laboratório, na área de atuação da 7ª Superintendência Regional da Codevasf, no Estado do Piauí.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00508903000188-1-002246/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "MS",
+  "objeto": "Aquisição de mobiliário para copa/cozinha, composto por conjuntos de mesas e cadeiras.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00509968000148-1-001987/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "BA",
+  "objeto": "Contratação de empresa especializada para o fornecimento de solução web para administração, reserva, gerenciamento e controle de margem consignável em folha de pagamento para o público interno do Tribunal Regional do Trabalho da 5ª Região - TRT-5, em conformidade com as especificações, condições, quantidades e exigências estabelecidas neste Termo de Referência - TR e em seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00634997000131-1-000044/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Concorrência - Presencial",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "CONTRATAÇÃO DE EMPRESA PARA CONCESSÃO DE USO DE BENS PÚBLICOS, VINCULADA À PRESTAÇÃO DE SERVIÇOS AMBULATORIAIS E HOSPITALARES DE ASSISTÊNCIA À SAÚDE PARA FINS DE ATENDIMENTO DO PERFIL ASSISTENCIAL PACTUADO PARA O HOSPITAL REGIONAL DE SETE LAGOAS (HRSL), NO MUNICÍPIO DE SETE LAGOAS/MG, EM CONFORMIDADE COM AS DIRETRIZES DO SISTEMA ÚNICO DE SAÚDE (SUS) E COM A LEGISLAÇÃO APLICÁVEL",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00879976000186-1-000049/2025",
+  "estrato": "aleatorio",
+  "modalidade": "Inexigibilidade",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "Credenciamento e possível contratação de Pessoas Jurídicas para prestação de serviços nas áreas de especialidades médicas, serviços odontológicos, dentre outros atendimentos da área de saúde, tais como: exames laboratoriais e de imagens, fonoaudiologia, fisioterapia, cirurgias ambulatoriais, de interesse do CISI/usuário/SUS, a serem realizados nos consultórios, clínicas particulares, nos ambulatórios e/ou nas dependências do CISI para o exercício de 2026.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01609408000128-1-000210/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "ES",
+  "objeto": "AQUISIÇÃO DE SEMOVENTE (CÃO) PARA EMPREGO NAS ATIVIDADES OPERACIONAIS DO SETOR DE CANIL DA GUARDA CIVIL MUNICIPAL DE MARATAÍZES - ES",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01612556000100-1-000045/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PI",
+  "objeto": "Contratação de empresa para a prestação de serviços funerários",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01640429000106-1-000146/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "Registro de Preços para futura e eventual contratação de empresa especializada para prestação de serviços continuados de manutenção preventiva e corretiva, incluindo serviços de mecânica geral, elétrica, funilaria e pintura, com fornecimento de peças, componentes, acessórios originais ou genuínos e lubrificantes para atendimento à frota de veículos de linha leve, média, pesada, motocicletas e máquinas pesadas, pertencentes à frota municipal, mediante o maior percentual de desconto sobre a tabela referencial do Sistema TRAZ VALOR, conforme especificações constantes no Termo de Referência, em atendimento as necessidades das Secretarias e Setores Vinculados a Prefeitura Municipal de Pedra Bonita/MG.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01999898000116-1-000006/2024",
+  "estrato": "aleatorio",
+  "modalidade": "Credenciamento",
+  "esfera": "N",
+  "uf": "MG",
+  "objeto": "Contratação de empresas para a realização de consultas e exames/procedimentos de diagnósticos em sua área de atuação, conforme elencados na Tabela de Procedimentos em anexo para atender às demandas dos pacientes/usuários do SUS – Sistema Único de Saúde, vinculados aos Municípios/Associados do CIS-CAPARAÓ - CATEGORIA: EXAMES DE IMAGEM.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "02997711000108-1-000010/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "N",
+  "uf": "MT",
+  "objeto": "Pregão Eletrônico para aquisição de instrumental cirúrgico, incluindo pinças, tesouras e demais instrumentos, destinados ao atendimento das necessidades assistenciais do Hospital Regional de Peixoto de Azevedo – HRPA, unidade gerida pelo Consórcio Intermunicipal de Saúde da Região do Vale do Peixoto – CISVP.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "03167814000103-1-000018/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "MS",
+  "objeto": "[LICITANET] - Escolha da proposta mais vantajosa para a contratação de empresa especializada para fornecimento de 36 (trinta e seis) unidades de Cestas de Natal, composta de 37 (trinta e sete) itens de produtos alimentícios natalinos, para serem distribuídas aos servidores do SAAE de Bela Vista - MS, conforme condições, quantidades e exigências estabelecidas no Aviso de Contratação Direta e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "03533064000146-1-000165/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MT",
+  "objeto": "Registro de preços para futura e eventual contratação de empresa especializada na prestação de serviços de alta complexidade em confecção, desinfecção/higienização têxtil em lavanderia hospitalar, contemplando a confecção, fornecimento e reposição da referida hotelaria hospitalar para atendimento as unidades de saúde da Prefeitura Municipal de Cuiabá/MT",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "03788239000166-1-000272/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MT",
+  "objeto": "[LICITANET] - AQUISIÇÃO DE SEDAN, HATCH SUBCOMPACTO, PICK-UP CABINE DUPLA, AMBULÂNCIA TIPO B E VAN ACESSÍVEL",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "03829702000170-1-000038/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "MT",
+  "objeto": "Contratação emergencial de empresa especializada na prestação de serviços de limpeza, higienização, asseio e conservação de bens móveis e imóveis, visando atender as Unidades Desconcentradas do DETRAN/MT localizadas no interior do Estado.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04034583000122-1-000069/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "AC",
+  "objeto": "Contratação de empresa especializada para a prestação de serviços contínuos de Agente de Portaria Diurno, com dedicação exclusiva de mão de obra, faz-se necessária a adoção de medidas permanentes de controle de acesso, recepção, orientação ao público e apoio ao funcionamento regular das Unidades Educativas e Prédios Administrativos da Secretaria Municipal de Educação – SEME.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04197166000109-1-000102/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "AM",
+  "objeto": "[Portal de Compras Públicas] - SERVIÇOS DE APOIO, PRODUÇÃO DE CONTEÚDOS E DIVULGAÇÃO INSTITUCIONAL DO MUNICÍPIO DE MANICORÉ, ELABORADO NO ÂMBITO DA SECRETARIA MUNICIPAL DE ADMINISTRAÇÃO – SEMAD.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04197166000109-1-000104/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "AM",
+  "objeto": "[Portal de Compras Públicas] - EVENTUAL AQUISIÇÃO DE GÊNEROS ALIMENTÍCIOS PARA A SECRETARIA MUNICIPAL DE SAÚDE – SEDE DO MUNICÍPIO DE MANICORÉ.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04279238000159-1-000166/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RO",
+  "objeto": "[LICITANET] - REGISTRO DE PREÇOS, visando a futura e eventual AQUISIÇÃO DE CAMINHÕES, MÁQUINAS, VEÍCULOS E EQUIPAMENTOS.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04293700000172-1-000265/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "RO",
+  "objeto": "Contratação de empresa para fornecimento de água mineral natural sem gás, envasada em garrafões de 20L (vinte litros), devidamente lacrados, sem o custo do garrafão, em regime de troca de garrafões e garrafões para água mineral vazios/novos com capacidade de 20L (vinte litros) destinados à reposição de perdas, danos ou ampliação do acervo de garrafões do Tribunal de Justiça do Estado de Rondônia, para atender as necessidades do Fórum da Comarca de São Miguel do Guaporé.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04378626000197-1-000123/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "AM",
+  "objeto": "Contratação de empresa especializada para reforma e adequação do Laboratório Tecnologia da Madeira da Faculdade de Ciências Agrárias - FCA, conforme condições, quantidades e exigências estabelecidas neste Aviso de Contratação Direta e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "05182233000176-1-000237/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "PA",
+  "objeto": "[Portal de Compras Públicas] - REGISTRO DE PREÇO PARA FUTURA CONTRATAÇÃO DE EMPRESA ESPECIALIZADA EM GESTÃO E OFERTA DE SERVIÇOS LABORATORIAIS DE ANÁLISE E DIAGNÓSTICO COM CESSÃO DE MÃO - DE– OBRA ESPECIALIZADA, INSUMOS E EQUIPAMENTOS AUTOMATIZADOS NECESSÁRIOS À PERFEITA EXECUÇÃO DOS SERVIÇOS, PARA REALIZAÇÃO DE EXAMES DE ANÁLISES CLÍNICAS, NAS DEPENDÊNCIAS DO HOSPITAL MUNICIPAL DE SANTARÉM PARA ATENDER AS NECESSIDADES DO HMS, PSM, UNIDADE DE PRONTO ATENDIMENTO – UPA E DO AMBULATÓRIO MUNICIPAL DE ESPECIALIDADES.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "05816630000152-1-009135/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "BA",
+  "objeto": "TENECTEPLASE",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "05903125000145-1-000300/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RO",
+  "objeto": "Sistema de Registro de Preços – SRP para eventual aquisição parcelada de massa asfáltica, especificamente dos tipos Concreto Betuminoso Usinado a Quente (C.B.U.Q.) e Concreto Betuminoso Usinado a Quente para Aplicação a Frio (C.B.U.Q. Frio). O insumo destina-se a suprir as demandas operacionais contínuas da Secretaria Municipal de Infraestrutura – SEINFRA",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "07954480000179-1-024517/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "CE",
+  "objeto": "O objeto da licitação é a aquisição de Fardamentos para os alunos dos Colégios da Polícia Militar do Ceará, nas condições estabelecidas neste Edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "08170862000174-1-000078/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RN",
+  "objeto": "Contratação de empresa especializada para recepção, tratamento e destinação final de resíduos sólidos (Classe IIA e IIB) em aterro sanitário, provenientes dos serviços de coleta realizados no Município de Parnamirim/RN, conforme condições e exigências estabelecidas neste instrumento e especificações do Termo de Referência, Anexo I deste edital.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "09159666000161-1-000213/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "PB",
+  "objeto": "[Portal de Compras Públicas] - CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA AQUISIÇÃO, EXECUÇÃO E INSTALAÇÃO DE ABRIGOS DE ÔNIBUS (VERSÃO URBANA E RURAL) EM VIAS PÚBLICAS DO MUNICÍPIO DE SANTA RITA - PB, CONFORME PROJETO E ESPECIFICAÇÕES TÉCNICAS ESTABELECIDAS PELA SECRETARIA MUNICIPAL DE INFRAESTRUTURA, OBRAS E SERVIÇOS PÚBLICOS.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "10806496000149-1-000182/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "PI",
+  "objeto": "Contratação emergencial de prestação de serviço de limpeza e conservação para o IFPI Campus José de Freitas.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "10825373000155-1-000202/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "AL",
+  "objeto": "Contratação de empresa especializada na prestação de serviços continuados, com regime de dedicação exclusiva de mão de obra, para Apoio ao Aluno.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "11513268000143-1-000012/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "AL",
+  "objeto": "Aquisição de reagentes químicos – Itens Remanescentes.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "11718406000120-1-000174/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "SE",
+  "objeto": "AQUISIÇÃO DE RAÇÃO PARA CANINOS E FELINOS, TAPETES HIGIÊNICOS, AREIA HIGIÊNICA PARA GATOS, FORMICIDAS, RATICIDAS E DEMAIS INSUMOS CORRELATOS PARA ATENDER ÀS NECESSIDADES DA UNIDADE DE VIGILÂNCIA DE ZOONOSES – UVZ, DA SECRETARIA MUNICIPAL DA SAÚDE DE ARACAJU, CONFORME CONDIÇÕES, QUANTIDADES E EXIGÊNCIAS ESTABELECIDAS NESTE INSTRUMENTO, SOB A FORMA DE DISPENSA DE LICITAÇÃO",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "11800731000138-1-000191/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RJ",
+  "objeto": "RSD-020116/007354/2026 - REGISTRO DE PREÇOS PARA AQUISIÇÃO DE FRALDAS GERIÁTRICAS E INFANTIS, ATRAVÉS DA SECRETARIA MUNICIPAL DE SAÚDE.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "13128780004431-1-000117/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SE",
+  "objeto": "AQUISIÇÃO DE MATERIAL DE CONSUMO, DESTINADA AO ATENDIMENTO DAS DEMANDAS OPERACIONAIS, ADMINISTRATIVAS E INSTITUCIONAIS DOS ÓRGÃOS E ENTIDADES INTEGRANTES DA PREFEITURA MUNICIPAL DE ARACAJU – PMA, CONFORME CONDIÇÕES, ESPECIFICAÇÕES, QUANTIDADES ESTIMADAS E DEMAIS EXIGÊNCIAS ESTABELECIDAS NESTE INSTRUMENTO, SOB A FORMA DE REGISTRO DE PREÇOS.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "13646922000112-1-000031/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "BA",
+  "objeto": "[LICITANET] - Registro de preços para futura e eventual contratação de empresa especializada para prestação de serviços de controle de vetores e pragas urbanas, bem como serviços de desbacterização e limpeza de caixas d'água, com fornecimento de material, realizados em 04 (quatro) aplicações, com intervalo de 03 (três) meses entre cada aplicação, em imóveis sob responsabilidade do município de Crisópolis/BA.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "13722180000167-1-000016/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Concorrência - Presencial",
+  "esfera": "E",
+  "uf": "BA",
+  "objeto": "Serviços especiais, serviços especiais de engenharia e obras especiais",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "13937149000143-1-000524/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "BA",
+  "objeto": "Suportes para Notbook para Superintendência de Inteligência",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "15011059000152-1-000022/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "MT",
+  "objeto": "Contratação de empresa especializada para fornecimento de SERVIÇOS GERENCIADOS DE SEGURANÇA CIBERNÉTICA, visando fortalecer a segurança do ambiente tecnológico da Empresa Matogrossense de Tecnologia da Informação - MTI.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "segurança cibernética gerenciada (SOC), não proteção de borda/DDoS"
+ },
+ {
+  "id": "15126437000305-1-004923/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "N",
+  "uf": "MG",
+  "objeto": "Aquisição de Produtos para Saúde - Insumos Saneantes - Material Médico-hospitalar, para atender as necessidades do Hospital de Clínicas da Universidade Federal do Triangulo Mineiro (HC-UFTM)",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "16829640000149-1-000121/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "[LICITANET] - Contratação de serviços contínuos de manutenção preventiva e corretiva com reposição de peças quando necessário, nos diversos equipamentos e aparelhos médicos, hospitalares, biomédicos e elétricos, pertencentes as Unidades de Saúde da Secretaria Municipal de Saúde de Araguari-MG, incluindo a elaboração e cumprimento do plano anual de manutenções preventivas de todos os equipamentos, conforme RDCs, Normas Técnicas e leis vigentes, a serem executados sem regime de dedicação exclusiva de mãode-obra.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "16958425000148-1-000502/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "AC",
+  "objeto": "Contratação de empresa especializada para prestação de serviços continuados de outsourcing de impressão, cópia e digitalização de documentos, mediante franquia mensal de impressão, compreendendo a disponibilização dos equipamentos necessários, instalação, configuração, manutenção preventiva e corretiva, assistência técnica, reposição de peças, fornecimento de softwares de gerenciamento, mão de obra, suprimentos e insumos necessários ao pleno funcionamento da solução, inclusive papel, visando ate",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "17754110000141-1-000026/2024",
+  "estrato": "aleatorio",
+  "modalidade": "Credenciamento",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "CREDENCIAMENTO DE PESSOA JURÍDICA PARA PRESTAÇÃO DE SERVIÇOS DE MANUTENÇÃO PREVENTIVA E CORRETIVA DE MOTOSSERRAS, ROÇADEIRAS, SOPRADORES E CARRINHO DE CORTAR GRAMA, PARA ATENDER AS NECESSIDADES DO MUNICÍPIO DE SENADOR MODESTINO GONÇALVES.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "18303156000107-1-000311/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "CONTRATAÇÃO DE EMPRESA DE PRESTAÇÃO DE SERVIÇOS, VIA DISPENSA DE LICITAÇÃO, COM FULCRO NO ART. 75, II DA LEI FEDERAL Nº 14.133/21, PARA A PRODUÇÃO GRÁFICA E EDITORIAL, CONSISTENTES NA ATUALIZAÇÃO, DIAGRAMAÇÃO, IMPRESSÃO E ENTREGA DE 10.000 (DEZ MIL) EXEMPLARES DO MAPA TURÍSTICO ILUSTRADO DE CONCEIÇÃO DO MATO DENTRO/MG, CONTENDO A INDICAÇÃO DOS ATRATIVOS CULTURAIS E NATURAIS, ROTAS DE ACESSO E O CENTRO HISTÓRICO DO MUNICÍPIO, PARA ATENDER AS DEMANDAS DA SECRETARIA MUNICIPAL DE TURISMO.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "18303255000199-1-000034/2024",
+  "estrato": "aleatorio",
+  "modalidade": "Credenciamento",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "CREDENCIAMENTO DE HOTEIS PARA ATENDIMENTO AS DEMANDAS DAS SECRETARIAS MUNICIPAIS DESTE MUNICIPIO",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "18715599000105-1-000839/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "MG",
+  "objeto": "Gás P13 para atender necessidade da SRE Patos de Minas.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "18715599000105-1-000841/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "MG",
+  "objeto": "Artigos de limpeza e higiene destinados ao atendimento das necessidades da Superintendência Regional de Ensino de Barbacena.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "19738706000183-1-000096/2025",
+  "estrato": "aleatorio",
+  "modalidade": "Concorrência - Eletrônica",
+  "esfera": "N",
+  "uf": "MG",
+  "objeto": "Registro de Preços visando a contratação de empresa de engenharia especializada em obras comuns de contenções, compreendendo muro de gabião (lote 1), contenção em blocos de concreto pré-moldados (lote 2), contenção em solo grampeado (lote 3), muro em concreto armado com drenagem (lote 4) e contenção em concreto projetado (lote 5), executadas por Unidades de Serviços (US), conforme as condições, especificações técnicas e exigências estabelecidas neste instrumento e no Projeto Básico.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "19875046000182-1-000124/2024",
+  "estrato": "aleatorio",
+  "modalidade": "Credenciamento",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "Credenciamento para contratação de Pessoa Jurídica interessada em fornecer órtese, próteses e materiais especiais (OPME‘S), de forma consignada e comodato de materiais para realização de cirurgias gerais, pediátricas, urológicas, otorrinolaringologia, ginecológicas, vasculares de acordo com especificações e em conformidade com os valores e normas do Sistema Único de Saúde – SUS, (Tabela SIGTAB), para atender as demandas cirúrgicas do Hospital Doutor José Maria Morais, tendo como fonte de receita, Transferências Fundo a Fundo de Recursos do SUS Provenientes do Governo Estadual.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "25043571000134-1-000052/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "GO",
+  "objeto": "[Portal de Compras Públicas] - Aquisição de dois veículos automotores tipo sedã, destinados ao Fundo Municipal de Saúde de Montividiu – GO, com o repasse da Emenda nº 008/2025 - 054/2025.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "25769548000121-1-000268/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "Contratação exclusiva de Microempresa – ME, Empresa de Pequeno Porte – EPP ou equiparadas para aquisição de gás liquefeito de petróleo (GLP) para uso nas cozinhas das unidades do DMAE, para alimentação do queimador de gás da ETE Uberabinha e para abastecimento da empilhadeira da Gerência de Gestão de Estoque, nos termos da tabela abaixo, conforme condições e exigências estabelecidas neste instrumento.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "26989715000102-1-002011/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "PE",
+  "objeto": "Aquisição de bens de consumo (utensílios de copa/cozinha) para a Procuradoria Regional da República da 5ª Região, conforme condições, especificações e quantidades estabelecidas no Aviso de Dispensa Eletrônica e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "27080571000130-1-000041/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "ES",
+  "objeto": "Contratação de serviços de Security Operation Center – SOC para a Secretaria de Estado da Fazenda do Espírito Santo – SEFAZ/ES.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "SOC (segurança da informação), não proteção de borda/DDoS"
+ },
+ {
+  "id": "27080605000196-1-001474/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "ES",
+  "objeto": "NITROGLICERINA 5MG/ML SOLUÇÃO INJETÁVEL E OUTROS",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "28875494000177-1-000029/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "GO",
+  "objeto": "ADESÃO Nº 017/2026 ATA DE REGISTRO DE PREÇOS N? 018/2024 DE 28/01/2025, TERMO DE APOSTILAMENTO DE 05/02/2025, 1º TERMO ADITIVO DE ATA DE 27/01/2026 E TERMO DE APOSTILAMENTO DATADO DE 27/01/2026 EM DECORRÊNCIA DO PREGÃO ELETRONICO/SRP Nº 019/2024 ? PROCESSO Nº 14836/2024 DA PREFEITURA MUNICIPAL DE NOVO GAMA/GO ? SECRETARIA MUNICIPAL DE EDUCAÇÃO, NA CONDIÇÃO DE ?CARONA?, PARA EVENTUAL AQUISIÇÃO DE MATERIAIS DE EXPEDIENTE EM ATENDIMENTO ÀS NECESSIDADES DA SECRETARIA MUNICIPAL DE EDUCAÇÃO DE VALPARAÍSO DE GOIÁS.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "29115466000114-1-000175/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "RJ",
+  "objeto": "[Portal de Compras Públicas] - Contratação de empresa especializada para fornecimento de pães, bolos e frios, visando atender as necessidades da Secretaria Municipal de Promoção e Desenvolvimento Social e equipamentos vinculados.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "29178233000160-1-000217/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "RJ",
+  "objeto": "RSD-020111/000330/2026 - EMPRESA ESPECIALIZADA PARA FORNECIMENTO DE SEGURO PARA OS VEÍCULOS, através da SECRETARIA MUNICIPAL DE ESPORTES E LAZER – SEMEL.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "32412819000152-1-000057/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RJ",
+  "objeto": "Contratação de serviços de transporte escolar em área urbana e rural dos estudantes do Município de Vassouras do ensino fundamental e da educação infantil das escolas e creches do Município.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "33781055000135-1-001728/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "RJ",
+  "objeto": "Aquisição de reagentes e meios de cultura",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "35445485000101-1-000039/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "PE",
+  "objeto": "[LICITANET] - Registro de preços para eventual e futura contratação da prestação de serviços continuados de Controle Integrado de Pragas Urbanas (CIP), englobando desinsetização (alados e rasteiros), descupinização, desratização e aplicação de repelentes (desalojamento de morcegos e aves), destinados a atender às necessidades de higienização, sanitização e proteção da infraestrutura física, documental e assistencial das Secretarias Municipais de Administração Geral, Educação e Saúde do Município de Santa Cruz da Baixa Verde (PE).",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "42498600000171-1-005123/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "RJ",
+  "objeto": "AQUISIÇÃO DE IMPRESSORAS TÉRMICAS DIRETAS PARA ROTULAGEM DAS BOLSAS DE HEMOCOMPONENTES NA AGÊNCIA TRANSFUSIONAL DO HCPM.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "44918712000160-1-000057/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Presencial",
+  "esfera": "M",
+  "uf": "SP",
+  "objeto": "AQUISIÇÃO DE MÓVEIS E EQUIPAMENTOS HOSPITALARES PARA AS UNIDADES DE SAÚDE DO MUNICÍPIO",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "50122571000177-1-000534/2025",
+  "estrato": "aleatorio",
+  "modalidade": "Concorrência - Eletrônica",
+  "esfera": "M",
+  "uf": "SP",
+  "objeto": "Contratação de empresa especializada para realização de levantamento planialtimétrico cadastral e sondagem.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "51885242000140-1-000956/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Leilão - Presencial",
+  "esfera": "M",
+  "uf": "SP",
+  "objeto": "Venda de área pública, limitada aos proprietários lindeiros, que consiste em 02 (duas) áreas de terreno, correspondentes a partes de passagem de pedestres, localizada entre os lotes 11 e 12 e 35 e 36 na Quadra 47, do Quarteirão 3995 do Cadastro Municipal, no Loteamento Jardim Santa Lúcia.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "53212344000120-1-000200/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "RR",
+  "objeto": "Eventual aquisição de kits de irrigação por gotejamento.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "75352062000161-1-000176/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Leilão - Eletrônico",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "ALIENAÇÃO DE BEM MÓVEL INSERVÍVEL AO MUNICÍPIO.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "75845503000167-1-000114/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Inexigibilidade",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "CREDENCIAMENTO PARA CONTRATAÇÃO DE PESSOA JURÍDICA PARA A PRESTAÇÃO DE SERVIÇOS ESPECIALIZADOS EM PEDREIRO, PINTURA, BORRACHARIA, PODA E CORTE DE ÁRVORES, LIMPEZA DE BUEIROS, SERVIÇOS DE LIMPEZA DA FONTE DA PRAÇA, SERVIÇOS TÉCNICOS EM REFRIGERAÇÃO E CLIMATIZAÇÃO, SERRALHERIA E ROÇADA.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "87455531000157-1-000356/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RS",
+  "objeto": "[Portal de Compras Públicas] - Contratação de empresa para prestação de serviços de locação de maquinário pesado de infraestrutura, (computado por Custo Horário Produtivo - CHP Diurno), incluindo a disponibilização de operadores qualificados, combustíveis, insumos operacionais, manutenção preventiva/corretiva e transporte de mobilização/desmobilização - SSUI / SMDR E SMOP.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "87530978000143-1-000492/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "RS",
+  "objeto": "[Portal de Compras Públicas] - CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA EXECUÇÃO DE SERVIÇOS COMUNS DE ENGENHARIA ELÉTRICA NAS INSTALAÇÕES DO COMPLEXO DE EDIFICAÇÕES QUE ABRIGA A EAP CENTRO SOCIAL URBANO E O 35º BATALHÃO DE POLÍCIA MILITAR.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "87958658000199-1-001122/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Leilão - Eletrônico",
+  "esfera": "E",
+  "uf": "RS",
+  "objeto": "Alienação de Veículos Automotores Classificados como Recuperáveis e Irrecuperáveis pertencentes à Administração Pública Estadual.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "88818299000137-1-000423/2026",
+  "estrato": "aleatorio",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "RS",
+  "objeto": "MATERIAIS DE CAMA, MESA E BANHO",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00304725000173-1-000009/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "Contratação de serviços para acesso ao acervo de banco de imagens, vídeos e áudios via plataforma eletrônica na Internet para o download de fotos, imagens, ilustrações, vídeos e arquivos de áudio e seu licenciamento para uso no desenvolvimento de produtos gráficos pela Coordenadoria de Comunicação Social – CCS do Crea-DF.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00348003000110-1-001972/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "MS",
+  "objeto": "Contratação, por dispensa de licitação, de empresa especializada na prestação de serviços destinados à disponibilização de solução de comunicação institucional composta por PABX IP Virtual e serviços de telefonia por tronco SIP, para atender às necessidades da Embrapa Agropecuária Oeste, pelo período de 24 (vinte e quatro) meses, conforme as especificações, os quantitativos e as condições estabelecidos no Termo de Referência.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394452000103-1-022311/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "RR",
+  "objeto": "Contratação de serviço de Internet móvel via satélite para manter os integrantes do 6° Batalhão de Engenharia de Construção conectados à rede de internet em situações adversas nos deslocamentos entre Boa Vista - RR e Manaus- AM, Destacamentos e Pelotões de Fronteira da região",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394452000103-1-025488/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "RS",
+  "objeto": "contratação de empresa para prestação de serviço continuados de telefonia móvel",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394460000141-1-000547/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "PA",
+  "objeto": "Contratação de empresa especializada para a prestação do Serviço Móvel Pessoal – SMP, com franquia mínima de 80 GB de dados por acesso, ligações ilimitadas, cobertura nacional, incluindo roaming nacional e roaming internacional eventual, conforme regulamentação da Agência Nacional de Telecomunicações – ANATEL, destinada à habilitação de 550 (quinhentos e cinquenta) acessos celulares, com fornecimento de smartphones 5G em regime de comodato, incluindo suporte a eSIM, solução MDM.",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394460000141-1-000862/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "PA",
+  "objeto": "Contratação de solução de tecnologia da informação através de software com plataforma em nuvem para acesso via internet de qualquer estação de trabalho para análises, elaboração, adequação e atualização de orçamentos completos de obras públicas no âmbito da 2ª Região Fiscal da RFB, com sede em Belém/PA",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "software em nuvem acessado via Internet"
+ },
+ {
+  "id": "00394502000144-1-014712/2025",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "RJ",
+  "objeto": "Contratação serviços de de empresa especializada em cabeamento estruturado para o Centro de Dados da Marinha do Brasil (CDMB) do Centro de Tecnologia da Informação da Marinha (CTIM), localizado na Ilha das Cobras – Centro – Rio de Janeiro – RJ, conforme condições, quantidades e exigências estabelecidas neste Edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "cabeamento estruturado de centro de dados"
+ },
+ {
+  "id": "00394502000144-1-017928/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "BA",
+  "objeto": "Televisor Tamanho Tela: 75 POL, Voltagem: Bivolt V, Características Adicionais: 4k e Smart Tv, Mínimo: 2 Usb, 2 Hdmi, Wi-Fi In , Tipo Tela: Qled , Acessórios: Controle Remoto.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00488478000102-1-000367/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "Contratação de empresa especializada para prestação de serviço contínuo de conectividade sem fio, denominado Serviço Móvel Pessoal (SMP), com fornecimento de 78 (setenta e oito) telefones móveis do tipo smartphone em regime de comodato.",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01067479000146-1-000269/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "GO",
+  "objeto": "Aquisição de escadas de fibra de vidro, em diferentes configurações e alturas, e de rack automotivo porta-escadas, destinados à equipe técnica de infraestrutura de redes e telecomunicações da Secretaria Municipal de Governo – SEGOV, conforme condições, quantidades e exigências estabelecidas neste Edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01310499000104-1-000150/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "MT",
+  "objeto": "CONTRATAÇÃO DE EMPRESA PARA FORNECIMENTO DE TINTAS, MATERIAIS E DEMAIS PRODUTOS DESTINADOS À PINTURA, CONSERVAÇÃO, MANUTENÇÃO E REVITALIZAÇÃO DAS ESCOLAS E CRECHES DA REDE MUNICIPAL DE ENSINO, PARA ATENDIMENTO DAS NECESSIDADES DA SECRETARIA MUNICIPAL.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01321850000154-1-000077/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MT",
+  "objeto": "CONTRATAÇÃO DE EMPRESA PARA FORNECIMENTO DE SISTEMA DE INFORMÁTICA SOFTWARE - SOLUÇÃO INTEGRADA PARA GESTÃO DE SAÚDE, INCLUINDO SERVIÇOS DE IMPLANTAÇÃO, TREINAMENTO, SUPORTE TÉCNICO E MANUTENÇÃO, PARA ATENDER AS ATIVIDADES OPERACIONAIS DA REDE MUNICIPAL DE SAÚDE DE APIACÁS/MT.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01614517000133-1-000087/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "MT",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE TELEFONIA MÓVEL CELULAR (SERVIÇO MÓVEL PESSOAL – SMP) E COMUNICAÇÃO DE DADOS MÓVEIS (INTERNET), COM FORNECIMENTO DE CARTÕES SIM (CHIPS FÍSICOS E/OU ESIM), NOVOS E ATIVOS, EM TECNOLOGIA IGUAL OU SUPERIOR A 4G/5G, INCLUINDO SERVIÇOS DE VOZ E DADOS MÓVEIS, PARA ATENDIMENTO DAS NECESSIDADES DAS SECRETARIAS, DEPARTAMENTOS, SETORES E UNIDADES DO MUNICÍPIO DE NOVO MUNDO – MT.",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "02049227000157-1-000038/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "N",
+  "uf": "RO",
+  "objeto": "[Portal de Compras Públicas] - REGISTRO DE PREÇOS PARA EVENTUAL E FUTURA CONTRATAÇÃO DE EMPRESA ESPECIALIZADA EM PRESTAÇÃO DE SERVIÇOS DE LOCAÇÃO DE EQUIPAMENTOS DE TELECOMUNICAÇÕES COM FORNECIMENTO DE ACESSO À INTERNET VIA SATÉLITE (MÓVEL E FIXA), PARA ATENDER ÀS DEMANDAS DOS MUNICÍPIOS CONSORCIADOS AO CONSÓRCIO INTERMUNICIPAL DA REGIÃO CENTRO LESTE DO ESTADO DE RONDÔNIA – CIMCERO, CONFORME CONDIÇÕES E EXIGÊNCIAS DEFINIDAS NO TERMO DE REFERÊNCIA E SEUS ANEXOS.",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "03277610000125-1-000621/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "Software Adobe Creative Cloud, na modalidade SaaS - Software como Serviço, com direito a atualização e suporte técnico. PTA 001/2026.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "03334191000116-1-000051/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "MS",
+  "objeto": "CONTRATAÇÃO DO SERVIÇO DE INTERNET VIA SATÉLITE DE ÓRBITA BAIXA (LEO), DO TIPO STARLINK, ACOMPANHADA DA DISPONIBILIZAÇÃO DE 04 (QUATRO) KITS STARLINK MINI EM REGIME DE COMODATO, INCLUINDO INSTALAÇÃO, CONFIGURAÇÃO, ATIVAÇÃO E SUPORTE TÉCNICO DURANTE TODO O PERÍODO DE VIGÊNCIA CONTRATUAL, PARA UTILIZAÇÃO NOS VEÍCULOS OFICIAIS DA CÂMARA MUNICIPAL DE CASSILÂNDIA/MS.",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "03983541000175-1-000238/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "MS",
+  "objeto": "Contratação de serviços de assistência técnica especializada para gerenciamento, programação, configuração e manutenção preventiva, preditiva, corretiva e evolutiva, com fornecimento de peças originais de reposição, para a solução de telefonia VoIP do Ministério Público do Estado de Mato Grosso do Sul, composta por centrais telefônicas OmniPCX Enterprise, OmniVista 8770, Omni Recorder, bastidores, Deskphones, software de tarifação e solução de Contact Center Alcatel-Lucent OmniTouch CC Standard Edition, pelo prazo de 12 (doze) meses, conforme descrição, quantitativos e especificações contidas no Termo de Referência e seu adendo (Anexo A).",
+  "classe": "outros_telecom",
+  "classes": [
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "manutenção de centrais telefônicas VoIP (precedente: manutenção de sistema de telefonia)"
+ },
+ {
+  "id": "04034872000121-1-000167/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "AC",
+  "objeto": "Aquisição de poltronas para o palco do auditório e de torres de carregamento de celulares, visando complementar a estrutura física do espaço e atender melhor às necessidades dos usuários da Escola do Poder Judiciário - ESJUD, conforme Edital e anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04264173000178-1-000095/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "N",
+  "uf": "MT",
+  "objeto": "Contratação de empresa para a PRESTAÇÃO DE SERVIÇO DE TELEFONIA MÓVEL PESSOAL (SMP), NA MODALIDADE PÓS-PAGA CORPORATIVA, DEVIDAMENTE AUTORIZADA PELA AGÊNCIA NACIONAL DE TELECOMUNICAÇÕES – ANATEL, COMPREENDENDO O FORNECIMENTO DE LINHAS MÓVEIS CORPORATIVAS, SERVIÇOS DE VOZ ILIMITADA PARA CHAMADAS LOCAIS E DE LONGA DISTÂNCIA NACIONAL – LDN, DESTINADAS A TELEFONES FIXOS E MÓVEIS DE QUALQUER OPERADORA, SMS ILIMITADO, ROAMING NACIONAL SEM CUSTO ADICIONAL, ACESSO À INTERNET MÓVEL NAS TECNOLOGIAS 4G, 5G",
+  "classe": "telefonia_movel",
+  "classes": [
+   "telefonia_movel"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04567897000190-1-000238/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "PA",
+  "objeto": "Contratação de serviço continuado de acesso à internet via fibra óptica não dedicada, com fornecimento de equipamentos em comodato, incluindo instalação, ativação, manutenção e suporte técnico, para atendimento das unidades judiciárias e administrativas do TJPA.",
+  "classe": "banda_larga",
+  "classes": [
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04895130000190-1-000038/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "MS",
+  "objeto": "Contratação de empresa especializada para realização de contagens volumétricas classificatórias de tráfego (CVC) e elaboração de matriz origem–destino (OD), com dados anonimizados de telefonia móvel, na BR-267, em Bataguassu/MS, para subsidiar a análise comparativa de alternativas de localização do pórtico PP08.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "compra de dados anonimizados de telefonia móvel para estudo de tráfego"
+ },
+ {
+  "id": "04977518000130-1-000020/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "PA",
+  "objeto": "Serviço de Mensageria Eletrônica (E-mail Marketing): Contratação de empresa especializada para prestação de serviços de envio massivo de até 200.000 (duzentos mil) mensagens por mês, incluindo o provisionamento de 05 (cinco) endereços de IP dedicados para identificação do CRCPA, além de suporte e assistência técnica dedicada.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "e-mail marketing com IP dedicado: serviço de envio de mensagens, não acesso"
+ },
+ {
+  "id": "05055128000176-1-000233/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "PB",
+  "objeto": "Contratação serviços comuns de engenharia referente à recomposição e adequação do sistema de cabeamento telefônico e ramais do Centro de Desenvolvimento Sustentável do Semiárido – CDSA/UFCG",
+  "classe": "outros_telecom",
+  "classes": [
+   "outros_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "recomposição de cabeamento telefônico e ramais (precedente: manutenção de sistema de telefonia)"
+ },
+ {
+  "id": "06208946000124-1-000046/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MA",
+  "objeto": "[LICITANET] - Contratação de Fornecimento de Link de Internet, dedicado agregado (Distribuição Ponto-Multiponto) e compartilhado individuais (Ponto-a-Ponto), para atendimento das demandas da Prefeitura Municipal de Porto Franco-MA.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada",
+   "banda_larga"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "06554232000178-1-000026/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "PI",
+  "objeto": "[Portal de Compras Públicas] - Contratação de empresa especializada para prestação de serviços continuados de manutenção preventiva e corretiva, gerenciamento, monitoramento e suporte técnico da infraestrutura de rede de dados do Município de Monte Alegre do Piauí – PI, compreendendo rede local (LAN), cabeamento estruturado, equipamentos de rede, rede Wi-Fi, configuração de switches e roteadores, criação e reorganização de pontos de rede, atendimentos técnicos presenciais e remotos, fornecimento de IP fixo dedicado, implantação e manutenção de rede VPN criptografada e suporte à infraestrutura de conectividade do sistema e-SUS, conforme condições, quantidades e exigências estabelecidas neste Edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "manutenção de rede local, cabeamento e Wi-Fi"
+ },
+ {
+  "id": "07337989000172-1-000006/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MS",
+  "objeto": "Contratação de empresa especializada na Locação de Solução de Alta Disponibilidade de Data Center em container, com escopo abrangendo a entrega da estrutura, operação ininterrupta, manutenção integral (preventiva, preditiva e corretiva), fornecimento de peças, insumos e suporte técnico completo, de forma a garantir a estabilidade, segurança e escalabilidade do ambiente tecnológico municipal.",
+  "classe": "nuvem_datacenter",
+  "classes": [
+   "nuvem_datacenter"
+  ],
+  "marcadores": [],
+  "duvida": "locação de data center em contêiner com operação pelo fornecedor"
+ },
+ {
+  "id": "08161341000150-1-000105/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RN",
+  "objeto": "Registro de preços para futura e eventual contratação de empresa especializada para prestação de serviços comuns de engenharia, sob demanda, de manutenção, conservação, recuperação, reparo e adequação de edificações públicas, vias urbanas, estradas vicinais e demais elementos da infraestrutura municipal, abrangendo a recomposição de pavimentos em paralelepípedo (métodos convencional e BRIPAR), em Tratamento Superficial Duplo (TSD) e em Concreto Betuminoso Usinado a Quente (CBUQ), a manutenção de drenagem, de redes de abastecimento de água e de equipamentos públicos urbanos e comunitários, visando à conservação e à funcionalidade da infraestrutura do Município de Baía Formosa/RN.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "08241747002197-1-000012/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "RN",
+  "objeto": "[Portal de Compras Públicas] - Aquisição de 1 (um) Notebook com tela de 15,6\" Full HD; processador com no mínimo 4 núcleos e 8 threads, de modelo lançado a partir de 2024; memória RAM de 8 GB DDR4 ou superior, expansível até 32 GB; armazenamento SSD NVMe de no mínimo 240 GB; Wi-Fi 6; sistema operacional Windows 11 Pro; bateria com autonomia mínima de 8 horas; garantia mínima de 12 (doze) meses, destinado a apoiar as ações de emissão da Carteira CIPTEA através da Emenda Parlamentar nº 0248/2026 oriunda do gabinete do vereador Tércio Tinoco.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "10565000000192-1-000882/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PE",
+  "objeto": "CONTRATAÇÃO DE EMPRESA PARA PRESTAÇÃO DE SERVIÇOS DE ANÁLISE E MONITORAMENTO DE VAGAS ROTATIVAS, COM DISPONIBILIZAÇÃO, INSTALAÇÃO E OPERAÇÃO DE EQUIPAMENTOS DESTINADOS À LEITURA E SINALIZAÇÃO DE PLACAS VEICULARES, INCLUINDO SISTEMA DE GESTÃO EM NUVEM, SUPORTE TÉCNICO, TRANSMISSÃO DE DADOS E RECURSOS NECESSÁRIOS À ADEQUADA EXECUÇÃO DOS SERVIÇOS NO PERÍODO DO CARNAVAL 2027",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "transmissão de dados é meio, objeto é monitoramento de vagas"
+ },
+ {
+  "id": "13112222000148-1-000021/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SE",
+  "objeto": "AQUISIÇÃO DE 05 (CINCO) LABORATÓRIOS EDUCACIONAIS MÓVEIS, COMPOSTOS POR 175 (CENTO E SETENTA E CINCO) CHROMEBOOKS, CARRINHOS PARA ARMAZENAMENTO E RECARGA, SOLUÇÃO INTEGRADA DE CONECTIVIDADE E DEMAIS COMPONENTES E ACESSÓRIOS NECESSÁRIOS AO PLENO FUNCIONAMENTO DOS EQUIPAMENTOS, DESTINADOS AO ATENDIMENTO DAS UNIDADES ESCOLARES DA REDE MUNICIPAL DE ENSINO DE PACATUBA/SE, CONFORME ESPECIFICAÇÕES TÉCNICAS, QUANTITATIVOS E CONDIÇÕES ESTABELECIDOS NESTE TERMO DE REFERÊNCIA.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "13927819000140-1-000114/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "BA",
+  "objeto": "[LICITANET] - CONTRATAÇÃO DE EMPRESA PARA PRESTAÇÃO DE SERVIÇOS ESPECIALIZADOS DE SUPORTE TÉCNICO E REESTRUTURAÇÃO DO CENÁRIO DE PRONTUÁRIOS ELETRÔNICOS DA ATENÇÃO PRIMÁRIA À SAÚDE NO MUNICÍPIO DE LAURO DE FREITAS, CONTEMPLANDO A QUALIFICAÇÃO E O USO AVANÇADO DO PEC/E-SUS APS, A DEFINIÇÃO E IMPLEMENTAÇÃO DE ARQUITETURA DE ARMAZENAMENTO SEGURO EM NUVEM, A IMPLANTAÇÃO DE FERRAMENTAS DE INFORMAÇÃO EM SAÚDE, ANÁLISE E MONITORAMENTO DE DADOS E O APOIO À GESTÃO E ÀS EQUIPES NO USO DESSAS INFORMAÇÕES PARA APRIMORAR PROCESSOS DE TRABALHO E QUALIDADE DOS REGISTROS, VISANDO À MELHORIA DOS INDICADORES MONITORADOS PELO MINISTÉRIO DA SAÚDE E AO FORTALECIMENTO DA GESTÃO DA ATENÇÃO PRIMÁRIA.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "14032786000133-1-000011/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "RJ",
+  "objeto": "[LICITANET] - Contratação de empresa especializada para prestação de serviços continuados de acesso à internet por meio de fibra óptica, incluindo o fornecimento de solução de telefonia IP (VoIP), central virtual, ramais, equipamentos em regime de comodato, instalação, configuração, suporte técnico, manutenção preventiva e corretiva, visando atender às necessidades da Secretaria Municipal do Ambiente e Bem-Estar Animal.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada",
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "18278051000145-1-000285/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE TELECOMUNICAÇÕES, VISANDO AO FORNECIMENTO DE LINK DE ACESSO À INTERNET VIA SATÉLITE DE BAIXA ÓRBITA (LEO), COM FRANQUIA ILIMITADA, PARA ATENDER ÀS DEMANDAS DAS CRECHES DA REDE MUNICIPAL.",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "18657063000180-1-000031/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "PA",
+  "objeto": "Contratação de empresa especializada para prestação continuada de serviços de infraestrutura de Tecnologia da Informação como Serviço — Infrastructure as a Service (IaaS), em ambiente de missão crítica, compreendendo servidores dedicados Bare Metal, conectividade IP dedicada, switches de rede, segurança perimetral por NGFW, licenças e suporte de firewall, gerenciamento técnico 24x7, backup corporativo, monitoramento, operação de NOC e serviço de SOC & SIEM, para atendimento das necessidades da Universidade Federal do Sul e Sudeste do Pará (Unifesspa), conforme condições, quantidades e exigências estabelecidas neste Edital e seus anexos",
+  "classe": "nuvem_datacenter",
+  "classes": [
+   "nuvem_datacenter",
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "duvida": "IaaS com conectividade IP dedicada no pacote"
+ },
+ {
+  "id": "23982047000101-1-000021/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "BA",
+  "objeto": "Contratação de empresa especializada para prestação de serviços de acesso à internet, com fornecimento de link dedicado para videomonitoramento, interligação de câmeras à Central de Controle Operacional - CCO e fornecimento de internet para as dependências da SUMTRAN, incluindo gerenciamento, suporte e assistência técnica.",
+  "classe": "internet_dedicada",
+  "classes": [
+   "internet_dedicada",
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "duvida": "link dedicado também interliga câmeras à central"
+ },
+ {
+  "id": "26981455000129-1-000128/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "AL",
+  "objeto": "Contratação de serviços de manutenção preventiva e corretiva das instalações da rede elétrica; rede de cabeamento estruturado do sistema de redes de computadores, incluindo instalações de novos pontos, bem como da manutenção preventiva e corretiva da subestação e de toda a rede elétrica do prédio da SEFAZ",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "manutenção de rede elétrica e cabeamento estruturado"
+ },
+ {
+  "id": "27167428000180-1-000123/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "ES",
+  "objeto": "Aquisição de 03 três aparelhos navegadores portáteis com tecnologia de posicionamento global por satélite GPS, destinados ao levantamento de campo, aferição de quilometragem e mapeamento técnico das rotas do transporte escolar da rede municipal de ensino.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "aquisição de navegadores GPS"
+ },
+ {
+  "id": "27167451000174-1-000146/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "ES",
+  "objeto": "Contratação de empresa especializada visando o fornecimento de software de comunicação integrado IPBX baseado em plataforma Open Source, com capacidade mínima de 300 (trezentos) ramais IPs, 30 (trinta) troncos SIP, para até 5 Operadoras SIP, serviços de URA (Unidade de Resposta Audível com 10 níveis de atendimento), bilhetagem, tarifação (sem licença de uso), WebRTC (softphone integrado ao navegador de internet), segurança, gravação de ligações para todos os ramais IPs, pesquisa de satisfação, d",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "duvida": "software IPBX com troncos SIP"
+ },
+ {
+  "id": "29138344000143-1-000197/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Concorrência - Eletrônica",
+  "esfera": "M",
+  "uf": "RJ",
+  "objeto": "CONTRATAÇÃO DE EMPRESA DE ENGENHARIA ESPECIALIZADA PARA ELABORAÇÃO DE PROJETO BÁSICO E EXECUTIVO; EXECUÇÃO DE IMPLANTAÇÃO DE RESERVATÓRIOS DE AMORTECIMENTO DE CHEIAS E GALERIAS CELULARES PARA CONTROLE DE CHEIAS NA BACIA DO RIO QUITANDINHA - PETRÓPOLIS/RJ – TERMO DE COMPROMISSO Nº 969073/2024 – MINISTÉRIO DAS CIDADES/CAIXA.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "29172467000109-1-000572/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Presencial",
+  "esfera": "M",
+  "uf": "RJ",
+  "objeto": "Ata de registro de preços para a contratação de empresa para prestação de serviços, com fornecimento de mão de obra e insumos, visando a manutenção, limpeza, desobstrução e inspeção de redes de águas pluviais e mistas do 4º distrito, do Município de Angra dos Reis/RJ.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "29979036000140-1-000166/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "O objeto da presente licitação é a contratação de serviços de telemarketing, compreendendo atendimento telefônico humano e multimeios telefonia, e-mail, chat, chatbot, SMS, web, vídeo, mídias sociais e comunicadores instantâneos, como Whatsapp, Telegram, Facebook, Messenger, entre outros, consulta a banco de dados informatizado, bem como fornecimento e registro de informações ao usuário, incluindo a disponibilização de infraestrutura física e tecnológica, insumos, nas modalidades de serviço receptivo e ativo, a serem executados com regime de dedicação exclusiva de mão de obra.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "telemarketing/central de atendimento multicanal"
+ },
+ {
+  "id": "33206723000109-1-000012/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "TO",
+  "objeto": "Aquisição de Data Center e Infraestrutura de Tecnologia da Informação.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "aquisição de data center (infraestrutura física), não serviço de hospedagem"
+ },
+ {
+  "id": "33733453000186-1-000005/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "N",
+  "uf": "DF",
+  "objeto": "Contratação de empresa(s) especializada(s) para fornecimento, em regime de subscrição (SaaS), de licenças de softwares corporativos com suporte técnico e atualizações, vigência de 12 meses e faturamento mensal, em 2 grupos: Grupo 1 – 15 licenças Microsoft 365 Apps para Pequenos e Médios Negócios e 1 licença Microsoft 365 E5; Grupo 2 – 2 licenças Adobe Creative Cloud Pro. Processo SEI nº 1212.019250.00160/2026-31.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "38299379000155-1-000046/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "RR",
+  "objeto": "Contratação de empresa para locação, instalação e manutenção de sistema de telefonia PABX (híbrido/IP), com fornecimento de infraestrutura, softwares e aparelhos telefônicos para atender ao Ministério Público do Estado de Roraima, na capital e o interior.",
+  "classe": "telefonia_fixa",
+  "classes": [
+   "telefonia_fixa"
+  ],
+  "marcadores": [],
+  "duvida": "locação de PABX com aparelhos"
+ },
+ {
+  "id": "42498600000171-1-003051/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "RJ",
+  "objeto": "Contratação de empresa especializada para provimento de serviço de redes Multi Protocol Label Switching (MPLS) e circuitos de acesso à Internet com LINK DEDICADO, SDWAN, gerenciamento proativo contra falhas e incidentes de segurança cibernética com a utilização de solução de Next Generation Firewall - NGFW nas atividades operacionais, atuando como camada protetiva para o tráfego de dados e informações críticas, nas condições e quantitativos propostos, nas localidades de interesse da Procuradoria Geral do Estado do Rio de Janeiro (PGE/RJ). O atendimento desses serviços deverá ser realizado em conformidade com as condições e especificações constantes no presenteTermo de Referência",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2",
+   "internet_dedicada"
+  ],
+  "marcadores": [],
+  "duvida": "MPLS, link dedicado, SD-WAN e NGFW no mesmo objeto"
+ },
+ {
+  "id": "63762058000192-1-000087/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RO",
+  "objeto": "[LICITANET] - Contratação de empresa especializada para prestação de serviço contínuo de conectividade de dados por meio de solução de internet móvel via satélite, destinada aos veículos oficiais da Administração Pública Municipal de Cacaulândia/RO, compreendendo o fornecimento dos equipamentos necessários à operação da solução, em regime de comodato, bem como instalação, ativação, configuração, suporte técnico, manutenção e substituição dos equipamentos, quando necessária, durante a vigência contratual",
+  "classe": "satelite",
+  "classes": [
+   "satelite"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "68694377000121-1-000011/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "SE",
+  "objeto": "Contratação de empresa especializada na administração, gerenciamento e fornecimento de vale-alimentação e/ou vale-refeição, por meio de cartão eletrônico com chip de segurança, em arranjo de pagamento aberto ou fechado, com ampla rede credenciada, destinada aos colaboradores do CRT-08 lotados em Sergipe e Alagoas, conforme condições e especificações do Edital e do Termo de Referência.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "76017458000115-1-000054/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "Contratação de 10 (dez) licenças anuais do pacote Adobe Creative Cloud – Plano All Apps (modalidade corporativa/governamental) ou equivalente, com gerenciamento centralizado, atualizações incluídas e suporte técnico, destinadas ao uso institucional da Prefeitura de Paranaguá.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "78009149000129-1-000023/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Presencial",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "Contratação de serviços de máquina Minicarregadeira por hora trabalhada, para execução de serviços de movimentação de terra, escavação, remoção de materiais, limpeza e demais atividades necessárias à manutenção das instalações e redes de abastecimento de água e esgotamento sanitário do Serviço Autônomo de Água e Esgoto de Alvorada do Sul – PR.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "82575812000120-1-000496/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "REGISTRO DE PREÇO - Contratação de empresa especializada para prestação de serviços de hidrojato combinado com sistema de sucção a vácuo, destinados à desobstrução, limpeza e manutenção preventiva e corretiva de redes de drenagem de águas pluviais, redes de esgoto, fossas sépticas, filtros anaeróbios, sumidouros, caixas de gordura e estruturas correlatas pertencentes ao Município de Porto Belo/SC, conforme condições, quantidades e especificações estabelecidas neste Termo de Referência",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "83102558000105-1-000079/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "[Portal de Compras Públicas] - \"CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA A IMPLANTAÇÃO E OPERAÇÃO DE SISTEMA INFORMATIZADO DESTINADO À ADMINISTRAÇÃO E AO GERENCIAMENTO DO BENEFÍCIO VALE-UNIFORME ESCOLAR, INCLUINDO A DISPONIBILIZAÇÃO E O GERENCIAMENTO DE CARTÕES ELETRÔNICOS PERSONALIZADOS, COM CHIP E/OU TARJA MAGNÉTICA E TECNOLOGIA DE PAGAMENTO POR APROXIMAÇÃO, PARA UTILIZAÇÃO NA AQUISIÇÃO DE UNIFORMES ESCOLARES PELOS ESTUDANTES DA REDE MUNICIPAL DE ENSINO DO MUNICÍPIO DE IRINEÓPOLIS/SC\"",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "83551549000100-1-000100/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇO DE COMUNICAÇÃO DE DADOS POR MEIO DE ENLACE DEDICADO PONTO A PONTO, EM FIBRA ÓPTICA, COM VELOCIDADE DE 200 MBPS SIMÉTRICOS, INTERLIGANDO A SEDE DA CÂMARA DE VEREADORES DE BALNEÁRIO CAMBORIÚ AO ABRIGO TÉCNICO LOCALIZADO NO CRISTO LUZ, DESTINADO AO TRANSPORTE DOS SI-NAIS DE ÁUDIO E VÍDEO DA RÁDIO CÂMARA FM E DA TV CÂMARA DIGITAL, PELO PERÍODO DE 12 (DOZE) MESES, INCLUINDO INSTALAÇÃO, ATIVAÇÃO, EQUIPAMENTOS, MANUTENÇÃO E SUPORTE TÉCNICO, CONFORME AS CONDIÇÕES E ESPECIFICAÇÕES DESTE AVISO DE CONTRATAÇÃO DIRETA.",
+  "classe": "transporte_l2",
+  "classes": [
+   "transporte_l2"
+  ],
+  "marcadores": [],
+  "duvida": "enlace ponto a ponto para levar sinal de rádio e TV legislativas"
+ },
+ {
+  "id": "91551762000131-1-000254/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RS",
+  "objeto": "[Portal de Compras Públicas] - Contratação de Empresa para Administrar o fornecimento, gerenciamento, controle e aquisição de combustível, através de utilização de Cartão Magnético ou com chip, para garantir a operacionalização da frota municipal. A cotação deve ser pela taxa de administração do serviço, sendo o valor máximo admissível para esta licitação de 0% (zero por cento), sendo admitida taxas negativas. LANÇAR NO SITE - CORRESPONDENTE A TAXA 100,00 - 0 (ZERO) 99,00 - 1% (NEGATIVO) 98,00 - 2% (NEGATIVO) 97,00 - 3% (NEGATIVO) 96,00 - 4% (NEGATIVO) 95,00 - 5% (NEGATIVO)",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "92854876000113-1-000094/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "RS",
+  "objeto": "Contratação de empresa especializada na prestação de serviços de locação de 40 (quarenta) climatizadores evaporativos (ventilador umidificador) com pedestal-reservatório, sendo 30(trinta) para o lonão do almoço e 10 (dez) para a estrutura de palestra montada na área de campo, incluindo transporte, instalação, cabeamento elétrico, abastecimento de água durante o evento, operação e retirada, destinados ao Dia de Campo Estadual do Instituto Rio Grandense do Arroz – IRGA 2027, a ser realizado em 28/01/2027, na Estação Experimental do Arroz, em Cachoeirinha/RS, conforme quantidades e especificações constantes deste Termo de Referência",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "95995247000100-1-000201/2026",
+  "estrato": "previsto_telecom",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇO CONTINUADO DE PROVIMENTO DE INTERNET VIA FIBRA ÓPTICA (PROVEDOR DE INTERNET), INCLUINDO INSTALAÇÃO, MANUTENÇÃO E FORNECIMENTO DOS EQUIPAMENTOS QUANDO NECESSÁRIOS (MODEMS/ÔNUS/ROTEADORES) NA FORMA DE COMODATO, PARA ATENDER ÀS UNIDADES ADMINISTRATIVAS DA PREFEITURA DE ARVOREDO/SC. CONFORME EDITAL, ESTUDO TÉCNICO PRELIMINAR, TERMO DE REFERENCIAS E DEMAIS ANEXOS.",
+  "classe": "internet_nao_especificada",
+  "classes": [
+   "internet_nao_especificada"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394494000136-1-001416/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "Aquisição de equipamentos destinados à modernização e ao aprimoramento da infraestrutura de videomonitoramento da Superintendência Regional da Polícia Federal no Distrito Federal – SR/PF/DF",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394494000136-1-001463/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "AL",
+  "objeto": "Contratação de serviços de engenharia de FORNECIMENTO E INSTALAÇÃO DE ESQUADRIAS EM VIDRO TEMPERADO E DE COMUNICAÇÃO VISUAL INSTITUCIONAL NO EDIFÍCIO DA SR/PF/AL, conforme condições e exigências estabelecidas no Aviso e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394494013629-1-000001/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "Aquisição de Suporte Vertical para TV .",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394502000144-1-018169/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "PA",
+  "objeto": "Aquisição de 01 (um) barco a remo, classe Double Skiff (2x), em fibra de carbono, destinado às atividades de ensino, adestramento físico, prática desportiva e instrução marinheira do CIABA, em remessa única, não abrangendo o fornecimento dos remos, conforme especificações do Termo de Referência nº 82/2026.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00394544000185-1-001700/2026",
+  "estrato": "vizinho",
+  "modalidade": "Concorrência - Presencial",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "Serviços de promoção prestados por agências de marketing promocional e live marketing. Contratação de serviços de comunicação institucional de live marketing (CATSER 892), a serem prestados por 4 (quatro) empresas, ao Ministério da Saúde, conforme condições e exigências estabelecidas no Termo de refeência.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00508903000188-1-002350/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "PI",
+  "objeto": "Contratação de empresa especializada para manutenção preventiva e corretiva do Módulo Gerador - marca Leon Heimer, sendo 01 (um) motor da marca VOLVOPENTA, modelo TAD1630GE acoplado a gerador de 300 KVA, constituído de grupo diesel elétrico trifásico, tensão de funcionamento 380/220v, fator de potência 0,9 - tensão trifásico até 500v, 60 hertz, 1.800 RPM, automatizado para uso abrigado, além de suporte técnico se necessário, durante o período de garantia dos serviço, com a inclusão de todos os encargos sociais e tributos, bem como de todas e quaisquer despesas, sejam estas diretas ou indiretas. Os serviços serão executados nas instalações físicas da Seção Judiciária do Piauí: Avenida Miguel Rosa, 7315, Redenção, Teresina-PI, CEP 64002-850., nos termos da tabela abaixo, conforme condições, quantidades e exigências estabelecidas neste instrumento e Termo de Referência.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00530352000159-1-000348/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "Contratação de pessoa jurídica para aquisição de licença anual da extensão rocketsend.io WA Sender, destinada ao aprimoramento da comunicação institucional da Coordenação de Pós-Graduação.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "00531954000120-1-000122/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "Aquisição de equipamentos de segurança institucional destinados à Coordenadoria de Policiamento Judicial – COPOL do Tribunal de Justiça do Distrito Federal e dos Territórios – TJDFT, compreendendo fones de ouvido operacionais, sprays de pimenta (OC), rádios portáteis digitais padrão DMR, algemas de pulso, porta-algemas e bastões antidistúrbios, nos termos do edital e dos seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "aquisição de rádios portáteis DMR (equipamento)"
+ },
+ {
+  "id": "01067479000146-1-000193/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "GO",
+  "objeto": "PE 091/2026 - Republicação - Contratação de empresa especializada para implementação de solução tecnológica integrada (geoportal/portal de governança municipal), destinada à aquisição, integração, processamento, correlação, análise e visualização geoespacial de dados, com vistas à geração contínua de indicadores, relatórios digitais estruturados e alertas operacionais, para suporte à tomada de decisão e à governança da gestão municipal de Anápolis.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01578070000194-1-000018/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "Aquisição de solução audiovisual integrada para modernização do sistema de captação, controle e transmissão de vídeo das sessões plenárias e demais eventos institucionais da Câmara Municipal de Contenda/PR, compreendendo o fornecimento de 03 (três) câmeras de vídeo profissionais PTZ (Pan-Tilt-Zoom), 01 (uma) mesa controladora profissional com joystick e a prestação dos serviços de instalação, configuração, integração, testes operacionais, orientação aos usuários e suporte técnico inicial.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01612888000186-1-000075/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "AQUISIÇÃO DE 1.159 (UM MIL, CENTO E CINQUENTA E NOVE) KITS DE MATERIAIS ESCOLARES E PEDAGÓGICOS, DEVIDAMENTE MONTADOS E ACONDICIONADOS EM MOCHILAS, PARA ATENDER Á DEMANDA DOS ALUNOS REGULARMENTE MATRICULADOS NA REDE MUNICIPAL DE ENSINO.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01622882000190-1-000041/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RN",
+  "objeto": "Contratação de empresa especializada na prestação de serviços de tecnologia da informação, visando à disponibilização de solução integrada de sistemas de gestão pública municipal (ERP), em ambiente web (SaaS), contemplando: Licenciamento de uso mensal da solução; Implantação, configuração e parametrização; Conversão e migração de dados dos sistemas legados; Treinamento de usuários; Suporte técnico especializado; Manutenção corretiva, evolutiva e legal; Hospedagem, gerenciamento e segurança da informação em datacenter (nuvem); Integração entre módulos e com sistemas externos; Atualizações tecnológicas e legais contínuas",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "01674973000179-1-000039/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "AC",
+  "objeto": "Registro de Preços para Futura e Eventual Contratação de Empresa especializada em Tecnologia da Informação plataforma única de Gestão Pública com Módulos web, suporte técnico e manutenção, incluindo a implantação, a migração de dados, a custodia, a parametrização e treinamento, para atender a demanda da Prefeitura Municipal de Tarauacá",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "03434792000109-1-000108/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "MS",
+  "objeto": "Aquisição de gêneros alimentícios da Agricultura Familiar e do Empreendedor Familiar Rural destinado ao atendimento do Programa Nacional de Alimentação Escolar (PNAE), destinados ao preparo da merenda escolar nas instituições da Rede Municipal de Ensino, para o ano letivo de 2026/2027, que irá atender as necessidades da Secretaria Municipal de Educação",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "03788239000166-1-000275/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MT",
+  "objeto": "[LICITANET] - CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE LICENCIAMENTO DE USO DE SISTEMA DIGITAL DE GESTÃO DA ASSISTÊNCIA SOCIAL E HABITAÇÃO, SISTEMATIZADO EM AMBIENTE 100% WEB, COM HOSPEDAGEM DE DADOS EM DATA CENTER (NUVEM), COMPREENDENDO IMPLANTAÇÃO, MIGRAÇÃO DE DADOS, TREINAMENTO DE USUÁRIOS, SUPORTE TÉCNICO, MANUTENÇÃO E ATUALIZAÇÃO TECNOLÓGICA",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "SaaS com hospedagem em data center"
+ },
+ {
+  "id": "04092672000125-1-000534/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RO",
+  "objeto": "Aquisição de materiais/equipamentos médico-hospitalares, mobiliários e bens duráveis, destinados às unidades da rede municipal de atenção especializada de Ji- Paraná/RO, sob gestão do Fundo Municipal de Saúde, com o objetivo de manter e ampliar a capacidade de atendimento às demandas assistenciais do Sistema Único de Saúde, conforme condições, quantidades e exigências estabelecidas no Edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04092672000125-1-000803/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "RO",
+  "objeto": "Aquisição de agendas permanentes personalizadas destinadas ao planejamento, à organização e ao registro das atividades profissionais dos servidores da Secretaria Municipal de Educação e das unidades escolares da Rede Municipal de Ensino de Ji-Paraná/RO.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04302189000128-1-000024/2026",
+  "estrato": "vizinho",
+  "modalidade": "Leilão - Eletrônico",
+  "esfera": "E",
+  "uf": "AL",
+  "objeto": "3.1.O presente leilão tem por objeto a alienação dos veículos descritos e caracterizados no Anexo I deste Edital, que serão vendidos NO ESTADO DE CONSERVAÇÃO EM QUE SE ENCONTRAM e SEM GARANTIA, reservando-se ao DETRAN/AL o direito de liberá-los, ou não, a quem maior lance oferecer, bem como retirá-los, desdobrá-los ou reuni-los em lotes, de acordo com o seu critério ou necessidade, por intermédio do Leiloeiro. 3.2.A alienação de VEÍCULOS CONSERVADOS de bens automotores removidos, apreendidos e retirados de circulação decorrentes de medida administrativa prevista no Código Brasileiro de Trânsito, os quais se encontram, por mais de 60 (sessenta) dias, nos pátios vinculados ao Órgão, situados nas cidades de Maceió e Arapiraca, conforme relação descrita no Anexo I. 3.3.Os lotes a serem apregoados estão classificados, em conformidade com o art. 28 da Resolução CONTRAN no 1025/26. 3.4.Os veículos listados abaixo poderão ser verificados através do site www.leiloesfreire.com.br., as fotos divulgadas são meramente ilustrativas, não servindo de parâmetro para demonstrar o estado de conservação dos bens ou influenciar na decisão de oferta de lances para arrematação dos bens. 3.5.O interessado declara ter pleno conhecimento do presente Edital, SENDO DE SUA RESPONSABILIDADE O CONHECIMENTO PRÉVIO DAS CONDIÇÕESDOS LOTES, isentando o DETRAN/AL e o Leiloeiro Oficial por eventuais vícios existentes no bem adquirido. 3.6.Todos os lotes poderão apresentar falta de peças e componentes, ferrugem e corrosão, inclusive na numeração de chassis, eventualmente necessitando sua remarcação, sem que seja devido qualquer pagamento adicional e/ou reembolso do valor pago, ou ainda motivo de cancelamento do lote arrematado, uma vez que é de responsabilidade do interessado a vistoria prévia dos bens. 3.7.Os veículos conservados encontram-se à disposição nos cinco dias úteis que antecedem a data de fechamento do leilão, das 09:00 às 12:00 e das 14:00 às 17:00, nos pátios onde se encontram acautelados, conforme tabela abaixo: CIDADES ENDEREÇO MACEIÓ Rua José Hailton dos Santos, Quadra 02, lote 14, s/n°, Cidade Universitária. ARAPIRACA Rua Suzete Gonzaga de Lima (Atual Av. Asa Branca), Quadra 164, Bairro Guaribas. 3.8.A visitação somente poderá ser realizada com o acompanhamento de funcionário devidamente credenciado para tal fim e os visitantes deverão seguir as normas de segurança impostas pelo depósito, visando à segurança física do visitante e dos bens a serem visitados. 3.9.Os lotes deverão ser examinados pelos interessados e, se for o caso, por técnicos de sua confiança, apenas nos dias e horários estipulados para a visitação. 3.10. É permitida, exclusivamente, a avaliação visual dos lotes no local onde os bens estarão expostos, sendo vedados quaisquer outros procedimentos, como manuseio, experimentação e retirada de peça. 3.11. Nos dias de visitação dos lotes, será realizado um cadastro prévio dos interessados pela empresa de pátio, registrando a data e horário da visitação e o interessado deverá apresentar documento de identificação com foto, contendo RG e CPF, bem como deverá assinar um Termo de Responsabilidade se comprometendo a não utilizar fotos ou dados para finalidades escusas, sendo proibida a divulgação, sob pena de responder cível e criminalmente 3.12. A demora decorrente de outro órgão na desvinculação/retirada de quaisquer ônus sobre o veículo não enseja motivo para cancelamento da arrematação. 3.13. A baixa de veículos de outros Estados encontra-se sob a responsabilidade do DETRAN do respectivo Estado, desta forma, o DETRAN/AL exime-se de qualquer responsabilidade sobre a demora do cumprimento da solicitação efetuada pela Comissão de Leilão. 3.14. Quando o registro do veículo arrematado pertencer à base de outro Estado, o prazo para desvinculação dos débitos, a fim de torná-lo livre e desembaraçado para o arrematante, poderá ser estendido, sem qualquer prejuízo ao DETRAN/AL ou direito de indenização para o arrematante.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "04532057000192-1-000011/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "AM",
+  "objeto": "Contratação de empresa para a organização integral da Feira Art's e Sabores da Floresta, a realizar-se nos dias 11, 12 e 13 de dezembro de 2026, na Praça da Matriz de Santo Antônio do Içá, AM, compreendendo a produção executiva, a cobertura fotográfica e audiovisual, a comunicação visual, o catálogo impresso, a divulgação, o transporte fluvial e de carga e a alimentação dos agentes de comunidades, e o custeio da participação de 45 agentes culturais .",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "06553937000170-1-000102/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PI",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA EM SERVIÇOS TÉCNICOS DE ENGENHARIA PARA A REALIZAÇÃO DE LEVANTAMENTO TOPOGRÁFICO, SONDAGEM DO TERRENO, ESTUDO E DEFINIÇÃO DA SOLUÇÃO DE FUNDAÇÃO, ELABORAÇÃO DO PROJETO DE TERRAPLANAGEM, REVISÃO E COMPATIBILIZAÇÃO DO PROJETO BÁSICO E ELABORAÇÃO DAS PLANILHAS ORÇAMENTÁRIAS NECESSÁRIAS À IMPLANTAÇÃO DO EMPREENDIMENTO “ESTRUTURAÇÃO DA REDE DE SERVIÇOS DO SISTEMA ÚNICO DE ASSISTÊNCIA SOCIAL – SUAS: CONSTRUÇÃO DO CENTRO DE REFERÊNCIA ESPECIALIZADO DE ASSISTÊNCIA SOCIAL – CREAS”, OBJETO DA PROPOSTA Nº 030616/2026, NO MUNICÍPIO DE OEIRAS/PI",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "06554869000164-1-000140/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "PI",
+  "objeto": "CONTRATAÇÃO DE EMPRESA OU ENTIDADE HABILITADA À DISPONIBILIZAÇÃO DE CRÉDITOS DE ENERGIA ELÉTRICA PROVENIENTES DE USINAS DE MICROGERAÇÃO OU MINIGERAÇÃO DISTRIBUÍDA DE FONTE SOLAR FOTOVOLTAICA, REGULARIZADA(S) JUNTO À ANEEL E CONECTADA(S) À REDE DA DISTRIBUIDORA LOCAL (EQUATORIAL PIAUÍ), COMPREENDENDO A OPERAÇÃO, MANUTENÇÃO E GESTÃO DOS ATIVOS DE GERAÇÃO, COM O OBJETIVO DE FORNECER CRÉDITOS DE ENERGIA ELÉTRICA COMPENSÁVEIS NAS UNIDADES CONSUMIDORAS DA PREFEITURA MUNICIPAL DE TERESINA.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "06621791000153-1-000021/2026",
+  "estrato": "vizinho",
+  "modalidade": "Concorrência - Presencial",
+  "esfera": "M",
+  "uf": "CE",
+  "objeto": "CONTRATAÇÃO DE UMA EMPRESA PRODUTORA DE ÁUDIO E VÍDEO PARA PRESTAÇÃO DE SERVIÇOS VISANDO OPERAR E MANTER A RÁDIO FORTALEZA FM, TV CÂMARA FORTALEZA E AGÊNCIA DE NOTÍCIAS, INTEGRANTES DO SISTEMA DE COMUNICAÇÃO DA CÂMARA MUNICIPAL DE FORTALEZA.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "produtora para operar rádio FM e TV legislativa: produção de conteúdo de radiodifusão, não serviço de telecom"
+ },
+ {
+  "id": "07954480000179-1-026414/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "CE",
+  "objeto": "Prestação dos serviços de gerenciamento do fornecimento de combustíveis destinados à frota de veículos do METROFOR, mediante uso de sistema informatizado e rede credenciada de postos, por meio de cartão eletrônico ou tecnologia equivalente, nas condições estabelecidas neste edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "07954480000179-1-026814/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "CE",
+  "objeto": "Prestação dos serviços de Solução de Banco de Dados, incluindo hardware e software, proteção dos dados, serviços de instalação e ativação, Universal Credits, consultoria técnica especializada por demanda pelo período de 60 (sessenta) meses e treinamento de equipe, nas condições estabelecidas neste edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "07954605000160-1-000752/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "CE",
+  "objeto": "EXECUÇÃO DE SERVIÇOS DE PODA DE ÁRVORES, COM VISTAS À DESOBSTRUÇÃO DO SISTEMA DE ILUMINAÇÃO PÚBLICA E DA REDE SEMAFÓRICA",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "07963861000114-1-000085/2026",
+  "estrato": "vizinho",
+  "modalidade": "Chamada pública",
+  "esfera": "M",
+  "uf": "CE",
+  "objeto": "AQUISIÇÃO DE GÊNEROS ALIMENTÍCIOS ORIUNDOS DA AGRICULTURA FAMILIAR, DESTINADOS À COMPOSIÇÃO DA ALIMENTAÇÃO ESCOLAR DOS ESTUDANTES DA REDE MUNICIPAL DE ENSINO DE PACATUBA/CE, NO ÂMBITO DO PROGRAMA NACIONAL DE ALIMENTAÇÃO ESCOLAR-PNAE",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "08148421000176-1-000183/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RN",
+  "objeto": "Aquisição de 01 (um) veículo novo, zero quilômetro, do tipo van com acessibilidade, destinado ao transporte de usuários e ao apoio operacional dos Centros de Referência de Assistência Social – CRAS, do Centro de Referência Especializado de Assistência Social – CREAS e das demais unidades da rede socioassistencial do Município de Pau dos Ferros/RN, visando ao fortalecimento da estrutura operacional do Sistema Único de Assistência Social – SUAS.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "08241754000145-1-000310/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "RN",
+  "objeto": "PRÓTESE ENDOESQUELÉTICA, COM ESTRUTURA TUBULAR EM TITÂNIO, PARA AMPUTAÇÃO TRANSTIBIAL, ENCAIXE LAMINADO EM FIBRA DE CARBONO, COM VÁLVULA DE EXPULSÃO UNIDIRECIONAL, JOELHEIRA DE VEDAÇÃO EM COPOLÍMERO, LINER EM POLIURETANO, PÉ EM FIBRA DE CARBONO COM FORMATO TRIANGULAR E CAPA COSMÉTICA EM BORRACHA",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "09420282000150-1-000021/2026",
+  "estrato": "vizinho",
+  "modalidade": "Concurso",
+  "esfera": "F",
+  "uf": "CE",
+  "objeto": "Seleção e premiação de trabalhos jornalísticos, culturais e artisticos que contribuam para a valorização do mercado imobiliário e a atuação dos corretores de imóveis com os temas: a importância do profissional corretor de imóveis na segurança das transações imobiliárias para realizar o sonho dos brasileiros; a tecnologia que facilita o trabalho dos profissionais do mercado imobiliário; e o CRECI Ceará em defesa da sociedade, a fim de realizar o I Prêmio Colibri Cearense de Comunicação.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "10404184000109-1-000720/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PE",
+  "objeto": "AQUISICAO DE INSUMOS ODONTOLOGICOS por meio de Dispensa Eletronica de Licitacao com fundamento no art. 75 inc. II da Lei Federal n 14.133 2021 visando atender as necessidades da Rede municipal de Saude Bucal da Secretaria de Saude do Municipio de Olinda conforme as condicoes especificacoes quantidades e exigencias contidas no Termo de Referencia. As especificacoes e os quantitativos do objeto desta dispensa estao descritos conforme quadro em Anexo I.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "10491693000116-1-000026/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "Contratação de Rede estruturada Topológica em estrela: Norma EIA/TIA 568-A, Horizontal Cabling - Sistema Secundário com Estrutura de Rede com todo material incluído e mão de obra considerada.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "cabeamento estruturado"
+ },
+ {
+  "id": "10565000000192-1-000920/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PE",
+  "objeto": "CONTRATAÇÃO DE ASSINATURA ANUAL DO CANVA ENTERPRISE, POR USUÁRIO, DESTINADA À CRIAÇÃO, EDIÇÃO, COLABORAÇÃO E PRODUÇÃO DE MATERIAIS DE COMUNICAÇÃO INSTITUCIONAL, BEM COMO DE CONTEÚDOS E MATERIAIS PARA OS TREINAMENTOS E AÇÕES DE DESENVOLVIMENTO PROMOVIDOS PELA GERÊNCIA DE SELEÇÃO, DESEMPENHO E DESENVOLVIMENTO.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "10572048000209-1-000615/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "PE",
+  "objeto": "530407000232026000749 Materiais de Hemodinâmica - AQUISIÇÃO EMERGENCIAL - CATETER PARA HEMODIALISE - DUPLO LUMEN, LONGA PERMANENCIA,14,5FR X 55,00CM, ADULTO, RADIOPACO,COM 02 DILATADORES, 01 AGULHA 18",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "11022597001325-1-000492/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "PE",
+  "objeto": "0040609399.000010/2026-13 SWITCH OLT (OPTICAL LINE TERMINAL) PARA REDES GPON/XGS-PON",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "aquisição de OLT GPON (equipamento)"
+ },
+ {
+  "id": "11034741000100-1-000018/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "PE",
+  "objeto": "Aquisição de Mobiliário e equipamentos, destinados às Escolas da Rede Municipal de Ensino de Calçado, conforme Convênio nº 90/2026, firmado com Secretária de Educação do Estado de Pernambuco, conforme especificações constantes no termo de referência",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "11222421000183-1-000021/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "[Portal de Compras Públicas] - Aquisição de uniforme escolar para atender as necessidades das Unidades de Ensino, da Rede Municipal de Ensino de Balneário Arroio do Silva, obedecendo as especificações mínimas constantes no termo de referência do anexo I do edital.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "11320964000133-1-000051/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "GO",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE TELERRADIOLOGIA, COMPREENDENDO A LEITURA, INTERPRETAÇÃO E EMISSÃO DE LAUDOS RADIOLÓGICOS OFICIAIS A DISTÂNCIA EM REGIME DE PLANTÃO DE 24 (VINTE E QUATRO) HORAS, SOB DEMANDA PARA ATENDER AS NECESSIDADES DA SECRETARIA MUNICIPAL SAÚDE E SANEAMENTO DE HIDROLÂNDIA-GO",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "telerradiologia (serviço médico a distância)"
+ },
+ {
+  "id": "13096029000160-1-000037/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SE",
+  "objeto": "[LICITANET] - REGISTRO DE PREÇO PARA AQUISIÇÃO DE KITS ESCOLARES DESTINADOS A ATENDER AS NECESSIDADES DOS ALUNOS DA REDE MUNICIPAL DE ENSINO DE CRISTINÁPOLIS - SE",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "13858303000191-1-000010/2026",
+  "estrato": "vizinho",
+  "modalidade": "Chamada pública",
+  "esfera": "M",
+  "uf": "BA",
+  "objeto": "O presente Chamamento Público tem como objeto o cadastramento de agricultores familiares e empreendedores familiar rural ou suas organizações para Aquisição de Gêneros Alimentícios destinados à alimentação escolar dos alunos da Rede Pública Municipal de Ensino de IGUAÍ.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "15023914000145-1-000067/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MT",
+  "objeto": "[LICITANET] - Registro de Preços para futura e eventual aquisição de filmes radiográficos e acessórios para sistema de radiologia computadorizada (CR), destinados ao atendimento das demandas da Secretaria Municipal de Saúde de Araputanga/MT.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "16886608000103-1-000020/2024",
+  "estrato": "vizinho",
+  "modalidade": "Credenciamento",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "CREDENCIAMENTO DE SERVIÇOS MÉDICOS ESPECIALIZADOS NAS ÁREAS: MÉDICO CIRURGIÃO GERAL, RADIOLOGIA E ULTRASSONOGRAFIA, PEDIATRIA, PSIQUIATRIA, GINECOLOGIA E OBSTETRÍCIA, CARDIOLOGIA (SEDE), CARDIOLOGIA (GRANJAS DO NORTE E VARGEM DO SETÚBAL), ORTOPEDIA, UROLOGISTA E OFTALMOLOGISTA OBJETIVANDO ATENDER AS DEMANDAS E NECESSIDADES DA SECRETARIA MUNICIPAL DE SAÚDE. ESSES ATENDIMENTOS EVENTUAIS PARA ATENDIMENTO DE DEMANDAS REPRIMIDAS EM ALGUMAS ESPECIALIDADES, VISANDO MELHORAR A QUALIDADE E EFICIÊNCIA DO ATENDIMENTO À POPULAÇÃO DEPENDENTE DO SUS.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "16958425000148-1-000499/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "AC",
+  "objeto": "Constitui objeto da presente contratação o registro de preços para futura e eventual contratação de empresa especializada para fornecimento de solução integrada de videomonitoramento inteligente, destinada à Secretaria de Estado de Planejamento – SEPLAN, contemplando o fornecimento de equipamentos em regime de comodato, softwares, licenças, infraestrutura, instalação, configuração, integração, treinamento, suporte técnico, assistência técnica e manutenção preventiva e corretiva",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "videomonitoramento com equipamentos em comodato"
+ },
+ {
+  "id": "17005653000166-1-000007/2024",
+  "estrato": "vizinho",
+  "modalidade": "Credenciamento",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "contratação de serviço de restaurante, hospedagens e lanchonetes no município de belo oriente, para fornecimento de alimentação, hospedagem e lanches para atender eventos a serem realizados pelo municipio (cantores, seguranças-brigadistas-policia-equipe organizadora) bem como as assessorias contratadas do município/MG.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "18138175000125-1-000008/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Presencial",
+  "esfera": "M",
+  "uf": "TO",
+  "objeto": "CONTATAÇÃO DE EMPRESA ESPECIALIZADA PARA FORNECIMENTO DE DISPOSITIVOS ELETRÔNICOS, SERVIÇOS TÉCNICOS E LICENÇAS DE AQUISIÇÃO PERPÉTUA DE SISTEMAS INFORMATIZADOS PARA IMPLANTAÇÃO DE PLATAFORMA DE GERENCIAMENTO INTEGRADO DE DADOS ATRAVÉS DE RECONHECIMENTO FACIAL PARA ATENDER AS UNIDADES EDUCACIONAIS LIGADAS AO FUNDO MUNICIPAL DE EDUCAÇÃO DE CRISTALÂNDIA - TO.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "18715490000178-1-000150/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "Abertura de Licitação visando a contratação de empresa especializada na prestação de serviços de análises clinicas, em atendimento a demanda da Rede Municipal de Saúde pelo período de 12 meses.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "19724762000169-1-000029/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "GO",
+  "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA SERVIÇOS CONTÍNUOS DE LOCAÇÃO DE SOFTWARE INTEGRADO DE SISTEMAS PARA GESTÃO PÚBLICA, COM MÓDULOS INTEGRADOS, CONFORME DISCRIMINADO NO ETP E TERMO DE REFERÊNCIA, INCLUSO A PRESTAÇÃO DOS SERVIÇOS DE INSTALAÇÃO, IMPLANTAÇÃO, MIGRAÇÃO DE DADOS, CUSTOMIZAÇÃO, TREINAMENTO DE USUÁRIOS, MANUTENÇÃO E SUPORTE TÉCNICO DE SOFTWARES DE GESTÃO MUNICIPAL, CONFORME QUANTITATIVO E DEMAIS ESPECIFICAÇÕES TÉCNICAS CONTIDAS NO TERMO DE REFERÊNCIA.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "19738706000183-1-000026/2023",
+  "estrato": "vizinho",
+  "modalidade": "Credenciamento",
+  "esfera": "N",
+  "uf": "MG",
+  "objeto": "Contratação de veículos de comunicação de circulação Regional que sejam veiculados nos Municípios consorciados ao CIMVALPI, nas versões WEB, impressa e rádio tradicional ou versão web para realização de comunicação pública do CIMVALPI.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "compra de espaço em veículos de comunicação (mídia)"
+ },
+ {
+  "id": "19875046000182-1-000086/2024",
+  "estrato": "vizinho",
+  "modalidade": "Credenciamento",
+  "esfera": "M",
+  "uf": "MG",
+  "objeto": "Credenciamento para contratação de pessoa jurídica (entidades privadas, filantrópicas, com ou sem fins lucrativos), para executar serviços especializados de reabilitação em deficiência intelectual (SERDI TIPO I), da rede de cuidados à pessoas com deficiência do SUS/MG e a adesão ao Programa de Intervenção Precoce Avançado (PIPA), em atendimento à Secretaria de Governança da Saúde, tendo como fonte de receita, Transferências Fundo a Fundo de Recursos do SUS Provenientes do Governo Estadual.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "21310708000119-1-000020/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "PI",
+  "objeto": "Contratação de empresa especializada para prestação de serviços de administração e gerenciamento da frota de veículos com abastecimento de combustível, manutenção preventiva, corretiva, fornecimento de peças, lavagem e serviços veiculares em geral, por meio da implantação e operação de sistema informatizado e integrado, em rede de serviço credenciada",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "31846892000170-1-000107/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "RJ",
+  "objeto": "Aquisição de pilhas alcalinas de longa duração, do Tipo AA não recarregáveis para utilização em câmeras Trap destinadas ao monitoramento de animais silvestres da Área de Proteção Ambiental (APA) de Penedo – Itatiaia/RJ, visando atender as necessidades da Secretaria Municipal de Meio Ambiente.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "34023077000107-1-000108/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "F",
+  "uf": "RJ",
+  "objeto": "Aquisição de material (Pasta porta-diploma) para atender às necessidades do Cerimonial da Coordenadoria de Comunicação Social.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "34028316000103-1-000146/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "F",
+  "uf": "DF",
+  "objeto": "LICITAÇÃO CORREIOS Nº 26000282/2026 - SE/RJ - Execução da obra para Implantação de Sistemas Fotovoltaicos de Geração de Energia Elétrica conectado à Rede (SFVCR) no Complexo de Nova Iguaçu/RJ, manutenção da cobertura, modernização da subestação de energia elétrica, incluindo elaboração dos projetos executivos, na forma de execução indireta, no regime de contratação semi integrada. IMPORTANTE: ao registrar as propostas, atentar para o item 6.9 e seus subitens. A Licitação será realizada pela CPL/MG. (REGISTRAR VALOR TOTAL DO LOTE - SUGERIMOS MINUCIOSA LEITURA DO EDITAL E SEUS ANEXOS).",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "34870576000121-1-000070/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "AP",
+  "objeto": "Registro de preços para aquisição de soluções de segurança da informação incluindo firewalls, soluções de gerenciamento, controle de acesso, acessórios necessários e serviços de sustentação e suporte",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "37584276000174-1-000010/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "N",
+  "uf": "PR",
+  "objeto": "Aquisição de vestuário padronizado de uso escolar, meias escolares e calçados padronizados, destinados ao atendimento dos alunos das redes públicas de ensino dos municípios consorciados ao CIEDEPAR, observando critérios de qualidade, durabilidade, conforto, segurança e adequação ao uso contínuo em ambiente educacional, visando atender às necessidades desta instituição e dos municípios consorciados",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "41522301000162-1-000038/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "PI",
+  "objeto": "[Portal de Compras Públicas] - Contratação de empresa especializada para prestação de serviços de comunicação institucional e assessoria de imprensa, compreendendo a produção e divulgação de conteúdos informativos, cobertura jornalística, fotográfica e audiovisual de ações, programas e eventos oficiais, visando à divulgação das ações de interesse público da Prefeitura Municipal de Lagoa do Barro do Piauí",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "42498600000171-1-005080/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "E",
+  "uf": "RJ",
+  "objeto": "AQUISIÇÃO DE INSUMO DE RADIOLOGIA (CONTRASTE ENDOVENOSO NÃO IÔNICO)",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "45353315000150-1-000092/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "SP",
+  "objeto": "[LICITANET] - CONTRATAÇÃO DE EMPRESA PARA O FORNECIMENTO DE CADEIRA DE RODAS SOB MEDIDA, DESTINADA AO ATENDIMENTO DE PACIENTE DA REDE MUNICIPAL DE SAÚDE, PARA ATENDIMENTO DAS NECESSIDADES DO DEPARTAMENTO MUNICIPAL DE SAÚDE.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "46522983000127-1-000263/2026",
+  "estrato": "vizinho",
+  "modalidade": "Concorrência - Presencial",
+  "esfera": "M",
+  "uf": "SP",
+  "objeto": "Contratação de empresa para a EXECUÇÃO DOS SERVIÇOS DE COMUNICAÇÃO INSTITUCIONAL E DE IMPRENSA, visando a prestação de serviços de coordenação e execução de reportagem, redação, revisão de textos, diagramação eletrônica, fotografia, web design, destinados à elaboração do Portal da Prefeitura de Santana de Parnaíba, Imprensa Oficial para os órgãos setoriais da Prefeitura, assim como no relacionamento com a imprensa e na sua atuação em relações públicas.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "51885242000140-1-000059/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "SP",
+  "objeto": "Aquisição emergencial de Luva de procedimento Nitrílica ou Vinílica Tamanhos M e P para uso da Rede Municipal de Saúde.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "55251185000107-1-000110/2025",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SP",
+  "objeto": "[Portal de Compras Públicas] - CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA A REALIZAÇÃO DE CONCURSO PÚBLICO PARA PROFESSOR DE EDUCAÇÃO BÁSICA II PEB II - (PROVA OBJETIVA/TÍTULOS) PARA A REDE MUNICIPAL DE ENSINO DE PRESIDENTE BERNARDES/SP",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "63761902000160-1-000109/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RO",
+  "objeto": "[LICITANET] - Registro de Preços para futura e eventual aquisição de material de consumo (gêneros alimentícios destinados à merenda escolar), visando atender às necessidades das Unidades de Ensino da Rede Municipal de Educação do Município de Candeias do Jamari/RO, pelo período de 12 (doze) meses, conforme condições, quantidades e exigências estabelecidas no Termo de Referência.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "63786990000155-1-000061/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RO",
+  "objeto": "[LICITANET] - Contratação de Empresa especializada para prestação de serviços de Transporte Escolar com fornecimento de veículos tipo, micro-ônibus e ônibus, incluindo o abastecimento, limpeza e manutenção, fornecimento de motoristas e monitores em toda a frota contratada, para executar o serviço por quilometragem percorrida KM/MÊS, alunos matriculados no ensino público, destinados à educação básica da rede Municipal Escola Centro Educacional Maria Matilde, Centro de Educação Infantil Pequeno Paraíso, EMEF Professora Ivonete Venâncio, EMEIEF Jorge Teixeira e extensão da rede Estadual de Ensino Escola Tubarão, cujo serviço é de natureza comum e de caráter continuado em regime de dedicação exclusiva. O serviço de transporte é prioritário para atender aos alunos residentes na Zona Rural do Distrito de Santa Rosa para a unidade escolar sediada na Zona Rural do Município de Vale do Paraíso / RO, conforme planilha aos autos e conforme condições e exigências estabelecidas neste instrumento.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "64689510000109-1-000003/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "E",
+  "uf": "RR",
+  "objeto": "Eventual contratação de empresa especializada na prestação de serviços de pesquisa de opinião pública, com aplicação de entrevistas presenciais, consolidação estatística dos dados e apresentação de relatório técnico conclusivo, visando avaliar a percepção da população acerca das políticas públicas desenvolvidas pelo Instituto de Desporto, Juventude e Lazer do Estado de Roraima – IDJuv, nos termos da tabela abaixo, conforme condições e exigências estabelecidas neste instrumento.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "74019977000197-1-000001/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PI",
+  "objeto": "[Portal de Compras Públicas] - Contratação de empresa especializada para fornecimento e instalação de sistema de vídeo com painel de LED, incluindo estrutura metálica de sustentação, equipamentos, cabeamentos, acessórios, montagem e configuração, destinado ao atendimento das necessidades da Câmara Municipal de Caldeirão Grande do Piauí – PI.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "76105543000135-1-000254/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "Registro de preços para contratação de empresa especializada na prestação de serviços médico-veterinários para atendimento de animais silvestres vitimados, compreendendo consultas clínicas, exames diagnósticos, internação, procedimentos ambulatoriais, cirúrgicos, ortopédicos, exames laboratoriais e de imagem, hospedagem, medicação, necropsia, e demais procedimentos correlatos, destinados ao atendimento da fauna silvestre resgatada e encaminhada pela Secretaria Municipal de Meio Ambiente do Munic",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "76208826000102-1-000226/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "Constitui objeto do presente processo a aquisição de tabela de basquete fixa, completa, com aro e rede, destinada à instalação em espaço esportivo do Município de Corbélia/PR.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "76919083000189-1-000203/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "Dispensa de Licitação para a aquisição de mobiliário e eletrodomésticos, em atendimento às demandas das escolas e Centros Municipais de Educação Infantil (CMEIs) da Rede Municipal de Ensino, pelo período de 12 (doze) meses.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "80900699000185-1-000017/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "PR",
+  "objeto": "contratação de empresa para prestação de serviços de monitoramento eletrônico por meio de câmeras e alarme para a sede da PREVISCAM.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": "monitoramento eletrônico por câmeras e alarme"
+ },
+ {
+  "id": "82916800000111-1-000353/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "AQUISIÇÃO DE 01 (UM) APARELHO DE ULTRASSONOGRAFIA DESTINADO AO CENTRO DE ESPECIALIDADES MÉDICAS DA REDE MUNICIPAL DE SAÚDE DE IÇARA/SC, EM ATENDIMENTO À EMENDA PARLAMENTAR ESTADUAL Nº 4239/2025.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "82939406000107-1-000248/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "Aquisição de gêneros alimentícios diretamente da Agricultura Familiar e do Empreendedor Familiar Rural, destinados ao atendimento do Programa Nacional de Alimentação Escolar (PNAE) da Rede Pública de Ensino do Município de Capinzal/SC.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "83102442000176-1-000066/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "SC",
+  "objeto": "REGISTRO DE PREÇOS PARA EVENTUAL AQUISIÇÃO PARCELADA DE GÊNEROS ALIMENTÍCIOS HORTIFRUTIGRANJEIROS (FRUTAS, VERDURAS, LEGUMES E OVOS), DESTINADOS À COMPOSIÇÃO DA MERENDA ESCOLAR DA REDE MUNICIPAL DE ENSINO DO MUNICÍPIO DE WITMARSUM/SC, CONFORME ESPECIFICAÇÕES, QUANTIDADES ESTIMADAS E CONDIÇÕES ESTABELECIDAS NO EDITAL E SEUS ANEXOS.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "84455401000126-1-000005/2026",
+  "estrato": "vizinho",
+  "modalidade": "Dispensa",
+  "esfera": "M",
+  "uf": "AM",
+  "objeto": "[Portal de Compras Públicas] - Contratação de empresa especializada em prestação de serviço de fornecimento de solução de gestão, incluindo os serviços de licenciamento de uso de sistemas integrados de folha de pagamento, recursos humanos, contracheque online, e-social, incluindo serviços de migração de dados, implantação, conversão e treinamento, para atender as demandas do Instituto de Previdência do Município de Coari – COARIPREV.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ },
+ {
+  "id": "87612735000154-1-000193/2026",
+  "estrato": "vizinho",
+  "modalidade": "Pregão - Eletrônico",
+  "esfera": "M",
+  "uf": "RS",
+  "objeto": "O presente edital tem por objeto a prestacao de servicos de transporte escolar de forma continua para atender alunos da rede publica municipal e estadual de ensino do Municipio de Barros Cassal RS conforme condicoes quantidades e exigencias estabelecidas neste Edital e seus anexos.",
+  "classe": "fora_telecom",
+  "classes": [
+   "fora_telecom"
+  ],
+  "marcadores": [],
+  "duvida": null
+ }
+]
