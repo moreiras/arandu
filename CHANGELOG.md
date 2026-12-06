@@ -1,5 +1,11 @@
 # Notas de versão
 
+## v2.2.106 (esquema 8 nas rotas de grupo, 2026-12-06)
+
+- **Frontend:** `ESQUEMA_GRUPOS` passa a 8. As respostas com `?date=` são imutáveis por um ano no navegador, e quem já tinha aberto uma página
+  continuava vendo os grupos antigos, sem a etiqueta "Baixada" e, na filial fora da base de outorgas (AS267613, Eletronet 0003-45), sem o
+  grupo. O esquema novo muda a URL de todas as rotas de grupo.
+
 ## v2.2.105 (grupo da filial pela raiz, 2026-12-06)
 
 - **`/grupos/empresa/{cnpj}`:** a filial que não está na base de outorgas (vista só no SICI, por exemplo a Eletronet 03052673/0003-45) herda o
