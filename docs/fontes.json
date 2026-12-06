@@ -3682,7 +3682,7 @@
         {
           "nome": "metodo_versao / classes / marcadores / conectividade / avaliacao / limites",
           "tipo": "int / dict / dict / list / dict / str",
-          "significado": "Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada à mão e limites do método.",
+          "significado": "Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada por leitura e limites do método.",
           "publicado_em": [
             "contratos → contratos/operadoras.json.gz#classificacao",
             "contratos → contratos/municipios.json.gz#classificacao",
@@ -4058,6 +4058,104 @@
       ],
       "nao_verificado": 1,
       "uso_comercial_efetivo": "nao_verificado"
+    },
+    {
+      "id": "curada_precos_servicos",
+      "nome": "Regras de extração do preço por Mbps (config/precos_servicos.yaml)",
+      "tipo": "curada",
+      "ativa": true,
+      "arquivo": "config/precos_servicos.yaml",
+      "publicavel": true,
+      "exposicao": "aberta",
+      "descricao": "Regras (expressões regulares sobre o texto do item e do objeto) e parâmetros do extrator de preço por Mbps por mês de `core/precos_servicos.py`, faixa de plausibilidade por classe, faixas de capacidade e n mínimo dos agregados, e a medição de acerto sobre amostra rotulada. Sem modelo de linguagem e sem rede.",
+      "origem": {
+        "formato": "YAML mantido à mão em config/",
+        "licenca": "Curadoria do projeto (regras de método, sem dado de terceiros)",
+        "uso_comercial": "permitido",
+        "nota": "Escolha editorial do mantenedor. Mudança aqui muda a série e sobe `metodo_versao`."
+      },
+      "cadencia": {
+        "fonte_atualiza": "irregular",
+        "coleta": "sob_demanda",
+        "coleta_atual": "sob_demanda",
+        "frescor_maximo": "800d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [],
+      "campos": [
+        {
+          "nome": "metodo_versao / capacidade / prazo / mensal / total / nao_e_link / faixa_preco_mbps_mes / faixas_capacidade / n_minimo / avaliacao",
+          "tipo": "int / dict / list",
+          "significado": "Versão do método, regras de capacidade, prazo, preço mensal e total, itens que não são link, faixa de plausibilidade por classe, faixas de capacidade, n mínimo e medição de acerto sobre amostra rotulada.",
+          "publicado_em": [
+            "precos_servicos → contratos/precos.json.gz#metodo"
+          ],
+          "sensivel": false
+        }
+      ],
+      "limites": "Regras escolhidas por decisão editorial e ajustadas a uma amostra rotulada; não são reajustadas a cada snapshot, e a extração erra.",
+      "retencao": {
+        "normalizado": "git"
+      },
+      "pendencias": [],
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "permitido"
+    },
+    {
+      "id": "curada_siasg_precos",
+      "nome": "Códigos do catálogo de serviços e parâmetros da coleta de preços (config/siasg_precos.yaml)",
+      "tipo": "curada",
+      "ativa": true,
+      "arquivo": "config/siasg_precos.yaml",
+      "publicavel": true,
+      "exposicao": "aberta",
+      "descricao": "Lista editável dos códigos do catálogo de serviços (CATSER) de telecomunicações lidos pela fonte `siasg_precos`, com nome, grupo, se o extrator tenta o preço por Mbps e a classe de serviço de cada um, e os parâmetros da coleta (início, janela, releitura completa, orçamento, número de controle do PNCP).",
+      "origem": {
+        "formato": "YAML mantido à mão em config/",
+        "licenca": "Curadoria do projeto (lista de códigos e parâmetros, nomes do catálogo público do Compras.gov.br)",
+        "uso_comercial": "permitido",
+        "nota": "Escolha editorial do mantenedor. Código novo entra na próxima rodada com a carga desde o início."
+      },
+      "cadencia": {
+        "fonte_atualiza": "irregular",
+        "coleta": "sob_demanda",
+        "coleta_atual": "sob_demanda",
+        "frescor_maximo": "800d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [],
+      "campos": [
+        {
+          "nome": "codigos / inicio / janela_dias / releitura_completa_dias / orcamento_requisicoes / pncp",
+          "tipo": "dict / str / int",
+          "significado": "Códigos lidos (nome, grupo, preco_mbps, classe) e parâmetros da coleta.",
+          "publicado_em": [
+            "precos_servicos → contratos/precos.json.gz#coleta"
+          ],
+          "sensivel": false
+        }
+      ],
+      "limites": "Só os códigos listados são lidos; serviço comprado com outro código não aparece.",
+      "retencao": {
+        "normalizado": "git"
+      },
+      "pendencias": [],
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "permitido"
     },
     {
       "id": "decix_alice",
@@ -8006,6 +8104,89 @@
       "uso_comercial_efetivo": "nao_verificado"
     },
     {
+      "id": "siasg_precos",
+      "nome": "Compras.gov.br (pesquisa de preço) — preços homologados de serviços de telecomunicações por código do catálogo",
+      "tipo": "bruta",
+      "ativa": true,
+      "modulo": "sources.siasg_precos.collect",
+      "publicavel": true,
+      "exposicao": "aberta",
+      "descricao": "Itens de compra com preço unitário homologado de 21 códigos do catálogo de serviços (CATSER) de telecomunicações (links por cabo, rádio e satélite, banda larga do STFC, Internet, linha dedicada, telefonia móvel, taxa de instalação e infraestrutura; lista em `config/siasg_precos.yaml`), lidos no módulo de pesquisa de preço da API de dados abertos do Compras.gov.br. A primeira leitura de cada código vai desde 2021-01-01; as seguintes leem as compras dos últimos 120 dias e, a cada 30 dias, o código inteiro de novo, porque a API não filtra por data de atualização. Por item: compra (`idCompra` com 17 dígitos), forma (compra firme ou registro de preço), modalidade (só o código), unidade, quantidade, preço unitário, CNPJ do fornecedor, unidade de compra, órgão, município e UF do órgão, poder, esfera, datas da compra e do resultado, objeto e descrição detalhada inteiros. Em segundo plano, o número de controle do PNCP de cada compra. Só fornecedor pessoa jurídica; o nome do fornecedor não é guardado.",
+      "origem": {
+        "url": "https://dadosabertos.compras.gov.br/modulo-pesquisa-preco/3_consultarServico",
+        "formato": "JSON (API Spring; `resultado`, `totalRegistros`, `totalPaginas`, `paginasRestantes`); sem chave. `codigoItemCatalogo` obrigatório, `dataCompraInicio/Fim` sem limite de período (uma janela de 2019 a 2026 funcionou em 2026-12-06), páginas de 10 a 500 itens. Sem filtro por data de atualização. O número de controle do PNCP vem de `/modulo-contratacoes/2.1_consultarItensContratacoes_PNCP_14133_Id?tipo=idCompra` (uma linha por situação do item; nem toda compra tem).",
+        "licenca": "Dados abertos pela Lei 12.527/2011 (LAI) e pela Lei 14.133/2021 (art. 174, PNCP); sem licença nominal publicada. Decisão do mantenedor (2026-11-10), a mesma de `siasg_contratos`",
+        "termos": "https://www.gov.br/compras/pt-br/cidadao/compras-publicas-dados-abertos",
+        "uso_comercial": "permitido",
+        "nota": "Mesmo host e mesma avaliação de licença de `siasg_contratos`. Medição de 2026-12-06 (59 GET, pausa acima de 1 s): sem chave, sem desafio, latência de 0,14 a 7,3 s por página de 500; volume de 2026 de 0 a 1.400 itens por código; o histórico começa em dezembro de 2021; o resultado sai até 128 dias depois da compra (P90 ~35 dias); 5,7% dos `idCompra` vêm com 16 dígitos (sem o zero à esquerda da UASG) e são completados; 100% dos fornecedores lidos tinham CNPJ de 14 dígitos. Coletor com pausa de 1,1 s, uma requisição por vez; HTTP 403, 429 repetido ou resposta que não é JSON encerram a rodada na hora (código 3), sem contornar."
+      },
+      "cadencia": {
+        "fonte_atualiza": "continua",
+        "coleta": "diaria",
+        "coleta_atual": "diaria",
+        "frescor_maximo": "10d"
+      },
+      "politica_falha": "opcional",
+      "entradas": [
+        "curada_siasg_precos",
+        "curada_precos_servicos"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [
+          "summary/siasg_precos.json.gz"
+        ],
+        "publicado": [],
+        "fragmentos": []
+      },
+      "chaves": [
+        "cnpj",
+        "ibge"
+      ],
+      "campos": [
+        {
+          "nome": "itens[id]",
+          "tipo": "dict",
+          "significado": "Item de compra (`idItemCompra`): compra (`idCompra` com 17 dígitos), número do item, forma (SISPP compra firme, SISRP registro de preço), código da modalidade, critério, código do catálogo, descrição do código, unidade e sigla, quantidade, preço unitário homologado (R$), maior desconto, CNPJ do fornecedor, unidade de compra (código e nome), órgão (código e nome), município (IBGE e nome) e UF do órgão, poder, esfera, datas da compra e do resultado, objeto e descrição detalhada inteiros, última atualização e data da leitura.",
+          "tratamento": "Lista branca (`core.siasg_precos.item_compacto`); fornecedor sem CNPJ de 14 dígitos é descartado e contado; o nome do fornecedor não é guardado. Mescla por `idItemCompra`; na releitura completa terminada, item que a fonte não devolve mais sai.",
+          "publicado_em": [
+            "precos_servicos → contratos/precos_observacoes.json.gz#observacoes"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "pncp[idCompra]",
+          "tipo": "dict",
+          "significado": "Número de controle da compra no PNCP e a data da consulta (`numero` vazio = a consulta não trouxe número).",
+          "tratamento": "Um GET por compra, com o orçamento que sobra, primeiro as compras com observação utilizável; sem número, só volta a ser consultada depois de 30 dias.",
+          "publicado_em": [
+            "precos_servicos → contratos/precos_observacoes.json.gz#observacoes"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "por_codigo / codigos / ultima_execucao",
+          "tipo": "dict",
+          "significado": "Por código: data da última leitura, da última releitura completa, início da janela e total da consulta; nome e grupo dos códigos; medição da última rodada (códigos lidos, itens novos, alterados e removidos, descartados sem CNPJ, consultas ao PNCP, requisições, segundos, motivo da parada).",
+          "publicado_em": [
+            "precos_servicos → contratos/precos.json.gz#coleta"
+          ],
+          "sensivel": false
+        }
+      ],
+      "limites": "Só compras realizadas no sistema Compras.gov.br, e só os 21 códigos da lista: serviço comprado com outro código não aparece. O município é o do órgão comprador, não o do local de entrega. Registro de preço (SISRP) é preço registrado, não despesa. A modalidade vem só como código (o rótulo é inferido). O número de controle do PNCP falta em parte das compras.",
+      "retencao": {
+        "normalizado": "52 semanas"
+      },
+      "fixture": "tests/fixtures/raw/siasg_precos/",
+      "pendencias": [
+        "Cadência: coleta diária no pipeline (não na trilha contínua). Depois da carga inicial (~50 requisições para todos os códigos desde 2021), cada rodada lê ~25 páginas na janela de 120 dias, ~50 na releitura completa de cada código a cada 30 dias e até 150 consultas ao PNCP, num orçamento de 400 requisições (menos de 10 minutos com 1,1 s de pausa). É pouco para a trilha contínua, que existe para rodízios de horas, e o produto `precos_servicos` depende dela no mesmo dia. O lock por destino serializa com `siasg_contratos`, que usa o mesmo host.",
+        "Medir o pico de memória e o tempo da primeira carga completa (desde 2021) no worker e ajustar `memoria_mb`."
+      ],
+      "nao_verificado": 0,
+      "uso_comercial_efetivo": "permitido"
+    },
+    {
       "id": "sites_cnpj",
       "nome": "CNPJ publicado na página inicial dos sites das empresas e redirecionamento de domínio",
       "tipo": "bruta",
@@ -10980,7 +11161,7 @@
         {
           "nome": "classificacao",
           "tipo": "dict",
-          "significado": "Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `avaliacao` (medição sobre amostra rotulada à mão, nula enquanto não houver) e limites.",
+          "significado": "Metadado do método de classificação repetido nos três arquivos: natureza (`inferido`), método, `metodo_versao`, rótulos das classes e dos marcadores, classes do grupo conectividade, `avaliacao` (medição sobre amostra rotulada por leitura, nula enquanto não houver) e limites.",
           "publicado_em": [
             "contratos → contratos/operadoras.json.gz#classificacao",
             "contratos → contratos/municipios.json.gz#classificacao",
@@ -14280,6 +14461,140 @@
         }
       ],
       "cenarios_de_teste": [],
+      "pendencias": []
+    },
+    {
+      "id": "precos_servicos",
+      "nome": "Preço homologado de links em contratações públicas (Compras.gov.br)",
+      "descricao": "Preço homologado em contratações públicas realizadas no Compras.gov.br, em R$ por Mbps por mês, de itens de link (cabo, rádio, satélite, banda larga do STFC, Internet e linha dedicada): capacidade, papel da quantidade e mensalidade extraídos por regra do texto do item e do objeto, da unidade e da quantidade, com descarte explícito e contado do que a regra não sabe ler. Agregados por classe de serviço, faixa de capacidade, Brasil, região, UF, ano da compra e forma (compra firme ou registro de preço), com mínimo, quartis, mediana e máximo só quando há ao menos 10 observações; nunca média, sem ranking e sem juízo sobre o valor. As observações saem uma a uma, com o CNPJ do fornecedor e o nome já publicado pelo projeto, sujeitas à regra de pessoa natural.",
+      "modulo": "products.precos_servicos.build",
+      "entradas": [
+        {
+          "source": "siasg_precos"
+        },
+        {
+          "source": "curada_precos_servicos"
+        },
+        {
+          "source": "curada_siasg_precos"
+        },
+        {
+          "source": "curada_contratos_classes"
+        },
+        {
+          "product": "contratos"
+        },
+        {
+          "product": "sici"
+        }
+      ],
+      "chaves_de_juncao": [
+        "cnpj",
+        "ibge"
+      ],
+      "saidas": {
+        "bruto": [],
+        "normalizado": [],
+        "publicado": [
+          "contratos/precos.json.gz",
+          "contratos/precos_observacoes.json.gz"
+        ],
+        "fragmentos": []
+      },
+      "campos": [
+        {
+          "nome": "funil / descartes / fora_da_faixa_por_classe / funil_por_codigo",
+          "tipo": "dict / list",
+          "significado": "Registros lidos, os que são link (código com preço por Mbps, não é instalação nem outro serviço, classe de conectividade), os com capacidade, os com o papel da quantidade decidido, os dentro da faixa de plausibilidade e os utilizáveis; descartes por motivo; o que ficou fora da faixa por classe; o mesmo funil por código do catálogo.",
+          "tratamento": "INFERIDO. Cada registro para na primeira etapa que não passa, com o motivo (`core.precos_servicos.MOTIVOS`).",
+          "publicado_em": [
+            "precos_servicos → contratos/precos.json.gz#funil",
+            "precos_servicos → contratos/precos.json.gz#descartes",
+            "precos_servicos → contratos/precos.json.gz#fora_da_faixa_por_classe",
+            "precos_servicos → contratos/precos.json.gz#funil_por_codigo"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "agregados",
+          "tipo": "list",
+          "significado": "Uma linha por recorte (`brasil`, `regiao`, `uf`), território, ano da compra, forma (`compra_firme`, `registro_de_preco`), classe de serviço e faixa de capacidade com ao menos uma observação: n, compras distintas, a fração das observações que vem da compra com mais itens (itens da mesma compra repetem texto e preço e não são independentes), observações por esfera e, em `preco_mbps_mes`, mínimo, P25, mediana, P75 e máximo do preço por Mbps por mês (R$), só quando n alcança `n_minimo` e as compras distintas alcançam `compras_minimo`; senão, `preco_mbps_mes` é nulo e `sem_estatistica_por` diz o motivo (`n` ou `compras`; nulo quando há estatística).",
+          "tratamento": "INFERIDO. Quartis pelo método inclusivo (interpolação linear). Nunca média. Ordem: recorte, território, ano decrescente, forma, classe e faixa; nada ordenado por preço.",
+          "publicado_em": [
+            "precos_servicos → contratos/precos.json.gz#agregados"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "observacoes / observacoes_por_forma / observacoes_com_numero_pncp / observacoes_com_nome",
+          "tipo": "int / dict",
+          "significado": "Total de observações utilizáveis, por forma, com número de controle do PNCP e com nome de empresa.",
+          "publicado_em": [
+            "precos_servicos → contratos/precos.json.gz#observacoes",
+            "precos_servicos → contratos/precos.json.gz#observacoes_por_forma",
+            "precos_servicos → contratos/precos.json.gz#observacoes_com_numero_pncp",
+            "precos_servicos → contratos/precos.json.gz#observacoes_com_nome"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "observacoes[]",
+          "tipo": "list",
+          "significado": "Uma linha por observação utilizável: id do item, `id_compra` (17 dígitos), número de controle do PNCP (quando houver), ano e data da compra, UF, região, IBGE do município do órgão, esfera, poder, modalidade (código e rótulo, `natureza: inferida`), forma, código e nome do catálogo, classe, capacidade (Mbps), faixa, onde a capacidade foi achada (item ou objeto), papel da quantidade, meses, mensalidade (R$), preço por Mbps por mês (R$), regra aplicada, quantidade, unidade e preço unitário da fonte, objeto resumido, trecho de até 160 caracteres em volta da capacidade, `cnpj` do fornecedor e `empresa` (nome já publicado pelo projeto, ou nulo).",
+          "tratamento": "INFERIDO e DECLARADO (preço unitário homologado). Traz `cnpj` e `empresa`, por isso passa pela regra de pessoa natural (empresário individual e MEI pelo nome fantasia ou pelo rótulo \"Empresário individual\"). O nome não vem da fonte: só do que o projeto já publicou (`contratos/operadoras.json.gz`, SICI). A descrição detalhada do item não é publicada. Ordem: data da compra decrescente, depois o id.",
+          "publicado_em": [
+            "precos_servicos → contratos/precos_observacoes.json.gz#observacoes",
+            "precos_servicos → contratos/precos_observacoes.json.gz#ordem"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "metodo / nao_afirma / unidade / coleta / faixas_capacidade / n_minimo / compras_minimo / formas / regioes",
+          "tipo": "dict / list",
+          "significado": "Método (regras, versão, avaliação medida sobre amostra rotulada, faixas de plausibilidade, etapas e motivos), o que não dá para afirmar (prazo, SLA, última milha, instalação e equipamento embutidos; impostos e ICMS por UF; lote com vários serviços; registro de preço não é despesa; município do órgão e não da entrega; só Compras.gov.br), a unidade, a coleta (códigos, janela e última rodada), as faixas de capacidade, o n mínimo, as formas e as regiões.",
+          "publicado_em": [
+            "precos_servicos → contratos/precos.json.gz#metodo",
+            "precos_servicos → contratos/precos.json.gz#nao_afirma",
+            "precos_servicos → contratos/precos.json.gz#unidade",
+            "precos_servicos → contratos/precos.json.gz#coleta",
+            "precos_servicos → contratos/precos.json.gz#faixas_capacidade",
+            "precos_servicos → contratos/precos.json.gz#n_minimo",
+            "precos_servicos → contratos/precos.json.gz#compras_minimo",
+            "precos_servicos → contratos/precos.json.gz#formas",
+            "precos_servicos → contratos/precos.json.gz#regioes",
+            "precos_servicos → contratos/precos_observacoes.json.gz#metodo",
+            "precos_servicos → contratos/precos_observacoes.json.gz#nao_afirma",
+            "precos_servicos → contratos/precos_observacoes.json.gz#unidade"
+          ],
+          "sensivel": false
+        },
+        {
+          "nome": "nome / fonte / licenca / coletado_em / natureza / metodo_versao / snapshot_date / generated_at",
+          "tipo": "str / dict / int",
+          "significado": "O nome do que se publica (\"preço homologado em contratações públicas realizadas no Compras.gov.br\"), a fonte e a licença, a data da coleta, o rótulo de natureza e a versão do método.",
+          "publicado_em": [
+            "precos_servicos → contratos/precos.json.gz#nome",
+            "precos_servicos → contratos/precos.json.gz#fonte",
+            "precos_servicos → contratos/precos.json.gz#licenca",
+            "precos_servicos → contratos/precos.json.gz#coletado_em",
+            "precos_servicos → contratos/precos.json.gz#natureza",
+            "precos_servicos → contratos/precos.json.gz#metodo_versao",
+            "precos_servicos → contratos/precos.json.gz#snapshot_date",
+            "precos_servicos → contratos/precos.json.gz#generated_at",
+            "precos_servicos → contratos/precos_observacoes.json.gz#nome",
+            "precos_servicos → contratos/precos_observacoes.json.gz#fonte",
+            "precos_servicos → contratos/precos_observacoes.json.gz#licenca",
+            "precos_servicos → contratos/precos_observacoes.json.gz#coletado_em",
+            "precos_servicos → contratos/precos_observacoes.json.gz#natureza",
+            "precos_servicos → contratos/precos_observacoes.json.gz#metodo_versao",
+            "precos_servicos → contratos/precos_observacoes.json.gz#snapshot_date",
+            "precos_servicos → contratos/precos_observacoes.json.gz#generated_at"
+          ],
+          "sensivel": false
+        }
+      ],
+      "cenarios_de_teste": [],
+      "limites": "Só compras realizadas no Compras.gov.br e só os códigos listados; o município é o do órgão comprador; prazo, SLA, instalação, equipamento e impostos podem estar embutidos no preço; item de lote pode ter preço distribuído; registro de preço não é despesa; capacidade, papel da quantidade e classe são inferidos por regra e erram (ver `metodo.avaliacao`); o que a regra não sabe ler é descartado e contado. Não é comparação com o preço pago por empresas privadas nem avaliação do valor.",
       "pendencias": []
     },
     {
@@ -19288,6 +19603,7 @@
         "influencia_ptt",
         "adesao_ptt",
         "contratos_servicos",
+        "precos_servicos",
         "bloqueios",
         "radar",
         "contratos",
@@ -20403,6 +20719,75 @@
       "destinos": [],
       "aceita_force": true,
       "descricao": "Passo do build do snapshot: quem vende conectividade e telecom ao poder público, por classe de serviço (inferida do objeto), UF, região e esfera, em contagens de contratações (não participação de mercado), com o que só este projeto cruza: ASN do titular, sessão própria em PTT do IX.br, acessos SICI na UF e grupo econômico (as contagens só com vínculo forte saem ao lado). Lê o normalizado de `siasg_contratos` e, do publicado, grupos, ASNs, PTTs e SICI; sem o normalizado não gera nada. Ausência não é zero; sem valor por fornecedor."
+    },
+    {
+      "id": "precos_servicos",
+      "nome": "Preço homologado de links em contratações públicas (Compras.gov.br)",
+      "ordem": -40,
+      "runner": "worker",
+      "modulo": "products.precos_servicos.build",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [],
+      "produtos": [
+        "precos_servicos"
+      ],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [
+        "siasg_precos",
+        "contratos",
+        "sici"
+      ],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 60,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": true,
+      "replay_se_publicado": "contratos/precos.json.gz",
+      "memoria_mb": 400,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Passo do build do snapshot: preço homologado de links em contratações públicas realizadas no Compras.gov.br, em R$ por Mbps por mês, extraído por regra do texto, da unidade e da quantidade de cada item (o que a regra não sabe ler é descartado e contado), com o funil, os agregados por classe, faixa de capacidade, Brasil, região, UF, ano e forma (compra firme ou registro de preço) só com n mínimo (mediana e quartis, nunca média) e as observações uma a uma, com o CNPJ do fornecedor e o nome já publicado. Lê o normalizado de `siasg_precos` e, do publicado, só nomes de empresa; sem o normalizado não gera nada."
+    },
+    {
+      "id": "siasg_precos",
+      "nome": "Preços homologados de serviços de telecomunicações (Compras.gov.br, pesquisa de preço)",
+      "ordem": -39,
+      "runner": "worker",
+      "modulo": "sources.siasg_precos.collect",
+      "args": [
+        "--date",
+        "{date}"
+      ],
+      "comando": [],
+      "fontes": [
+        "siasg_precos"
+      ],
+      "produtos": [],
+      "parcial": [],
+      "refresca": [],
+      "depois_de": [
+        "siasg_contratos"
+      ],
+      "somente_se_executou": [],
+      "politica_falha": "opcional",
+      "tentativas": 1,
+      "espera_s": 0,
+      "so_com_only": false,
+      "pesada": false,
+      "replay": false,
+      "memoria_mb": 300,
+      "continua": false,
+      "destinos": [],
+      "aceita_force": true,
+      "descricao": "Coleta diária no pipeline, com orçamento de requisições: janela de 120 dias por código, releitura completa a cada 30 dias e o número de controle do PNCP com o que sobra. Mesmo host de `siasg_contratos` (o lock por destino serializa as duas)."
     },
     {
       "id": "anatel_outorgas",

@@ -1,5 +1,38 @@
 # Notas de versão
 
+## v2.2.101 (preço homologado de links em compras públicas, 2026-12-06)
+
+- **Fonte nova `siasg_precos`:** registros do módulo de pesquisa de preços do Compras.gov.br (`3_consultarServico`) para 21 códigos de
+  serviço do catálogo (CATSER) de comunicação de dados, telefonia e satélite. A carga inicial vai desde 2021; depois, cada rodada relê as
+  compras dos últimos 120 dias e, a cada 30 dias, o código inteiro, porque a fonte não tem filtro por data de atualização. Entra no
+  pipeline diário, depois de `siasg_contratos` (mesmo host, serializado pelo lock por destino). Nome de fornecedor não é guardado; CPF é
+  descartado e contado. O número de controle do PNCP vem de uma consulta a mais por compra, dentro do orçamento da rodada. Parâmetros em
+  `config/siasg_precos.yaml`.
+- **Extrator por regras** (`core/precos_servicos.py`, `config/precos_servicos.yaml`): lê do texto do item a capacidade em Mbps e decide o
+  papel da quantidade (meses, Mbps, Mbps × meses, pontos × meses, total do prazo) para chegar a R$ por Mbps por mês. O que é ambíguo é
+  descartado e contado, nunca estimado. Sem modelo de linguagem. Medido numa metade de teste de 115 registros reais que não orientou as
+  regras (gabarito rotulado por leitura de modelo de linguagem, sem revisão humana): das 42 observações que o extrator declarou
+  utilizáveis, 38 (90,5%) conferem com o gabarito e 4 (9,5%) são casos que o gabarito considera não calculáveis; a cobertura é de 97,4%.
+  A classe de serviço concorda com o gabarito em 68,7%. Satélite e rádio não têm medida. A medição sai publicada com o dado.
+- **Produto novo `precos_servicos`** (`contratos/precos.json.gz` e `contratos/precos_observacoes.json.gz`): funil do que foi lido,
+  descartes por motivo e agregados por classe de serviço, faixa de capacidade, recorte (Brasil, região, UF), ano e forma (compra firme
+  separada de registro de preço). Cada célula traz n, compras distintas, mínimo, quartis e máximo; a estatística só sai com pelo menos 10
+  observações e 5 compras distintas, e nunca há média. INFERIDO. É preço homologado em contratações públicas realizadas no Compras.gov.br,
+  não preço de mercado. `--retropreencher` gera os arquivos nas datas que têm o normalizado. Sobre os registros de 2026 baixados em
+  2026-12-06: 3.574 itens lidos, 904 observações utilizáveis (607 de compra firme e 297 de registro de preço).
+- **API:** `GET /api/v1/contratos/precos` (funil e agregados, com filtros de recorte, território, classe, faixa, forma e ano) e
+  `GET /api/v1/contratos/precos/observacoes` (linhas na ordem da data da compra, sem ordenação por preço; mais de 100 linhas ou `offset`
+  exigem login). As duas são `metered` e respondem 204 com `?opcional=1`.
+- **MCP:** tool nova `uf_precos_contratos` (agregados e funil; com `observacoes`, as linhas sem o texto do objeto). Tetos do T5: 63 tools
+  visíveis e 19.360 caracteres de instruções mais descrições.
+- **Página nova "Compras públicas"** (`/compras-publicas`, menu Mercado), com duas abas: "Quem fornece", que dá tela aos números
+  nacionais de `/contratos/servicos` (por classe, região e UF), e "Preços" (tabela de faixas, dispersão, observações, funil e o que os
+  números não dizem). `ESQUEMA_CONTRATOS` sobe para 3.
+- **Redação:** a descrição da avaliação do classificador de objetos deixa de dizer "rotulada à mão"; o gabarito foi rotulado por leitura
+  de modelo de linguagem.
+- **Não medido:** a carga completa desde 2021 e a consulta real do número do PNCP; a memória declarada das duas etapas é estimativa sobre
+  os dados de 2026.
+
 ## v2.2.100 (quem vende telecomunicações a órgãos públicos, 2026-12-05)
 
 - **Produto novo `contratos_servicos`** (`contratos/servicos.json.gz` e `contratos/ufs.json.gz`): as contratações lidas no Compras.gov.br por

@@ -1,0 +1,17 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: precos_servicos
+nome: Preço homologado de links em contratações públicas (Compras.gov.br)
+ordem: -40
+modulo: products.precos_servicos.build
+aceita_force: true
+memoria_mb: 400   # pico de 63 MiB (RSS, macOS) sobre os 3.574 itens reais de 2026 (fora do repositório, 2026-12-06, sem os nomes publicados); folga para o histórico desde 2021 e para `sici_municipios` e `contratos/operadoras`; refine com `arandu memoria`
+produtos:
+- precos_servicos
+depois_de:
+- siasg_precos
+- contratos
+- sici
+politica_falha: opcional
+replay: true
+replay_se_publicado: contratos/precos.json.gz
+descricao: 'Passo do build do snapshot: preço homologado de links em contratações públicas realizadas no Compras.gov.br, em R$ por Mbps por mês, extraído por regra do texto, da unidade e da quantidade de cada item (o que a regra não sabe ler é descartado e contado), com o funil, os agregados por classe, faixa de capacidade, Brasil, região, UF, ano e forma (compra firme ou registro de preço) só com n mínimo (mediana e quartis, nunca média) e as observações uma a uma, com o CNPJ do fornecedor e o nome já publicado. Lê o normalizado de `siasg_precos` e, do publicado, só nomes de empresa; sem o normalizado não gera nada.'

@@ -99,6 +99,7 @@ por `scripts/` (ver `config/descricao-da-pasta.md` e `scripts/descricao-da-pasta
 | `seac_geo/` | Geolocalização das outorgas SEAC (Nominatim) | `enrich.py` |
 | `shodan_exposicao/` | Shodan — contagens de serviços expostos por ASN do Brasil (API principal, atribuição obrigatória) | `collect.py` |
 | `siasg_contratos/` | Compras.gov.br (Lei 14.133) — resultados de itens por fornecedor de telecom, em rodízio | `collect.py` |
+| `siasg_precos/` | Compras.gov.br (pesquisa de preço) — preços homologados de serviços de telecomunicações por código do catálogo | `collect.py` |
 | `sites_cnpj/` | CNPJ no rodapé da página inicial dos sites das empresas e redirecionamento de domínio (rodízio, robots.txt respeitado) | `collect.py` |
 | `smp_geo/` | Geolocalização das outorgas SMP (Nominatim) | `enrich.py` |
 | `socios_grupos/` | Grupos societários entre operadoras (cruzamento do QSA) | `enrich.py` |

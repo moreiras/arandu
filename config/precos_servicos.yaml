@@ -1,0 +1,104 @@
+# Extração do preço por Mbps de registros de preço homologado (fonte `siasg_precos`, produto `precos_servicos`).
+# Lida uma vez por `core/precos_servicos.py`. Texto casado: minúsculas e sem acento (`core.contratos_classes.normalizar`).
+# Mudança aqui muda a série e sobe `metodo_versao`.
+metodo_versao: 1
+
+# Medição na metade de teste da amostra rotulada (`tests/fixtures/precos_servicos/teste.json`), que não orientou as regras.
+# Regrave com `python scripts/avaliar_precos_servicos.py tests/fixtures/precos_servicos/teste.json` ao mudar as regras e o `metodo_versao`.
+avaliacao:
+  medida_em: "2026-12-06"
+  amostra: "115 registros do módulo de pesquisa de preço (compras de 2026, códigos 26484, 26506, 26476, 26174 e 26522; 60 sorteados e 55 de reforço por unidade, quantidade e preço), rotulados por leitura por modelo de linguagem, sem revisão humana"
+  n: 115
+  n_aleatorio: 60
+  tolerancia_preco: 0.02
+  # Entre as observações que o extrator declara utilizáveis: preço por Mbps por mês igual ao do gabarito (até 2%) e "falso utilizável" (o gabarito diz que não dá
+  # para calcular). Cobertura: dos utilizáveis do gabarito, os que o extrator aproveitou com o preço certo.
+  geral: {utilizaveis: 42, precisao_preco: 0.905, falso_utilizavel: 0.095, cobertura: 0.974}
+  aleatorio: {utilizaveis: 22, precisao_preco: 0.909, falso_utilizavel: 0.091, cobertura: 0.952}
+  capacidade_certa: 1.0        # entre os registros em que o gabarito e o extrator têm capacidade (49)
+  classe_concorda: 0.687
+  sem_medida: [satelite, link_radio_utilizavel, codigos_fora_da_amostra]    # nenhum registro de satélite na amostra e nenhum de rádio utilizável no gabarito
+  leitura: "Cerca de 1 em cada 10 observações publicadas é um caso que a leitura do gabarito considera não calculável (preço de evento por diária, ativação, quantidade que não é prazo); quando o preço sai, ele confere com a leitura. A classe de serviço erra em cerca de 1 a cada 3. A amostra é pequena e itens da mesma compra repetem texto e preço: a margem é larga."
+
+# Capacidade: número seguido da unidade. O número aceita milhar com ponto ("1.000"), decimal com vírgula ("1,5") e o extenso entre
+# parênteses ("100 (cem) Mbps"). Unidade em giga multiplica por 1000; em kilo divide por 1000.
+capacidade:
+  unidades_mega: ['mbps', 'mb/s', 'mbit/s', 'mbits?', 'megabits?(?: por segundo)?', 'megas?', 'mb', 'mbp', 'mpbs']
+  unidades_giga: ['gbps', 'gb/s', 'gbit/s', 'gbits?', 'gigabits?(?: por segundo)?', 'gigabps', 'giga(?:s)?', 'gb']
+  unidades_kilo: ['kbps', 'kb/s', 'kbits?']
+  # Ao redor de uma capacidade, estes termos a tiram da conta: não é velocidade de link (franquia de dados, armazenamento, memória).
+  ignorar_perto: ['franquia', 'armazenamento', 'memoria', 'ram\b', 'disco', 'backup de', 'nuvem de']
+  # Unidade solta (sem "bps"): "100 MB" costuma ser velocidade, mas "plano de 50 GB" e "50 GB de dados" são volume. Com estes termos perto, não conta.
+  unidades_soltas: ['mb', 'megas?', 'gb', 'gigas?']
+  ignorar_soltas_antes: ['plano', 'franquia', 'pacote', 'dados moveis', 'armazenamento']
+  ignorar_soltas_depois: ['de dados', 'de franquia', 'mensais', 'por mes', '/mes', 'starlink', 'subscription', 'de trafego']
+  ignorar_soltas_janela: 60
+  ignorar_janela: 30
+  # Logo antes da capacidade, estes termos dizem que ela é de equipamento (vazão do roteador ou do Wi-Fi), não do link.
+  ignorar_antes: ['ghz', 'portas? lan', 'roteador', 'wi-?fi', 'access points?', 'firewall']
+  ignorar_antes_janela: 80
+  # Termos que marcam a velocidade de subida: perto do número, ele não conta como capacidade de download.
+  upload: ['upload', 'subida', 'envio']
+  upload_janela: 25
+  # Oração que fala de outro item ("sendo que para o item de satélite a velocidade deverá ser..."): as capacidades dela, até o fim da frase, não são deste item.
+  outros_itens: ['\bsendo que para o(s)? (item|itens|lote)\b', '\bpara (o|os) demais (itens|lotes)\b']
+  minimo_mbps: 0.064
+  maximo_mbps: 400000
+
+# Prazo do contrato no texto: "12 meses", "12 (doze) meses", "período de 60 meses". Prazo de prorrogação ("até 60 meses",
+# "prorrogável por") não conta. Mais de um prazo distinto no mesmo texto: nenhum.
+prazo:
+  minimo: 1
+  maximo: 72
+  ignorar_antes: ['ate', 'prorroga\w*', 'limite de', 'maximo de', 'superior a', 'garantia de', 'garantia minima de']
+  ignorar_janela: 25
+
+# O texto declara que o preço unitário é mensal, ou que a quantidade é em meses.
+mensal: ['\bvalor mensal\b', '\bvalor expresso e o valor mensal\b', '\bassinatura mensal\b', '\bmensalidade\b', '\bpreco mensal\b', '\bcusto mensal\b',
+         '\bunidade:? (de medida:? ?-? ?)?mes(es)?\b', '\bunidade de medida - mes\b', '\bquantidade (do item )?(trata-se de|refere-se a|corresponde a|e em) meses\b',
+         '\(unidade de medida - (mes|diaria)\)']
+
+# O texto declara que o preço é o total de um prazo ("valor total para 48 meses", "valor anual").
+total:
+  com_prazo: ['\bvalor total (para|de|referente a|por) (\d{1,2}) meses\b', '\bvalor unitario (corresponde|refere-se|e referente) (ao|a) ?periodo de (\d{1,2}) meses\b', '\btotal para (\d{1,2}) meses\b', '\b(\d+) linhas? por (\d{1,2}) meses\b',
+              '\bvalor (global|total) (do contrato )?(para|de|por) (\d{1,2}) meses\b']
+  anual: ['\bvalor anual\b', '\bpreco anual\b', '\bcusto anual\b']
+
+# O item não é o serviço de link (instalação avulsa, mitigação de DDoS sozinha, fibra escura, solução de Wi-Fi com pontos de acesso). Casado no texto do
+# item sem a repetição do nome do código no começo ("Acesso a Internet Via Cabo Serviço de instalação..." vira "serviço de instalação..."): `^` é o começo dele.
+nao_e_link: ['^(servico de |taxa de )?instalacao\b', '^instalacao e configuracao\b', '\bfibra (optica )?escura\b', '\bdark fiber\b',
+             '^servico de (protecao|mitigacao)\b', '\bsolucao de conectividade sem fio\b', '\baccess points?\b']
+
+# Número de unidades, pontos ou links que o texto do item cita. Com N >= 2, a quantidade só é lida se for N vezes o prazo (ou N x 12):
+# do contrário pode ser contagem de locais, de meses ou dos dois, e o preço pode ser de um link ou de todos.
+contagem_de_locais: ['\b(\d{1,3}) (\(\w+\) )?(unidades|pontos|links|locais|sedes|escolas|agencias|circuitos|enlaces)\b']
+
+preco_simbolico: 0.01         # preço unitário até isto (R$) é simbólico: fora
+meses_maximo_na_quantidade: 72   # quantidade inteira até isto, sem outra leitura, é número de meses (ou de pontos x meses)
+
+# Faixa de plausibilidade do preço por Mbps por mês (R$), por classe de serviço. O que fica fora é contado e não entra nos agregados.
+faixa_preco_mbps_mes:
+  padrao: [0.05, 300]
+  internet_dedicada: [0.1, 300]
+  banda_larga: [0.05, 100]
+  satelite: [0.3, 3000]
+  transporte_l2: [0.05, 1000]
+
+# Classe de serviço: `core.contratos_classes` sobre o texto do item e, se ele não diz, sobre o objeto; sem classe de conectividade em
+# nenhum dos dois, a classe do código (`config/siasg_precos.yaml`). As classes de conectividade são as que entram nos agregados.
+# Com mais de uma classe de conectividade no mesmo texto, vale a primeira desta lista ("internet_nao_especificada" só se não houver outra).
+preferencia_classes: [internet_dedicada, banda_larga, transito_ip, transporte_l2, satelite]
+
+# Faixas de capacidade dos agregados (Mbps): limite superior inclusivo de cada faixa; a última é "acima de".
+faixas_capacidade:
+  - {id: ate_10, ate: 10, rotulo: até 10 Mbps}
+  - {id: de_10_a_50, ate: 50, rotulo: de 10 a 50 Mbps}
+  - {id: de_50_a_100, ate: 100, rotulo: de 50 a 100 Mbps}
+  - {id: de_100_a_300, ate: 300, rotulo: de 100 a 300 Mbps}
+  - {id: de_300_a_1000, ate: 1000, rotulo: de 300 a 1.000 Mbps}
+  - {id: acima_de_1000, ate: null, rotulo: acima de 1.000 Mbps}
+
+# Agregado só com estatística (mediana e quartis; nunca média) com ao menos este número de observações E de compras distintas: itens da mesma compra repetem texto e
+# preço (127 itens de um mesmo registro de preço já deram uma célula com n >= 10 de uma só compra).
+n_minimo: 10
+compras_minimo: 5

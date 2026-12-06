@@ -25,7 +25,7 @@ describe('menu por tema', () => {
 
   it('nenhuma rota some do menu: toda rota de lista da versão anterior segue alcançável', () => {
     // itens de menu publicados; "Sitemap" e os demais seguem no menu, os que mudaram de grupo continuam presentes
-    const anteriores = ['/panorama/tecnico', '/ases', '/bgp', '/ixps', '/cdns', '/instalacoes', '/comparar', '/communities', '/operadoras', '/grupos', '/panorama/mercado', '/rankings', '/uso-da-internet', '/mercado-ipv4', '/regulatorio', '/qualidade', '/seguranca-de-roteamento', '/mudancas', '/mapa', '/estados', '/localizador', '/explorar', '/snapshots', '/dados', '/fontes', '/mapa-do-site', '/sobre']
+    const anteriores = ['/panorama/tecnico', '/ases', '/bgp', '/ixps', '/cdns', '/instalacoes', '/comparar', '/communities', '/operadoras', '/grupos', '/panorama/mercado', '/rankings', '/uso-da-internet', '/mercado-ipv4', '/compras-publicas', '/regulatorio', '/qualidade', '/seguranca-de-roteamento', '/mudancas', '/mapa', '/estados', '/localizador', '/explorar', '/snapshots', '/dados', '/fontes', '/mapa-do-site', '/sobre']
     // o item de menu é "Mapa do site" (página para pessoas), que tem o link para o XML
     const atuais = [...GRUPOS_MENU.flatMap((g) => g.itens), ...ITENS_AVULSOS].map((i) => i.to.split('?')[0])
     for (const a of anteriores) expect(atuais, a).toContain(a)

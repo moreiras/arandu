@@ -32,6 +32,12 @@ def normalizar(texto: Optional[str]) -> str:
     return " ".join(t.split())
 
 
+def normalizar_caractere(c: str) -> str:
+    """O que `normalizar` faz com um caractere, sem colapsar espaços (para quem precisa da posição no original, como `core.precos_servicos`)."""
+    t = "".join(x for x in unicodedata.normalize("NFKD", c) if not unicodedata.combining(x)).lower()
+    return t.replace("…", " ").replace("–", "-").replace("—", "-")
+
+
 def _rx(padroes) -> list[re.Pattern]:
     return [re.compile(p) for p in padroes]
 

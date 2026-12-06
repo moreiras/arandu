@@ -70,6 +70,7 @@ um traz o uso e as variáveis.
 | `medir_rodizio_alice.py` | Mede a cobertura do rodízio de leitura do Alice-LG sobre os normalizados já gravados. |
 | `medir_siasg_contratos.py` | Mede o custo da coleta de contratos públicos numa amostra e projeta a varredura completa. |
 | `avaliar_classes_contratos.py` | Avalia a classificação do objeto das contratações sobre um gabarito rotulado: acurácia, precisão e revocação, confusão. |
+| `avaliar_precos_servicos.py` | Avalia o extrator de preço por Mbps sobre um gabarito rotulado: preço certo, falso utilizável e cobertura, geral e no estrato aleatório, com as divergências. |
 | `fetch_br_routes_one_collector.py` | Baixa um só coletor do RouteViews e grava `br-routes-v4.json.gz` de um snapshot, para depurar a análise de AS_PATH. |
 | `spike_relacoes_vp.py` | Mede o custo de registrar o ponto de observação por caminho no parse do MRT. |
 | `sici-fase0/` | Validação exploratória do arquivo bruto do SICI (totais por CNPJ e mês, cruzamentos com outorgas e APNIC). |

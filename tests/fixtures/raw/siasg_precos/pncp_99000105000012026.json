@@ -1,0 +1,15 @@
+{
+ "resultado": [
+  {
+   "idCompra": "99000105000012026",
+   "idCompraItem": "9900010500001202600001",
+   "idContratacaoPNCP": "11000000000191-1-000101/2026",
+   "numeroItemCompra": 1,
+   "situacaoCompraItemNome": "Homologado",
+   "numeroControlePNCPCompra": "11000000000191-1-000101/2026"
+  }
+ ],
+ "totalRegistros": 1,
+ "totalPaginas": 1,
+ "paginasRestantes": 0
+}

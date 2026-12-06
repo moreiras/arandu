@@ -1,0 +1,33 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: curada_precos_servicos
+nome: Regras de extração do preço por Mbps (config/precos_servicos.yaml)
+tipo: curada
+ativa: true
+arquivo: config/precos_servicos.yaml
+publicavel: true
+descricao: Regras (expressões regulares sobre o texto do item e do objeto) e parâmetros do extrator de preço por Mbps por mês de `core/precos_servicos.py`, faixa de plausibilidade
+  por classe, faixas de capacidade e n mínimo dos agregados, e a medição de acerto sobre amostra rotulada. Sem modelo de linguagem e sem rede.
+origem:
+  formato: YAML mantido à mão em config/
+  licenca: Curadoria do projeto (regras de método, sem dado de terceiros)
+  uso_comercial: permitido
+  nota: Escolha editorial do mantenedor. Mudança aqui muda a série e sobe `metodo_versao`.
+cadencia:
+  fonte_atualiza: irregular
+  coleta: sob_demanda
+  coleta_atual: sob_demanda
+  frescor_maximo: 800d
+politica_falha: opcional
+entradas: []
+saidas: {}
+chaves: []
+campos:
+- nome: metodo_versao / capacidade / prazo / mensal / total / nao_e_link / faixa_preco_mbps_mes / faixas_capacidade / n_minimo / avaliacao
+  tipo: int / dict / list
+  significado: Versão do método, regras de capacidade, prazo, preço mensal e total, itens que não são link, faixa de plausibilidade por classe, faixas de capacidade, n mínimo e
+    medição de acerto sobre amostra rotulada.
+  publicado_em:
+  - precos_servicos → contratos/precos.json.gz#metodo
+limites: Regras escolhidas por decisão editorial e ajustadas a uma amostra rotulada; não são reajustadas a cada snapshot, e a extração erra.
+retencao:
+  normalizado: git

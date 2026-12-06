@@ -852,6 +852,16 @@
    "versao": null
   },
   {
+   "as_of": "2026-09-20",
+   "coletado_em": null,
+   "frescor": "desconhecido",
+   "hash": null,
+   "id": "siasg_precos",
+   "legado": true,
+   "origem": "legado",
+   "versao": null
+  },
+  {
    "as_of": null,
    "ativa": true,
    "coletado_em": null,

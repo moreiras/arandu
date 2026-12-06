@@ -11,8 +11,10 @@ import limites from './fixtures/limites.json'
 import contratosUf from './fixtures/contratos_uf.json'
 import contratosServicos from './fixtures/contratos_servicos.json'
 import grupoContratos from './fixtures/grupo_contratos.json'
+import contratosPrecos from './fixtures/contratos_precos.json'
+import contratosPrecosObservacoes from './fixtures/contratos_precos_observacoes.json'
 
-export const fixtures = { snapshots, ixps, asnsPage1, asnDetail, health, limites, contratosUf, contratosServicos, grupoContratos }
+export const fixtures = { snapshots, ixps, asnsPage1, asnDetail, health, limites, contratosUf, contratosServicos, grupoContratos, contratosPrecos, contratosPrecosObservacoes }
 
 /** Cabeçalhos da última requisição a cada caminho (os testes conferem X-Arandu-Area etc.). */
 export const seenHeaders: Record<string, Record<string, string>> = {}

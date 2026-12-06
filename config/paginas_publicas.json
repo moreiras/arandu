@@ -67,6 +67,11 @@
    "descricao": "Banda larga, telefonia e TV por assinatura, por serviço"
   },
   {
+   "rotulo": "Compras públicas",
+   "caminho": "/compras-publicas",
+   "descricao": "O que órgãos públicos compram de telecomunicações: quem fornece e o preço homologado por Mbps"
+  },
+  {
    "rotulo": "Rankings do SICI",
    "caminho": "/rankings",
    "descricao": "Operadoras por acessos declarados e outorgas sem declaração (abre em Operadoras)"
@@ -162,6 +167,7 @@
   "/operadoras",
   "/grupos",
   "/panorama/mercado",
+  "/compras-publicas",
   "/rankings",
   "/qualidade",
   "/regulatorio",

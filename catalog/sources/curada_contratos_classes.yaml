@@ -24,7 +24,7 @@ chaves: []
 campos:
 - nome: metodo_versao / classes / marcadores / conectividade / avaliacao / limites
   tipo: int / dict / dict / list / dict / str
-  significado: Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada à mão e limites do método.
+  significado: Versão do método, rótulos das classes e dos marcadores, classes do grupo conectividade, medição de acerto sobre amostra rotulada por leitura e limites do método.
   publicado_em:
   - contratos → contratos/operadoras.json.gz#classificacao
   - contratos → contratos/municipios.json.gz#classificacao

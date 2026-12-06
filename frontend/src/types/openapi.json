@@ -2531,7 +2531,7 @@
    "url": "http://localhost/fontes"
   },
   "title": "Arandurapé",
-  "version": "2.2.100"
+  "version": "2.2.101"
  },
  "openapi": "3.1.0",
  "paths": {
@@ -7997,6 +7997,356 @@
      }
     },
     "summary": "Contratos públicos (Compras.gov.br) de uma operadora, pela raiz do CNPJ",
+    "tags": [
+     "contratos"
+    ]
+   }
+  },
+  "/api/v1/contratos/precos": {
+   "get": {
+    "description": "**Preço homologado em contratações públicas realizadas no Compras.gov.br**, extraído por regra do texto do item (capacidade, prazo e papel da quantidade); a precisão da extração, medida em amostra rotulada, está em\n`metodo.avaliacao`. É o preço unitário registrado nessas compras, em R$ por Mbps por mês, sem correção monetária; prazo, nível de serviço, última milha, instalação e impostos podem estar embutidos\n(`nao_afirma`). A UF é a do órgão comprador, não a da entrega. Só os códigos de serviço do catálogo listados em `coleta`; compra feita em outra plataforma não aparece.\n\nDevolve os metadados (`metodo`, `nao_afirma`, `unidade`, `fonte`, `coleta`, `n_minimo`, `compras_minimo`), o `funil` (registros lidos até utilizáveis), os `descartes` por motivo e os `agregados` do recorte pedido\n(`recorte`: `brasil`, o padrão, `regiao` ou `uf`; `territorio`: `BR`, a região ou a sigla da UF). Cada agregado é uma célula de classe de serviço × faixa de capacidade × ano × forma (`compra_firme` ou\n`registro_de_preco`, que não se misturam), com `n` observações, `compras` distintas, `maior_compra_parcela` e `esferas`; `preco_mbps_mes` (mínimo, quartis, mediana e máximo; **nunca média**) só existe com\n`n` ≥ `n_minimo` e `compras` ≥ `compras_minimo`; do contrário é nulo e `sem_estatistica_por` diz qual faltou (`n` ou `compras`). Sem ranking de fornecedor nem ordenação por preço.\n\nInferido. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).",
+    "operationId": "contratos_precos_api_v1_contratos_precos_get",
+    "parameters": [
+     {
+      "description": "Data do snapshot (YYYY-MM-DD).",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD).",
+       "title": "Date"
+      }
+     },
+     {
+      "description": "`brasil`, `regiao` ou `uf`.",
+      "in": "query",
+      "name": "recorte",
+      "required": false,
+      "schema": {
+       "default": "brasil",
+       "description": "`brasil`, `regiao` ou `uf`.",
+       "pattern": "^(brasil|regiao|uf)$",
+       "title": "Recorte",
+       "type": "string"
+      }
+     },
+     {
+      "description": "`BR`, a região (ex.: `Sudeste`) ou a sigla da UF, conforme o recorte.",
+      "in": "query",
+      "name": "territorio",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`BR`, a região (ex.: `Sudeste`) ou a sigla da UF, conforme o recorte.",
+       "title": "Territorio"
+      }
+     },
+     {
+      "description": "Classe de serviço (ex.: `internet_dedicada`, `banda_larga`, `satelite`).",
+      "in": "query",
+      "name": "classe",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Classe de serviço (ex.: `internet_dedicada`, `banda_larga`, `satelite`).",
+       "title": "Classe"
+      }
+     },
+     {
+      "description": "Faixa de capacidade (`ate_10`, `de_10_a_50`, … ver `faixas_capacidade`).",
+      "in": "query",
+      "name": "faixa",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Faixa de capacidade (`ate_10`, `de_10_a_50`, … ver `faixas_capacidade`).",
+       "title": "Faixa"
+      }
+     },
+     {
+      "description": "`compra_firme` ou `registro_de_preco`.",
+      "in": "query",
+      "name": "forma",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`compra_firme` ou `registro_de_preco`.",
+       "title": "Forma"
+      }
+     },
+     {
+      "description": "Ano da compra.",
+      "in": "query",
+      "name": "ano",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2100,
+         "minimum": 2000,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ano da compra.",
+       "title": "Ano"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Contratos Precos Api V1 Contratos Precos Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preço homologado por Mbps por mês em contratações públicas do Compras.gov.br: método, funil e agregados",
+    "tags": [
+     "contratos"
+    ]
+   }
+  },
+  "/api/v1/contratos/precos/observacoes": {
+   "get": {
+    "description": "**Preço homologado em contratações públicas realizadas no Compras.gov.br**, extraído por regra do texto do item (capacidade, prazo e papel da quantidade); a precisão da extração, medida em amostra rotulada, está em\n`metodo.avaliacao`. É o preço unitário registrado nessas compras, em R$ por Mbps por mês, sem correção monetária; prazo, nível de serviço, última milha, instalação e impostos podem estar embutidos\n(`nao_afirma`). A UF é a do órgão comprador, não a da entrega. Só os códigos de serviço do catálogo listados em `coleta`; compra feita em outra plataforma não aparece.\n\nUma linha por item de compra com preço utilizável: ids da compra e do PNCP, data, UF e município do órgão, esfera, modalidade, forma, classe, capacidade (Mbps), faixa, papel da quantidade, prazo, mensalidade,\n`preco_mbps_mes`, a regra aplicada, os valores da fonte, o `objeto` resumido, o `trecho_capacidade` e o `cnpj` e a `empresa` do fornecedor (titular pessoa natural sai pelo nome público). A ordem é a do arquivo,\n**data da compra decrescente e depois o id**, sem opção de ordenar por preço nem por fornecedor; `total` é o do filtro. Filtros: `uf`, `regiao`, `classe`, `faixa`, `forma`, `ano`.\n\nInferido. Até 100 linhas por página (`limit`), sem `offset`, sem login; mais que isso exige login. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).",
+    "operationId": "contratos_precos_observacoes_api_v1_contratos_precos_observacoes_get",
+    "parameters": [
+     {
+      "description": "Data do snapshot (YYYY-MM-DD).",
+      "in": "query",
+      "name": "date",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Data do snapshot (YYYY-MM-DD).",
+       "title": "Date"
+      }
+     },
+     {
+      "description": "Sigla da UF do órgão comprador.",
+      "in": "query",
+      "name": "uf",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sigla da UF do órgão comprador.",
+       "title": "Uf"
+      }
+     },
+     {
+      "description": "Região do órgão comprador (ex.: `Sudeste`).",
+      "in": "query",
+      "name": "regiao",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Região do órgão comprador (ex.: `Sudeste`).",
+       "title": "Regiao"
+      }
+     },
+     {
+      "description": "Classe de serviço.",
+      "in": "query",
+      "name": "classe",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Classe de serviço.",
+       "title": "Classe"
+      }
+     },
+     {
+      "description": "Faixa de capacidade.",
+      "in": "query",
+      "name": "faixa",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Faixa de capacidade.",
+       "title": "Faixa"
+      }
+     },
+     {
+      "description": "`compra_firme` ou `registro_de_preco`.",
+      "in": "query",
+      "name": "forma",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "`compra_firme` ou `registro_de_preco`.",
+       "title": "Forma"
+      }
+     },
+     {
+      "description": "Ano da compra.",
+      "in": "query",
+      "name": "ano",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 2100,
+         "minimum": 2000,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Ano da compra.",
+       "title": "Ano"
+      }
+     },
+     {
+      "description": "Linhas por página (até 100 sem login).",
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "description": "Linhas por página (até 100 sem login).",
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "description": "Linhas a pular (qualquer valor acima de 0 exige login).",
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "description": "Linhas a pular (qualquer valor acima de 0 exige login).",
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Contratos Precos Observacoes Api V1 Contratos Precos Observacoes Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Observações de preço homologado por Mbps por mês em contratações públicas do Compras.gov.br",
     "tags": [
      "contratos"
     ]

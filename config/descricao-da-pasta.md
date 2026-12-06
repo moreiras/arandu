@@ -23,6 +23,8 @@ Configuração versionada do pipeline, da API e do MCP. Segredos (chaves de API,
 | `municipios-referencia.json` | Nomes e códigos IBGE dos municípios para a busca universal; gerado por `scripts/build-municipios-referencia.py`. |
 | `paginas_publicas.json` | Páginas do menu e fixas para o sitemap e o `llms.txt`; gerado por `scripts/gen_sitemap.py`. |
 | `vex.openvex.json` | Exceções da verificação de vulnerabilidades (`scripts/sbom.sh`, formato OpenVEX): componente afetado no papel e não na prática, cada um com a justificativa. Vazio = nenhuma exceção. |
+| `siasg_precos.yaml` | Códigos do catálogo de serviços (CATSER) lidos pela fonte `siasg_precos` e parâmetros da coleta (janela, releitura completa, orçamento, número de controle do PNCP). |
+| `precos_servicos.yaml` | Regras do extrator de preço por Mbps por mês (`core/precos_servicos.py`), faixa de plausibilidade, faixas de capacidade, n mínimo e a medição sobre a amostra rotulada. |
 
 ## Observações
 

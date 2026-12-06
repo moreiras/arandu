@@ -854,6 +854,12 @@ class Store:
 
     def contratos_ufs_doc(self, date_str: str) -> Optional[dict]:
         return self._contratos.ufs_doc(date_str)
+
+    def contratos_precos_doc(self, date_str: str) -> Optional[dict]:
+        return self._contratos.precos_doc(date_str)
+
+    def contratos_precos_observacoes_doc(self, date_str: str) -> Optional[dict]:
+        return self._contratos.precos_observacoes_doc(date_str)
     def exposicao_doc(self, date_str: str) -> Optional[dict]:
         return self._exposicao.asns_doc(date_str)
 

@@ -3,10 +3,11 @@
 # Este arquivo faz parte do Arandurape.
 # Licença: GNU Affero General Public License v3 ou posterior.
 # Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-"""Tools de contratos públicos do MCP: `operadora_contratos` e `uf_contratos`.
+"""Tools de contratos públicos do MCP: `operadora_contratos`, `uf_contratos` e `uf_precos_contratos`.
 
 Mesma fonte da rota `/contratos/operadoras/{cnpj}` (`api.services.contratos` sobre `contratos/operadoras.json.gz`). Resultados de itens do Compras.gov.br, não contratos assinados nem pagamentos.
 `uf_contratos` lê `contratos/servicos.json.gz` e `contratos/ufs.json.gz` (`api.services.contratos_servicos`), as mesmas rotas `/contratos/servicos` e `/contratos/ufs/{uf}`.
+`uf_precos_contratos` lê `contratos/precos.json.gz` e `contratos/precos_observacoes.json.gz` (`api.services.precos_servicos`), as mesmas rotas `/contratos/precos` e `/contratos/precos/observacoes`.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from typing import Optional
 
 from api.services import contratos as ctr
 from api.services import contratos_servicos as cs
+from api.services import precos_servicos as ps
 from api.services.empresas import EmpresasErro
 from mcp_server.contexto import _resolve, _store, mcp
 
@@ -79,3 +81,54 @@ def uf_contratos(uf: Optional[str] = None, limit: int = 25, offset: int = 0, dat
     except EmpresasErro as e:
         raise ValueError(e.mensagem)
     return {**base, **{k: r[k] for k in ("uf", "regiao", "resumo", "fornecedores", "total_fornecedores", "limit", "offset", "grupos", "ordem", "criterio_fornecedor")}}
+
+
+_NOTA_PRECOS = ("Preço homologado em contratações públicas realizadas no Compras.gov.br, extraído por regra do texto do item (precisão medida em `avaliacao`); prazo, SLA, última milha e impostos podem estar "
+                "embutidos (`nao_afirma`); a UF é a do órgão comprador, não a da entrega; não é preço de mercado.")
+
+
+@mcp.tool()
+def uf_precos_contratos(uf: Optional[str] = None, regiao: Optional[str] = None, classe: Optional[str] = None, faixa: Optional[str] = None, forma: Optional[str] = None, ano: Optional[int] = None,
+                        observacoes: bool = False, limit: int = 25, offset: int = 0, date: Optional[str] = None) -> dict:
+    """Preço homologado por Mbps por mês de links em contratações públicas do Compras.gov.br (INFERIDO por regra sobre o texto do item; NÃO é preço de mercado nem média), por classe de serviço, faixa de capacidade, território e ano.
+
+    Sem `observacoes`: o `funil` (registros lidos até utilizáveis, `descartes` por motivo) e os `agregados` do recorte (Brasil; `regiao` ou `uf` trocam o recorte): `n`, `compras` distintas, `esferas` e
+    `preco_mbps_mes` (mínimo, quartis, mediana, máximo; nunca média), que só existe com `n` ≥ `n_minimo` e `compras` ≥ `compras_minimo`; nulo, `sem_estatistica_por` diz qual faltou. Compra firme e
+    registro de preço (que pode nunca ser contratado) não se misturam. Com `observacoes`: as linhas (uma por item, `cnpj` e `empresa` do fornecedor, preço por Mbps por mês, capacidade, prazo, regra), por
+    data da compra decrescente, SEM o texto livre do objeto e do trecho (isso só na API); sem ordenar por preço nem por fornecedor; `total` é o do filtro. `avaliacao` é a precisão medida da extração
+    (cerca de 1 observação em 10 pode não ser calculável). Titular pessoa natural sai pelo nome público. Só dados e comparações, sem juízo sobre fornecedor ou órgão.
+
+    Args:
+        uf: Sigla da UF do órgão comprador (ex.: "SP"). Não combina com `regiao`.
+        regiao: Norte, Nordeste, Centro-Oeste, Sudeste ou Sul.
+        classe: Classe de serviço (ex.: internet_dedicada, banda_larga, satelite).
+        faixa: Faixa de capacidade (ate_10, de_10_a_50, de_50_a_100, de_100_a_300, de_300_a_1000, acima_de_1000).
+        forma: compra_firme ou registro_de_preco.
+        ano: Ano da compra.
+        observacoes: Devolve as linhas em vez dos agregados.
+        limit: Linhas ou agregados por página (1..100).
+        offset: A pular (acima de 0 só com login ou chave).
+        date: Data do snapshot (YYYY-MM-DD). Omita para o mais recente.
+    """
+    d = _resolve(date)
+    if uf and regiao:
+        raise ValueError("Informe `uf` ou `regiao`, não os dois.")
+    limit, offset = max(1, min(limit, 100)), max(0, offset)
+    agg = _store.contratos_precos_doc(d)
+    if not agg:
+        raise ValueError(f"Preços homologados de serviços não publicados no snapshot {d}.")
+    base = {"snapshot_date": d, "natureza": agg.get("natureza"), "fonte": (agg.get("fonte") or {}).get("nome"), "consultado_em": (agg.get("fonte") or {}).get("consultado_em"), "nota": _NOTA_PRECOS,
+            "unidade": agg.get("unidade"), "metodo_versao": agg.get("metodo_versao"), "avaliacao": (agg.get("metodo") or {}).get("avaliacao"), "n_minimo": agg.get("n_minimo"),
+            "compras_minimo": agg.get("compras_minimo"), "nao_afirma": agg.get("nao_afirma")}
+    try:
+        if observacoes:
+            doc = _store.contratos_precos_observacoes_doc(d)
+            if not doc:
+                raise ValueError(f"Observações de preço não publicadas no snapshot {d}.")
+            r = ps.observacoes(doc, limit, offset, uf=uf, regiao=regiao, classe=classe, faixa=faixa, forma=forma, ano=ano, sem_texto_livre=True)
+            return {**base, **{k: r[k] for k in ("ordem", "filtros", "total", "limit", "offset", "observacoes")}}
+        recorte, terr = ("uf", uf) if uf else (("regiao", regiao) if regiao else ("brasil", None))
+        r = ps.agregados(agg, recorte=recorte, territorio=terr, classe=classe, faixa=faixa, forma=forma, ano=ano)
+    except EmpresasErro as e:
+        raise ValueError(e.mensagem)
+    return {**base, **{k: r[k] for k in ("funil", "descartes", "filtros", "total_agregados")}, "limit": limit, "offset": offset, "agregados": r["agregados"][offset:offset + limit]}

@@ -5,18 +5,19 @@
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
 import { asnValido, codigoPttValido } from '../../lib/identificadores'
 import { useMemo } from 'react'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AccessError,
   fetchASN, fetchASNPerfil, fetchGruposSocietarios, fetchIXP, fetchIXPPerfil, fetchMunicipioPerfil,
-  fetchCadastroMercadoUf, fetchCadastroOperadora, fetchContratosMunicipio, fetchContratosOperadora, fetchContratosResumo, fetchContratosUf, fetchFinanciamentoOperadora, fetchGrupo, fetchGrupoBloco, fetchGrupoMercado, fetchOperadoraPerfil, fetchRegiao, fetchSnapshot, fetchUfPerfil, fetchUfs,
+  fetchCadastroMercadoUf, fetchCadastroOperadora, fetchContratosMunicipio, fetchContratosOperadora, fetchContratosResumo, fetchContratosServicos, fetchContratosPrecos, fetchContratosPrecosObservacoes, fetchContratosUf, fetchFinanciamentoOperadora, fetchGrupo, fetchGrupoBloco, fetchGrupoMercado, fetchOperadoraPerfil, fetchRegiao, fetchSnapshot, fetchUfPerfil, fetchUfs,
 } from '../../services/api'
 import { useActiveDate } from '../useSnapshot'
 import { useAuth } from '../../auth/AuthContext'
 import { IMUTAVEL, chaves } from './chaves'
 import type { FonteEntrada } from '../../components/entidade'
 import type { LonLat } from '../../lib/geo'
-import type { OperadoraDetalhe, OperadoraMovelDetalhe, SEACDetailResponse, STFCDetailResponse } from '../../types/api'
+import type { FiltroPrecos } from '../../services/api'
+import type { FormaCompra, OperadoraDetalhe, OperadoraMovelDetalhe, SEACDetailResponse, STFCDetailResponse } from '../../types/api'
 
 /**
  * Série histórica inteira nos perfis só com login (ou IP na allowlist, que o `/auth/me` devolve como usuário): é outra URL
@@ -342,4 +343,42 @@ export function useGrupoBloco<T>(grupoId: string | undefined, bloco: 'regulatori
 export function useGrupoDetalhe(grupoId: string | undefined) {
   const date = useActiveDate()
   return useQuery({ queryKey: ['grupo', grupoId, date] as const, queryFn: () => fetchGrupo(grupoId!, date ?? undefined), enabled: !!grupoId && !!date, ...IMUTAVEL, retry: false })
+}
+
+/** Contratações por classe de serviço, região e UF (página de compras públicas, aba "Quem fornece"). Snapshot sem o arquivo: 404 (204 na rede). */
+export function useContratosServicos() {
+  const date = useActiveDate()
+  return useQuery({
+    queryKey: ['contratos-servicos', date] as const,
+    queryFn: () => fetchContratosServicos(date ?? undefined),
+    enabled: !!date,
+    ...IMUTAVEL,
+    retry: false,
+  })
+}
+
+/** Preço homologado por Mbps por mês, agregado pelo filtro (aba "Preços"). Snapshot sem o arquivo: 404 (204 na rede). */
+export function useContratosPrecos(filtro: FiltroPrecos) {
+  const date = useActiveDate()
+  return useQuery({
+    queryKey: ['contratos-precos', filtro, date] as const,
+    queryFn: () => fetchContratosPrecos(filtro, date ?? undefined),
+    enabled: !!date,
+    placeholderData: keepPreviousData,
+    ...IMUTAVEL,
+    retry: false,
+  })
+}
+
+/** Primeira página (50) das observações de preço do filtro; as seguintes são pedidas pela tabela (a partir da segunda exige login). */
+export function useContratosPrecosObservacoes(filtro: { uf?: string; regiao?: string; classe?: string; faixa?: string; forma?: FormaCompra; ano?: number }, limit: number) {
+  const date = useActiveDate()
+  return useQuery({
+    queryKey: ['contratos-precos-observacoes', filtro, limit, date] as const,
+    queryFn: () => fetchContratosPrecosObservacoes(filtro, { date: date ?? undefined, limit }),
+    enabled: !!date,
+    placeholderData: keepPreviousData,
+    ...IMUTAVEL,
+    retry: false,
+  })
 }
