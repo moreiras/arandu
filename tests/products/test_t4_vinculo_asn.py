@@ -137,10 +137,11 @@ def test_superficie_operadora_perfil(api):
 
 
 def test_superficie_grupo_inclui_as_da_filial(api):
-    """GRUPO-E2: o grupo da empresa recebe o AS da filial; usuários e visibilidade BGP deixam de ser zero e falso."""
+    """GRUPO-E2: o grupo da empresa recebe o AS da filial; usuários e visibilidade BGP deixam de ser zero e falso. Desde a v2.2.107 a filial titular
+    do ASN está nos CNPJs do grupo (mesma raiz da outorga), e o vínculo do ASN com o grupo é pelo CNPJ (fato), não mais pela raiz."""
     g = _get(api, f"/grupos/ind_{RAIZ[:8]}")
-    assert g["asns"] == [AS_FILIAL]
-    assert g["asns_vinculados"] == [{"asn": AS_FILIAL, "vinculo": "raiz", "selo": "inferido", "grau": "forte", "cnpj_registro": MUNDO.ases[AS_FILIAL].cnpj}]
+    assert g["asns"] == [AS_FILIAL] and MUNDO.ases[AS_FILIAL].cnpj in {c["cnpj"] for c in g["cnpjs"]}
+    assert g["asns_vinculados"] == [{"asn": AS_FILIAL, "vinculo": "cnpj", "selo": "fato", "grau": "forte", "cnpj_registro": MUNDO.ases[AS_FILIAL].cnpj}]
     assert g["usuarios_apnic"] == MUNDO.ases[AS_FILIAL].users and g["visibilidade_bgp"] is True
     # cenário 3: dois ASNs do mesmo CNPJ somam uma vez cada
     g3 = _get(api, f"/grupos/empresa/{DOIS_ASNS}")
@@ -152,7 +153,7 @@ def test_superficie_grupo_inclui_as_da_filial(api):
 def test_superficie_grupos_sem_asn_em_dois_grupos(api):
     grupos = _get(api, "/grupos")["grupos"]
     g = next(x for x in grupos if x["grupo_id"] == f"ind_{RAIZ[:8]}")
-    assert g["asns"] == [AS_FILIAL] and g["asns_raiz"] == [AS_FILIAL] and g["usuarios_apnic"] == MUNDO.ases[AS_FILIAL].users
+    assert g["asns"] == [AS_FILIAL] and g["asns_raiz"] == [] and g["usuarios_apnic"] == MUNDO.ases[AS_FILIAL].users    # a filial titular está no grupo
     vistos: dict[int, str] = {}
     for x in grupos:
         for a in x["asns"]:
@@ -247,7 +248,7 @@ def test_superficie_mcp(srv):
     assert RAIZ not in vinc and MARCA not in vinc and vinc[ESTRANGEIRO] == "estrangeiro"
     assert _call(srv, "operadora_detalhe", {"cnpj": RAIZ})["scm"]["asn_vinculo"] == "raiz"
     g = _call(srv, "operadora_grupo", {"cnpj": RAIZ})
-    assert g["asns"] == [AS_FILIAL] and g["asns_raiz"] == [AS_FILIAL] and g["usuarios_apnic"] == MUNDO.ases[AS_FILIAL].users
+    assert g["asns"] == [AS_FILIAL] and g["asns_raiz"] == [] and g["usuarios_apnic"] == MUNDO.ases[AS_FILIAL].users
     r = _call(srv, "operadora_resolver", {"name": "Epsilon"})
     assert r["metodo"] == "curada" and r["asns"] == [4200000100] and r["asns_estrangeiros"] == [4200000100]
     q = _call(srv, "query", {"collection": "operadoras", "filter": {"field": "asn_vinculo", "op": "eq", "value": "marca"}, "select": ["cnpj", "asns_vinculados"]})

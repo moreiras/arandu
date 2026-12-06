@@ -1841,6 +1841,35 @@
    "tamanho_grupo": 1,
    "tipos_ligacao": []
   },
+  "90000205000240": {
+   "cnpj": "90000205000240",
+   "endereco_sede": {
+    "bairro": "Centro",
+    "cep": "99000040",
+    "codigo_ibge": "9900009",
+    "complemento": "",
+    "logradouro": "Rua do Exemplo 41",
+    "municipio": "Potiguara",
+    "numero": "140",
+    "uf": "RN"
+   },
+   "grau_no_grupo": null,
+   "grupo_id": null,
+   "holdings_externas": [],
+   "mesmo_grupo": [],
+   "razao_social": "Provedor Sem ASN 6 Ltda",
+   "receita_dump_reference": "2026-09",
+   "relacionadas_parcial": [],
+   "sem_outorga": false,
+   "socios": [
+    {
+     "qualificacao": "49",
+     "tipo": "fisica"
+    }
+   ],
+   "tamanho_grupo": 1,
+   "tipos_ligacao": []
+  },
   "90000206000104": {
    "cnpj": "90000206000104",
    "endereco_sede": {

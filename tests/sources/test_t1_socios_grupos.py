@@ -634,3 +634,12 @@ def test_razao_social_da_receita_vai_na_empresa_e_empresario_individual_fica_sem
     assert r["by_cnpj"][cn["A"]]["razao_social"] == "FIBRA EXEMPLO LTDA"
     assert "razao_social" not in r["by_cnpj"][cn["B"]]
     assert "razao_social" not in r["by_cnpj"][cn["C"]]
+
+
+def test_filial_titular_de_asn_entra_no_grupo_com_a_matriz_da_outorga(base, log, date_str, monkeypatch):
+    # Eletronet: a outorga está na matriz (0001) e o ASN na filial (0003); as duas são a mesma raiz e aparecem no grupo
+    filial = A_ + "0003" + sg._cnpj_check_digits(A_ + "0003")
+    quadros = {A_: [s("2", "Socia", "***111111**", "49")], B_: [s("2", "Socia", "***111111**", "49")]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A", B_: "B"}, registro={A_: filial})
+    (g,) = r["grupos"]
+    assert set(g["cnpjs"]) == {_cn(A_), filial, _cn(B_)} and r["by_cnpj"][filial]["grupo_id"] == g["grupo_id"]

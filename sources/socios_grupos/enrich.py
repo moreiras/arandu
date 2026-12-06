@@ -576,9 +576,10 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
 
     # CNPJs de 14 dígitos de cada membro: outorgas (Anatel), titulares de ASN sem outorga (Registro.br) ou a matriz (holding)
     def full_de(raiz: str) -> set[str]:
-        if raiz in basico_to_full:
-            return basico_to_full[raiz]
-        return set(asn_titulares.get(raiz) or []) or {_matriz_cnpj(raiz)}
+        # Outorgas e titulares de ASN da mesma raiz: a filial que só registra o ASN (Eletronet 03052673/0003-45, AS267613) é a mesma
+        # pessoa jurídica da matriz com outorga e aparece no grupo, com o ASN; sem ela a página do grupo não mostrava o ASN na linha da empresa.
+        cnpjs = set(basico_to_full.get(raiz) or []) | set(asn_titulares.get(raiz) or [])
+        return cnpjs or {_matriz_cnpj(raiz)}
 
     # Resolve cadastro completo das holdings externas pela matriz (poucas
     # chamadas, com cache). Chave do cache é o CNPJ básico (8 dígitos) — o

@@ -1,5 +1,15 @@
 # Notas de versão
 
+## v2.2.107 (filial titular de ASN no grupo, 2026-12-06)
+
+- **Grupo econômico:** os CNPJs de uma raiz passam a ser os das outorgas e os dos titulares de ASN no Registro.br. A filial que só registra o
+  ASN (Eletronet 03052673/0003-45, AS267613) entra nos CNPJs do grupo e em `by_cnpj`, e a página do grupo mostra o ASN na linha da empresa.
+  Efeito na leitura: o ASN dessa filial liga ao grupo pelo CNPJ (`vinculo` = `cnpj`, fato) e não mais pela raiz (`raiz`, inferido); em
+  `asns_raiz` do grupo ficam só os ASNs de CNPJs da raiz que não estão na lista. Na página da operadora, o vínculo `raiz` não muda.
+- **Página da operadora:** CNPJ sem SICI nem outorga (filial só com ASN) mostra no cabeçalho o nome do cadastro da Receita da raiz, não o
+  número do CNPJ.
+- **Frontend:** `ESQUEMA_GRUPOS` passa a 9, para o navegador não reaproveitar a resposta do esquema 8.
+
 ## v2.2.106 (esquema 8 nas rotas de grupo, 2026-12-06)
 
 - **Frontend:** `ESQUEMA_GRUPOS` passa a 8. As respostas com `?date=` são imutáveis por um ano no navegador, e quem já tinha aberto uma página
