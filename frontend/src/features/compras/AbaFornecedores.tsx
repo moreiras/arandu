@@ -12,8 +12,10 @@ import { useContratosServicos } from '../../hooks/entidades/entidades'
 import { palavra } from '../../lib/sintese'
 import type { ContratosServicos, ContratosServicosTerritorio } from '../../types/api'
 import { ClasseInferida, rotuloClasse } from '../contratos/classes'
+import { AbaFornecedoresPncp } from './AbaFornecedoresPncp'
 import { ComoLerFornecedores } from './ComoLerCompras'
 import { FONTE_COMPRAS, n } from './formato'
+import { FraseOrigem, SeletorOrigem, useOrigemCompras } from './origem'
 import { frasesFornecedores, REGRAS_COMPRAS_FORNECEDORES } from './sinteseCompras'
 
 const CABECALHO_TERRITORIO = (
@@ -75,10 +77,24 @@ function Cobertura({ d }: { d: ContratosServicos }) {
 }
 
 /**
- * Aba "Quem fornece" de Compras públicas (`/contratos/servicos`): cartões, resumo em texto, "Como ler" recolhido, quebra por classe de serviço, por região e por UF (cada UF leva ao
- * bloco de contratações da página da UF) e marcadores no objeto. Sem valor por empresa, sem ordenar por valor e sem posição. UFs em ordem alfabética e regiões na ordem publicada.
+ * Aba "Quem fornece" de Compras públicas: o seletor de origem (Compras.gov.br por fornecedor de telecom, o padrão, ou PNCP de todas as plataformas) e, abaixo, o conteúdo da origem.
+ * O seletor fica aqui, que não é remontado ao trocar de origem, para o foco do teclado não se perder; a frase da origem PNCP fica no conteúdo, porque cita a data mais antiga lida.
  */
 export function AbaFornecedores() {
+  const [origem, escolher] = useOrigemCompras()
+  return (
+    <div className="space-y-5" data-testid="compras-fornecedores-aba">
+      <SeletorOrigem origem={origem} aoEscolher={escolher} />
+      {origem === 'pncp' ? <AbaFornecedoresPncp /> : <><FraseOrigem origem="compras_gov" /><AbaFornecedoresComprasGov /></>}
+    </div>
+  )
+}
+
+/**
+ * Origem Compras.gov.br (`/contratos/servicos`): cartões, resumo em texto, "Como ler" recolhido, quebra por classe de serviço, por região e por UF (cada UF leva ao
+ * bloco de contratações da página da UF) e marcadores no objeto. Sem valor por empresa, sem ordenar por valor e sem posição. UFs em ordem alfabética e regiões na ordem publicada.
+ */
+function AbaFornecedoresComprasGov() {
   const q = useContratosServicos()
   const d = q.data
   if (!d) return q.isLoading ? <EstadoDados estado="carregando" /> : <EstadoDados erro={q.error} oQue="as contratações públicas de telecomunicações" mensagem="Este snapshot não tem este dado." />

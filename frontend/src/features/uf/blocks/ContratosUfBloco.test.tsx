@@ -17,6 +17,7 @@ import { ContratosUfBloco } from './ContratosUfBloco'
 import { frasesContratosUf } from '../sinteseContratosUf'
 
 const BASE = fixtures.contratosUf as unknown as ContratosUf
+const PNCP_UF = fixtures.contratosPncpUf as unknown as ContratosUf
 const forn = (i: number, o: Partial<ContratosUfFornecedor> = {}): ContratosUfFornecedor => ({
   raiz: String(90000000 + i), cnpj: `${90000000 + i}000100`, empresa: `Provedor ${String(i).padStart(3, '0')} Telecom Ltda`, grupo_id: null, vinculo_provavel: false,
   asns: [64500 + i], ptts: [], acessos_uf: null, contratacoes_telecom: 2, contratacoes_conectividade: 1, orgaos: 1, esferas: ['municipal'], classes: ['internet_dedicada'], marcadores: [], ultimo_resultado: '2026-08-03', ...o,
@@ -36,6 +37,33 @@ const montar = (c: UfCtx) => render(
   </QueryClientProvider>,
 )
 const antes = (a: HTMLElement, b: HTMLElement) => expect(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+describe('linha do PNCP no fim do bloco', () => {
+  it('traz as contagens do PNCP para a UF e o link para a aba com origem PNCP, depois de tudo no bloco', async () => {
+    let pedido: URL | null = null
+    server.use(http.get('*/api/v1/contratos/pncp/ufs/RJ', ({ request }) => { pedido = new URL(request.url); return HttpResponse.json(PNCP_UF) }))
+    montar(ctx(uf()))
+    const linha = await screen.findByTestId('contratos-uf-pncp')
+    const r = PNCP_UF.resumo
+    expect(linha.textContent).toContain(`${r.contratacoes_telecom} contratações homologadas de telecomunicações`)
+    expect(linha.textContent).toContain(`${r.contratacoes_conectividade} de conectividade`)
+    expect(linha.textContent).toContain(`${r.fornecedores_conectividade} empresas fornecedoras de conectividade`)
+    expect(linha.textContent).toContain('não some com os números do Compras.gov.br')
+    expect(within(linha).getByRole('link', { name: 'ver no PNCP, todas as plataformas' })).toHaveAttribute('href', '/compras-publicas?aba=fornecedores&origem=pncp')
+    expect(pedido!.searchParams.get('opcional')).toBe('true')
+    expect(pedido!.searchParams.get('esquema')).toBeTruthy()
+    expect(pedido!.searchParams.get('date')).toBe('2026-09-20')
+    antes(screen.getByTestId('contratos-uf-fornecedores'), linha)
+    expect(linha.textContent).not.toMatch(/[—–]/)
+  })
+
+  it('sem leitura do PNCP (204) a linha não aparece e o resto do bloco fica igual', async () => {
+    montar(ctx(uf()))
+    await screen.findByTestId('contratos-uf-kpis')
+    await waitFor(() => expect(screen.queryByTestId('contratos-uf-pncp')).toBeNull())
+    expect(screen.getByTestId('contratos-uf-fornecedores')).toBeInTheDocument()
+  })
+})
 
 describe('contratações de telecomunicações de uma UF (Compras.gov.br)', () => {
   it('cartões primeiro, resumo em texto depois, "Como ler" recolhido; grupos com a contagem só de vínculos fortes ao lado', () => {

@@ -78,6 +78,20 @@ function Filtros({ filtro, classificacao, aoMudar }: { filtro: FiltroLicitacoesA
   )
 }
 
+/**
+ * Valor estimado da linha. O valor total que o órgão informou vale sempre; sem ele, e com os itens já lidos, a soma dos valores estimados dos itens aparece rotulada como tal
+ * (não é o valor total informado). Sem nenhum dos dois, "não informado", que não é zero. A nota diz quantos itens são sigilosos, quando houver.
+ */
+function ValorEstimado({ l }: { l: LicitacaoAberta }) {
+  const sig = l.itens_sigilosos ?? 0
+  const nota = sig > 0
+    ? <span className="block text-gray-600" data-testid="abertas-itens-sigilosos">{n(sig)} {palavra(sig, 'item sigiloso', 'itens sigilosos')}{l.itens_total != null ? ` de ${n(l.itens_total)}` : ''}</span>
+    : null
+  if (l.valor_estimado != null) return <>{reais2(l.valor_estimado)}{nota}</>
+  if (l.valor_estimado_itens != null) return <><span data-testid="abertas-soma-itens">soma dos itens: {reais2(l.valor_estimado_itens)}</span>{nota}</>
+  return <><span className="text-gray-600">não informado</span>{nota}</>
+}
+
 function Origem({ l }: { l: LicitacaoAberta }) {
   const href = linkSeguro(l.link_origem)
   if (!href) return <span className="text-gray-600">sem link informado</span>
@@ -171,7 +185,7 @@ function ListaAbertas({ filtro, classificacao, data }: { filtro: FiltroLicitacoe
                   <td className="px-2 py-1">{l.modalidade ?? '—'}{l.srp === true && <span className="block text-gray-600">registro de preço</span>}</td>
                   <td className="px-2 py-1">{l.classe ? nomeClasse(classificacao, l.classe) : '—'}</td>
                   <td className="max-w-xs px-2 py-1" title={l.objeto ?? undefined}>{resumirObjeto(l.objeto) ?? '—'}</td>
-                  <td className="whitespace-nowrap px-2 py-1 text-right tabular-nums">{l.valor_estimado == null ? <span className="text-gray-600">não informado</span> : reais2(l.valor_estimado)}</td>
+                  <td className="whitespace-nowrap px-2 py-1 text-right tabular-nums"><ValorEstimado l={l} /></td>
                   <td className="px-2 py-1"><Origem l={l} /></td>
                   <td className="px-2 py-1 tabular-nums">{l.numero_controle}</td>
                 </tr>

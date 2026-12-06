@@ -9,6 +9,7 @@ import { EstadoDados } from '../../../components/ui/EstadoDados'
 import { GrupoFontes } from '../../../components/ui/FontesEDatas'
 import { Kpi } from '../../../components/ui/Kpi'
 import { ResumoEmTexto } from '../../../components/ui/ResumoEmTexto'
+import { useContratosPncpUf } from '../../../hooks/entidades/entidades'
 import { useActiveDate } from '../../../hooks/useSnapshot'
 import { palavra } from '../../../lib/sintese'
 import { fetchContratosUf } from '../../../services/api'
@@ -106,6 +107,26 @@ function TabelaGrupos({ d, fornecedores }: { d: ContratosUf; fornecedores: Contr
         </button>
       )}
     </section>
+  )
+}
+
+/**
+ * Contagens do PNCP (todas as plataformas) para a UF, numa linha no fim do bloco. Só o resumo: contratações homologadas de telecomunicações e de conectividade e empresas.
+ * Sem leitura (204) ou com erro, a linha não aparece e o resto do bloco não muda.
+ */
+function LinhaPncp({ uf }: { uf: string }) {
+  const q = useContratosPncpUf(uf)
+  const r = q.data?.resumo
+  if (!r) return null
+  const t = r.contratacoes_telecom
+  const c = r.contratacoes_conectividade
+  const e = r.fornecedores_conectividade
+  return (
+    <p className="max-w-[80ch] border-t border-gray-100 pt-3 text-sm text-gray-700" data-testid="contratos-uf-pncp">
+      No PNCP, em todas as plataformas, {n(t)} {palavra(t, 'contratação homologada de telecomunicações', 'contratações homologadas de telecomunicações')} de órgãos de {uf}, {n(c)} de conectividade, com {n(e)} {palavra(e, 'empresa fornecedora', 'empresas fornecedoras')} de conectividade.
+      Leitura parcial, com histórico em construção; não some com os números do Compras.gov.br acima, que em parte estão contidos nestes.{' '}
+      <Link to="/compras-publicas?aba=fornecedores&origem=pncp" className="font-medium text-primario-700 hover:underline">ver no PNCP, todas as plataformas</Link>
+    </p>
   )
 }
 
@@ -263,6 +284,8 @@ export function ContratosUfBloco({ dados }: BlocoProps<UfCtx>) {
       </section>
 
       <TabelaGrupos d={d} fornecedores={fornecedores} />
+
+      <LinhaPncp uf={d.uf} />
     </div>
   )
 }

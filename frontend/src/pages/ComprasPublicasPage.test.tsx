@@ -11,7 +11,7 @@ import { http, HttpResponse } from 'msw'
 import { fixtures, server } from '../test/server'
 import { useAppStore } from '../store/app'
 import { onLoginRequired } from '../services/api'
-import type { ContratosPrecos, ContratosPrecosObservacoes, ContratosServicos, LicitacaoAberta, LicitacoesAbertas, LicitacoesAbertasResumo, PrecosObservacao } from '../types/api'
+import type { ContratosPncpServicos, ContratosPrecos, ContratosPrecosObservacoes, ContratosServicos, LicitacaoAberta, LicitacoesAbertas, LicitacoesAbertasResumo, PrecosObservacao } from '../types/api'
 import { frasesFornecedores, frasesPrecos } from '../features/compras/sinteseCompras'
 import { frasesAbertas } from '../features/compras/sinteseAbertas'
 import { ComprasPublicasPage } from './ComprasPublicasPage'
@@ -21,6 +21,9 @@ vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect()
 const SERVICOS = fixtures.contratosServicos as unknown as ContratosServicos
 const PRECOS = fixtures.contratosPrecos as unknown as ContratosPrecos
 const OBS = fixtures.contratosPrecosObservacoes as unknown as ContratosPrecosObservacoes
+const PNCP_SERVICOS = fixtures.contratosPncpServicos as unknown as ContratosPncpServicos
+const PNCP_PRECOS = fixtures.contratosPncpPrecos as unknown as ContratosPrecos
+const PNCP_OBS = fixtures.contratosPncpPrecosObservacoes as unknown as ContratosPrecosObservacoes
 const RESUMO_ABERTAS = fixtures.licitacoesAbertasResumo as unknown as LicitacoesAbertasResumo
 const LISTA_ABERTAS = fixtures.licitacoesAbertas as unknown as LicitacoesAbertas
 const PROIBIDAS = /\b(caro|cara|baratos?|baratas?|preço de mercado|preço médio|preço justo|sobrepreço|melhor|melhores|pior|piores)\b/i
@@ -517,5 +520,249 @@ describe('aba "Em aberto"', () => {
     expect(tudo).not.toMatch(/[–]|\s—\s/)
     const frases = frasesAbertas(RESUMO_ABERTAS).map((f) => f.texto).join(' ')
     expect(frases).not.toMatch(/[—–]/)
+  })
+})
+
+
+// ---------- origem PNCP nas abas "Quem fornece" e "Preços" ----------
+let pedidosPncp: URL[] = []
+function servirPncp(opts: { servicos?: unknown; precos?: unknown; observacoes?: unknown } = {}) {
+  pedidosPncp = []
+  const resp = (v: unknown, dflt: unknown) => (v === null ? new HttpResponse(null, { status: 204 }) : HttpResponse.json((v ?? dflt) as Record<string, unknown>))
+  server.use(
+    http.get('*/api/v1/contratos/pncp/servicos', ({ request }) => { pedidosPncp.push(new URL(request.url)); return resp(opts.servicos, PNCP_SERVICOS) }),
+    http.get('*/api/v1/contratos/pncp/precos/observacoes', ({ request }) => { pedidosPncp.push(new URL(request.url)); return resp(opts.observacoes, PNCP_OBS) }),
+    http.get('*/api/v1/contratos/pncp/precos', ({ request }) => { pedidosPncp.push(new URL(request.url)); return resp(opts.precos, PNCP_PRECOS) }),
+  )
+}
+
+describe('seletor de origem', () => {
+  it('"Quem fornece": grupo de rádio com duas opções, padrão Compras.gov.br; escolher o PNCP muda a URL e as chamadas, e voltar tira o parâmetro', async () => {
+    servir()
+    servirPncp()
+    montar('/compras-publicas?aba=fornecedores')
+    expect(await screen.findByTestId('compras-fornecedores')).toBeInTheDocument()
+    const grupo = screen.getByRole('group', { name: 'Origem dos dados' })
+    const radios = within(grupo).getAllByRole('radio')
+    expect(radios.map((r) => (r.parentElement as HTMLElement).textContent)).toEqual(['Compras.gov.br, por fornecedor de telecom', 'PNCP, todas as plataformas'])
+    expect(radios[0]).toBeChecked()
+    expect(pedidosPncp).toHaveLength(0)
+    fireEvent.click(within(grupo).getByRole('radio', { name: 'PNCP, todas as plataformas' }))
+    expect(await screen.findByTestId('compras-fornecedores-pncp')).toBeInTheDocument()
+    expect(screen.queryByTestId('compras-fornecedores')).toBeNull()
+    expect(screen.getByTestId('url').textContent).toBe('/compras-publicas?aba=fornecedores&origem=pncp')
+    expect(screen.getByRole('radio', { name: 'PNCP, todas as plataformas' })).toBeChecked()
+    const p = pedidosPncp.find((u) => u.pathname.endsWith('/contratos/pncp/servicos'))!
+    expect(p.searchParams.get('opcional')).toBe('true')
+    expect(p.searchParams.get('esquema')).toBeTruthy()
+    expect(p.searchParams.get('date')).toBe('2026-09-20')
+    fireEvent.click(screen.getByRole('radio', { name: 'Compras.gov.br, por fornecedor de telecom' }))
+    expect(await screen.findByTestId('compras-fornecedores')).toBeInTheDocument()
+    expect(screen.getByTestId('url').textContent).toBe('/compras-publicas?aba=fornecedores')
+  })
+
+  it('"Preços": o mesmo seletor; com ?origem=pncp as chamadas vão para /contratos/pncp e nenhuma para as rotas do Compras.gov.br', async () => {
+    servir()
+    servirPncp()
+    montar('/compras-publicas?aba=precos&origem=pncp')
+    expect(await screen.findByTestId('compras-precos-kpis')).toBeInTheDocument()
+    await screen.findByTestId('compras-observacoes')
+    expect(pedidos).toHaveLength(0)
+    expect(pedidosPncp.map((u) => u.pathname).sort()).toEqual(['/api/v1/contratos/pncp/precos', '/api/v1/contratos/pncp/precos/observacoes'])
+    expect(screen.getByRole('radio', { name: 'PNCP, todas as plataformas' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Compras.gov.br, por fornecedor de telecom' }))
+    await waitFor(() => expect(pedidos.some((u) => u.pathname.endsWith('/contratos/precos'))).toBe(true))
+    expect(screen.getByTestId('url').textContent).toBe('/compras-publicas?aba=precos')
+  })
+
+  it('a frase abaixo do seletor muda com a origem, dá a data mais antiga lida e diz que as origens não se somam', async () => {
+    servir()
+    servirPncp()
+    montar('/compras-publicas?aba=fornecedores')
+    const f1 = (await screen.findByTestId('compras-origem-frase')).textContent ?? ''
+    for (const v of ['só o que foi realizado nesse sistema', 'CNPJ de matriz', 'universo de telecomunicações', 'rodízio', 'se sobrepõem em parte', 'não devem ser somados']) expect(f1, v).toContain(v)
+    fireEvent.click(screen.getByRole('radio', { name: 'PNCP, todas as plataformas' }))
+    await screen.findByTestId('compras-fornecedores-pncp-kpis')
+    const f2 = screen.getByTestId('compras-origem-frase').textContent ?? ''
+    for (const v of ['todas as esferas e plataformas publicadas no PNCP', 'por data de publicação a partir de 01/06/2025', 'histórico ainda está em construção', 'leva semanas para aparecer', 'o que veio pelo Compras.gov.br aparece nas duas', 'não devem ser somados']) expect(f2, v).toContain(v)
+    expect(f2).not.toMatch(/[—–]/)
+    // a frase vem logo abaixo do seletor
+    antes(screen.getByTestId('compras-origem'), screen.getByTestId('compras-origem-frase'))
+  })
+})
+
+describe('"Quem fornece" com origem PNCP', () => {
+  it('cartões primeiro, resumo depois, fontes recolhidas; a homologada está definida; só conectividade nos órgãos, empresas e grupos', async () => {
+    servir()
+    servirPncp()
+    montar('/compras-publicas?aba=fornecedores&origem=pncp')
+    const kpis = await screen.findByTestId('compras-fornecedores-pncp-kpis')
+    const t = kpis.textContent ?? ''
+    for (const v of ['Contratações de telecomunicações homologadas', '8', '7 de conectividade', 'Órgãos', 'Empresas fornecedoras', 'Grupos econômicos', 'só com vínculos fortes: 2']) expect(t, v).toContain(v)
+    antes(kpis, screen.getByTestId('resumo-em-texto'))
+    antes(screen.getByTestId('resumo-em-texto'), screen.getByTestId('fontes-e-datas'))
+    expect((screen.getByTestId('fontes-e-datas') as HTMLDetailsElement).open).toBe(false)
+    const resumo = screen.getByTestId('resumo-em-texto').textContent ?? ''
+    for (const v of ['8 contratações de telecomunicações homologadas (contratação com ao menos um resultado de fornecedor pessoa jurídica)', '7 são de conectividade',
+      '4 chegaram ao PNCP pelo Compras.gov.br e 3 por outras plataformas; 1 não tem plataforma identificada', 'contando só vínculos de grau forte, 2',
+      'das 28 contratações de telecomunicações encontradas nas leituras, 10 tiveram os itens lidos e 8 estão homologadas']) expect(resumo, v).toContain(v)
+    expect(kpis.closest('[data-testid="compras-fornecedores-pncp"]')!.textContent).not.toMatch(PROIBIDAS)
+    expect((screen.getByTestId('como-ler-homologada').closest('details') as HTMLDetailsElement).open).toBe(false)
+    expect(screen.getByTestId('como-ler-homologada').textContent).toContain('ao menos um resultado de fornecedor pessoa jurídica')
+  })
+
+  it('tabelas por classe, região, UF (com link para a UF), esfera, modalidade e ano, e a quebra por plataforma; sem valor nem ordem por valor', async () => {
+    servir()
+    servirPncp()
+    montar('/compras-publicas?aba=fornecedores&origem=pncp')
+    const classes = await screen.findByTestId('compras-pncp-por-classe')
+    expect(within(classes).getByRole('rowheader', { name: 'Internet dedicada' })).toBeInTheDocument()
+    expect(within(screen.getByTestId('compras-pncp-por-regiao')).getAllByRole('rowheader').map((c) => c.textContent)).toContain('Sudeste')
+    const ufs = screen.getByTestId('compras-pncp-por-uf')
+    const siglas = within(ufs).getAllByRole('rowheader').map((c) => c.textContent)
+    expect(siglas).toEqual([...siglas].sort((a, b) => a!.localeCompare(b!, 'pt-BR')))
+    expect(within(ufs).getByRole('link', { name: 'MG' })).toHaveAttribute('href', '/uf/MG?aba=qualidade#bloco-contratos-uf')
+    expect(within(screen.getByTestId('compras-pncp-por-esfera')).getByRole('rowheader', { name: 'Federal' })).toBeInTheDocument()
+    expect(within(screen.getByTestId('compras-pncp-por-modalidade')).getByRole('rowheader', { name: 'Pregão - Eletrônico' })).toBeInTheDocument()
+    expect(within(screen.getByTestId('compras-pncp-por-ano')).getByRole('rowheader', { name: '2026' })).toBeInTheDocument()
+    expect(within(ufs).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(
+      ['UF', 'Contratações homologadas de telecomunicações', 'Contratações homologadas de conectividade', 'Órgãos', 'Empresas fornecedoras', 'Grupos econômicos', 'Pelo Compras.gov.br', 'Por outras plataformas'])
+    const plat = screen.getByTestId('compras-pncp-por-plataforma')
+    expect(within(plat).getAllByRole('rowheader').map((c) => c.textContent)).toEqual(['Pelo Compras.gov.br', 'Por outras plataformas', 'Plataforma não identificada'])
+    const raiz = screen.getByTestId('compras-fornecedores-pncp')
+    expect(raiz.textContent).not.toMatch(/R\$|\bValor\b/)
+    expect(raiz.querySelectorAll('button[aria-sort]')).toHaveLength(0)
+  })
+
+  it('"Como ler": cobertura (dias por modalidade, itens, resultados, descartados) e a precisão do classificador como publicada, com o universo medido', async () => {
+    servir()
+    servirPncp()
+    montar('/compras-publicas?aba=fornecedores&origem=pncp')
+    await screen.findByTestId('compras-fornecedores-pncp-kpis')
+    const cl = screen.getByTestId('como-ler-compras-fornecedores-pncp')
+    expect((cl.closest('details') as HTMLDetailsElement).open).toBe(false)
+    const c = cl.textContent ?? ''
+    for (const v of ['O histórico ainda está em construção', 'Pregão - Eletrônico', '476', '01/06/2025', '19/09/2026', 'Dispensa', 'Itens lidos: 22', 'itens com resultado: 16', 'resultados de fornecedor pessoa jurídica: 16',
+      '1 de pessoa física e 0 sem CNPJ', 'precisão de 78% e revocação de 96%', 'precisão de 92% e revocação de 92%', 'acurácia de 89%', 'editais de todo tipo publicados no PNCP', 'Amostra: 203 objetos',
+      'A medida foi feita em editais, não nas contratações homologadas desta aba', 'Limites publicados com os dados', 'ausência não é zero', 'não devem ser somadas']) expect(c, v).toContain(v)
+    expect(within(cl).getByTestId('pncp-dias-publicacao')).toBeInTheDocument()
+    expect(c).not.toMatch(/[—–]/)
+  })
+
+  it('204: avisa sem erro e ainda mostra o seletor e a frase da origem', async () => {
+    servir()
+    servirPncp({ servicos: null })
+    montar('/compras-publicas?aba=fornecedores&origem=pncp')
+    expect(await screen.findByText('Este snapshot ainda não tem a leitura do PNCP de todas as plataformas.')).toBeInTheDocument()
+    expect(screen.getByTestId('compras-origem')).toBeInTheDocument()
+    expect(screen.getByTestId('compras-origem-frase').textContent).toContain('PNCP, todas as plataformas')
+  })
+})
+
+describe('"Preços" com origem PNCP', () => {
+  it('texto do PNCP, frase de precisão trocada pelo texto de avaliacao_universo (sem os percentuais do Compras.gov.br), cartão por plataforma', async () => {
+    servir()
+    servirPncp()
+    montar('/compras-publicas?aba=precos&origem=pncp')
+    const kpis = await screen.findByTestId('compras-precos-kpis')
+    const t = kpis.textContent ?? ''
+    for (const v of ['Observações de preço utilizáveis', '13', 'Itens lidos', '16', 'Observações pelo Compras.gov.br', '6', '6 por outras plataformas, 1 sem plataforma identificada']) expect(t, v).toContain(v)
+    antes(kpis, screen.getByTestId('resumo-em-texto'))
+    const resumo = screen.getByTestId('resumo-em-texto').textContent ?? ''
+    expect(resumo).toContain('preço homologado em contratações públicas publicadas no PNCP')
+    expect(resumo).toContain('Medição feita sobre registros do Compras.gov.br com código do catálogo de serviços')
+    expect(resumo).toContain('não há medida para itens de outras plataformas')
+    expect(resumo).not.toMatch(/91%|90%|Na amostra de teste/)
+    const c = screen.getByTestId('como-ler-compras-precisao').textContent ?? ''
+    expect(c).toContain('Medição feita sobre registros do Compras.gov.br')
+    expect(c).not.toMatch(/91%|90%|98%|97%|rotulados por leitura/)
+    expect(screen.getByTestId('como-ler-compras-precos').textContent).toContain('Pregão - Eletrônico')   // cobertura do PNCP também está no "Como ler"
+    expect(resumo + c).not.toMatch(PROIBIDAS)
+    expect(resumo + c).not.toMatch(/[—–]/)
+  })
+
+  it('o funil mostra as observações por plataforma e a origem do código; a tabela de observações ganha Plataforma e a data do resultado', async () => {
+    servir()
+    servirPncp()
+    montar('/compras-publicas?aba=precos&origem=pncp')
+    const f = await screen.findByTestId('compras-funil')
+    const plat = within(f).getByTestId('compras-observacoes-por-plataforma')
+    expect(plat.textContent).toContain('Pelo Compras.gov.br6')
+    expect(plat.textContent).toContain('Por outras plataformas6')
+    const cod = within(f).getByTestId('compras-funil-codigos').textContent ?? ''
+    for (const v of ['26484, ACESSO A INTERNET VIA CABO', 'Código da lista de serviços consultada', 'Sem código do catálogo de serviços (lido só pelo texto)', 'Item de material']) expect(cod, v).toContain(v)
+    const sec = await screen.findByTestId('compras-observacoes')
+    const cab = within(sec).getAllByRole('columnheader').map((c) => c.textContent)
+    expect(cab).toContain('Plataforma')
+    expect(cab).toContain('Data do resultado')
+    const linhas = within(sec).getAllByRole('row').slice(1)
+    expect(linhas[0].textContent).toContain('Compras.gov.br')
+    expect(linhas[0].textContent).toContain('01/08/2026')
+    expect(linhas[0].textContent).toContain(', item 1')
+    expect(new Set(linhas.map((l) => l.querySelectorAll('td')[1].textContent))).toEqual(expect.objectContaining(new Set()))
+  })
+
+  it('poucas observações (histórico vazio): mostra a frase, o funil e nenhuma tabela, sem erro', async () => {
+    const vazio = {
+      ...PNCP_PRECOS, observacoes: 0, observacoes_por_forma: {}, observacoes_por_plataforma: { via_compras_gov: 0, outras_plataformas: 0, desconhecida: 0 }, total_agregados: 0, agregados: [],
+      funil: { lidos: 0, e_link: 0, com_capacidade: 0, papel_decidido: 0, dentro_da_faixa: 0, utilizaveis: 0 }, descartes: {}, funil_por_codigo: [],
+    }
+    servir()
+    servirPncp({ precos: vazio, observacoes: { ...PNCP_OBS, total: 0, observacoes: [] } })
+    montar('/compras-publicas?aba=precos&origem=pncp')
+    expect((await screen.findByTestId('compras-pncp-poucas')).textContent).toBe('Ainda há poucas observações: o histórico do PNCP está em construção.')
+    expect(screen.getByTestId('compras-funil')).toBeInTheDocument()
+    expect(screen.queryByTestId('compras-faixas')).toBeNull()
+    expect(screen.queryByTestId('compras-observacoes')).toBeNull()
+    expect(screen.queryByTestId('compras-precos-filtros')).toBeNull()
+    expect(screen.queryByText(/Este snapshot/)).toBeNull()
+    expect(screen.getByTestId('compras-precos-kpis').textContent).toContain('—')
+  })
+
+  it('204 na rota de preços do PNCP: aviso sem erro e o seletor continua', async () => {
+    servir()
+    servirPncp({ precos: null })
+    montar('/compras-publicas?aba=precos&origem=pncp')
+    expect(await screen.findByText('Este snapshot ainda não tem a leitura de preços do PNCP de todas as plataformas.')).toBeInTheDocument()
+    expect(screen.getByTestId('compras-origem')).toBeInTheDocument()
+  })
+
+  it('filtros mantêm a origem: ao escolher a UF o pedido segue em /contratos/pncp/precos', async () => {
+    servir()
+    servirPncp()
+    montar('/compras-publicas?aba=precos&origem=pncp')
+    const filtros = await screen.findByTestId('compras-precos-filtros')
+    fireEvent.change(within(filtros).getByLabelText('Recorte'), { target: { value: 'uf' } })
+    fireEvent.change(await within(filtros).findByLabelText('UF do órgão comprador'), { target: { value: 'SP' } })
+    await waitFor(() => expect(pedidosPncp.some((u) => u.pathname.endsWith('/contratos/pncp/precos') && u.searchParams.get('territorio') === 'SP')).toBe(true))
+    expect(pedidos).toHaveLength(0)
+  })
+})
+
+describe('"Em aberto": valor estimado pelos itens', () => {
+  it('sem valor estimado e com itens lidos mostra "soma dos itens" e a nota dos sigilosos; o valor informado vale sempre; sem nada, "não informado"', async () => {
+    relogio(AGORA)
+    const linhas = [
+      linhaAb(1, { valor_estimado: null, valor_estimado_itens: 123456.78, itens_total: 5, itens_sigilosos: 2 }),
+      linhaAb(2, { valor_estimado: 50000, valor_estimado_itens: null, itens_total: 3, itens_sigilosos: 0 }),
+      linhaAb(3, { valor_estimado: null, valor_estimado_itens: null, itens_total: null, itens_sigilosos: null }),
+      linhaAb(4, { valor_estimado: null, valor_estimado_itens: 900, itens_total: 1, itens_sigilosos: 0 }),
+    ]
+    servirAbertas({ lista: () => HttpResponse.json({ ...LISTA_ABERTAS, total: 4, limit: 50, offset: 0, licitacoes: linhas }) })
+    montar()
+    const lista = await screen.findByTestId('abertas-lista')
+    const rows = await within(lista).findAllByTestId('abertas-linha')
+    expect(rows).toHaveLength(4)
+    const valor = (i: number) => rows[i].querySelectorAll('td')[6].textContent!.replace(/ /g, ' ')
+    expect(valor(0)).toBe('soma dos itens: R$ 123.456,782 itens sigilosos de 5')
+    expect(valor(1)).toBe('R$ 50.000,00')
+    expect(valor(2)).toBe('não informado')
+    expect(valor(3)).toBe('soma dos itens: R$ 900,00')
+    expect(within(rows[0]).getByTestId('abertas-itens-sigilosos')).toBeInTheDocument()
+    expect(within(rows[3]).queryByTestId('abertas-itens-sigilosos')).toBeNull()
+    expect(valor(0)).not.toContain('não informado')
+    const regra = screen.getByTestId('como-ler-abertas-valor').textContent ?? ''
+    for (const v of ['soma dos itens', 'não é o valor total informado pelo órgão', 'Item sigiloso', 'não é zero']) expect(regra, v).toContain(v)
+    expect(regra).not.toMatch(/[—–]/)
   })
 })

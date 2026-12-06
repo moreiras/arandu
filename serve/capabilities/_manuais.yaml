@@ -411,16 +411,12 @@
   mcp: uf_precos_contratos
 - http: GET /contratos/pncp/servicos
   mcp: uf_contratos
-  sem_ui: "o seletor de origem nas abas Quem fornece e Preços vem depois"
 - http: GET /contratos/pncp/ufs/{uf}
   mcp: uf_contratos
-  sem_ui: "o seletor de origem nas abas Quem fornece e Preços vem depois"
 - http: GET /contratos/pncp/precos
   mcp: uf_precos_contratos
-  sem_ui: "o seletor de origem nas abas Quem fornece e Preços vem depois"
 - http: GET /contratos/pncp/precos/observacoes
   mcp: uf_precos_contratos
-  sem_ui: "o seletor de origem nas abas Quem fornece e Preços vem depois"
 - http: GET /licitacoes/abertas/resumo
   mcp: licitacao_abertas
 - http: GET /licitacoes/abertas

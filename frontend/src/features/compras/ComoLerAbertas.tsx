@@ -38,6 +38,11 @@ export function ComoLerAbertas({ d }: { d: LicitacoesAbertasResumo }) {
           Das {n(l.contratacoes)} contratações com propostas em aberto lidas, {n(l.telecom)} foram lidas como telecomunicações, {n(l.fora_telecom)} como fora de telecomunicações e {n(l.nao_classificada)} ficaram sem objeto lido.
         </p>
       </div>
+      <p data-testid="como-ler-abertas-valor">
+        <strong>Valor estimado.</strong> É o valor total estimado que o órgão informou ao PNCP. Quando ele não foi informado e os itens da licitação já foram lidos, a coluna mostra "soma dos itens"
+        e o valor é a soma dos valores estimados dos itens, o que não é o valor total informado pelo órgão. Item sigiloso é contado à parte, e a soma pode não incluí-lo. Sem nenhum dos dois, aparece
+        "não informado", que não é zero.
+      </p>
       {fora.length > 0 && <p data-testid="como-ler-abertas-fora"><strong>O que ficou fora da lista.</strong> {fora.join(' ')}</p>}
       <div data-testid="como-ler-abertas-classe">
         <p>

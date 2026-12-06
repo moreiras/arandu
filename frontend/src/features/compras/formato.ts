@@ -16,6 +16,15 @@ export const mbps = (v?: number | null) => (v == null ? '—' : `${v.toLocaleStr
 export const FONTE_COMPRAS = 'Compras.gov.br, com a classe de serviço inferida por regra'
 export const FONTE_PRECOS = 'Compras.gov.br (módulo de pesquisa de preço), extraído por regra do texto do item'
 
+export const FONTE_COMPRAS_PNCP = 'PNCP, resultados de itens, com a classe de serviço inferida por regra'
+export const FONTE_PRECOS_PNCP = 'PNCP, resultados de itens, preço extraído por regra do texto do item'
+
+/** Plataforma de origem de uma observação do PNCP: `null` é "não identificada", não "outra". */
+export const plataformaRotulo = (via: boolean | null | undefined) => (via === true ? 'Compras.gov.br' : via === false ? 'Outra plataforma' : 'Não identificada')
+
+/** Primeira letra maiúscula, para usar no começo de frase um texto publicado em minúsculas. */
+export const iniciaisMaiusculas = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t)
+
 export const ROTULO_FORMA: Record<FormaCompra, string> = { compra_firme: 'Compra firme', registro_de_preco: 'Registro de preço' }
 
 /** Rótulo da classe: o publicado com os dados; sem ele, o id sem sublinhados (não é invenção, só deixa o id legível). */
