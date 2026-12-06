@@ -22,7 +22,8 @@ Holding que liga menos de duas raízes não entra no grupo (continua em `holding
     H na empresa A e X na empresa B ligam A e B (evidência `holding_profundidade_1`). Chave de sócio presente em mais de `societario.grau_max_profundidade_1` raízes
     (fundo, grande grupo) não gera aresta de sócio em comum; a participação direta continua.
   * `gestao` (forte, decisão M3): a mesma pessoa com cargo de administração (classe `administracao`) numa empresa e participação ou administração na outra, inclusive no
-    quadro de sociedade anônima; procurador e demais representantes não ligam (`qualificacoes.py`, `arestas.py`). Mesma guarda de grau.
+    quadro de sociedade anônima; procurador e demais representantes não ligam (`qualificacoes.py`, `arestas.py`). Mesma guarda de grau. O quadro de empresa baixada
+    ou nula (situação da matriz em `receita_cnpj`) não liga por gestão: fica congelado na baixa, sem a saída de quem administrava.
   * `titular`: empresário individual (natureza 2135); os 6 dígitos centrais do CPF no fim da razão social (Anatel ou Receita) casam com os dígitos visíveis de um sócio PF
     de outra empresa e o nome é compatível (forte); sem CPF, o nome normalizado idêntico (provável).
   * `curada`: `grupos_curados` em `config/curada_marcas_operadoras.yaml` (decisão do mantenedor de 2026-11-30): vínculos conferidos em fonte pública que o quadro da Receita
@@ -70,7 +71,7 @@ from core.common import (
 )
 from core.site import USER_AGENT
 from core.cpf import sem_socios_pessoa_fisica
-from core import marcas, sociedade_anonima as sa
+from core import marcas, receita_cnpj, sociedade_anonima as sa
 from core.vinculos import ROTULO_GRAU, ROTULO_TIPO, aresta, carregar_config, combinar, contagem_por_grau, ler_produtores
 from sources.socios_grupos.arestas import arestas_gestao, arestas_titular
 from sources.socios_grupos.qualificacoes import classe_da_qualificacao, liga_empresas, regra_publicada
@@ -281,13 +282,15 @@ def _classes(codigos: set[str]) -> list[str]:
     return sorted({classe_da_qualificacao(c) for c in codigos})
 
 
-def _receita_empresas(base: Path, date_str: str, log) -> tuple[dict, bool]:
-    """(`empresa` de `receita_cnpj` {raiz: {nat, razao, ...}}, e se o arquivo estava disponível)."""
+def _receita_empresas(base: Path, date_str: str, log) -> tuple[dict, bool, set[str]]:
+    """(`empresa` de `receita_cnpj` {raiz: {nat, razao, ...}}, se o arquivo estava disponível, e as raízes baixadas ou nulas)."""
     path = normalized_path(base, date_str, "summary", "receita_cnpj.json.gz")
     if not path.exists():
         log.warning("receita_cnpj ausente: sem natureza jurídica, S.A. e empresário individual não são identificados no agrupamento", data=date_str)
-        return {}, False
-    return (read_json_gz(path) or {}).get("empresa") or {}, True
+        return {}, False, set()
+    dados = read_json_gz(path) or {}
+    extintas = {r for r, ests in (dados.get("estabelecimentos") or {}).items() if receita_cnpj.extinta(ests)}
+    return dados.get("empresa") or {}, True, extintas
 
 
 def _vinculos_curados(curada: dict | None, alvo: set[str]) -> tuple[list[dict], list[dict], dict[str, str]]:
@@ -345,7 +348,7 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
     asn_titulares = _titulares_asn(base, date_str, log)
     pj_socios = {k[5:] for socios in by_cnpj_basico.values() for s in socios if (k := _socio_chave(s)) and k.startswith("cnpj:")}
     nos = outorga | set(asn_titulares) | (set(by_cnpj_basico) & pj_socios)
-    empresas, natureza_disponivel = _receita_empresas(base, date_str, log)
+    empresas, natureza_disponivel, extintas = _receita_empresas(base, date_str, log)
     sa_basicos = {b for b in nos if sa.e_sociedade_anonima((empresas.get(b) or {}).get("nat"))}
 
     def papel_de(raiz: str) -> str | None:
@@ -499,7 +502,9 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
     arestas_part = list(por_par_societaria.values())
 
     # --- Gestão (M3) e titular de empresário individual ---
-    arestas_g, chaves_cortadas["gestao"] = arestas_gestao(quadro_todos, grau_max, _FONTE_QUADRO, dump_ref)
+    arestas_g, chaves_cortadas["gestao"] = arestas_gestao(quadro_todos, grau_max, _FONTE_QUADRO, dump_ref, extintas=extintas & nos)
+    # Medida da regra da empresa extinta: as arestas de gestão que o quadro congelado das baixadas ou nulas criaria
+    gestao_de_extinta = len(arestas_gestao(quadro_todos, grau_max, _FONTE_QUADRO, dump_ref)[0]) - len(arestas_g)
     meis_raizes = {r for r in nos if (empresas.get(r) or {}).get("nat") == NATUREZA_EI}
     razoes = _razoes_das_outorgas(base, date_str, meis_raizes)
     meis: dict[str, list[tuple[str, str]]] = {}
@@ -754,6 +759,7 @@ def run(date_str: str, base: Path, log, curada: dict | None = None) -> dict:
                 "membros_sem_outorga": sum(1 for r in em_grupo if r not in outorga),
             },
             "guarda_de_grau": {"grau_max": grau_max, "chaves_cortadas": chaves_cortadas, "holdings_de_uma_so_raiz_fora_do_grupo": holdings_podadas},
+            "gestao_de_empresa_extinta": {"raizes_extintas_com_quadro": len(extintas & set(quadro_todos)), "arestas_nao_criadas": gestao_de_extinta},
             "arestas_de_produtor_fora_do_universo": fora_do_universo,
             "arestas_no_grupo": {t: contagem_arestas[t] for t in sorted(contagem_arestas)},
             "arestas_holding_profundidade_1": sum(1 for g in grupos_comb.values() for x in g["arestas"] if any(e["tipo"] == "holding_profundidade_1" for e in x["evidencias"])),

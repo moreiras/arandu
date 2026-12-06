@@ -28,6 +28,8 @@ TELECOM = "61"                           # divisão 61 da CNAE: telecomunicaçõ
 MAX_CNAES_SECUNDARIOS = 20
 SITUACAO = {"01": "nula", "02": "ativa", "03": "suspensa", "04": "inapta", "08": "baixada"}
 PORTE = {"00": "nao_informado", "01": "micro", "03": "pequeno", "05": "demais"}
+#: Situações em que a empresa deixou de existir (baixada ou nula): o quadro de sócios dela fica congelado na data da baixa
+SITUACOES_EXTINTAS = frozenset({"01", "08"})
 
 # colunas de Estabelecimentos*.csv
 E_BASICO, E_ORDEM, E_DV, E_MATRIZ, E_FANTASIA, E_SITUACAO, E_DATA_SITUACAO, E_INICIO, E_CNAE, E_CNAE_SEC, E_UF, E_MUNICIPIO = 0, 1, 2, 3, 4, 5, 6, 10, 11, 12, 19, 20
@@ -141,6 +143,14 @@ def estabelecimento(row: list[str]) -> dict:
         out["n"] = fantasia
     out.update(contato(row))
     return out
+
+
+def extinta(estabelecimentos: list[dict]) -> bool:
+    """A empresa está baixada ou nula: pela situação da matriz; sem matriz no recorte, quando todos os estabelecimentos estão extintos. Sem
+    estabelecimento, falso (sem dado não se presume extinção)."""
+    matriz = [e for e in estabelecimentos or [] if e.get("m") == 1]
+    alvo = matriz or list(estabelecimentos or [])
+    return bool(alvo) and all(e.get("s") in SITUACOES_EXTINTAS for e in alvo)
 
 
 def capital(valor: str) -> Optional[float]:

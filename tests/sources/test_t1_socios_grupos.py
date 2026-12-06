@@ -348,9 +348,10 @@ def _cn(raiz):
     return raiz + "0001" + sg._cnpj_check_digits(raiz + "0001")
 
 
-def _mundo(base, log, date_str, monkeypatch, quadros, *, outorgas, registro=None, natureza=None, config=None, produtores=None):
+def _mundo(base, log, date_str, monkeypatch, quadros, *, outorgas, registro=None, natureza=None, config=None, produtores=None, situacao=None, curada=None):
     """Roda o agrupamento com raízes arbitrárias: `outorgas` {raiz: razão social}, `quadros` {raiz: [registros]} (inclui holdings), `registro` {raiz: cnpj de 14 dígitos}
-    dos titulares de ASN, `natureza` {raiz: nat}, `config` sobreposta ao config/vinculos.yaml e `produtores` {nome: [arestas]}."""
+    dos titulares de ASN, `natureza` {raiz: nat}, `config` sobreposta ao config/vinculos.yaml, `produtores` {nome: [arestas]}, `situacao` {raiz: código da
+    situação cadastral da matriz} e `curada` (a tabela de grupos curados; padrão: vazia)."""
     from core import vinculos as v
 
     monkeypatch.setattr(sg, "BRASILAPI_DELAY", 0)
@@ -362,11 +363,12 @@ def _mundo(base, log, date_str, monkeypatch, quadros, *, outorgas, registro=None
     write_gz(summary / "receita_socios.json.gz", {"dump_reference": "2026-11", "generated_at": "2026-11-16T00:00:00", "by_cnpj_basico": quadros})
     if registro is not None:
         write_gz(summary / "registro_br.json.gz", {"asns": [{"asn": 64500 + i, "name": "X", "cnpj": c} for i, c in enumerate(registro.values())]})
-    if natureza is not None:
-        write_gz(summary / "receita_cnpj.json.gz", {"empresa": {r: {"nat": n} for r, n in natureza.items()}})
+    if natureza is not None or situacao is not None:
+        write_gz(summary / "receita_cnpj.json.gz", {"empresa": {r: {"nat": n} for r, n in (natureza or {}).items()},
+                                                   "estabelecimentos": {r: [{"c": _cn(r), "m": 1, "s": sit}] for r, sit in (situacao or {}).items()}})
     for nome, arestas in (produtores or {}).items():
         v.gravar_produtor(base, date_str, nome, arestas, fontes={"teste": "x"})
-    return sg.run(date_str, base, log, curada={"grupos_curados": []})
+    return sg.run(date_str, base, log, curada=curada or {"grupos_curados": []})
 
 
 A_, B_, H_, T_ = "10000001", "10000002", "20000001", "30000001"
@@ -437,6 +439,28 @@ def test_gestao_no_quadro_de_sa_liga_e_a_sa_continua_sem_acionistas_no_quadro(ba
     r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A S.A.", B_: "B LTDA"}, natureza={A_: "2054", B_: "2062"})
     (g,) = r["grupos"]
     assert g["cnpj_basicos"] == [A_, B_] and r["by_cnpj"][_cn(A_)]["grupo_inferivel"] is False and "grupo_inferivel" not in r["by_cnpj"][_cn(B_)]
+
+
+def test_quadro_de_empresa_baixada_nao_liga_por_gestao(base, log, date_str, monkeypatch):
+    # Eletronet x Vero: um diretor da America Net (baixada, quadro congelado na incorporação pela Vero) foi presidir a Eletronet. As três só se ligavam
+    # pelo quadro da baixada, que deixa de ligar por gestão
+    C_ = "10000003"
+    quadros = {A_: [s("2", "Executivo", "***111111**", "16")],                                    # Eletronet (ativa)
+               B_: [s("2", "Executivo", "***111111**", "10"), s("2", "Outro Diretor", "***222222**", "10")],   # America Net (baixada)
+               C_: [s("2", "Outro Diretor", "***222222**", "16")]}                                # Vero (ativa)
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A", B_: "B", C_: "C"}, situacao={A_: "02", B_: "08", C_: "02"})
+    assert r["grupos"] == []
+    assert r["efeito_da_regra"]["gestao_de_empresa_extinta"] == {"raizes_extintas_com_quadro": 1, "arestas_nao_criadas": 2}
+    r = _mundo(base, log, "2026-12-02", monkeypatch, quadros, outorgas={A_: "A", B_: "B", C_: "C"}, situacao={A_: "02", B_: "04", C_: "02"})
+    assert [g["cnpj_basicos"] for g in r["grupos"]] == [[A_, B_, C_]]                          # inapta não é extinta: continua ligando
+
+
+def test_vinculo_curado_une_sa_sem_acionistas_no_quadro(base, log, date_str, monkeypatch):
+    quadros = {A_: [s("2", "Diretor A", "***111111**", "10")], B_: [s("2", "Diretor B", "***222222**", "16")]}
+    curada = {"grupos_curados": [{"nome": "Axia", "data": "2026-12-06", "vinculos": [{"raizes": [A_, B_], "base": "compra de 100%", "fonte": "https://exemplo"}]}]}
+    r = _mundo(base, log, date_str, monkeypatch, quadros, outorgas={A_: "A S.A.", B_: "B S.A."}, natureza={A_: "2046", B_: "2054"}, curada=curada)
+    (g,) = r["grupos"]
+    assert g["cnpj_basicos"] == [A_, B_] and [x["tipo_ligacao"] for x in r["by_cnpj"][_cn(B_)]["relacionadas_parcial"]] == ["curada"]
 
 
 def test_procurador_e_demais_representantes_nao_ligam(base, log, date_str, monkeypatch):

@@ -63,12 +63,17 @@ def nomes_compativeis(a: str, b: str, similaridade_min: float) -> bool:
     return all(x == y or (len(x) == 1 and y.startswith(x)) or (len(y) == 1 and x.startswith(y)) for x, y in zip(pa, pb))
 
 
-def arestas_gestao(quadro: dict[str, dict[str, set[str]]], grau_max: int, fonte: str, data: str | None) -> tuple[list[dict], int]:
+def arestas_gestao(quadro: dict[str, dict[str, set[str]]], grau_max: int, fonte: str, data: str | None,
+                   extintas: frozenset[str] | set[str] = frozenset()) -> tuple[list[dict], int]:
     """Arestas `gestao` (grau forte): a mesma pessoa com cargo de administração (classe `administracao`) numa empresa e qualquer qualificação de participação
     ou administração na outra, inclusive no quadro de S.A. Representação (procurador, inventariante, liquidante...) não conta. Chave de pessoa presente em mais
-    de `grau_max` raízes (com participação ou administração) não liga (devolve a contagem de chaves cortadas)."""
+    de `grau_max` raízes (com participação ou administração) não liga (devolve a contagem de chaves cortadas).
+    O quadro de uma raiz em `extintas` (baixada ou nula) não entra: a Receita não registra a saída de quem administrava, e o quadro congelado na baixa
+    ligaria a empresa para onde a pessoa foi depois (caso Eletronet x Vero, via America Net incorporada)."""
     por_chave: dict[str, dict[str, set[str]]] = {}
     for raiz, chaves in quadro.items():
+        if raiz in extintas:
+            continue
         for chave, codigos in chaves.items():
             if chave.startswith("pf:"):
                 rel = {c for c in codigos if participa_ou_administra(c)}
