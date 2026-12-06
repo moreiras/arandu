@@ -936,6 +936,27 @@
        "string",
        "null"
       ]
+     },
+     "itens_sigilosos": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "valor_estimado_itens": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "itens_total": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
      }
     },
     "not": {
@@ -1184,6 +1205,27 @@
        "string",
        "null"
       ]
+     },
+     "itens_sigilosos": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "valor_estimado_itens": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "itens_total": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
      }
     },
     "not": {

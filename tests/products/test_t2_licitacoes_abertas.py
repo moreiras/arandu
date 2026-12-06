@@ -148,3 +148,13 @@ def test_sem_normalizado_nao_gera_nada(tmp_path):
     assert build.publicar_licitacoes_abertas(tmp_path, T1, configure_logging()) == {}
     assert not (tmp_path / "published").exists()
     assert build.regravar_atual(tmp_path, configure_logging()) == {}
+
+
+def test_itens_lidos_contados_e_soma_dos_estimados_quando_a_contratacao_nao_informa(doc):
+    """Só a licitação de banda larga em aberto tem itens lidos no sintético: três, um sigiloso; sem valor estimado da contratação, a soma dos itens que informam."""
+    com = [x for x in doc["licitacoes"] if x["itens_total"] is not None]
+    assert len(com) == 1 and com[0]["classe"] == "banda_larga" and com[0]["valor_estimado"] is None
+    assert (com[0]["itens_total"], com[0]["itens_sigilosos"], com[0]["valor_estimado_itens"]) == (3, 1, 3006.0)        # 12 × 120 + 12 × 130,50; o sigiloso não entra
+    assert all(x["itens_sigilosos"] is None and x["valor_estimado_itens"] is None for x in doc["licitacoes"] if x["itens_total"] is None)
+    assert not any("itens" in x for x in doc["licitacoes"] + doc["suspensas"])                 # a lista de itens não é publicada aqui
+    assert "itens" in doc["metodo"]
