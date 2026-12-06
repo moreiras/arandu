@@ -6,6 +6,7 @@
 """T1 — preços homologados do Compras.gov.br (módulo de pesquisa de preço): primeira carga, janela deslizante, releitura completa, lista branca, número de controle do
 PNCP com reconsulta espaçada e parada por bloqueio, sem rede (respx)."""
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -159,3 +160,13 @@ def test_config_do_repositorio_tem_os_21_codigos():
     cod = siasg_precos.codigos()
     assert len(cod) == 21 and all(v.get("nome") and v.get("grupo") for v in cod.values())
     assert {c for c, v in cod.items() if not v["preco_mbps"]} == {26166, 26344, 26387, 26379, 25755, 24783}
+
+
+def test_nomes_dos_codigos_catser_nao_saem_truncados():
+    """O mapeamento da lista é em linha: vírgula num valor sem aspas o cortava ("... SMP (VOZ"). Nome com parêntese aberto é nome cortado."""
+    import yaml
+    cod = yaml.safe_load((Path(__file__).resolve().parents[2] / "config" / "siasg_precos.yaml").read_text(encoding="utf-8"))["codigos"]
+    assert cod[26387]["nome"] == "PACOTE DE SERVICOS SMP (VOZ, DADOS, SMS, ETC)"
+    for c, d in cod.items():
+        n = d["nome"]
+        assert n.count("(") == n.count(")") and n == n.strip() and not n.endswith((",", "-", "/")), f"{c}: nome truncado: {n!r}"

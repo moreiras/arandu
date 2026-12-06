@@ -49,7 +49,7 @@ codigos:
   30356: {nome: Serviço de Acesso Dedicado à Internet para Unidades Hospitalares, grupo: internet, preco_mbps: true, classe: internet_dedicada}
   20206: {nome: SISTEMA LINHA DEDICADA DIGITAL / ANALOGICA, grupo: linha_dedicada, preco_mbps: true, classe: transporte_l2}
   26344: {nome: ACESSO A INTERNET MOVEL (BANDA LARGA), grupo: movel, preco_mbps: false}
-  26387: {nome: PACOTE DE SERVICOS SMP (VOZ, DADOS, SMS, ETC), grupo: movel, preco_mbps: false}
+  26387: {nome: "PACOTE DE SERVICOS SMP (VOZ, DADOS, SMS, ETC)", grupo: movel, preco_mbps: false}
   26379: {nome: CHIP AVULSO, grupo: movel, preco_mbps: false}
   25755: {nome: CESSAO USO INFRAESTRUTURA REDE AEREA / SUBTERRANEA, grupo: infraestrutura, preco_mbps: false}
   24783: {nome: IMPLANTACAO / REMANEJAMENTO / INFOVIA / FIBRA OPTICA, grupo: infraestrutura, preco_mbps: false}
