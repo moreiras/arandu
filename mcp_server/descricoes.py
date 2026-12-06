@@ -247,12 +247,16 @@ DESCRICOES: dict[str, str] = {
         'informado), com motivo e ROAs que cobrem. Args: prefix, asn.'
     ),
     'uf_contratos': (
-        'Contratações do poder público por classe de serviço (inferido; contagem, não participação de mercado) e fornecedores de telecom por UF, do Compras.gov.br. '
-        'Sem uf, o país; com uf, fornecedores (página) e grupos. Args: uf, limit, offset.'
+        'Contratações públicas por classe de serviço (inferido; contagem, não participação de mercado) e fornecedores de telecom por UF (Compras.gov.br). '
+        'Sem uf, o país. Args: uf, limit, offset.'
     ),
     'uf_detalhe': (
         'Perfil de uma UF (totais, PTTs, municípios com distância ao PTT, maiores operadoras); sem uf, uma linha por UF (bom '
         'para comparar UFs). Args: uf, blocos.'
+    ),
+    'uf_precos_contratos': (
+        'Preço homologado por Mbps por mês de links em compras públicas (inferido; não é preço de mercado): agregados e funil, ou linhas com observacoes=true. '
+        'Args: uf|regiao, classe, faixa, forma, ano, observacoes, limit, offset.'
     ),
     'uf_radar': (
         'Cloudflare Radar agregado por UF (mediana e média ponderada de IPv6, eventos BGP), derivado dos AS da UF. Args: uf.'

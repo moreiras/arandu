@@ -705,3 +705,20 @@ def test_fornecedores_da_uf_pela_rest_e_pelo_mcp_mascaram_nome_e_empresa_de_ei_e
     assert not _achados(m)
     assert rotulo_a in m and FANTASIA_B in m
     assert not _achados(_texto_da_tool(srv, "uf_contratos", {}))
+
+
+def test_observacoes_de_precos_pela_rest_e_pelo_mcp_mascaram_nome_e_empresa_de_ei_e_mei(cliente, srv, mundo):
+    """`/contratos/precos/observacoes` e a tool `uf_precos_contratos(observacoes=true)` servem `cnpj` e `empresa` por linha: os titulares plantados têm preço de link no ES e saem pelo rótulo (EI) e pela fantasia (MEI)."""
+    (asn_a, cnpj_a), (_, cnpj_b) = mundo[2]["a"], mundo[2]["b"]
+    rotulo_a = f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)"
+    r = cliente.get("/api/v1/contratos/precos/observacoes", headers=ALLOWED, params={"uf": "ES", "limit": 500})
+    assert r.status_code == 200, r.text
+    assert not _achados(r.text), _achados(r.text)
+    vistos = {o["cnpj"]: o["empresa"] for o in r.json()["observacoes"]}
+    assert cnpj_a in vistos and cnpj_b in vistos, "os titulares plantados não estão entre as observações do ES"
+    assert (vistos[cnpj_a] or "").startswith(rotulo_a) and (vistos[cnpj_b] or "").startswith(FANTASIA_B), vistos
+    m = _texto_da_tool(srv, "uf_precos_contratos", {"uf": "ES", "observacoes": True, "limit": 100})
+    assert not _achados(m)
+    assert rotulo_a in m and FANTASIA_B in m
+    assert not _achados(cliente.get("/api/v1/contratos/precos", headers=ALLOWED, params={"recorte": "uf"}).text)
+    assert not _achados(_texto_da_tool(srv, "uf_precos_contratos", {}))

@@ -1058,6 +1058,59 @@
    "status": 200,
    "tipo": "objeto"
   },
+  "GET /api/v1/contratos/precos": {
+   "chaves": [
+    "agregados",
+    "coleta",
+    "coletado_em",
+    "compras_minimo",
+    "descartes",
+    "faixas_capacidade",
+    "filtros",
+    "fonte",
+    "fora_da_faixa_por_classe",
+    "formas",
+    "funil",
+    "funil_por_codigo",
+    "licenca",
+    "metodo",
+    "metodo_versao",
+    "n_minimo",
+    "nao_afirma",
+    "natureza",
+    "observacoes",
+    "observacoes_com_nome",
+    "observacoes_com_numero_pncp",
+    "observacoes_por_forma",
+    "regioes",
+    "snapshot_date",
+    "total_agregados",
+    "unidade"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
+  "GET /api/v1/contratos/precos/observacoes": {
+   "chaves": [
+    "coletado_em",
+    "filtros",
+    "fonte",
+    "licenca",
+    "limit",
+    "metodo",
+    "metodo_versao",
+    "nao_afirma",
+    "natureza",
+    "observacoes",
+    "offset",
+    "ordem",
+    "snapshot_date",
+    "total",
+    "unidade"
+   ],
+   "status": 200,
+   "tipo": "objeto"
+  },
   "GET /api/v1/contratos/resumo": {
    "chaves": [
     "aviso",

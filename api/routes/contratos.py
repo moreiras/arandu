@@ -11,6 +11,8 @@ Contratos públicos de operadoras (Compras.gov.br, Lei 14.133).
   * `GET /contratos/resumo?uf=` — cobertura do rodízio e totais por ano, UF, esfera e classe de serviço.
   * `GET /contratos/servicos` — contratações por classe de serviço, região e UF (nacional).
   * `GET /contratos/ufs/{uf}` — uma UF: resumo, fornecedores de telecom (página) e grupos econômicos.
+  * `GET /contratos/precos` — preço homologado por Mbps por mês: método, funil e agregados (classe, faixa de capacidade, território, ano, forma).
+  * `GET /contratos/precos/observacoes` — as observações (uma por item), por data da compra, sem ordenação por preço nem por fornecedor.
 
 Registro de resultado publicado, não contrato assinado nem pagamento; sem ranking de fornecedor; ausência não é zero (rodízio: cada raiz tem a data da sua leitura).
 """
@@ -22,6 +24,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from api.services import contratos as s
 from api.services import contratos_servicos as cs
+from api.services import precos_servicos as ps
 from api.services.empresas import EmpresasErro
 
 router = APIRouter()
@@ -134,5 +137,69 @@ def contratos_uf(
     try:
         sig = cs.sigla(uf)
         return cs.uf(_doc(request, date, "ufs"), sig, limit, offset)
+    except EmpresasErro as e:
+        raise HTTPException(e.status, e.mensagem)
+
+
+_PRECO_AVISO = """
+**Preço homologado em contratações públicas realizadas no Compras.gov.br**, extraído por regra do texto do item (capacidade, prazo e papel da quantidade); a precisão da extração, medida em amostra rotulada, está em
+`metodo.avaliacao`. É o preço unitário registrado nessas compras, em R$ por Mbps por mês, sem correção monetária; prazo, nível de serviço, última milha, instalação e impostos podem estar embutidos
+(`nao_afirma`). A UF é a do órgão comprador, não a da entrega. Só os códigos de serviço do catálogo listados em `coleta`; compra feita em outra plataforma não aparece.
+"""
+
+
+@router.get(
+    "/contratos/precos",
+    summary="Preço homologado por Mbps por mês em contratações públicas do Compras.gov.br: método, funil e agregados",
+    description=_PRECO_AVISO + """
+Devolve os metadados (`metodo`, `nao_afirma`, `unidade`, `fonte`, `coleta`, `n_minimo`, `compras_minimo`), o `funil` (registros lidos até utilizáveis), os `descartes` por motivo e os `agregados` do recorte pedido
+(`recorte`: `brasil`, o padrão, `regiao` ou `uf`; `territorio`: `BR`, a região ou a sigla da UF). Cada agregado é uma célula de classe de serviço × faixa de capacidade × ano × forma (`compra_firme` ou
+`registro_de_preco`, que não se misturam), com `n` observações, `compras` distintas, `maior_compra_parcela` e `esferas`; `preco_mbps_mes` (mínimo, quartis, mediana e máximo; **nunca média**) só existe com
+`n` ≥ `n_minimo` e `compras` ≥ `compras_minimo`; do contrário é nulo e `sem_estatistica_por` diz qual faltou (`n` ou `compras`). Sem ranking de fornecedor nem ordenação por preço.
+
+Inferido. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).
+""",
+)
+def contratos_precos(
+    request: Request,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    recorte: str = Query("brasil", pattern="^(brasil|regiao|uf)$", description="`brasil`, `regiao` ou `uf`."),
+    territorio: Optional[str] = Query(None, description="`BR`, a região (ex.: `Sudeste`) ou a sigla da UF, conforme o recorte."),
+    classe: Optional[str] = Query(None, description="Classe de serviço (ex.: `internet_dedicada`, `banda_larga`, `satelite`)."),
+    faixa: Optional[str] = Query(None, description="Faixa de capacidade (`ate_10`, `de_10_a_50`, … ver `faixas_capacidade`)."),
+    forma: Optional[str] = Query(None, description="`compra_firme` ou `registro_de_preco`."),
+    ano: Optional[int] = Query(None, ge=2000, le=2100, description="Ano da compra."),
+) -> dict:
+    try:
+        return ps.agregados(_doc(request, date, "precos"), recorte=recorte, territorio=territorio, classe=classe, faixa=faixa, forma=forma, ano=ano)
+    except EmpresasErro as e:
+        raise HTTPException(e.status, e.mensagem)
+
+
+@router.get(
+    "/contratos/precos/observacoes",
+    summary="Observações de preço homologado por Mbps por mês em contratações públicas do Compras.gov.br",
+    description=_PRECO_AVISO + """
+Uma linha por item de compra com preço utilizável: ids da compra e do PNCP, data, UF e município do órgão, esfera, modalidade, forma, classe, capacidade (Mbps), faixa, papel da quantidade, prazo, mensalidade,
+`preco_mbps_mes`, a regra aplicada, os valores da fonte, o `objeto` resumido, o `trecho_capacidade` e o `cnpj` e a `empresa` do fornecedor (titular pessoa natural sai pelo nome público). A ordem é a do arquivo,
+**data da compra decrescente e depois o id**, sem opção de ordenar por preço nem por fornecedor; `total` é o do filtro. Filtros: `uf`, `regiao`, `classe`, `faixa`, `forma`, `ano`.
+
+Inferido. Até 100 linhas por página (`limit`), sem `offset`, sem login; mais que isso exige login. Snapshot sem o arquivo: 404 (204 com `?opcional=1`).
+""",
+)
+def contratos_precos_observacoes(
+    request: Request,
+    date: Optional[str] = Query(None, description="Data do snapshot (YYYY-MM-DD)."),
+    uf: Optional[str] = Query(None, description="Sigla da UF do órgão comprador."),
+    regiao: Optional[str] = Query(None, description="Região do órgão comprador (ex.: `Sudeste`)."),
+    classe: Optional[str] = Query(None, description="Classe de serviço."),
+    faixa: Optional[str] = Query(None, description="Faixa de capacidade."),
+    forma: Optional[str] = Query(None, description="`compra_firme` ou `registro_de_preco`."),
+    ano: Optional[int] = Query(None, ge=2000, le=2100, description="Ano da compra."),
+    limit: int = Query(50, ge=1, le=500, description="Linhas por página (até 100 sem login)."),
+    offset: int = Query(0, ge=0, description="Linhas a pular (qualquer valor acima de 0 exige login)."),
+) -> dict:
+    try:
+        return ps.observacoes(_doc(request, date, "precos_observacoes"), limit, offset, uf=uf, regiao=regiao, classe=classe, faixa=faixa, forma=forma, ano=ano)
     except EmpresasErro as e:
         raise HTTPException(e.status, e.mensagem)
