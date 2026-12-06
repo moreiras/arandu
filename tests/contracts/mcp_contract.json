@@ -1127,6 +1127,27 @@
    ],
    "tipo": "objeto"
   },
+  "licitacao_abertas": {
+   "chaves": [
+    "aviso",
+    "coletado_em",
+    "estado",
+    "filtros",
+    "fonte",
+    "frase_modelo",
+    "licitacoes",
+    "limit",
+    "natureza",
+    "offset",
+    "ordem",
+    "precisao_da_classe",
+    "referencia",
+    "resumo",
+    "snapshot_date",
+    "total"
+   ],
+   "tipo": "objeto"
+  },
   "municipio_banda_larga": {
    "chaves": [
     "acessos",
@@ -1911,6 +1932,21 @@
    "parametros": [
     "code",
     "date"
+   ]
+  },
+  "licitacao_abertas": {
+   "obrigatorios": [],
+   "parametros": [
+    "classe",
+    "date",
+    "esfera",
+    "grupo",
+    "ibge",
+    "limit",
+    "modalidade",
+    "offset",
+    "regiao",
+    "uf"
    ]
   },
   "municipio_banda_larga": {

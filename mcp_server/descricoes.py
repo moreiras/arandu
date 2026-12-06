@@ -168,6 +168,9 @@ DESCRICOES: dict[str, str] = {
         'Assinantes declarados à Anatel por UMA operadora (cnpj ou asn): total, PF × PJ, velocidade, municípios, tecnologia, '
         'mes_referencia. servico="movel" para telefonia móvel. Args: cnpj, asn, servico.'
     ),
+    'licitacao_abertas': (
+        'Licitações de telecom com propostas até uma data, segundo o PNCP na coleta. Args: uf|regiao|ibge, classe, grupo, esfera, modalidade, limit, offset.'
+    ),
     'operadora_alcance': (
         'Usuários finais alcançados por um conjunto de ASNs de uma operadora através dos PTTs (ptt_count, reach_users_dedup).'
         ' Precisa da lista completa de ASNs: pegue em operadora_resolver(name) ou em operadora_ranking/operadora_acessos '
