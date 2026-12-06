@@ -133,6 +133,17 @@ def _plantar_contratos(resumo: Path, d: str, cnpjs: tuple) -> None:
     _gravar(resumo / "siasg_contratos.json.gz", sg)
 
 
+def _plantar_precos(resumo: Path, d: str, cnpjs: tuple) -> None:
+    """Os dois titulares têm preço homologado de link num órgão do ES: entram em `contratos/precos_observacoes.json.gz`, que traz `cnpj` e `empresa` por observação."""
+    sp = _ler(resumo / "siasg_precos.json.gz")
+    for k, cnpj in enumerate(cnpjs):
+        modelo = next(iter(sp["itens"].values()))
+        it = {**modelo, "id": f"79000{k}", "compra": f"9100{k}005000{k}12026", "cnpj": cnpj, "uf": "ES", "ibge": "3205309", "municipio": "VITORIA",
+              "detalhe": "Link dedicado de 100 Mbps (plantado)", "quantidade": 12.0, "preco_unitario": 900.0 + k, "data_compra": "2026-04-01"}
+        sp["itens"][it["id"]] = it
+    _gravar(resumo / "siasg_precos.json.gz", sp)
+
+
 def _plantar(base: Path) -> dict:
     (a, cnpj_a), (b, cnpj_b) = _cnpj_do_asn(base)
     nome_a = f"{NOME_A} {CPF}"
@@ -167,6 +178,7 @@ def _plantar(base: Path) -> dict:
 
         _plantar_multas_e_erbs(resumo, cnpjs)
         _plantar_contratos(resumo, d, (cnpj_a, cnpj_b))
+        _plantar_precos(resumo, d, (cnpj_a, cnpj_b))
 
         nomes = _ler(resumo / "asn_names.json.gz")
         nomes[str(a)], nomes[str(b)] = f"{nome_a}, BR", f"{NOME_B}, BR"
@@ -375,6 +387,21 @@ def test_fornecedores_de_contratos_servicos_trazem_os_titulares_e_a_regra_os_alc
     assert "valor" not in json.dumps(doc["ufs"]["ES"]["fornecedores"])
     servicos = json.dumps(_ler(base / "published" / T1 / "contratos" / "servicos.json.gz"), ensure_ascii=False)
     assert not _achados(servicos), "servicos.json.gz é só contagem: nenhum nome de titular"
+
+
+def test_observacoes_de_precos_servicos_trazem_os_titulares_e_a_regra_os_alcanca(mundo):
+    """`contratos/precos_observacoes.json.gz` tem `cnpj` e `empresa` por observação: os titulares plantados têm preço de link no ES e, no `publicado`, saem pelo rótulo e pela fantasia."""
+    variante, base, titulares = mundo
+    doc = _ler(base / "published" / T1 / "contratos" / "precos_observacoes.json.gz")
+    nomes = {o["cnpj"]: o["empresa"] for o in doc["observacoes"] if o["uf"] == "ES"}
+    (asn_a, cnpj_a), (_, cnpj_b) = titulares["a"], titulares["b"]
+    assert cnpj_a in nomes and cnpj_b in nomes, "os titulares plantados não estão nas observações: o arquivo não está sendo testado"
+    if variante == "publicado":
+        assert nomes[cnpj_a] == f"Empresário individual (AS{asn_a}, CNPJ **.***.{cnpj_a[5:8]}/{cnpj_a[8:12]}-**)" and nomes[cnpj_b] == FANTASIA_B
+    else:
+        assert nomes[cnpj_a].startswith(NOME_A) and nomes[cnpj_b] == NOME_B
+    resumo = json.dumps(_ler(base / "published" / T1 / "contratos" / "precos.json.gz"), ensure_ascii=False)
+    assert not _achados(resumo), "precos.json.gz é só agregado: nenhum nome de titular"
 
 
 # ── MCP ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -424,6 +424,10 @@ def _run_stages(work: Path, date: str, stages: tuple[str, ...], log, original: P
                 from products.contratos_servicos import build as contratos_servicos
 
                 contratos_servicos.publicar_contratos_servicos(work, date, log)
+            if original is None or (original / "contratos" / "precos.json.gz").exists():      # preço homologado por Mbps (lê o normalizado de siasg_precos copiado para o work)
+                from products.precos_servicos import build as precos_servicos
+
+                precos_servicos.publicar_precos_servicos(work, date, log)
             coleta_checks.refresh_manifest(work, date, log, checksums=True)
     return timings
 

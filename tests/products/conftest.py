@@ -108,6 +108,9 @@ def run_pipeline(base, date, monkeypatch):
     from products.contratos_servicos import build as contratos_servicos
 
     contratos_servicos.publicar_contratos_servicos(base, date, log)    # contratos de telecom por classe, UF e esfera (depois do SICI, dos grupos e dos documentos de ASN)
+    from products.precos_servicos import build as precos_servicos
+
+    precos_servicos.publicar_precos_servicos(base, date, log)          # preço homologado por Mbps (depois de `contratos`, de onde vêm os nomes)
     coleta_checks.refresh_manifest(base, date, log, checksums=True)    # o manifesto passa a conter o arquivo novo
     return result
 

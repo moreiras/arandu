@@ -1,0 +1,339 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Observações de preço homologado de links em contratações públicas do Compras.gov.br",
+ "description": "Contrato T3 do artefato publicado contratos/precos_observacoes.json.gz (produto precos_servicos). Cada observação traz `cnpj` e `empresa`: o arquivo fica sujeito à regra de pessoa natural da publicação. A descrição detalhada do item não é publicada (só um trecho de até 160 caracteres). Campos novos são permitidos, remoção ou mudança de tipo falham.",
+ "type": "object",
+ "required": [
+  "coletado_em",
+  "fonte",
+  "generated_at",
+  "licenca",
+  "metodo",
+  "metodo_versao",
+  "nao_afirma",
+  "natureza",
+  "nome",
+  "observacoes",
+  "ordem",
+  "snapshot_date",
+  "unidade"
+ ],
+ "properties": {
+  "snapshot_date": {
+   "type": "string"
+  },
+  "generated_at": {
+   "type": "string"
+  },
+  "nome": {
+   "type": "string"
+  },
+  "coletado_em": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "natureza": {
+   "const": "inferido"
+  },
+  "metodo_versao": {
+   "type": "integer"
+  },
+  "fonte": {
+   "type": "object",
+   "required": [
+    "nome",
+    "url",
+    "licenca",
+    "consultado_em"
+   ],
+   "properties": {
+    "nome": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "licenca": {
+     "type": "string"
+    },
+    "consultado_em": {
+     "type": "string"
+    }
+   }
+  },
+  "licenca": {
+   "type": "string"
+  },
+  "metodo": {
+   "type": "object",
+   "required": [
+    "natureza",
+    "metodo_versao",
+    "avaliacao",
+    "faixa_preco_mbps_mes",
+    "faixas_capacidade",
+    "n_minimo",
+    "etapas",
+    "motivos"
+   ],
+   "properties": {
+    "natureza": {
+     "const": "inferido"
+    },
+    "metodo_versao": {
+     "type": "integer"
+    },
+    "avaliacao": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "faixa_preco_mbps_mes": {
+     "type": "object"
+    },
+    "faixas_capacidade": {
+     "type": "array"
+    },
+    "n_minimo": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "etapas": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "motivos": {
+     "type": "object"
+    }
+   }
+  },
+  "nao_afirma": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1
+  },
+  "unidade": {
+   "type": "string"
+  },
+  "ordem": {
+   "type": "string"
+  },
+  "observacoes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "id_compra",
+     "numero_pncp",
+     "ano",
+     "data_compra",
+     "uf",
+     "regiao",
+     "ibge_orgao",
+     "esfera",
+     "poder",
+     "modalidade",
+     "forma",
+     "codigo_catser",
+     "nome_catser",
+     "classe",
+     "capacidade_mbps",
+     "faixa_capacidade",
+     "fonte_capacidade",
+     "papel_quantidade",
+     "meses",
+     "mensalidade",
+     "preco_mbps_mes",
+     "regra",
+     "quantidade",
+     "unidade",
+     "preco_unitario",
+     "objeto",
+     "trecho_capacidade",
+     "cnpj",
+     "empresa"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "id_compra": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]{17}$"
+     },
+     "numero_pncp": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ano": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "data_compra": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "uf": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "regiao": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ibge_orgao": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "esfera": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "poder": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "modalidade": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "required": [
+       "codigo",
+       "rotulo",
+       "natureza"
+      ],
+      "properties": {
+       "codigo": {
+        "type": "integer"
+       },
+       "rotulo": {
+        "type": "string"
+       },
+       "natureza": {
+        "const": "inferida"
+       }
+      }
+     },
+     "forma": {
+      "enum": [
+       "compra_firme",
+       "registro_de_preco",
+       null
+      ]
+     },
+     "codigo_catser": {
+      "type": "integer"
+     },
+     "nome_catser": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "classe": {
+      "type": "string"
+     },
+     "capacidade_mbps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "faixa_capacidade": {
+      "type": "string"
+     },
+     "fonte_capacidade": {
+      "enum": [
+       "item",
+       "objeto"
+      ]
+     },
+     "papel_quantidade": {
+      "type": "string"
+     },
+     "meses": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "mensalidade": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "preco_mbps_mes": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "regra": {
+      "type": "string"
+     },
+     "quantidade": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "unidade": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "preco_unitario": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "objeto": {
+      "type": "string"
+     },
+     "trecho_capacidade": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "maxLength": 160
+     },
+     "cnpj": {
+      "type": "string",
+      "pattern": "^[0-9]{14}$"
+     },
+     "empresa": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

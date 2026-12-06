@@ -1,0 +1,344 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Preço homologado de links em contratações públicas do Compras.gov.br: funil e agregados",
+ "description": "Contrato T3 do artefato publicado contratos/precos.json.gz (produto precos_servicos). Agregados com estatística só quando n alcança `n_minimo` (sem média); sem nome nem CNPJ de fornecedor. Campos novos são permitidos, remoção ou mudança de tipo falham.",
+ "type": "object",
+ "required": [
+  "agregados",
+  "coleta",
+  "coletado_em",
+  "descartes",
+  "faixas_capacidade",
+  "fonte",
+  "fora_da_faixa_por_classe",
+  "formas",
+  "funil",
+  "funil_por_codigo",
+  "generated_at",
+  "licenca",
+  "metodo",
+  "metodo_versao",
+  "n_minimo",
+  "nao_afirma",
+  "natureza",
+  "nome",
+  "observacoes",
+  "observacoes_com_nome",
+  "observacoes_com_numero_pncp",
+  "observacoes_por_forma",
+  "regioes",
+  "snapshot_date",
+  "unidade"
+ ],
+ "properties": {
+  "snapshot_date": {
+   "type": "string"
+  },
+  "generated_at": {
+   "type": "string"
+  },
+  "nome": {
+   "type": "string"
+  },
+  "coletado_em": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "natureza": {
+   "const": "inferido"
+  },
+  "metodo_versao": {
+   "type": "integer"
+  },
+  "fonte": {
+   "type": "object",
+   "required": [
+    "nome",
+    "url",
+    "licenca",
+    "consultado_em"
+   ],
+   "properties": {
+    "nome": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "licenca": {
+     "type": "string"
+    },
+    "consultado_em": {
+     "type": "string"
+    }
+   }
+  },
+  "licenca": {
+   "type": "string"
+  },
+  "metodo": {
+   "type": "object",
+   "required": [
+    "natureza",
+    "metodo_versao",
+    "avaliacao",
+    "faixa_preco_mbps_mes",
+    "faixas_capacidade",
+    "n_minimo",
+    "etapas",
+    "motivos"
+   ],
+   "properties": {
+    "natureza": {
+     "const": "inferido"
+    },
+    "metodo_versao": {
+     "type": "integer"
+    },
+    "avaliacao": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "faixa_preco_mbps_mes": {
+     "type": "object"
+    },
+    "faixas_capacidade": {
+     "type": "array"
+    },
+    "n_minimo": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "etapas": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "motivos": {
+     "type": "object"
+    }
+   }
+  },
+  "nao_afirma": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "minItems": 1
+  },
+  "unidade": {
+   "type": "string"
+  },
+  "regioes": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "formas": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "faixas_capacidade": {
+   "type": "array",
+   "minItems": 1
+  },
+  "n_minimo": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "coleta": {
+   "type": "object",
+   "required": [
+    "codigos",
+    "por_codigo",
+    "ultima_execucao"
+   ]
+  },
+  "funil": {
+   "type": "object",
+   "required": [
+    "lidos",
+    "e_link",
+    "com_capacidade",
+    "papel_decidido",
+    "dentro_da_faixa",
+    "utilizaveis"
+   ],
+   "properties": {
+    "lidos": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "e_link": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "com_capacidade": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "papel_decidido": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "dentro_da_faixa": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "utilizaveis": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "descartes": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 0
+   }
+  },
+  "fora_da_faixa_por_classe": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 0
+   }
+  },
+  "funil_por_codigo": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "codigo_catser",
+     "nome_catser",
+     "lidos",
+     "utilizaveis"
+    ]
+   }
+  },
+  "observacoes": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "observacoes_por_forma": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 0
+   }
+  },
+  "observacoes_com_numero_pncp": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "observacoes_com_nome": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "agregados": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "recorte",
+     "territorio",
+     "ano",
+     "forma",
+     "classe",
+     "faixa_capacidade",
+     "n",
+     "compras",
+     "maior_compra_parcela",
+     "esferas",
+     "preco_mbps_mes"
+    ],
+    "properties": {
+     "recorte": {
+      "enum": [
+       "brasil",
+       "regiao",
+       "uf"
+      ]
+     },
+     "territorio": {
+      "type": "string"
+     },
+     "ano": {
+      "type": "integer"
+     },
+     "forma": {
+      "enum": [
+       "compra_firme",
+       "registro_de_preco"
+      ]
+     },
+     "classe": {
+      "type": "string"
+     },
+     "faixa_capacidade": {
+      "type": "string"
+     },
+     "n": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "compras": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "maior_compra_parcela": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+     },
+     "esferas": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "preco_mbps_mes": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "required": [
+       "minimo",
+       "p25",
+       "mediana",
+       "p75",
+       "maximo"
+      ],
+      "properties": {
+       "minimo": {
+        "type": "number"
+       },
+       "p25": {
+        "type": "number"
+       },
+       "mediana": {
+        "type": "number"
+       },
+       "p75": {
+        "type": "number"
+       },
+       "maximo": {
+        "type": "number"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -53,6 +53,8 @@
 | [curada_marcas_operadoras](fontes/curada_marcas_operadoras.md) | curada | Curadoria do projeto (dados públicos; nada de pessoa física) | permitido | permitido | sim | aberta | — |
 | [curada_peeringdb_ixps](fontes/curada_peeringdb_ixps.md) | curada | Curadoria do projeto (dados factuais; fontes citadas) | nao_verificado | nao_verificado | sim | aberta | — |
 | [curada_pix](fontes/curada_pix.md) | curada | Curadoria do projeto (dados factuais; fontes citadas) | nao_verificado | nao_verificado | sim | aberta | — |
+| [curada_precos_servicos](fontes/curada_precos_servicos.md) | curada | Curadoria do projeto (regras de método, sem dado de terceiros) | permitido | permitido | sim | aberta | — |
+| [curada_siasg_precos](fontes/curada_siasg_precos.md) | curada | Curadoria do projeto (lista de códigos e parâmetros, nomes do catálogo público do Compras.gov.br) | permitido | permitido | sim | aberta | — |
 | [decix_alice](fontes/decix_alice.md) | bruta | nao_verificado | nao_verificado | nao_verificado | sim | aberta | https://www.de-cix.net/en/services/looking-glass |
 | [fulltable_routeviews](fontes/fulltable_routeviews.md) | bruta | CC BY 4.0 (RouteViews); RIPE RIS: nao_verificado | nao_verificado | nao_verificado | sim | aberta | https://www.routeviews.org/routeviews/faq/ |
 | [global_prefix_geo](fontes/global_prefix_geo.md) | derivada | CC BY 4.0 (DB-IP); dados do GeoNames sob CC BY | permitido | nao_verificado | sim | aberta | https://db-ip.com/db/lite.php |
@@ -94,6 +96,7 @@
 | [seac_geo](fontes/seac_geo.md) | derivada | ODbL 1.0 (dados OpenStreetMap) | restrito | restrito | sim | aberta | https://operations.osmfoundation.org/policies/nominatim/ |
 | [shodan_exposicao](fontes/shodan_exposicao.md) | bruta | Shodan API — uso em produtos permitido com atribuição ao Shodan | nao_verificado | nao_verificado | sim | aberta | nao_verificado |
 | [siasg_contratos](fontes/siasg_contratos.md) | bruta | Dados abertos pela Lei 12.527/2011 (LAI) e pela Lei 14.133/2021 (art. 174, PNCP); sem licença nominal publicada. Decisão do mantenedor (2026-11-10) | permitido | nao_verificado | sim | aberta | https://www.gov.br/compras/pt-br/cidadao/compras-publicas-dados-abertos |
+| [siasg_precos](fontes/siasg_precos.md) | bruta | Dados abertos pela Lei 12.527/2011 (LAI) e pela Lei 14.133/2021 (art. 174, PNCP); sem licença nominal publicada. Decisão do mantenedor (2026-11-10), a mesma de `siasg_contratos` | permitido | permitido | sim | aberta | https://www.gov.br/compras/pt-br/cidadao/compras-publicas-dados-abertos |
 | [sites_cnpj](fontes/sites_cnpj.md) | bruta | nao_verificado | nao_verificado | restrito | não | nenhuma | nao_verificado |
 | [smp_geo](fontes/smp_geo.md) | derivada | ODbL 1.0 (dados OpenStreetMap) | restrito | restrito | sim | aberta | https://operations.osmfoundation.org/policies/nominatim/ |
 | [socios_grupos](fontes/socios_grupos.md) | derivada | nao_verificado | nao_verificado | restrito | sim | aberta | https://brasilapi.com.br/ |
@@ -105,5 +108,5 @@
 ## Totais (uso comercial efetivo)
 
 - `nao_verificado`: 47
-- `permitido`: 28
+- `permitido`: 31
 - `restrito`: 18

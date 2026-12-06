@@ -1,0 +1,32 @@
+# Catálogo do Arandurapé. Edite aqui; `python3 scripts/gen_docs.py` regenera docs/.
+id: curada_siasg_precos
+nome: Códigos do catálogo de serviços e parâmetros da coleta de preços (config/siasg_precos.yaml)
+tipo: curada
+ativa: true
+arquivo: config/siasg_precos.yaml
+publicavel: true
+descricao: Lista editável dos códigos do catálogo de serviços (CATSER) de telecomunicações lidos pela fonte `siasg_precos`, com nome, grupo, se o extrator tenta o preço por Mbps e a
+  classe de serviço de cada um, e os parâmetros da coleta (início, janela, releitura completa, orçamento, número de controle do PNCP).
+origem:
+  formato: YAML mantido à mão em config/
+  licenca: Curadoria do projeto (lista de códigos e parâmetros, nomes do catálogo público do Compras.gov.br)
+  uso_comercial: permitido
+  nota: Escolha editorial do mantenedor. Código novo entra na próxima rodada com a carga desde o início.
+cadencia:
+  fonte_atualiza: irregular
+  coleta: sob_demanda
+  coleta_atual: sob_demanda
+  frescor_maximo: 800d
+politica_falha: opcional
+entradas: []
+saidas: {}
+chaves: []
+campos:
+- nome: codigos / inicio / janela_dias / releitura_completa_dias / orcamento_requisicoes / pncp
+  tipo: dict / str / int
+  significado: Códigos lidos (nome, grupo, preco_mbps, classe) e parâmetros da coleta.
+  publicado_em:
+  - precos_servicos → contratos/precos.json.gz#coleta
+limites: Só os códigos listados são lidos; serviço comprado com outro código não aparece.
+retencao:
+  normalizado: git
