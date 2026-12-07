@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { server } from '../test/server'
 import { useAppStore } from '../store/app'
 import { CARTOES } from '../features/home/cartoes'
-import { DESTAQUES, cartaoDe, consultaDoDestaque } from '../features/home/regrasDestaques'
+import { DESTAQUES, consultaDoDestaque, fontesDoDestaque } from '../features/home/regrasDestaques'
 import { PORTAS } from '../features/home/PortasPorPublico'
 import { montarKpis } from '../features/home/kpisBrasilEmNumeros'
 import { routeAccess } from '../auth/accessPolicy'
@@ -46,7 +46,8 @@ beforeEach(() => {
       { uf: 'AM', ptts: 0, municipios: 60, acessos: 4e5, fibra_pct: 30, asns: 20, usuarios: 1e6, municipios_sem_ptt: 40, domicilios: 1e6, penetracao: 0.4 },
     ] })),
     http.get('*/api/v1/brasil/destaques', () => HttpResponse.json({ snapshot_date: '2026-09-20',
-      destaques: { 'grandes-sem-asn': { total: 12 }, 'ases-v6-maioria': { total: 5 }, 'monopolio-local': { total: 8 }, divergencias: { total: 3 } },
+      destaques: { 'grandes-sem-asn': { total: 12 }, 'ases-v6-maioria': { total: 5 }, 'monopolio-local': { total: 8 }, divergencias: { total: 3 },
+        'rov-usuarios': { valor: 6.7, cobertura: 95.8, roa_v6: 47.7, roa_v4: 40.4, asns_aspa: 173 }, 'ixbr-usuarios': { valor: 67.6, asns: 3043 } },
       o_que_mudou: { total: 37, de: '2026-09-13', mais_recente: '2026-10-31' } })),
     http.get('*/api/v1/query/:colecao', () => HttpResponse.json({ items: [{ asn: 64500, uf: 'PR', data: '2026-10-31' }], total: 37 })),
     http.get('*/api/v1/acessos/divergencias', () => HttpResponse.json({ items: [{ asn: 1 }], total: 3 })),
@@ -69,7 +70,9 @@ describe('home nova', () => {
     const destaques = await screen.findAllByTestId('destaque')
     expect(destaques).toHaveLength(DESTAQUES.length)
     // os totais vêm de `/brasil/destaques` (rota fixa e aberta, TRANSV-E20), um por destaque
-    await waitFor(() => expect(destaques.map((d) => d.querySelector('[aria-live]')?.textContent)).toEqual(['12', '5', '8', '3']))
+    await waitFor(() => expect(destaques.map((d) => d.querySelector('[aria-live]')?.textContent)).toEqual(['6,7%', '5', '8', '67,6%']))
+    expect(destaques[0]).toHaveTextContent('48% do espaço IPv6 e 40% do IPv4 das rotas brasileiras têm a origem validada por ROA, e 173 redes já publicam ASPA.')
+    expect(destaques[3]).toHaveTextContent('(3.043 redes membros)')
     await waitFor(() => expect(screen.getByTestId('o-que-mudou')).toHaveTextContent('37 ASes brasileiros novos confirmados na tabela de roteamento desde 13/09/2026, o mais recente em 31/10/2026'))
   })
 
@@ -116,10 +119,11 @@ describe('home nova', () => {
 })
 
 describe('destaques e faixa (lógica)', () => {
-  it('cada destaque aponta para um cartão que existe, com consulta de uma chamada e limite 1', () => {
+  it('cada destaque de contagem aponta para um cartão que existe, com consulta de uma chamada e limite 1; o percentual traz as próprias fontes', () => {
     for (const d of DESTAQUES) {
+      expect(fontesDoDestaque(d).length).toBeGreaterThan(0)
+      if (d.formato === 'pct') { expect(d.cartaoId).toBeUndefined(); continue }
       expect(CARTOES.some((c) => c.id === d.cartaoId)).toBe(true)
-      expect(cartaoDe(d).fontes.length).toBeGreaterThan(0)
       const c = consultaDoDestaque(d)
       expect(c.tipo === 'query' ? c.corpo.limit : c.params.limit).toBe(1)
     }

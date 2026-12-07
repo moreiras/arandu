@@ -2125,7 +2125,7 @@ def test_destaques_da_home_sao_os_totais_das_listas_de_destino(api):
 
     d = api.get("/api/v1/brasil/destaques", headers=ANON).json()
     store = api.app.state.store
-    assert d["snapshot_date"] == T1 and set(d["destaques"]) == {"grandes-sem-asn", "ases-v6-maioria", "monopolio-local", "divergencias"}
+    assert d["snapshot_date"] == T1 and set(d["destaques"]) == {"grandes-sem-asn", "ases-v6-maioria", "monopolio-local", "divergencias", "rov-usuarios", "ixbr-usuarios"}
     for id_, (colecao, corpo) in _DESTAQUES_QUERY.items():
         assert d["destaques"][id_]["total"] == store.query(T1, colecao, {**corpo, "limit": 1})["total"], id_
     assert d["destaques"]["divergencias"]["total"] == api.get("/api/v1/acessos/divergencias/scm", params={"limit": 1, **_DIVERGENCIAS}, headers=ALLOWED).json()["total"]
@@ -2140,6 +2140,33 @@ def test_destaques_da_home_sao_os_totais_das_listas_de_destino(api):
     assert "provedor_novo" not in por_tipo and "asn_novo" in por_tipo
     for t, c in por_tipo.items():
         assert c == resumo.get(t, {"confirmado": 0, "pendente": 0, "revertido": 0}), t
+
+
+def test_destaques_medidos_rov_e_ixbr(api):
+    """`rov-usuarios` é o ROV nacional do produto de rede (a mesma conta do ROV por UF de `/ufs`), com o ROA das rotas brasileiras e os ASNs com ASPA;
+    `ixbr-usuarios` é a parcela dos usuários APNIC dos ASNs brasileiros em membros de algum PTT, cada ASN uma vez."""
+    from tests.synth.world import T1
+
+    store = api.app.state.store
+    d = api.get("/api/v1/brasil/destaques", headers=ANON).json()["destaques"]
+    rov = d["rov-usuarios"]
+    br_rov = ((store.rede_territorio_doc(T1) or {}).get("rov") or {}).get("brasil") or {}
+    if br_rov.get("pct_atras_rov") is None:
+        assert rov is None
+    else:
+        assert rov["valor"] == br_rov["pct_atras_rov"] and rov["cobertura"] == br_rov.get("cobertura")
+        assert rov["asns_aspa"] == api.get("/api/v1/rpki/summary", headers=ANON).json()["br_asns_with_aspa"]
+        for afi in ("v6", "v4"):
+            assert rov[f"roa_{afi}"] is None or 0 <= rov[f"roa_{afi}"] <= 100
+    membros = set().union(*(store._load_ixp_members(T1, e["code"]) for e in store.ixp_index(T1) if e.get("code")))
+    br = [a for a in store.asn_index(T1) if a.get("is_br") and (a.get("apnic_users") or 0) > 0]
+    ix = d["ixbr-usuarios"]
+    if not membros:
+        assert ix is None
+    else:
+        total = sum(a["apnic_users"] for a in br)
+        dos = [a for a in br if a["asn"] in membros]
+        assert ix == {"valor": round(100 * sum(a["apnic_users"] for a in dos) / total, 1), "asns": len(dos)}
 
 
 def test_ases_com_mais_de_metade_dos_usuarios_em_ipv6_tem_um_numero_so(api):

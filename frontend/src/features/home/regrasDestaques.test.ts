@@ -3,24 +3,31 @@
 // Este arquivo faz parte do Arandurape.
 // Licença: GNU Affero General Public License v3 ou posterior.
 // Texto completo: https://www.gnu.org/licenses/agpl-3.0.html
-/** O número de um destaque tem de ser o total que a página de destino mostra (HOME-E3: 351 no destaque contra 2.147 no panorama). */
+/** O número de um destaque tem de ser o que a página de destino mostra (HOME-E3), e a frase só fala do que veio na resposta. */
 import { describe, expect, it } from 'vitest'
-import { cartaoDe, consultaDoDestaque, DESTAQUES } from './regrasDestaques'
+import { cartaoDe, consultaDoDestaque, DESTAQUES, fraseDoDestaque, numeroDoDestaque } from './regrasDestaques'
 
-describe('destaque de divergências APNIC × Anatel (HOME-E3)', () => {
-  const d = DESTAQUES.find((x) => x.id === 'divergencias')!
+describe('destaques percentuais (ROV e IX.br)', () => {
+  const rov = DESTAQUES.find((x) => x.id === 'rov-usuarios')!
+  const ix = DESTAQUES.find((x) => x.id === 'ixbr-usuarios')!
 
-  it('usa a mesma rota e os mesmos parâmetros de regra do bloco do panorama de mercado, para onde leva', () => {
-    const q = consultaDoDestaque(d)
-    expect(q).toEqual({ tipo: 'get', caminho: '/api/v1/acessos/divergencias/scm', params: { limit: 1 } })
-    // o panorama (`BandaLargaFixaSection`) chama a rota sem k_pf, k_pj nem min_razao: os padrões da API valem dos dois lados
-    expect(Object.keys((q as { params: Record<string, unknown> }).params)).toEqual(['limit'])
-    expect(d.to).toBe('/panorama/mercado')
-    expect(cartaoDe(d).destino?.to).toBe('/panorama/mercado')
+  it('o número é o percentual com uma casa; sem dado, nada', () => {
+    expect(numeroDoDestaque(rov, { valor: 6.7 })).toBe('6,7%')
+    expect(numeroDoDestaque(rov, null)).toBeNull()
+    expect(numeroDoDestaque(ix, { valor: null })).toBeNull()
   })
 
-  it('a unidade conta ASNs (a rota lista um ASN por CNPJ com um só ASN)', () => {
-    expect(d.unidade).toBe('ASNs')
+  it('a frase do ROV traz ROA e ASPA só quando há dado, com plural pelo número', () => {
+    expect(fraseDoDestaque(rov, { valor: 6.7, roa_v6: 47.7, roa_v4: 40.4, asns_aspa: 1 })).toContain('48% do espaço IPv6 e 40% do IPv4 das rotas brasileiras têm a origem validada por ROA, e 1 rede já publica ASPA.')
+    const sem = fraseDoDestaque(rov, { valor: 6.7, roa_v6: null, roa_v4: null, asns_aspa: 0 })
+    expect(sem).not.toContain('Do lado de quem anuncia')
+    expect(rov.selo).toBe('estimado')
+  })
+
+  it('a frase do IX.br diz que conta só a participação direta', () => {
+    expect(fraseDoDestaque(ix, { valor: 67.6, asns: 3043 })).toContain('participam diretamente de ao menos um PTT do IX.br (3.043 redes membros)')
+    expect(fraseDoDestaque(ix, { valor: 67.6, asns: 3043 })).toContain('só por um provedor de trânsito não entra na conta')
+    expect(ix.selo).toBe('estimado')
   })
 })
 
