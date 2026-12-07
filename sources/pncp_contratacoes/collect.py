@@ -647,13 +647,17 @@ class Rodada:
 
     # ── histórico ────────────────────────────────────────────────────────────────────────────────
 
-    def frente_historico(self) -> None:
-        """Publicação para trás: a modalidade com o dia mais antigo lido mais recente anda um dia, até `historico.ate`. Dia que falha encerra a frente na rodada."""
+    def frente_historico(self, ate: Optional[_dt.date] = None, tentativas: int = 1) -> None:
+        """Publicação para trás: a modalidade com o dia mais antigo lido mais recente anda um dia, até `historico.ate`. Dia que falha encerra a frente na rodada.
+
+        Na carga inicial, `ate` para a frente antes da data-limite (sem dar o histórico por completo) e `tentativas` relê o dia que falhou: a segunda leitura
+        já vai UF a UF, e a fonte devolve 5xx com frequência suficiente para um dia perdido custar a carga inteira."""
         cfg = self.cfg.get("historico") or {}
         if not cfg.get("ate"):
             self.historico_completo = True
             return
-        ate = _dt.date.fromisoformat(str(cfg["ate"]))
+        limite = _dt.date.fromisoformat(str(cfg["ate"]))
+        ate = max(ate, limite) if ate else limite
         mods = [str(m) for m in cfg.get("modalidades") or self.cfg["publicacao"]["modalidades"]]
         ordem = {m: i for i, m in enumerate(mods)}
         inicio_padrao = (self.hoje - _dt.timedelta(days=int(self.cfg["publicacao"]["dias_iniciais"]) - 1)).isoformat()
@@ -662,11 +666,14 @@ class Rodada:
         while True:
             cands = [m for m in mods if _dt.date.fromisoformat(self.historico[m]) - _dt.timedelta(days=1) >= ate]
             if not cands:
-                self.historico_completo = True
+                self.historico_completo = ate <= limite
                 return
             m = max(cands, key=lambda m: (self.historico[m], -ordem[m]))
             dia = _dt.date.fromisoformat(self.historico[m]) - _dt.timedelta(days=1)
-            r = self._dia_publicacao(int(m), dia, frente="historico")
+            for _ in range(max(1, tentativas)):
+                r = self._dia_publicacao(int(m), dia, frente="historico")
+                if r in ("parada", "completa"):
+                    break
             if r == "parada":
                 return
             if r != "completa":
@@ -734,13 +741,17 @@ class Rodada:
 
 def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, cfg: Optional[dict] = None, tempo_max_s: Optional[float] = None,
         requisicoes: Optional[int] = None, agora: Optional[Callable[[], _dt.datetime]] = None, relogio: Callable[[], float] = time.monotonic,
-        dormir: Callable[[float], None] = time.sleep, gravar_cache: bool = True) -> dict:
+        dormir: Callable[[float], None] = time.sleep, gravar_cache: bool = True, carga_inicial_dias: Optional[int] = None,
+        requisicoes_rapidas: Optional[int] = None) -> dict:
+    """Uma rodada. `carga_inicial_dias` é a carga dirigida de uma instalação nova (ou de uma janela que faltou): depois da publicação, o histórico anda sem teto
+    até N dias atrás, itens e resultados rodam sem teto e a reconciliação fica com o que sobrar. Sem ele, vale a divisão de `frentes` da configuração."""
     cfg = cfg or carregar_config()
     agora = agora or (lambda: _dt.datetime.now(_dt.timezone.utc))
     tempo = float(tempo_max_s if tempo_max_s is not None else float(cfg["tempo_max_min"]) * 60)
     orc = rodizio.Orcamento(requisicoes=int(requisicoes if requisicoes is not None else cfg["requisicoes_max"]), tempo_max_s=tempo,
                             falhas_seguidas_max=int(cfg["falhas_seguidas_max"]), relogio=relogio)
-    orc_rapido = rodizio.Orcamento(requisicoes=int(cfg.get("requisicoes_rapidas_max") or 0), tempo_max_s=tempo, relogio=relogio)
+    orc_rapido = rodizio.Orcamento(requisicoes=int(requisicoes_rapidas if requisicoes_rapidas is not None else cfg.get("requisicoes_rapidas_max") or 0),
+                                   tempo_max_s=tempo, relogio=relogio)
     orc_rapido.t0 = orc.t0
     proprio = client is None
     prazo = float(cfg.get("prazo_total_s") or 120)
@@ -752,10 +763,24 @@ def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, c
     try:
         with r.frente("publicacao", None):
             r.frente_publicacao()
-        with r.frente("proposta", tetos.get("proposta_ate")):
-            if not r.parada:
-                r.frente_proposta()
-        if tetos.get("itens_ate") is not None:              # sem tetos na configuração, as frentes novas não rodam
+        if carga_inicial_dias:
+            with r.frente("historico", None):
+                if not r.parada:
+                    r.frente_historico(ate=r.hoje - _dt.timedelta(days=int(carga_inicial_dias) - 1), tentativas=3)
+            with r.frente("itens", None, rapida=True):
+                if not r.parada:
+                    r.frente_itens()
+            with r.frente("resultados", None, rapida=True):
+                if not r.parada:
+                    r.frente_resultados()
+            with r.frente("proposta", None):
+                if not r.parada:
+                    r.frente_proposta()
+        else:
+            with r.frente("proposta", tetos.get("proposta_ate")):
+                if not r.parada:
+                    r.frente_proposta()
+        if not carga_inicial_dias and tetos.get("itens_ate") is not None:              # sem tetos na configuração, as frentes novas não rodam
             with r.frente("itens", tetos.get("itens_ate"), rapida=True):
                 if not r.parada:
                     r.frente_itens()
@@ -805,10 +830,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--force", action="store_true", help="aceito por compatibilidade com o executor; a coleta é sempre incremental (repetir continua de onde parou)")
     p.add_argument("--tempo-max-min", type=float, default=None, help="relógio da rodada, em minutos (padrão: config/pncp_contratacoes.yaml)")
     p.add_argument("--requisicoes", type=int, default=None, help="orçamento de requisições da rodada (padrão: config/pncp_contratacoes.yaml)")
+    p.add_argument("--requisicoes-rapidas", type=int, default=None, help="orçamento das rotas de itens e resultados (padrão: config/pncp_contratacoes.yaml)")
+    p.add_argument("--carga-inicial-dias", type=int, default=None,
+                   help="carga dirigida: depois da publicação, o histórico anda sem teto até N dias atrás, itens e resultados sem teto, reconciliação com o que sobrar")
     a = p.parse_args(argv)
     log = configure_logging()
     try:
-        m = run(a.date, data_dir(), log, tempo_max_s=a.tempo_max_min * 60 if a.tempo_max_min is not None else None, requisicoes=a.requisicoes)
+        m = run(a.date, data_dir(), log, tempo_max_s=a.tempo_max_min * 60 if a.tempo_max_min is not None else None, requisicoes=a.requisicoes,
+                carga_inicial_dias=a.carga_inicial_dias, requisicoes_rapidas=a.requisicoes_rapidas)
     except Exception:
         log.exception("falha na coleta de pncp_contratacoes")
         return 1
