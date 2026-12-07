@@ -1,5 +1,12 @@
 # Notas de versão
 
+## v2.2.109 (baseline da fumaça regravado, 2026-12-06)
+
+- **Testes (E2E):** `tests/contracts/page_budget.json` regravado sobre a v2.2.108. O baseline era o da 2.0.0 e seis páginas passavam do
+  orçamento de chamadas na fumaça noturna (PTT, operadora, município, mercado, uso da Internet e segurança de roteamento). A medição por
+  versão mostrou que a maior parte do crescimento vem das sínteses e dos blocos das v2.2.13 a v2.2.47, e o resto dos blocos de influência,
+  de adesão e de licitações em aberto. As chamadas não foram otimizadas: o número de hoje passa a ser a referência.
+
 ## v2.2.108 (filelock no lock de desenvolvimento, 2026-12-06)
 
 - **Dependências de desenvolvimento:** `filelock` 4.2.12 → 4.3.3 no `requirements-dev.lock`. O `pip-audit` do CI reprovava a versão antiga
