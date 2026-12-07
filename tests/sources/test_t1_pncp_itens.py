@@ -234,6 +234,23 @@ def test_historico_anda_para_tras_com_orcamento_retoma_e_devolve_a_sobra(api, ba
     assert m2["frentes"]["proposta"]["requisicoes"] == 1
 
 
+def test_carga_inicial_le_o_historico_sem_teto_ate_n_dias_e_nao_o_da_por_completo(api, base, log, fx):
+    api.dia_publicado = "20261202"
+    cfg = _cfg(historico={"ate": "2026-11-01", "modalidades": [6]})
+    m = _rodar(base, log, cfg=cfg, carga_inicial_dias=5)                    # hoje 06/12: a carga vai até 02/12; a publicação já leu 04 a 06/12
+    n = _ler_norm(base)
+    assert n["historico"] == {"6": "2026-12-02"} and m["historico"]["dias_completos"] == 2 and not m["historico"]["completo"]
+    assert n["dias_lidos"] == {"6": [["2026-12-02", "2026-12-05"]]}
+    f = m["frentes"]
+    assert f["historico"]["teto"] is None and f["itens"]["teto"] is None and f["resultados"]["teto"] is None and f["proposta"]["teto"] is None
+    ordem = [c for c, _ in api if c in (pncp.ENDPOINT_PUBLICACAO, pncp.ENDPOINT_PROPOSTA)]
+    assert ordem.index(pncp.ENDPOINT_PROPOSTA) > len([c for c in ordem if c == pncp.ENDPOINT_PUBLICACAO]) - 1     # a reconciliação só depois de todo o histórico
+    assert 1 in {int(k.split("-")[2].split("/")[0]) for k in n["contratacoes"]}        # telecom do dia 02/12, com itens lidos na mesma rodada
+    api.clear()
+    m2 = _rodar(base, log, cfg=cfg, agora=AGORA + _dt.timedelta(hours=3), requisicoes=4)          # rodada normal depois: o histórico segue de onde a carga parou
+    assert _ler_norm(base)["historico"]["6"] < "2026-12-02" and not m2["historico"]["completo"]
+
+
 def test_via_compras_gov_pelo_nome_da_plataforma_ou_pelo_host():
     cg = fonte.carregar_config()["compras_gov"]
     via = lambda r: pncp.via_compras_gov(r, cg["usuario_nome"], cg["hosts"])        # noqa: E731

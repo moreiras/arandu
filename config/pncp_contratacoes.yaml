@@ -21,7 +21,10 @@ publicacao:                    # frente 1: leitura incremental por data de publi
   # Fora: leilões (1, 13: venda de bens), concurso (3), diálogo competitivo (2), manifestação de interesse (10), pré-qualificação (11),
   # inaplicabilidade (14), chamada pública (15) e as internacionais (16 a 20): raras ou sem compra de serviço de telecom.
   modalidades: [6, 7, 8, 4, 5, 12, 9]
-  dias_iniciais: 3             # primeira rodada: os últimos N dias (inclui o dia corrente, que nunca fica completo e é retomado na rodada seguinte)
+  dias_iniciais: 9             # primeira rodada: os últimos N dias (inclui o dia corrente, que nunca fica completo e é retomado na rodada seguinte). Nove porque
+                               # o pregão tem pelo menos 8 dias úteis entre a publicação e a abertura: é a janela do que ainda está em aberto. Não passa de
+                               # `max_atraso_dias`: acima dele a publicação lê só o teto e o histórico partiria de antes, deixando dias sem leitura. Janela maior
+                               # numa instalação nova é `--carga-inicial-dias N` no coletor.
   max_atraso_dias: 10          # dia de publicação mais antigo que isso e ainda incompleto é abandonado (a reconciliação pelas abertas cobre o que ficou)
 
 proposta:                      # frente 2: reconciliação pela consulta de propostas em aberto (`/contratacoes/proposta`), em rodízio de fatias

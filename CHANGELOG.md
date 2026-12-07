@@ -1,5 +1,14 @@
 # Notas de versão
 
+## v2.2.110 (carga inicial do PNCP, 2026-12-07)
+
+- **Coleta do PNCP (`pncp_contratacoes`):** a primeira rodada passa a ler 9 dias de publicação (eram 3): o pregão tem pelo menos 8 dias úteis
+  entre a publicação e a abertura, e essa é a janela do que ainda está com propostas em aberto. Só muda a primeira rodada de uma instalação.
+- **Carga inicial dirigida:** `python -m sources.pncp_contratacoes.collect --carga-inicial-dias N` faz o histórico andar logo depois da
+  publicação, sem teto, até N dias atrás; depois vêm itens e resultados, também sem teto, e a reconciliação das abertas com o que sobrar. O
+  dia que falha é relido até três vezes. `--requisicoes-rapidas` ajusta o orçamento das rotas de itens e resultados. Sem a opção, a divisão
+  do relógio entre as frentes continua a de `config/pncp_contratacoes.yaml`.
+
 ## v2.2.109 (baseline da fumaça regravado, 2026-12-06)
 
 - **Testes (E2E):** `tests/contracts/page_budget.json` regravado sobre a v2.2.108. O baseline era o da 2.0.0 e seis páginas passavam do
