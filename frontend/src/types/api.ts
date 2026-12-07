@@ -1067,6 +1067,8 @@ export interface ResumoUf {
   /** Soma APNIC dos ASNs BR da UF (estimativa). */
   usuarios: number
   municipios_sem_ptt: number | null
+  /** Mediana, ponderada pelos acessos fixos, da distância em linha reta (km) dos municípios ao PTT mais próximo; ausente em respostas antigas. */
+  km_ptt_mediana_acessos?: number | null
   /** Domicílios projetados (IBGE) dos municípios com dado de território; ausente se o snapshot não tem o produto. */
   domicilios?: number | null
   /** Acessos fixos ÷ domicílios projetados (razão; 0,8 = 80 acessos por 100 domicílios). */

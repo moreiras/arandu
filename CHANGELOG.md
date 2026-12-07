@@ -1,5 +1,22 @@
 # Notas de versão
 
+## v2.2.111 (destaques e mapa da home, 2026-12-07)
+
+- **Destaques da home:** saem as operadoras com mais de 5 mil assinantes sem ASN ligado (o número media mais a fragilidade do vínculo
+  inferido que a realidade) e os ASNs com usuários APNIC 10 vezes acima do esperado pelos acessos da Anatel (lido como acusação). Os dois
+  totais continuam na resposta de `GET /brasil/destaques`. Entram dois percentuais medidos na API, ESTIMADOS: `rov-usuarios`, a parcela
+  dos usuários estimados pelo APNIC que não alcançam rota com origem inválida (a mesma conta do ROV por UF de `/ufs`), com o espaço das
+  rotas brasileiras com origem válida por ROA (IPv6 e IPv4) e os ASNs com ASPA na frase; e `ixbr-usuarios`, a parcela dos usuários
+  estimados em ASNs membros de ao menos um PTT do IX.br, cada ASN uma vez, sem grupo econômico nem cone de clientes. Medido no
+  snapshot de 2026-12-01 do ambiente de teste: 6,7% (cobertura de 95,8%), 47,7% do espaço IPv6 e 40,4% do IPv4 com origem válida, e
+  67,6% em 3.043 ASNs membros. O ROV do destaque pondera pelos usuários; o do Panorama técnico, pelas amostras do APNIC (6,24% na mesma
+  data).
+- **Mapa da home:** o "% de municípios longe de PTT" (raio de 100 km, município vazio contando como capital) dá lugar à distância mediana,
+  ponderada pelos acessos fixos do SICI, do município ao PTT do IX.br mais próximo, de qualquer UF. `GET /ufs` ganha
+  `km_ptt_mediana_acessos`; `/estados` oferece as duas métricas. A distância parte do centróide geométrico do município, não da sede, o
+  que alonga a de UFs com municípios de área grande (AP, AC, AM): a nota da métrica diz isso.
+- **Cache:** `esquema` 4 em `/brasil/destaques` e em `/ufs`, porque o `?date=` de snapshot publicado é imutável.
+
 ## v2.2.110 (carga inicial do PNCP, 2026-12-07)
 
 - **Coleta do PNCP (`pncp_contratacoes`):** a primeira rodada passa a ler 9 dias de publicação (eram 3): o pregão tem pelo menos 8 dias úteis

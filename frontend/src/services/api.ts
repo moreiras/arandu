@@ -346,10 +346,18 @@ export function fetchSnapshot(date: string): Promise<SnapshotDetails> {
  *  do resumo foram recalculados (regra de "em operação"); o `?date=` imutável servia a série antiga. */
 const ESQUEMA_SNAPSHOT = 3
 
+/** Corpo de um destaque medido em `/brasil/destaques` (percentual com os números da frase); a contagem dos destaques de cartão vem em `total`. */
+export interface ValorDestaque {
+  total?: number
+  valor?: number | null
+  [campo: string]: number | null | undefined
+}
+
 /** Totais dos destaques da home e "O que mudou" na janela dos snapshots atuais: rota fixa e aberta (não gasta o orçamento anônimo). */
 export interface DestaquesHome {
   snapshot_date: string
-  destaques: Record<string, { total: number }>
+  /** Contagem (`total`) ou percentual medido (`valor`, com os números da frase); null sem o dado na data. */
+  destaques: Record<string, ValorDestaque | null>
   o_que_mudou: {
     total: number; de: string; mais_recente: string | null
     /** Fim da janela (a data do snapshot). */
@@ -360,8 +368,9 @@ export interface DestaquesHome {
   }
 }
 /** `esquema` 2: `o_que_mudou` ganhou `ate`, `por_tipo` e `datas_atipicas` (PT-22 / HOME 5.4). O mesmo `?date=` servia a versão antiga do cache imutável.
- * 3: o destaque `sem-rpki` deu lugar a `ases-v6-maioria` (ASes com mais de 50% dos usuários com IPv6). */
-const ESQUEMA_DESTAQUES = 3
+ * 3: o destaque `sem-rpki` deu lugar a `ases-v6-maioria` (ASes com mais de 50% dos usuários com IPv6).
+ * 4: entraram `rov-usuarios` (ROV, ROA e ASPA) e `ixbr-usuarios` (usuários em membros do IX.br). */
+const ESQUEMA_DESTAQUES = 4
 export function fetchDestaquesHome(date?: string): Promise<DestaquesHome> {
   return get('/api/v1/brasil/destaques', { date, esquema: ESQUEMA_DESTAQUES })
 }
@@ -1145,7 +1154,8 @@ export function fetchTerritorioMapa(indicador: string, date?: string): Promise<T
 // `ptts` passou a contar os PTTs do snapshot com ou sem coleta (+ `ptts_com_coleta`) e acessos/municípios sem SICI saem `null`; o `?date=`
 // é imutável no cache: subir quando a resposta de `/ufs` ou `/ufs/{uf}` mudar para um snapshot já publicado.
 // 3: `asns_sem_sessao_ptt` e `include=rede,territorio` (camada de rede e mercado não visto por UF, estados 5.4).
-const ESQUEMA_UFS = 3
+// 4: `km_ptt_mediana_acessos` (distância mediana dos acessos ao PTT mais próximo).
+const ESQUEMA_UFS = 4
 
 export function fetchUfs(date?: string): Promise<RespostaUfs> {
   return get('/api/v1/ufs', { date, include: 'rede,territorio', esquema: ESQUEMA_UFS })

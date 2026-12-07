@@ -63,6 +63,8 @@ export const METRICAS: MetricaUf[] = [
     nota: 'Acessos fixos declarados à Anatel ÷ domicílios projetados do IBGE, por 100. Estimativa: um domicílio pode ter vários acessos ou nenhum, e o Censo é de 2022.' },
   { id: 'longe', rotulo: '% de municípios longe de PTT', valor: (u) => (u.municipios && u.municipios_sem_ptt != null ? (100 * u.municipios_sem_ptt) / u.municipios : null), texto: (v) => `${n0(v)}%`, normalizada: true, grupo: 'Infraestrutura e rede',
     nota: 'Municípios a mais de 100 km em linha reta de um PTT do IX.br, entre os que declaram acessos ao SICI.' },
+  { id: 'km_ptt', rotulo: 'Distância mediana dos acessos ao PTT (km)', valor: (u) => u.km_ptt_mediana_acessos ?? null, texto: (v) => `${n0(v)} km`, normalizada: true, grupo: 'Infraestrutura e rede',
+    nota: 'Metade dos acessos fixos da UF (SICI/Anatel) fica a essa distância ou menos do PTT do IX.br mais próximo, que pode estar em outra UF. A distância é em linha reta a partir do centro geométrico do município, não da sede nem pelo caminho da rede; em município de área grande, o centro pode ficar dezenas de quilômetros longe da cidade.' },
   { id: 'transito_unico', rotulo: '% de acessos com um só provedor de trânsito (inferido)', valor: (u) => u.rede?.transito_unico_pct ?? null, texto: pctN0, normalizada: true, grupo: 'Infraestrutura e rede', umTom: true,
     nota: 'Inferência: % dos acessos fixos de operadoras cujos ASNs têm um só provedor de trânsito inferido pelas rotas observadas. Um só provedor pode ser falta de observação; não é contrato nem tráfego. A UF é a da sede.' },
   { id: 'ipv6', rotulo: '% de acessos em IPv6 (estimado)', valor: (u) => u.rede?.ipv6_pct ?? null, texto: pctN0, normalizada: true, grupo: 'Infraestrutura e rede', umTom: true,
@@ -80,10 +82,10 @@ export const METRICAS: MetricaUf[] = [
 ]
 
 /** Os botões da página `/estados`; cada grupo mostra os seus, na ordem desta lista. */
-export const METRICAS_ESTADOS = ['acessos', 'fibra', 'penetracao', 'nao_visto', 'usuarios', 'ptts', 'longe', 'transito_unico', 'ipv6', 'rov', 'prontidao', 'hhi_transito']
+export const METRICAS_ESTADOS = ['acessos', 'fibra', 'penetracao', 'nao_visto', 'usuarios', 'ptts', 'km_ptt', 'longe', 'transito_unico', 'ipv6', 'rov', 'prontidao', 'hhi_transito']
 
 /** Métricas normalizadas, para comparar UFs de tamanhos muito diferentes (usadas na home). */
-export const METRICAS_NORMALIZADAS = ['penetracao', 'fibra', 'longe']   // a ordem é a dos botões; a primeira abre selecionada
+export const METRICAS_NORMALIZADAS = ['penetracao', 'fibra', 'km_ptt']   // a ordem é a dos botões; a primeira abre selecionada
 
 const luminancia = (hex: string) => {
   const [r, g, b] = [0, 1, 2].map((k) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
@@ -192,7 +194,7 @@ export function CartogramaUfs({ ufs, metricas, titulo = 'Brasil por UF', inicial
 // Cabeçalhos com a unidade; diferentes dos botões de métrica, para o nome acessível de cada controle ser único.
 const ROTULOS_TABELA: Record<string, string> = {
   uf: 'UF', nome: 'Nome', acessos: 'Acessos fixos (SICI)', fibra: 'Fibra (% dos acessos)', usuarios: 'Usuários estimados em ASNs sediados na UF (APNIC)', ptts: 'PTTs (IX.br)',
-  penetracao: 'Acessos / 100 domicílios', longe: 'Municípios longe de PTT (%)', municipios: 'Municípios com acessos', asns: 'ASNs',
+  penetracao: 'Acessos / 100 domicílios', km_ptt: 'Distância mediana ao PTT (km)', longe: 'Municípios longe de PTT (%)', municipios: 'Municípios com acessos', asns: 'ASNs',
   transito_unico: 'Acessos com um só provedor de trânsito (% inferido)', ipv6: 'Acessos em IPv6 (% estimado)', rov: 'Usuários atrás de ROV (% estimado)',
   prontidao: 'Prontidão (mediana do índice dos ASNs)', prontidao_n: 'n da prontidão (ASNs com índice)', hhi_transito: 'HHI do trânsito (0 a 10.000)', hhi_transito_n: 'n do HHI (ASNs com provedor inferido)',
   nao_visto: 'Mercado não visto / 100 domicílios (estimado)',

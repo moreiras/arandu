@@ -9,7 +9,7 @@ import { fetchDestaquesHome } from '../../services/api'
 import { ProvenienciaCompacta } from '../../components/ui'
 import type { FonteEntrada } from '../../components/entidade'
 import { useActiveDate } from '../../hooks/useSnapshot'
-import { cartaoDe, DESTAQUES, type Destaque } from './regrasDestaques'
+import { DESTAQUES, fontesDoDestaque, fraseDoDestaque, numeroDoDestaque, type Destaque } from './regrasDestaques'
 import { SITE } from '../../lib/site'
 
 /** Os totais dos destaques e o "O que mudou" numa chamada só (`/brasil/destaques`: rota fixa e aberta, não gasta o orçamento anônimo, D9). */
@@ -20,19 +20,20 @@ export function useDestaquesHome() {
 
 function UmDestaque({ d, fontes, q }: { d: Destaque; fontes?: FonteEntrada[] | null; q: ReturnType<typeof useDestaquesHome> }) {
   const date = useActiveDate()
-  const total = q.data?.destaques?.[d.id]?.total ?? null
+  const v = q.data?.destaques?.[d.id]
+  const numero = numeroDoDestaque(d, v)
   return (
     <li className="rounded-lg border border-gray-200 border-l-4 border-l-primario-500 bg-primario-50/50 p-4 flex flex-col" data-testid="destaque">
       <p className="text-sm text-gray-700">
         <span className="block text-titulo-2 text-primario-800 tabular-nums" aria-live="polite">
-          {total != null ? total.toLocaleString('pt-BR') : q.isLoading ? '…' : '—'}
+          {numero ?? (q.isLoading ? '…' : '—')}
         </span>
-        <span className="font-medium">{d.unidade}</span> {d.frase}
-        {total === 0 && <span className="block text-xs text-gray-500">Nenhum caso neste snapshot.</span>}
+        <span className="font-medium">{d.unidade}</span> {fraseDoDestaque(d, v)}
+        {d.formato !== 'pct' && v?.total === 0 && <span className="block text-xs text-gray-500">Nenhum caso neste snapshot.</span>}
       </p>
       {q.isError && <p className="mt-1 text-xs text-gray-500" role="status">Não foi possível carregar agora.</p>}
       <Link to={d.to} className="mt-2 text-sm text-primario-700 hover:underline">{d.rotulo} →</Link>
-      <ProvenienciaCompacta bloco={{ fontes: cartaoDe(d).fontes, selo: d.selo }} fontes={fontes} snapshot={date} />
+      <ProvenienciaCompacta bloco={{ fontes: fontesDoDestaque(d), selo: d.selo }} fontes={fontes} snapshot={date} />
     </li>
   )
 }

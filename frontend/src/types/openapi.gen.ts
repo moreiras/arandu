@@ -1185,7 +1185,9 @@ export interface paths {
          * Destaques da home: o total de cada pergunta pronta e os ASes novos da janela atual
          * @description Os números fixos dos destaques da página inicial, numa chamada aberta: `destaques` traz o `total` de cada pergunta pronta (operadoras com mais de 5 mil acessos sem ASN
          *     brasileiro ligado pelo CNPJ, pela raiz, pelo grupo econômico, pela marca ou pela rede de terceiro (os vínculos que não são o mesmo CNPJ são inferidos), ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado
-         *     pelos acessos SCM) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é
+         *     pelos acessos SCM; os dois primeiros e o último saíram da home e seguem na resposta), `rov-usuarios` (`valor`: % dos usuários estimados pelo APNIC que não alcançam rota RPKI-inválida,
+         *     com a `cobertura` da medição, `roa_v6`/`roa_v4`: % do espaço das rotas brasileiras com origem válida por ROA, e `asns_aspa`) e `ixbr-usuarios` (`valor`: % dos usuários estimados
+         *     pelo APNIC em ASNs brasileiros membros de ao menos um PTT do IX.br, e `asns`, quantos são; null sem o dado na data) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é
          *     o da lista de destino do destaque. As consultas são fixas; a consulta genérica (`/query`) segue medida.
          */
         get: operations["brasil_destaques_api_v1_brasil_destaques_get"];
@@ -5421,7 +5423,8 @@ export interface paths {
          *     lista usada na distância) e `ptts_com_coleta`, municípios e acessos fixos declarados ao SICI (`null` quando o snapshot não tem o SICI;
          *     ausência, não zero), `fibra_pct` (meio de acesso "Fibra"), ASNs BR e **usuários estimados** (soma APNIC dos ASNs
          *     da UF, pela geolocalização da organização — estimativa, não censo), `asns_sem_sessao_ptt` (dos `asns`, os sem sessão direta em PTT do IX.br, pelo mesmo critério do filtro municipal),
-         *     municípios a mais de 100 km de um PTT e, quando há o produto de território,
+         *     municípios a mais de 100 km de um PTT, `km_ptt_mediana_acessos` (mediana, ponderada pelos acessos fixos, da distância em linha reta do centróide do município
+         *     ao PTT do IX.br mais próximo, de qualquer UF: metade dos acessos fica a essa distância ou menos; o centróide é o geométrico, não a sede) e, quando há o produto de território,
          *     `domicilios` (projetados, IBGE) e `penetracao` (acessos fixos ÷ domicílios; é razão, não percentual, e pode passar de 1 porque um domicílio tem vários acessos).
          *
          *     `include=rede` acrescenta a cada UF o bloco `rede` (estimativas e inferências, cada uma com o n ou a cobertura: `ipv6_pct`, `rov_pct`, `transito_unico_pct`, `hhi_transito` com `hhi_transito_n`,

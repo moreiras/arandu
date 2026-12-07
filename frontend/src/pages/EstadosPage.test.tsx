@@ -168,7 +168,7 @@ describe('alternativa textual do cartograma (EST-E7)', () => {
     const tabela = within(ver).getByRole('table', { name: 'Ver dados (tabela das UFs)' })
     const cab = within(tabela).getAllByRole('columnheader').map((th) => th.textContent?.replace(/[▲▼↕]/g, '').trim())
     expect(cab).toEqual(['UF', 'Nome', 'Acessos fixos (SICI)', 'Fibra (% dos acessos)', 'Usuários estimados em ASNs sediados na UF (APNIC)', 'PTTs (IX.br)',
-      'Acessos / 100 domicílios', 'Municípios longe de PTT (%)', 'Municípios com acessos', 'ASNs',
+      'Acessos / 100 domicílios', 'Distância mediana ao PTT (km)', 'Municípios longe de PTT (%)', 'Municípios com acessos', 'ASNs',
       'Acessos com um só provedor de trânsito (% inferido)', 'Acessos em IPv6 (% estimado)', 'Usuários atrás de ROV (% estimado)',
       'Prontidão (mediana do índice dos ASNs)', 'n da prontidão (ASNs com índice)', 'HHI do trânsito (0 a 10.000)', 'n do HHI (ASNs com provedor inferido)',
       'Mercado não visto / 100 domicílios (estimado)'])

@@ -21,6 +21,21 @@ from api.store import _MMDB_UNINIT
 # Base mínima da taxa de reclamações por município: a mesma régua de 30 casos das demais estatísticas de reclamação.
 MIN_RECLAMACOES_TAXA = 30
 
+
+def _mediana_ponderada(pares: list[tuple[float, int]]) -> Optional[int]:
+    """Mediana de `valor` ponderada por `peso` ((valor, peso)), em km inteiros: metade do peso fica a essa distância ou menos. None sem peso."""
+    pares = sorted((v, w) for v, w in pares if w and w > 0)
+    total = sum(w for _, w in pares)
+    if not total:
+        return None
+    acum = 0
+    for v, w in pares:
+        acum += w
+        if 2 * acum >= total:
+            return round(v)
+    return round(pares[-1][0])
+
+
 class PerfisService:
     def __init__(self, store):
         self._s = store
@@ -428,10 +443,13 @@ class PerfisService:
                     continue
                 muns = por_uf.get(uf, [])
                 sem = 0
+                dist: list[tuple[float, int]] = []          # (km ao PTT mais próximo, acessos) de cada município com centróide
                 for m in muns:
                     cen = self.municipio_centroide(m["ibge"])
-                    if cen and pontos and self.ptt_mais_proximo(date_str, cen[0], cen[1])["km"] > self.RAIO_SEM_PTT_KM:
-                        sem += 1
+                    if cen and pontos:
+                        km = self.ptt_mais_proximo(date_str, cen[0], cen[1])["km"]
+                        sem += km > self.RAIO_SEM_PTT_KM
+                        dist.append((km, m["acessos"]))
                 linhas.append({
                     "uf": uf, "ptts": ptts_uf.get(uf, 0), "ptts_com_coleta": ptts_coleta_uf.get(uf, 0),
                     "municipios": len(muns) if tem_sici else None,
@@ -439,6 +457,7 @@ class PerfisService:
                     "asns": asns.get(uf, {}).get("quantidade", 0), "usuarios": asns.get(uf, {}).get("usuarios", 0),
                     "asns_sem_sessao_ptt": asns.get(uf, {}).get("sem_sessao_ptt", 0),
                     "municipios_sem_ptt": sem if tem_sici and pontos else None,
+                    "km_ptt_mediana_acessos": _mediana_ponderada(dist) if tem_sici and pontos else None,
                     "domicilios": dom_uf.get(uf) or None,
                     "penetracao": round(acessos_dom_uf[uf] / dom_uf[uf], 4) if dom_uf.get(uf) else None,
                 })

@@ -221,6 +221,41 @@ def _por_tipo_da_janela(store: Store, de: str, ate: str) -> dict:
     return out
 
 
+def _pct(parte: float, todo: float) -> Optional[float]:
+    return round(100 * parte / todo, 1) if todo else None
+
+
+def destaque_rov(store: Store, date_str: str) -> Optional[dict]:
+    """Usuários estimados que não alcançam rota RPKI-inválida (a mesma conta do ROV por UF de `/ufs?include=rede`, no país) e, do lado de quem
+    anuncia, o espaço das rotas brasileiras com origem válida por ROA e os ASNs com ASPA. None sem o produto de rede na data (sem número, não zero)."""
+    rov = (((store.rede_territorio_doc(date_str) or {}).get("rov") or {}).get("brasil") or {})
+    if rov.get("pct_atras_rov") is None:
+        return None
+    out: dict = {"valor": rov["pct_atras_rov"], "cobertura": rov.get("cobertura")}
+    rotas = (store._read_json(store._pub(date_str) / "routing_analysis_resumo.json") or {}).get("rpki") or {}
+    for afi in ("v6", "v4"):
+        e = (rotas.get(afi) or {}).get("espaco") or {}
+        out[f"roa_{afi}"] = _pct(e.get("valid") or 0, e.get("total") or 0) if e else None
+    from api.routes.rpki import montar_resumo
+    out["asns_aspa"] = montar_resumo(store, date_str).get("br_asns_with_aspa")
+    return out
+
+
+def destaque_ixbr(store: Store, date_str: str) -> Optional[dict]:
+    """Parcela dos usuários estimados (APNIC) dos ASNs brasileiros que estão em ASNs membros de ao menos um PTT do IX.br, pelo cadastro de membros.
+    Cada ASN conta uma vez; usuário de um ASN cujo irmão é membro não entra (sem grupo econômico nem cone de clientes)."""
+    membros: set[int] = set()
+    for e in store.ixp_index(date_str):
+        if e.get("code"):
+            membros |= store._load_ixp_members(date_str, e["code"])
+    if not membros:
+        return None
+    br = [a for a in store.asn_index(date_str) if a.get("is_br") and (a.get("apnic_users") or 0) > 0]
+    total = sum(a["apnic_users"] for a in br)
+    dos_membros = [a for a in br if a["asn"] in membros]
+    return {"valor": _pct(sum(a["apnic_users"] for a in dos_membros), total), "asns": len(dos_membros)}
+
+
 def destaques_home(store: Store, date_str: str) -> dict:
     chave = (id(store), str(store.base), date_str)
     if chave in _CACHE_DESTAQUES:
@@ -230,6 +265,8 @@ def destaques_home(store: Store, date_str: str) -> dict:
     for id_, (colecao, corpo) in _DESTAQUES_QUERY.items():
         out["destaques"][id_] = {"total": store.query(date_str, colecao, {**corpo, "limit": 1}).get("total", 0)}
     out["destaques"]["divergencias"] = {"total": len(store.sici_divergencias_scm(date_str, **_DIVERGENCIAS))}
+    out["destaques"]["rov-usuarios"] = destaque_rov(store, date_str)
+    out["destaques"]["ixbr-usuarios"] = destaque_ixbr(store, date_str)
     # "O que mudou" só na janela dos snapshots atuais: a rota é aberta e a mesma URL serve a todos, então não alcança o histórico (EXP-E4)
     janela_de = store.list_snapshots()[-N_DATAS_ATUAIS:][0]
     r = store.query(date_str, "eventos", {**_O_QUE_MUDOU, "de": janela_de})
@@ -248,7 +285,9 @@ def destaques_home(store: Store, date_str: str) -> dict:
     description="""
 Os números fixos dos destaques da página inicial, numa chamada aberta: `destaques` traz o `total` de cada pergunta pronta (operadoras com mais de 5 mil acessos sem ASN
 brasileiro ligado pelo CNPJ, pela raiz, pelo grupo econômico, pela marca ou pela rede de terceiro (os vínculos que não são o mesmo CNPJ são inferidos), ASes brasileiros com mais de 50% dos usuários com IPv6 pela medição do APNIC, municípios com uma operadora de 80% ou mais da banda larga fixa e ASNs com usuários APNIC 10 vezes ou mais acima do esperado
-pelos acessos SCM) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é
+pelos acessos SCM; os dois primeiros e o último saíram da home e seguem na resposta), `rov-usuarios` (`valor`: % dos usuários estimados pelo APNIC que não alcançam rota RPKI-inválida,
+com a `cobertura` da medição, `roa_v6`/`roa_v4`: % do espaço das rotas brasileiras com origem válida por ROA, e `asns_aspa`) e `ixbr-usuarios` (`valor`: % dos usuários estimados
+pelo APNIC em ASNs brasileiros membros de ao menos um PTT do IX.br, e `asns`, quantos são; null sem o dado na data) e `o_que_mudou` os ASes brasileiros novos e confirmados desde `de`, a data do snapshot atual mais antigo (a rota é aberta, então não alcança o histórico), com `por_tipo` (eventos entre `de` e `ate` por tipo e estado: confirmado, pendente e revertido; diferença observada entre snapshots, sem causa). Cada total é
 o da lista de destino do destaque. As consultas são fixas; a consulta genérica (`/query`) segue medida.
 """,
 )
