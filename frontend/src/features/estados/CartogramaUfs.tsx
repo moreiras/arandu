@@ -63,7 +63,7 @@ export const METRICAS: MetricaUf[] = [
     nota: 'Acessos fixos declarados à Anatel ÷ domicílios projetados do IBGE, por 100. Estimativa: um domicílio pode ter vários acessos ou nenhum, e o Censo é de 2022.' },
   { id: 'longe', rotulo: '% de municípios longe de PTT', valor: (u) => (u.municipios && u.municipios_sem_ptt != null ? (100 * u.municipios_sem_ptt) / u.municipios : null), texto: (v) => `${n0(v)}%`, normalizada: true, grupo: 'Infraestrutura e rede',
     nota: 'Municípios a mais de 100 km em linha reta de um PTT do IX.br, entre os que declaram acessos ao SICI.' },
-  { id: 'km_ptt', rotulo: 'Distância mediana dos acessos ao PTT (km)', valor: (u) => u.km_ptt_mediana_acessos ?? null, texto: (v) => `${n0(v)} km`, normalizada: true, grupo: 'Infraestrutura e rede',
+  { id: 'km_ptt', rotulo: 'Distância mediana dos acessos ao PTT (km)', valor: (u) => u.km_ptt_mediana_acessos ?? null, texto: n0, normalizada: true, grupo: 'Infraestrutura e rede',
     nota: 'Metade dos acessos fixos da UF (SICI/Anatel) fica a essa distância ou menos do PTT do IX.br mais próximo, que pode estar em outra UF. A distância é em linha reta a partir do centro geométrico do município, não da sede nem pelo caminho da rede; em município de área grande, o centro pode ficar dezenas de quilômetros longe da cidade.' },
   { id: 'transito_unico', rotulo: '% de acessos com um só provedor de trânsito (inferido)', valor: (u) => u.rede?.transito_unico_pct ?? null, texto: pctN0, normalizada: true, grupo: 'Infraestrutura e rede', umTom: true,
     nota: 'Inferência: % dos acessos fixos de operadoras cujos ASNs têm um só provedor de trânsito inferido pelas rotas observadas. Um só provedor pode ser falta de observação; não é contrato nem tráfego. A UF é a da sede.' },
