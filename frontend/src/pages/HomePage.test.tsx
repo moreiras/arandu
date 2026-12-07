@@ -110,7 +110,8 @@ describe('home nova', () => {
     fireEvent.click(within(grupo).getByRole('button', { name: '% de fibra' }))
     expect(screen.getByTestId('cartograma')).toHaveTextContent('70%')
     fireEvent.click(within(grupo).getByRole('button', { name: 'Distância mediana dos acessos ao PTT (km)' }))
-    expect(screen.getByTestId('cartograma')).toHaveTextContent('640 km')
+    expect(screen.getByTestId('cartograma')).toHaveTextContent('640')
+    expect(screen.getByTestId('cartograma')).not.toHaveTextContent('km')         // a unidade fica no rótulo, como nas demais métricas
   })
 
   it('a home responde só com rotas abertas na entrada e não aponta mais para a versão anterior', () => {

@@ -1,5 +1,10 @@
 # Notas de versão
 
+## v2.2.112 (unidade fora da célula do mapa, 2026-12-07)
+
+- **Mapa da home e de `/estados`:** a distância mediana dos acessos ao PTT mostra só o número na célula. O "km" alargava o texto e quebrava a
+  grade; como nas demais métricas, a unidade fica no rótulo do botão, da tabela e da dica.
+
 ## v2.2.111 (destaques e mapa da home, 2026-12-07)
 
 - **Destaques da home:** saem as operadoras com mais de 5 mil assinantes sem ASN ligado (o número media mais a fragilidade do vínculo
