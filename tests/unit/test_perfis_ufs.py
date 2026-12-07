@@ -89,3 +89,15 @@ def test_asns_sem_sessao_ptt_por_uf_usa_o_criterio_do_filtro_municipal():
             return linhas
     s = PerfisService(_S())
     assert s.asns_por_uf(D) == {"AP": {"quantidade": 3, "usuarios": 10, "sem_sessao_ptt": 2}}
+
+
+def test_distancia_mediana_dos_acessos_ao_ptt_pondera_pelos_acessos():
+    """A mediana pesa os acessos: Macapá (100 acessos, 0 km) domina Serra do Navio (5 acessos, ~120 km); sem SICI ou sem PTT, ausência."""
+    from api.services.perfis import _mediana_ponderada
+    assert _mediana_ponderada([(500, 10), (10, 30), (100, 20)]) == 10       # 30 dos 60 acessos estão a 10 km: metade exata
+    assert _mediana_ponderada([(500, 10), (10, 29), (100, 20)]) == 100      # 29 de 59 não chega à metade: a mediana passa a 100 km
+    assert _mediana_ponderada([(5, 0)]) is None and _mediana_ponderada([]) is None
+    s = _svc([{"code": "ap", "uf": "AP", "status": "ok"}], [("ap", -51.07, 0.03)], SICI_AP)
+    assert next(r for r in s.resumo_ufs(D) if r["uf"] == "AP")["km_ptt_mediana_acessos"] == 0
+    assert next(r for r in _svc([], [], SICI_AP).resumo_ufs(D) if r["uf"] == "AP")["km_ptt_mediana_acessos"] is None
+    assert next(r for r in _svc([{"code": "ap", "uf": "AP", "status": "ok"}], [("ap", -51.07, 0.03)], {}).resumo_ufs(D) if r["uf"] == "AP")["km_ptt_mediana_acessos"] is None

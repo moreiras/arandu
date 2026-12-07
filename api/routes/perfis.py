@@ -270,7 +270,8 @@ Uma linha por UF com os números que a página `/estados` mostra: `ptts` (PTTs d
 lista usada na distância) e `ptts_com_coleta`, municípios e acessos fixos declarados ao SICI (`null` quando o snapshot não tem o SICI;
 ausência, não zero), `fibra_pct` (meio de acesso "Fibra"), ASNs BR e **usuários estimados** (soma APNIC dos ASNs
 da UF, pela geolocalização da organização — estimativa, não censo), `asns_sem_sessao_ptt` (dos `asns`, os sem sessão direta em PTT do IX.br, pelo mesmo critério do filtro municipal),
-municípios a mais de 100 km de um PTT e, quando há o produto de território,
+municípios a mais de 100 km de um PTT, `km_ptt_mediana_acessos` (mediana, ponderada pelos acessos fixos, da distância em linha reta do centróide do município
+ao PTT do IX.br mais próximo, de qualquer UF: metade dos acessos fica a essa distância ou menos; o centróide é o geométrico, não a sede) e, quando há o produto de território,
 `domicilios` (projetados, IBGE) e `penetracao` (acessos fixos ÷ domicílios; é razão, não percentual, e pode passar de 1 porque um domicílio tem vários acessos).
 
 `include=rede` acrescenta a cada UF o bloco `rede` (estimativas e inferências, cada uma com o n ou a cobertura: `ipv6_pct`, `rov_pct`, `transito_unico_pct`, `hhi_transito` com `hhi_transito_n`,

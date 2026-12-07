@@ -1105,7 +1105,8 @@ export function fetchTerritorioMapa(indicador: string, date?: string): Promise<T
 // `ptts` passou a contar os PTTs do snapshot com ou sem coleta (+ `ptts_com_coleta`) e acessos/municípios sem SICI saem `null`; o `?date=`
 // é imutável no cache: subir quando a resposta de `/ufs` ou `/ufs/{uf}` mudar para um snapshot já publicado.
 // 3: `asns_sem_sessao_ptt` e `include=rede,territorio` (camada de rede e mercado não visto por UF, estados 5.4).
-const ESQUEMA_UFS = 3
+// 4: `km_ptt_mediana_acessos` (distância mediana dos acessos ao PTT mais próximo).
+const ESQUEMA_UFS = 4
 
 export function fetchUfs(date?: string): Promise<RespostaUfs> {
   return get('/api/v1/ufs', { date, include: 'rede,territorio', esquema: ESQUEMA_UFS })

@@ -42,8 +42,8 @@ beforeEach(() => {
       dnssec: { asns: 5, media_ponderada_pct: 39.7 }, rov: { asns: 5, media_ponderada_pct: 7.9 },
       prontidao: { agregado: { asns: 10, classes: {}, asns_com_indice: 9, media_ponderada_usuarios: 60.6, mediana: 50.7, cobertura_pilares: {}, medicoes: {} }, pilares: {} } })),
     http.get('*/api/v1/ufs', () => HttpResponse.json({ snapshot_date: '2026-09-20', total: 2, items: [
-      { uf: 'SP', ptts: 3, municipios: 600, acessos: 9e6, fibra_pct: 70, asns: 900, usuarios: 3e7, municipios_sem_ptt: 30, domicilios: 1.6e7, penetracao: 0.8 },
-      { uf: 'AM', ptts: 0, municipios: 60, acessos: 4e5, fibra_pct: 30, asns: 20, usuarios: 1e6, municipios_sem_ptt: 40, domicilios: 1e6, penetracao: 0.4 },
+      { uf: 'SP', ptts: 3, municipios: 600, acessos: 9e6, fibra_pct: 70, asns: 900, usuarios: 3e7, municipios_sem_ptt: 30, km_ptt_mediana_acessos: 12, domicilios: 1.6e7, penetracao: 0.8 },
+      { uf: 'AM', ptts: 0, municipios: 60, acessos: 4e5, fibra_pct: 30, asns: 20, usuarios: 1e6, municipios_sem_ptt: 40, km_ptt_mediana_acessos: 640, domicilios: 1e6, penetracao: 0.4 },
     ] })),
     http.get('*/api/v1/brasil/destaques', () => HttpResponse.json({ snapshot_date: '2026-09-20',
       destaques: { 'grandes-sem-asn': { total: 12 }, 'ases-v6-maioria': { total: 5 }, 'monopolio-local': { total: 8 }, divergencias: { total: 3 },
@@ -99,16 +99,18 @@ describe('home nova', () => {
     expect(blocos).toMatch(/SICI.*referência: 08\/2026/)
   })
 
-  it('cartograma normalizado: começa pela penetração e não oferece métricas absolutas', async () => {
+  it('cartograma normalizado: começa pela penetração, troca os municípios longe de PTT pela distância mediana dos acessos e não oferece métricas absolutas', async () => {
     montar()
     const grade = await screen.findByTestId('cartograma')
     expect(grade).toHaveTextContent('80')       // SP: 0,8 × 100
     const grupo = screen.getByRole('group', { name: 'Métrica do cartograma' })
-    expect(within(grupo).getAllByRole('button').map((b) => b.textContent)).toEqual(['Acessos por 100 domicílios', '% de fibra', '% de municípios longe de PTT'])
+    expect(within(grupo).getAllByRole('button').map((b) => b.textContent)).toEqual(['Acessos por 100 domicílios', '% de fibra', 'Distância mediana dos acessos ao PTT (km)'])
     expect(within(grupo).getByRole('button', { name: 'Acessos por 100 domicílios' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(grupo).queryByText('Acessos fixos')).toBeNull()
     fireEvent.click(within(grupo).getByRole('button', { name: '% de fibra' }))
     expect(screen.getByTestId('cartograma')).toHaveTextContent('70%')
+    fireEvent.click(within(grupo).getByRole('button', { name: 'Distância mediana dos acessos ao PTT (km)' }))
+    expect(screen.getByTestId('cartograma')).toHaveTextContent('640 km')
   })
 
   it('a home responde só com rotas abertas na entrada e não aponta mais para a versão anterior', () => {
