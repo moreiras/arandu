@@ -21,6 +21,7 @@ export const rotuloEsfera = (e: string) => ESFERA[e] ?? e.replace(/_/g, ' ')
  */
 export function foraDaLista(d: LicitacoesAbertasResumo): string[] {
   const f = d.resumo.fora_da_lista
+  if (!f) return []        // no recorte por UF a API manda nulo: a contagem é nacional e não pode passar por número da UF
   const dias = d.resumo.janela_fora_da_lista_dias
   const itens: string[] = []
   if (f.suspensas > 0) itens.push(`${n0(f.suspensas)} ${palavra(f.suspensas, 'suspensa', 'suspensas')}`)
