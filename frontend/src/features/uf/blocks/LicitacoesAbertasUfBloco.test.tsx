@@ -48,6 +48,14 @@ describe('licitações com propostas em aberto na página da UF', () => {
     expect(tudo).not.toMatch(/[—–]|oportunidade|recomend|vale a pena/i)
   })
 
+  it('recorte por UF chega com `fora_da_lista` nulo (a contagem é nacional): o bloco e o "como ler" abrem sem a frase do que ficou fora', () => {
+    montar({ ...SP, resumo: { ...SP.resumo, fora_da_lista: null } })
+    expect(screen.getByTestId('licitacoes-abertas-uf-kpis').textContent).toContain('4')
+    expect(screen.getByTestId('licitacoes-abertas-uf-texto').textContent).not.toMatch(/fora da lista/i)
+    expect(screen.getByTestId('como-ler-compras-abertas')).toBeInTheDocument()
+    expect(screen.queryByTestId('como-ler-abertas-fora')).toBeNull()
+  })
+
   it('UF sem licitação na coleta diz que a leitura é parcial, sem tratar como inexistência', () => {
     montar({ ...SP, resumo: { ...SP.resumo, total: { licitacoes: 0, conectividade: 0, com_valor_estimado: 0, sem_valor_estimado: 0, valor_estimado_informado: 0 }, por_classe: SP.resumo.por_classe.map((c) => ({ ...c, licitacoes: 0 })) } })
     expect(screen.getByTestId('licitacoes-abertas-uf-texto').textContent).toContain('0 licitações')

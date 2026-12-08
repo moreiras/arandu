@@ -1,5 +1,12 @@
 # Notas de versão
 
+## v2.2.113 (página da UF com licitações em aberto, 2026-12-08)
+
+- **Correção:** a página da UF (aba "Qualidade e regulação") e a aba "Em aberto" de compras públicas com filtro ficavam em branco quando
+  havia licitação na coleta do PNCP. No recorte, a API manda `resumo.fora_da_lista` nulo de propósito (a contagem é nacional e não pode
+  passar por número da UF), e o front lia o campo sem conferir. Agora a frase do que ficou fora da lista só aparece no resumo nacional. O
+  erro apareceu na produção em 2026-12-08, com a primeira carga do PNCP; antes a rota devolvia 204 e o bloco não era montado.
+
 ## v2.2.112 (unidade fora da célula do mapa, 2026-12-07)
 
 - **Mapa da home e de `/estados`:** a distância mediana dos acessos ao PTT mostra só o número na célula. O "km" alargava o texto e quebrava a

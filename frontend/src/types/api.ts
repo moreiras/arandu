@@ -3291,7 +3291,8 @@ export interface LicitacoesAbertasResumo extends LicitacoesAbertasCabecalho {
     por_modalidade: Array<{ modalidade_id: number | null; modalidade: string | null } & LicitacaoAbertaTotais>
     marcadores: Record<string, { rotulo?: string; licitacoes: number }>
     encerramento: { primeiro: string | null; ultimo: string | null }
-    fora_da_lista: { suspensas: number; revogadas: number; anuladas: number; encerramento_passado: number; sem_data_de_encerramento?: number; ausentes_da_consulta?: number }
+    /** Contagem nacional da coleta; nulo quando o resumo é de um recorte (`uf` e demais filtros). */
+    fora_da_lista: { suspensas: number; revogadas: number; anuladas: number; encerramento_passado: number; sem_data_de_encerramento?: number; ausentes_da_consulta?: number } | null
     janela_fora_da_lista_dias: number
   }
 }
