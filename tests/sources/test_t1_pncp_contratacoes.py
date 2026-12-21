@@ -61,6 +61,9 @@ def api(fx):
         assert p["tamanhoPagina"] == "50"
         if "429" in pedidos.modo and caminho == pncp.ENDPOINT_PROPOSTA:
             return httpx.Response(429, text="too many requests")
+        if "429_uma_vez" in pedidos.modo and caminho == pncp.ENDPOINT_PROPOSTA and not getattr(pedidos, "ja_429", False):
+            pedidos.ja_429 = True
+            return httpx.Response(429, headers={"Retry-After": "30"}, text="too many requests")
         mod, uf, pagina = int(p["codigoModalidadeContratacao"]), p.get("uf"), int(p["pagina"])
         if caminho == pncp.ENDPOINT_PUBLICACAO:
             assert p["dataInicial"] == p["dataFinal"]
@@ -176,15 +179,40 @@ def test_retomada_do_rodizio_le_primeiro_o_que_nunca_foi_lido(api, base, log):
 
 def test_parada_em_429_grava_o_que_leu_e_sai_com_codigo_3(api, base, log, monkeypatch):
     api.modo.add("429")
-    m = _rodar(base, log)
+    esperas = []
+    m = fonte.run(DATA, base, log, cfg=_cfg(), agora=lambda: AGORA, dormir=esperas.append)
     assert m["bloqueio"] and "429" in m["parada"]
-    assert sum(1 for c, _ in api if c == pncp.ENDPOINT_PROPOSTA) == 1                                 # parou no primeiro 429, sem nova tentativa
+    # sem Retry-After: recua 120, 240, 480, 960 s… até o teto de 900 s; a quarta espera passaria dele e vira bloqueio
+    assert sum(1 for c, _ in api if c == pncp.ENDPOINT_PROPOSTA) == 4
+    assert [e for e in esperas if e > 60] == [121, 241, 481]
+    assert m["detalhes_falhas"]["429"][0]["corpo"] == "too many requests" and m["falhas_por_tipo"]["http_429"] == 4
     norm = _ler_norm(base)
     assert {_seq(k) for k in norm["contratacoes"]} == {1, 3, 4}                                       # o que a frente de publicação leu ficou
     assert licitacoes_abertas.caminho_atual(base).is_file()
     monkeypatch.setattr(fonte, "run", lambda *a, **k: {"bloqueio": True})
     monkeypatch.setattr(fonte, "data_dir", lambda: base)
     assert fonte.main(["--date", DATA]) == 3
+
+
+def test_429_com_retry_after_espera_e_repete_a_mesma_requisicao(api, base, log):
+    api.modo.add("429_uma_vez")
+    esperas = []
+    m = fonte.run(DATA, base, log, cfg=_cfg(), agora=lambda: AGORA, dormir=esperas.append)
+    assert not m["bloqueio"] and 31 in esperas
+    props = [p for c, p in api if c == pncp.ENDPOINT_PROPOSTA]
+    assert props[0] == props[1]                                                                    # a mesma página, de novo
+    assert m["detalhes_falhas"]["429"][0]["retry_after"] == "30"
+
+
+def test_retry_after_em_segundos_ou_data_e_teto_vira_bloqueio(log):
+    assert fonte._retry_after("120", lambda: AGORA) == 120
+    assert fonte._retry_after("Sun, 06 Dec 2026 15:05:00 GMT", lambda: AGORA) == 300
+    assert fonte._retry_after("lixo", lambda: AGORA) is None and fonte._retry_after(None, lambda: AGORA) is None
+    cliente = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(429, headers={"Retry-After": "3600"})))
+    cfg = fonte.carregar_config()
+    api = fonte.Api(cliente, fonte.rodizio.Limitador(0, dormir=lambda s: None), fonte.rodizio.Orcamento(requisicoes=10), cfg, lambda: 0.0, lambda s: None)
+    with pytest.raises(fonte.Bloqueio, match="Retry-After '3600'"):
+        api.get(pncp.ENDPOINT_PROPOSTA, {"pagina": 1})
 
 
 def test_estado_atual_em_cache_lista_situacoes_e_encerramento(api, base, log):

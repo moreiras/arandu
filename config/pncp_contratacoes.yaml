@@ -8,6 +8,9 @@ espera_apos_erro_s: 30         # 500, 502, 503, 504, prazo esgotado ou conexão 
 tempo_max_min: 150             # relógio da rodada; uma requisição já em curso pode passar dele em até `prazo_total_s`
 requisicoes_max: 700           # orçamento de requisições da rodada (toda tentativa conta)
 falhas_seguidas_max: 6         # fatias seguidas que falharam: a rodada para (fonte fora do ar), grava o que leu e sai com código 3
+espera_429_s: 120              # 429 sem Retry-After: espera isto e repete a mesma requisição, dobrando a cada novo 429 (120, 240, 480 s)
+espera_429_max_s: 900          # Retry-After (ou recuo) maior que isso: a rodada para como bloqueio
+esperas_429_max: 4             # esperas por 429 numa rodada; a seguinte é bloqueio (o relógio da rodada, `tempo_max_min`, também conta)
 
 publicacao:                    # frente 1: leitura incremental por data de publicação (`/contratacoes/publicacao`), nacional, um dia por vez
   # Ordem de prioridade dentro do orçamento, com o porquê:
