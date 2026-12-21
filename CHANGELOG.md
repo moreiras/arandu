@@ -1,5 +1,24 @@
 # Notas de versão
 
+## v2.2.114 (coletas que falhavam em silêncio ou por mudança na origem, 2026-12-20)
+
+- **RPKI:** em 2026-12-20 o snapshot RRDP do RIPE NCC estourou o `rrdp-timeout` padrão do Routinator (600 s para a requisição inteira), o
+  arquivo saiu sem ROA do RIPE, a conferência o recusou e o snapshot semanal publicou os VRPs de 13/12. O `rpki-avulso.sh` passa a dar
+  `--rrdp-timeout 1800` (`RPKI_ROUTINATOR_ARGS`) e uma segunda tentativa quando a saída é recusada (`RPKI_TENTATIVAS`). O
+  `arandu-weekly.sh` roda o Routinator também nos dias sem publicação, só para manter o cache em dia: com uma execução por semana
+  passavam dos 100 deltas RRDP e cada repositório voltava a baixar o snapshot inteiro (`RPKI_DIARIO=off` desliga; a falha nesses dias
+  não gera alerta). O `rpki_collector` mede a idade do `vrps.json` até 00:00 UTC do dia do snapshot, porque no dia de publicação a etapa
+  roda até 9 h depois do Routinator.
+- **`ipv4_listas`:** a lista de recursos em recuperação do Registro.br esvaziou (zero linhas desde 09/12) e o mínimo de um registro fazia a
+  normalização inteira falhar, congelando também as transferências do Registro.br e do LACNIC em 08/12. Lista vazia com o cabeçalho
+  `Generated on` passa a valer; sem ele, continua recusada.
+- **Anatel (`fust`, `multas`, `rqual`, `reclamacoes`, `satelites` e `pdff`):** desde 15/12 os zips trazem os CSVs em subpastas.
+  `core.zip_membros.localizar` acha o arquivo em qualquer pasta; no zip de arrecadação, entre os dois `multas_constituidas.csv`, vale o mais
+  recente (a cópia de 2024 numa subpasta fica de fora), e empate é ambíguo e falha.
+- **`pncp_contratacoes`:** o 429 deixa de encerrar a rodada na hora: a coleta espera o `Retry-After` (segundos ou data HTTP) e repete a
+  mesma página; sem o cabeçalho, recua 120 s dobrando. Espera acima de `espera_429_max_s` ou mais de `esperas_429_max` por rodada continua
+  sendo bloqueio. Os cabeçalhos de cada 429 e a classe de cada erro de conexão vão para `detalhes_falhas` no resumo da rodada.
+
 ## v2.2.113 (página da UF com licitações em aberto, 2026-12-08)
 
 - **Correção:** a página da UF (aba "Qualidade e regulação") e a aba "Em aberto" de compras públicas com filtro ficavam em branco quando
