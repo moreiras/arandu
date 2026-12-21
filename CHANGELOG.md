@@ -1,5 +1,14 @@
 # Notas de versão
 
+## v2.2.116 (nome de operadora sem o "N/I" da Anatel, 2026-12-21)
+
+- **Outorgas:** o cadastro da Anatel marca campo não informado com "N/I", e o valor chegava cru ao publicado (snapshot 2026-12-20: nome
+  fantasia "N/I" em 3.179 registros de SCM, 1.187 de STFC, 278 de SeAC e 48 de SMP; razão social "N/I" em 250 de SCM, quase todos de
+  empresário individual). A lista de `/operadoras` o mostrava como nome, e ele ganhava do nome real vindo de outro serviço e do SICI. A
+  coleta passa a gravar o campo vazio (`core.outorgas.informado`), e a API faz a mesma limpeza na leitura dos snapshots já publicados.
+  Razão social vazia de titular pessoa natural recebe o nome público, como recebia o "N/I". Sem nome nenhum, a lista mostra "Nome não
+  informado na Anatel", e o popup do mapa de sedes ignora o "N/I" dos GeoJSON já publicados.
+
 ## v2.2.115 (microdados do Cetic.br pelo ZIP da edição, sem baixar o que não mudou, 2026-12-21)
 
 - **`cetic_tic_domicilios_microdados`:** em 2026-12-08 o Cetic.br trocou o CSV solto da base de domicílios por um ZIP com a edição

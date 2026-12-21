@@ -15,6 +15,9 @@ import {
 import type { Servico } from './servicos'
 import { fmtCnpj } from './formato'
 
+/** O texto do cadastro da Anatel, ou "" quando é a marca de não informado ("N/I"), que os mapas já publicados ainda trazem. */
+const informado = (v: unknown): string => (typeof v === 'string' && v.trim().toUpperCase() !== 'N/I' ? v : '')
+
 const BR_STATES_URL = '/br-states.geojson'
 const EMPTY_FC: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -28,9 +31,9 @@ function sedePopupHtml(p: Record<string, unknown>): string {
   return html`
     <div class="text-xs leading-relaxed">
       <div class="font-semibold text-sm mb-1">
-        <a href="/operadora/${cnpj}" class="hover:underline">${p.razao_social ?? ''}</a>
+        <a href="/operadora/${cnpj}" class="hover:underline">${informado(p.razao_social) || 'Nome não informado na Anatel'}</a>
       </div>
-      ${p.nome_fantasia ? htmlSeguro`<div class="text-gray-500">${p.nome_fantasia}</div>` : ''}
+      ${informado(p.nome_fantasia) ? htmlSeguro`<div class="text-gray-500">${p.nome_fantasia}</div>` : ''}
       <div class="text-gray-400 font-mono">
         <a href="/operadora/${cnpj}" class="hover:underline">${fmtCnpj(cnpj)}</a>
       </div>

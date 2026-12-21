@@ -16,6 +16,7 @@ from typing import Optional
 
 from api.geo import haversine_km
 from api.store import _MMDB_UNINIT
+from core.outorgas import informado
 
 
 # Base mínima da taxa de reclamações por município: a mesma régua de 30 casos das demais estatísticas de reclamação.
@@ -73,7 +74,7 @@ class PerfisService:
                     l["servicos"].append(self._SERVICOS_NOMES[sigla])
                 l["outorgas"] += 1
                 for campo in ("razao_social", "nome_fantasia"):
-                    l[campo] = l[campo] or rec.get(campo) or ""
+                    l[campo] = l[campo] or informado(rec.get(campo)) or ""
                 if not l["uf"] and rec.get("uf"):
                     l["uf"], l["municipio"] = rec["uf"], rec.get("municipio") or ""
                 l["asns"] = l["asns"] or list(rec.get("asns") or [])
@@ -98,7 +99,7 @@ class PerfisService:
             l["ativo"] = l["acessos"] > 0
             l["porte"] = f.get("porte") or m.get("porte") or ""
             if not l["razao_social"]:
-                l["razao_social"] = f.get("empresa") or m.get("empresa") or ""
+                l["razao_social"] = informado(f.get("empresa")) or informado(m.get("empresa")) or ""
             l["servicos"].sort(key=self._SERVICOS_ORDEM.index)
             l.update(self.vinculo_resumo(date_str, cnpj))                # `asn_vinculo`, `asns_vinculados` e `com_asn` (D5)
             # "em operação" do SCM (core/em_operacao.py): acesso fixo no SICI ou usuários APNIC num ASN da mesma raiz de CNPJ; None para quem não tem SCM

@@ -68,6 +68,14 @@ def test_percurso_troca_nome_por_cnpj_asn_chave_do_pai_e_nome_conhecido_sem_alte
     assert pn.aplicar(out, idx) == out                                  # idempotente
 
 
+
+def test_razao_social_vazia_do_titular_ganha_o_nome_publico():
+    # a Anatel publica "N/I" no lugar do nome do empresário individual; a leitura o esvazia, e a linha não pode ficar sem nome
+    out = pn.aplicar({"scms": [{"cnpj": CNPJ, "razao_social": "", "nome_fantasia": ""}]}, _indice("Rede Boa Vista"))
+    assert out["scms"][0]["razao_social"] == "Rede Boa Vista" and out["scms"][0]["nome_fantasia"] == ""
+    pj = {"cnpj": "99999999000191", "razao_social": ""}
+    assert pn.aplicar(pj, _indice()) is pj
+
 def test_pj_e_chaves_sem_titular_nao_mudam_e_sem_indice_o_documento_volta_o_mesmo():
     idx = _indice()
     pj = {"asn": 3356, "cnpj": "00000000000191", "razao_social": "LEVEL 3 LTDA", "lat": -23.5, "lon": -46.6, "logradouro": "Rua X", "cep": "01000000"}

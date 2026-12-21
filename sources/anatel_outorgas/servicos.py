@@ -23,7 +23,7 @@ import importlib
 from pathlib import Path
 
 from core.common import normalized_path, now_iso, write_json_gz
-from core.outorgas import SERVICOS, Servico  # noqa: F401 — o registro dos serviços
+from core.outorgas import SERVICOS, Servico, informado  # noqa: F401 — o registro dos serviços
 from sources.anatel_outorgas.download import ANATEL_URL, obter_csv
 
 
@@ -154,7 +154,7 @@ def _detect_service_col(header: list[str]) -> int | None:
 def _extract_row(row: list[str], col_index: dict[int, str]) -> dict:
     out: dict = {}
     for i, field in col_index.items():
-        out[field] = row[i].strip() if i < len(row) else ""
+        out[field] = informado(row[i].strip()) if i < len(row) else ""
     if "cnpj" in out:
         out["cnpj"] = _clean_cnpj(out["cnpj"])
     if "cep" in out:

@@ -127,6 +127,14 @@ def test_scm_descarta_cpf_e_linha_vazia():
     assert [x["cnpj"] for x in r] == ["12345678000195"]
 
 
+
+def test_marca_de_nao_informado_da_anatel_vira_vazio():
+    # "N/I" não é nome: a lista de operadoras mostrava "N/I" no lugar da razão social
+    t = ("CNPJ ou CPF;Nome Entidade Prestadora de Serviço;Nome Fantasia;Código e Nome do Serviço da Notificação\n"
+         "12345678000195;Empresa Ltda;N/I;045 - SCM\n")
+    r = anatel_scm._parse_csv(t.encode())
+    assert r[0]["razao_social"] == "Empresa Ltda" and r[0]["nome_fantasia"] == ""
+
 @pytest.mark.parametrize("val, esperado", [
     ("045 - Serviço de Comunicação Multimídia", True),
     ("45", True),
