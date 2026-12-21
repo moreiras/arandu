@@ -15,6 +15,8 @@ regras de camada estão em `.importlinter` e a ligação por referência entre c
 | `layout.py` | Leitura de `published/<data>/` nos dois formatos (`layout_version` 1 e 2, compactado). |
 | `autocontido.py` | Snapshot autocontido: caminhos e formatos de `published/<data>/interno/` (rotas enxutas dos PTTs, índices, cadastro, índice de pessoa natural, contatos, eventos de IPv4, base de IP), o que a API e o MCP leem em tempo de execução. |
 | `integridade.py` | Checksums dos artefatos publicados: o manifesto cobre tudo o que está em `published/<data>/`. |
+| `zip_membros.py` | Membros de um ZIP pelo nome do arquivo, em qualquer subpasta (os ZIPs de dados abertos da Anatel passaram a usar pastas). |
+| `zip_remoto.py` | Um membro de um ZIP remoto por HTTP `Range`: lê o índice pela cauda e baixa só o membro escolhido (microdados do Cetic.br). |
 | `intermediarios.py` | Entregas entre produtos do build, em `build/<data>/intermediarios/`. |
 | `compose.py` | Fragmentos e montagem (`compose`) do documento de ASN: um bloco novo exige só um produto novo. |
 | `chaves_registro.py` | Nomes das contagens do Registro.br no resumo, no manifesto e no detalhe do snapshot: `registro_br_*` e, ao lado, `m3_*` (nome mantido por compatibilidade); a API completa o par que faltar. |
