@@ -131,6 +131,17 @@ def test_rpki_arquivo_ausente_velho_ou_invalido_devolve_none(fx, log, tmp_path):
     # Arquivo de ontem não vira RPKI de hoje (o avulso falhou e o anterior ficou).
     assert rpki_collector.ler_rpki_json(_rpki_arquivo(tmp_path, payload, idade_h=13), log, max_idade_h=12) is None
     assert rpki_collector.ler_rpki_json(_rpki_arquivo(tmp_path, {"roas": []}), log) is None
+    # A idade conta até 00:00 UTC do dia do snapshot: o arquivo da madrugada vale até o fim de um pipeline longo; o da semana
+    # anterior, não (2026-12-20: 177 h).
+    from datetime import datetime, timezone
+    hoje = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    meia_noite_h = (time.time() - datetime.strptime(hoje, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()) / 3600
+    arq = _rpki_arquivo(tmp_path, payload, idade_h=0.01)
+    assert rpki_collector.ler_rpki_json(arq, log, max_idade_h=12, data_snapshot=hoje) is not None
+    arq = _rpki_arquivo(tmp_path, payload, idade_h=meia_noite_h + 13)
+    assert rpki_collector.ler_rpki_json(arq, log, max_idade_h=12, data_snapshot=hoje) is None
+    arq = _rpki_arquivo(tmp_path, payload, idade_h=meia_noite_h + 11)
+    assert rpki_collector.ler_rpki_json(arq, log, max_idade_h=12, data_snapshot=hoje) is not None
     (tmp_path / "vrps.json").write_text('{"roas": [')  # truncado
     assert rpki_collector.ler_rpki_json(tmp_path / "vrps.json", log) is None
 
