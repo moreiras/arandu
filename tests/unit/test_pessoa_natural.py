@@ -76,6 +76,14 @@ def test_razao_social_vazia_do_titular_ganha_o_nome_publico():
     pj = {"cnpj": "99999999000191", "razao_social": ""}
     assert pn.aplicar(pj, _indice()) is pj
 
+
+def test_fantasia_n_i_da_outorga_nao_vira_nome_publico():
+    # o índice pega a fantasia da outorga da Anatel, que traz "N/I" quando não há: vale o rótulo, na montagem e na leitura
+    assert _indice("N/I").nome_publico(RAIZ, 265061, CNPJ) == pn.rotulo(265061, CNPJ)
+    idx = _indice()
+    idx.raizes[RAIZ] = "N/I"                                            # índice publicado antes da limpeza
+    assert idx.nome_publico(RAIZ, 265061, CNPJ) == pn.rotulo(265061, CNPJ)
+
 def test_pj_e_chaves_sem_titular_nao_mudam_e_sem_indice_o_documento_volta_o_mesmo():
     idx = _indice()
     pj = {"asn": 3356, "cnpj": "00000000000191", "razao_social": "LEVEL 3 LTDA", "lat": -23.5, "lon": -46.6, "logradouro": "Rua X", "cep": "01000000"}

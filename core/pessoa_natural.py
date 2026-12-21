@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from core.cpf import e_campo_de_nome
+from core.outorgas import informado
 
 #: versão da regra, gravada no manifesto de cada snapshot que a recebeu (`manifest.privacidade.pessoa_natural`); sem ela o leitor mascara na leitura
 VERSAO = 1
@@ -137,7 +138,7 @@ class Indice:
 
     # ── construção ──
     def _fantasia(self, raiz: str, fantasia: Any) -> None:
-        f = (fantasia or "").strip() if isinstance(fantasia, str) else ""
+        f = informado((fantasia or "").strip()) if isinstance(fantasia, str) else ""
         if f and self.raizes.get(raiz) is None:
             self.raizes[raiz] = f
 
@@ -186,7 +187,7 @@ class Indice:
 
     def nome_publico(self, raiz: str, asn: Optional[int] = None, cnpj: Optional[str] = None) -> str:
         """Nome fantasia do titular se houver (e não for o próprio nome civil); senão o rótulo com ASN e CNPJ mascarado."""
-        f = self.raizes.get(raiz)
+        f = informado(self.raizes.get(raiz))           # índices publicados antes da limpeza guardam o "N/I" da outorga como fantasia
         if f:
             k = chave_de_nome(f)
             if k is None or self._k(k) not in self.civis.get(raiz, ()):
