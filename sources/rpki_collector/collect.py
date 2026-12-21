@@ -30,7 +30,9 @@ as relações de provedor declaradas via ASPA.
 De onde vem o arquivo:
     O Routinator não roda como serviço permanente: o único consumidor faz uma leitura por dia, e o serviço revalidaria o repositório
     a cada 10 min. `scripts/rpki-avulso.sh` roda `routinator vrps -f json` antes do worker e grava `data/cache/rpki/vrps.json` (mesmo formato do `/json`). Arquivo mais velho que RPKI_MAX_IDADE_H
-    (padrão 12) é recusado: a etapa falha (política opcional) em vez de publicar RPKI de outro dia como se fosse de hoje.
+    (padrão 12) é recusado: a etapa falha (política opcional) em vez de publicar RPKI de outro dia como se fosse de hoje. A idade
+    conta até o início (00:00 UTC) do dia do snapshot, não até a hora em que a etapa roda: no dia de publicação o pipeline passa de
+    15 h e a etapa chega a rodar 9 h depois do Routinator (em 2026-11-22, 16,7 h, e o arquivo do próprio dia foi recusado).
 
 Uso:
     bash scripts/rpki-avulso.sh
@@ -44,6 +46,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from core.common import (
@@ -61,8 +64,10 @@ def arquivo_rpki(base: Path) -> Path:
     return Path(os.environ.get("RPKI_JSON") or base / "cache" / "rpki" / "vrps.json")
 
 
-def ler_rpki_json(caminho: Path, log, max_idade_h: float | None = None) -> dict | None:
+def ler_rpki_json(caminho: Path, log, max_idade_h: float | None = None, data_snapshot: str | None = None) -> dict | None:
     """Lê a saída do Routinator avulso. None se faltar, estiver velha ou não for o JSON esperado.
+
+    Com `data_snapshot`, a idade conta até 00:00 UTC desse dia (arquivo gravado depois disso tem idade 0); sem ela, até agora.
 
     Returns:
         Dict com chaves "roas" e opcionalmente "aspas", ou None.
@@ -72,7 +77,10 @@ def ler_rpki_json(caminho: Path, log, max_idade_h: float | None = None) -> dict 
     if not caminho.is_file():
         log.error("rpki_json_ausente", path=str(caminho), dica="rode scripts/rpki-avulso.sh")
         return None
-    idade_h = (time.time() - caminho.stat().st_mtime) / 3600
+    ref = time.time()
+    if data_snapshot:
+        ref = min(ref, datetime.strptime(data_snapshot, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
+    idade_h = max(0.0, (ref - caminho.stat().st_mtime) / 3600)
     if idade_h > max_idade_h:
         log.error("rpki_json_velho", path=str(caminho), idade_h=round(idade_h, 1), max_idade_h=max_idade_h,
                   dica="rode scripts/rpki-avulso.sh")
@@ -167,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
 
     log.info("rpki_collector_start", date=date_str)
 
-    rpki_data = ler_rpki_json(arquivo_rpki(base), log)
+    rpki_data = ler_rpki_json(arquivo_rpki(base), log, data_snapshot=date_str)
     if rpki_data is None:
         return 1
 

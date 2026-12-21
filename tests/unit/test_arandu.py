@@ -440,7 +440,7 @@ def _arandu_weekly(tmp_path, rc_arandu=0, compare="off", rpki="off", extra=None)
     host.write_text(f'echo HOST >> {chamadas}\n')
     env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "MEM_SAMPLE": "off", "DATE": "2026-10-18",
            "ARANDU_COMPARE": compare, "HOST_STEPS": f"bash {host}", "RPKI_AVULSO": rpki, "RPKI_DESTINO": str(tmp_path / "rpki"),
-           "ARANDU_DADOS_HOST": str(tmp_path / "data"), **(extra or {})}
+           "ARANDU_DADOS_HOST": str(tmp_path / "data"), "RPKI_PAUSA_S": "0", **(extra or {})}
     r = subprocess.run(["bash", str(ROOT / "scripts" / "arandu-weekly.sh")], env=env, capture_output=True, text=True, timeout=60)
     linhas = chamadas.read_text().splitlines() if chamadas.exists() else []
     return r, linhas
@@ -476,7 +476,7 @@ def _rpki_avulso(tmp_path, saida_json, rc=0, aceitar=False):
     (bin_ / "docker").write_text(
         f'#!/usr/bin/env bash\ncase "$*" in *"--profile rpki run"*) cat {tmp_path / "saida.json"}; exit {rc};; esac\nexit 0\n')
     (bin_ / "docker").chmod(0o755)
-    env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "RPKI_DESTINO": str(tmp_path / "rpki")}
+    env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "RPKI_DESTINO": str(tmp_path / "rpki"), "RPKI_PAUSA_S": "0"}
     args = ["bash", str(ROOT / "scripts" / "rpki-avulso.sh")] + (["--aceitar"] if aceitar else [])
     return subprocess.run(args, env=env, capture_output=True, text=True, timeout=60)
 
@@ -515,12 +515,44 @@ def test_rpki_avulso_grava_o_json_e_preserva_o_anterior_quando_falha(tmp_path):
         assert not (tmp_path / "rpki" / "vrps.json.tmp").exists()
 
 
-def test_arandu_weekly_nao_roda_o_rpki_avulso_fora_da_janela_de_publicacao(tmp_path):
-    # A etapa rpki_collector grava em published/ e fica de fora nos dias sem publicação: o Routinator também.
+def test_rpki_avulso_tenta_de_novo_quando_a_saida_e_recusada(tmp_path):
+    # 2026-12-20: o snapshot RRDP do RIPE estourou o tempo na primeira passada; com o cache já baixado, a segunda completa.
+    import subprocess
+
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (tmp_path / "sem_ripe.json").write_text(_vrps(tas=_TAS[:4]))
+    (tmp_path / "ok.json").write_text(_vrps())
+    n = tmp_path / "n"
+    (bin_ / "docker").write_text(
+        f'#!/usr/bin/env bash\ncase "$*" in *"--profile rpki run"*) echo "$*" >> {tmp_path / "args"}; echo x >> {n}\n'
+        f'  [[ $(wc -l < {n}) -eq 1 ]] && cat {tmp_path / "sem_ripe.json"} || cat {tmp_path / "ok.json"}; exit 0;; esac\nexit 0\n')
+    (bin_ / "docker").chmod(0o755)
+    env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "RPKI_DESTINO": str(tmp_path / "rpki"), "RPKI_PAUSA_S": "0"}
+    r = subprocess.run(["bash", str(ROOT / "scripts" / "rpki-avulso.sh")], env=env, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0 and "tentativa 2/2" in r.stdout and "sem ROA de: ripe" in r.stdout + r.stderr
+    assert len(json.loads((tmp_path / "rpki" / "vrps.json").read_text())["roas"]) == 5
+    assert "rpki --rrdp-timeout 1800 vrps --format json" in (tmp_path / "args").read_text()
+    r = subprocess.run(["bash", str(ROOT / "scripts" / "rpki-avulso.sh")], env={**env, "RPKI_TENTATIVAS": "1"},
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0                                                   # a contagem já passou de 1: sai o arquivo bom
+
+
+def test_arandu_weekly_fora_da_janela_roda_o_rpki_avulso_so_para_o_cache(tmp_path):
+    # A etapa rpki_collector grava em published/ e fica de fora nos dias sem publicação; o Routinator roda só para manter o cache
+    # quente, e a falha dele nesses dias não vira alerta.
     (tmp_path / "data" / "published" / "2026-10-15").mkdir(parents=True)
     (tmp_path / "data" / "published" / "2026-10-15" / "manifest.json").write_text("{}")
-    r, linhas = _arandu_weekly(tmp_path, rpki="on", extra={"ARANDU_MODO": "due"})
-    assert not any("--profile rpki run" in l for l in linhas) and "fora da janela de publicação" in r.stdout
+    r, linhas = _arandu_weekly(tmp_path, rpki="on", extra={"ARANDU_MODO": "due", "ALERTA_CMD": f"cat > {tmp_path / 'alerta'}"})
+    assert any("--profile rpki run" in l for l in linhas) and "fora da janela de publicação" in r.stdout
+    assert "só para manter o cache em dia" in r.stdout and "AVISO: Routinator avulso falhou num dia sem publicação" in r.stdout
+    assert not (tmp_path / "alerta").exists()
+    desligado = tmp_path / "desligado"
+    desligado.mkdir()
+    (desligado / "data" / "published" / "2026-10-15").mkdir(parents=True)
+    (desligado / "data" / "published" / "2026-10-15" / "manifest.json").write_text("{}")
+    _, linhas = _arandu_weekly(desligado, rpki="on", extra={"ARANDU_MODO": "due", "RPKI_DIARIO": "off"})
+    assert not any("--profile rpki run" in l for l in linhas)
     forcado = tmp_path / "forcado"
     forcado.mkdir()
     _, linhas = _arandu_weekly(forcado, rpki="on", extra={"ARANDU_MODO": "due", "ARANDU_PUBLICAR": "1"})

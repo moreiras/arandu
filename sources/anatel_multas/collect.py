@@ -27,6 +27,7 @@ import httpx
 from core import multas
 from core.common import configure_logging, data_dir, normalized_path, now_iso, raw_path, today_str, write_json_gz
 from core.site import USER_AGENT
+from core.zip_membros import localizar
 
 URL = "https://www.anatel.gov.br/dadosabertos/paineis_de_dados/arrecadacao/arrecadacao.zip"
 HEADERS = {"User-Agent": USER_AGENT}
@@ -54,9 +55,7 @@ def baixar(destino: Path, client: Optional[httpx.Client] = None) -> dict:
 
 def processar(zip_path: Path) -> tuple[list[dict], dict]:
     with zipfile.ZipFile(zip_path) as z:
-        if ARQUIVO not in z.namelist():
-            raise RuntimeError(f"anatel_multas: {ARQUIVO} ausente do zip ({z.namelist()})")
-        with z.open(ARQUIVO) as f:
+        with z.open(localizar(z, [ARQUIVO], "anatel_multas")[ARQUIVO]) as f:
             return multas.consolidar(f)
 
 

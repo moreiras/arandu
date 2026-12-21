@@ -131,7 +131,7 @@ def _pipeline(tmp_path, rc_arandu=0, relatorio=None, rpki="off"):
     alertas = tmp_path / "alertas.txt"
     env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "MEM_SAMPLE": "off", "DATE": "2026-10-18", "ARANDU_COMPARE": "off",
            "HOST_STEPS": "true", "RPKI_AVULSO": rpki, "RPKI_DESTINO": str(tmp_path / "rpki"), "ARANDU_DADOS_HOST": str(dados),
-           "ALERTA_CMD": f"cat >> {alertas}"}
+           "ALERTA_CMD": f"cat >> {alertas}", "RPKI_PAUSA_S": "0"}
     r = subprocess.run(["bash", str(ROOT / "scripts" / "arandu-weekly.sh")], env=env, capture_output=True, text=True, timeout=60)
     return r, (alertas.read_text() if alertas.exists() else "")
 

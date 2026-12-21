@@ -11,8 +11,10 @@
 # Coleta ou produto feito à mão no mesmo host NÃO pode rodar ao lado dele (memória): use scripts/arandu-exclusivo.sh, que pega este mesmo lock.
 #
 # 0. RPKI avulso (scripts/rpki-avulso.sh): o Routinator roda antes do worker, sozinho, e morre; a etapa rpki_collector do
-#    worker só lê o arquivo. Falha ou timeout não param o pipeline (política opcional da etapa). Só roda quando a etapa vai rodar: ela
-#    grava em published/, então com ARANDU_MODO=due fica fora dos dias sem publicação, e numa retomada já concluída não refaz.
+#    worker só lê o arquivo. Falha ou timeout não param o pipeline (política opcional da etapa). Numa retomada já publicada não refaz.
+#    Nos dias sem publicação (ARANDU_MODO=due) a etapa não roda, mas o Routinator roda assim mesmo, só para manter o cache em dia
+#    (RPKI_DIARIO=off desliga): uma semana sem rodar passa dos 100 deltas RRDP e obriga a baixar o snapshot inteiro de cada
+#    repositório, e foi o snapshot do RIPE que falhou em 2026-11-19 e 2026-12-20. Nesses dias a falha só vai para o log, sem alerta.
 # 1. `arandu run --retomar` no worker: executa as etapas de worker na ordem calculada do catálogo e retoma o que já
 #    concluiu no dia;
 # 2. etapas de host (aquecimento, basemap, disco): scripts/host-steps.sh, só se o pipeline não abortou;
@@ -28,7 +30,7 @@
 #
 # Variáveis: DATE (padrão: hoje, UTC), ARANDU_MODO (retomar|due), ARANDU_PUBLICACAO_DIAS, ARANDU_PUBLICAR, ARANDU_COMPARE, MEM_SAMPLE=off, MEM_SAMPLE_INTERVAL,
 # MEM_SAMPLE_API_CONTAINER, HOST_STEPS (comando das etapas de host; para testes), RPKI_AVULSO=off (pula o Routinator avulso),
-# RPKI_TIMEOUT_S.
+# RPKI_DIARIO=off (não roda o Routinator nos dias sem publicação), RPKI_TIMEOUT_S.
 set -uo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_DIR"
@@ -96,11 +98,15 @@ rpki_hoje() {
     local porque
     porque=$(python3 "$REPO_DIR/arandu/publicacao.py" --date "$DATE" --data "$DADOS" 2>&1) && return 0
     # Saída 1 = janela fechada; outro erro (python ausente, etc.) = roda, por segurança.
-    [[ $? -eq 1 ]] && { log "[RPKI] Routinator avulso não roda: $porque"; return 1; }
+    [[ $? -eq 1 ]] && { log "[RPKI] sem publicação hoje: $porque"; return 2; }
     return 0
 }
-if rpki_hoje; then
+rpki_hoje; RPKI_HOJE=$?
+if [[ $RPKI_HOJE -eq 0 ]]; then
     bash "$REPO_DIR/scripts/rpki-avulso.sh" || falha "[RPKI] Routinator avulso falhou (ver o log); a etapa RPKI do dia deve falhar (opcional)"
+elif [[ $RPKI_HOJE -eq 2 && "${RPKI_DIARIO:-on}" != "off" ]]; then
+    log "[RPKI] Routinator avulso só para manter o cache em dia (a etapa RPKI não roda hoje)"
+    bash "$REPO_DIR/scripts/rpki-avulso.sh" || log "[RPKI] AVISO: Routinator avulso falhou num dia sem publicação (sem alerta; o arquivo anterior ficou)"
 fi
 $WORKER python -m arandu run --date "$DATE" "${MODO[@]}"
 RC=$?

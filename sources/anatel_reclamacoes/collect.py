@@ -28,6 +28,7 @@ import httpx
 from core import reclamacoes
 from core.common import configure_logging, data_dir, normalized_path, now_iso, raw_path, read_json_gz, today_str, write_json_gz
 from core.site import USER_AGENT
+from core.zip_membros import localizar
 
 URL = "https://www.anatel.gov.br/dadosabertos/paineis_de_dados/consumidor/consumidor_reclamacoes.zip"
 HEADERS = {"User-Agent": USER_AGENT}
@@ -65,10 +66,8 @@ def _meta_local(zip_path: Path, normalizado_anterior: Path) -> dict:
 
 def processar(zip_path: Path) -> dict:
     with zipfile.ZipFile(zip_path) as z:
-        faltam = [a for a in ARQUIVOS if a not in z.namelist()]
-        if faltam:
-            raise RuntimeError(f"anatel_reclamacoes: {faltam} ausente(s) do zip ({z.namelist()})")
-        return reclamacoes.consolidar_zip(z.open)
+        m = localizar(z, ARQUIVOS, "anatel_reclamacoes")
+        return reclamacoes.consolidar_zip(lambda nome: z.open(m[nome]))
 
 
 def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, reprocessar: bool = False) -> dict:

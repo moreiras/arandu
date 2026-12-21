@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Callable, Optional
@@ -34,6 +35,10 @@ LISTAS = {
     "transferencias_lacnic": ("lacnic-transfers", "json", L.parse_lacnic_log),
 }
 MINIMOS = {"transferencias_registrobr": 1000, "transferencias_lacnic": 1000, "recuperados": 1000}          # medidos: ~1,4 mil, ~1,9 mil e ~2,9 mil; menos que isso é arquivo truncado
+# A lista de recursos em processo de recuperação esvazia de verdade: caiu de 211 linhas (2026-11-01) a zero (2026-12-09), e o
+# arquivo segue vindo só com o cabeçalho. Vazia vale se o cabeçalho de geração está lá; sem ele, é download truncado.
+PODE_VIR_VAZIA = {"recuperacao"}
+_CABECALHO_GERADO = re.compile(r"^#\s*Generated on \d{4}-\d{2}-\d{2}", re.M)
 
 
 def _ler(caminho: Path, tipo: str) -> str:
@@ -78,8 +83,11 @@ def normalizar(base: Path, date_str: str, log) -> dict:
         arq = _arquivo(base, date_str, prefixo)
         if arq is None:
             raise FileNotFoundError(f"ipv4_listas: falta o bruto {prefixo}-{date_str}.gz")
-        regs, ign = parser(_ler(arq, tipo))
-        if len(regs) < MINIMOS.get(lista, 1):
+        texto = _ler(arq, tipo)
+        regs, ign = parser(texto)
+        if not regs and lista in PODE_VIR_VAZIA and _CABECALHO_GERADO.search(texto):
+            log.info("ipv4_listas: lista vazia na origem", lista=lista)
+        elif len(regs) < MINIMOS.get(lista, 1):
             raise RuntimeError(f"ipv4_listas: {lista} tem só {len(regs)} registros (esperado ≥ {MINIMOS.get(lista, 1)}); arquivo truncado?")
         if lista == "transferencias_registrobr":                    # a variante `-lacnic` traz o conjunto original e a data do registro original
             extra = _arquivo(base, date_str, "registrobr-transferencias-diretas-lacnic")

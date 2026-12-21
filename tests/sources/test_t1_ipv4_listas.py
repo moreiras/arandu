@@ -118,6 +118,20 @@ def test_normalizar_falha_alto_sem_bruto_e_com_arquivo_truncado(fx, tmp_path):
         nz.normalizar(tmp_path, "2026-10-30", _Log())
 
 
+def test_normalizar_aceita_recuperacao_vazia_com_cabecalho_e_recusa_sem_ele(fx, tmp_path, monkeypatch):
+    # 2026-12-09: a lista de recuperação do Registro.br esvaziou e passou a vir só com o cabeçalho; a etapa falhava todo dia e
+    # congelava também as transferências.
+    monkeypatch.setattr(nz, "MINIMOS", {})
+    _bruto(tmp_path, fx, "2026-10-30")
+    arq = tmp_path / "raw" / "2026-10-30" / "summary" / "registrobr-recuperacao-2026-10-30.gz"
+    arq.write_bytes(gzip.compress("# Generated on 2026-12-18\n# Format:\n#\xa0RESOURCE|init date - end date\n".encode("latin-1"), mtime=0))
+    r = nz.normalizar(tmp_path, "2026-10-30", _Log())
+    assert r["recuperacao"]["registros"] == 0 and r["transferencias_registrobr"]["registros"] > 0
+    arq.write_bytes(gzip.compress(b"", mtime=0))
+    with pytest.raises(RuntimeError, match="recuperacao tem só 0"):
+        nz.normalizar(tmp_path, "2026-10-30", _Log())
+
+
 INDICE = ('<tr><td><a href="/pub/">Parent Directory</a></td><td>&nbsp;</td><td align="right">  - </td></tr>\n'
           '<tr><td><a href="delegated-lacnic-20261031">x</a></td><td align="right">2026-10-31 02:56  </td><td align="right">4.4M</td><td>&nbsp;</td></tr>\n'
           '<tr><td><a href="README">x</a></td><td align="right">2004-01-07 10:52  </td><td align="right">593 </td><td>&nbsp;</td></tr>\n'

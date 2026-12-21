@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import email.utils
 import sys
 import time
 from collections import Counter
@@ -66,7 +67,23 @@ FIM_DA_REVISITA = ("itens_finais", "idade_maxima", "revogada", "anulada")
 
 
 class Bloqueio(RuntimeError):
-    """403, 429 ou resposta que não é JSON: sinal de bloqueio ou de desafio. A rodada para; não se contorna."""
+    """403, 429 que persiste depois das esperas, ou resposta que não é JSON: sinal de bloqueio ou de desafio. A rodada para; não se contorna."""
+
+
+def _retry_after(valor: Optional[str], agora: Callable[[], _dt.datetime]) -> Optional[float]:
+    """Segundos pedidos pelo cabeçalho Retry-After (número ou data HTTP, RFC 9110 §10.2.3); None se ausente ou ilegível."""
+    if not valor:
+        return None
+    valor = valor.strip()
+    if valor.isdigit():
+        return float(valor)
+    try:
+        quando = email.utils.parsedate_to_datetime(valor)
+    except (TypeError, ValueError):
+        return None
+    if quando.tzinfo is None:
+        quando = quando.replace(tzinfo=_dt.timezone.utc)
+    return max(0.0, (quando - agora()).total_seconds())
 
 
 class _PrazoEsgotado(Exception):
@@ -78,7 +95,13 @@ def carregar_config(caminho: Optional[Path] = None) -> dict:
 
 
 class Api:
-    """GET com pausa mínima, prazo total, uma nova tentativa em erro transitório e contagem no orçamento e nas falhas por tipo."""
+    """GET com pausa mínima, prazo total, uma nova tentativa em erro transitório e contagem no orçamento e nas falhas por tipo.
+
+    429: desde 2026-12-10 o PNCP responde 429 na rodada das 18:00 UTC depois de 19 a 43 requisições (o mesmo ritmo, de madrugada e de
+    outro IP, não leva 429). A rodada parava no primeiro. Agora espera o que o Retry-After pede (número ou data) e repete a mesma
+    requisição; sem o cabeçalho, recua `espera_429_s` dobrando a cada vez. Espera maior que `espera_429_max_s`, ou mais de
+    `esperas_429_max` esperas na rodada, é bloqueio. Os cabeçalhos de cada 429 e a classe de cada erro de conexão ficam em `detalhes`,
+    que vai para o resumo da rodada: antes não havia como saber o que o servidor pedia."""
 
     def __init__(self, client: httpx.Client, limitador: rodizio.Limitador, orc: rodizio.Orcamento, cfg: dict, relogio: Callable[[], float], dormir: Callable[[float], None],
                  orc_rapido: Optional[rodizio.Orcamento] = None):
@@ -88,11 +111,19 @@ class Api:
         self.espera = float(cfg.get("espera_apos_erro_s") or 30)
         self.intervalo = float(cfg.get("intervalo_s") or 2)
         self.intervalo_rapido = max(1.0, float(cfg.get("intervalo_rapido_s") or self.intervalo))   # o piso do projeto vale mesmo nas rotas rápidas
+        self.espera_429 = float(cfg.get("espera_429_s") or 120)
+        self.espera_429_max = float(cfg.get("espera_429_max_s") or 900)
+        self.esperas_429_max = int(cfg.get("esperas_429_max") or 4)
+        self.esperas_429 = 0
+        self.agora: Callable[[], _dt.datetime] = lambda: _dt.datetime.now(_dt.timezone.utc)
         self.falhas: Counter = Counter()
+        self.detalhes: dict = {"429": [], "conexao": Counter()}
+        self._cabecalhos: httpx.Headers = httpx.Headers()
 
     def _baixar(self, caminho: str, params: dict) -> tuple[int, bytes]:
         t0 = self.relogio()
         with self.client.stream("GET", pncp.BASE_URL + caminho, params=params) as r:
+            self._cabecalhos = r.headers
             partes = []
             for pedaco in r.iter_bytes():
                 partes.append(pedaco)
@@ -102,15 +133,32 @@ class Api:
                 raise _PrazoEsgotado()
             return r.status_code, b"".join(partes)
 
+    def _esperar_429(self, caminho: str, corpo: bytes) -> None:
+        """Registra o 429 e dorme o que o servidor pediu; levanta `Bloqueio` se a espera passa do teto ou as esperas acabaram."""
+        h = self._cabecalhos
+        pedido = _retry_after(h.get("retry-after"), self.agora)
+        espera = pedido if pedido is not None else self.espera_429 * 2 ** self.esperas_429
+        self.falhas["http_429"] += 1
+        self.detalhes["429"].append({"caminho": caminho, "retry_after": h.get("retry-after"), "espera_s": round(espera, 1),
+                                     "cabecalhos": {k: v for k, v in h.items() if k.lower().startswith(("retry-", "x-ratelimit", "ratelimit", "server", "via", "x-cache"))},
+                                     "corpo": corpo[:200].decode("utf-8", "replace")})
+        if espera > self.espera_429_max or self.esperas_429 >= self.esperas_429_max:
+            raise Bloqueio(f"HTTP 429 em {caminho} (Retry-After {h.get('retry-after')!r}; {self.esperas_429} espera(s) na rodada)")
+        self.esperas_429 += 1
+        self.dormir(espera + 1)
+
     def get(self, caminho: str, params: dict, rapida: bool = False):
-        """(dados, None) ou (None, tipo da falha). 204 é página vazia. Levanta `Bloqueio` em 403, 429 e corpo que não é JSON.
+        """(dados, None) ou (None, tipo da falha). 204 é página vazia. 429 espera o Retry-After e repete (`_esperar_429`); levanta `Bloqueio` em
+        403, em 429 que passa dos limites e em corpo que não é JSON.
 
         `rapida`: rota da API de integração (itens, resultados), que responde uma lista JSON; conta no orçamento das rotas rápidas e espera `intervalo_rapido_s`."""
         import json
 
         tipo = None
         orc = self.orc_rapido if rapida else self.orc
-        for tentativa in (1, 2):
+        tentativa = 0
+        while tentativa < 2:
+            tentativa += 1
             self.limitador.intervalo_s = self.intervalo_rapido if rapida else self.intervalo
             self.limitador.esperar()
             orc.gastar()
@@ -120,12 +168,17 @@ class Api:
                 tipo = "prazo_total"
             except httpx.TimeoutException:
                 tipo = "timeout"
-            except httpx.TransportError:
+            except httpx.TransportError as exc:
                 tipo = "conexao"
+                self.detalhes["conexao"][f"{type(exc).__name__}: {str(exc)[:80]}"] += 1
             else:
                 if status == 204:
                     return ([] if rapida else {"data": [], "totalRegistros": 0, "totalPaginas": 0}), None
-                if status in (403, 429):
+                if status == 429:
+                    self._esperar_429(caminho, corpo)
+                    tentativa -= 1                         # a requisição repetida depois da espera não gasta a nova tentativa do erro transitório
+                    continue
+                if status == 403:
                     raise Bloqueio(f"HTTP {status} em {caminho}")
                 if status >= 500:
                     tipo = f"http_{status}"
@@ -705,6 +758,7 @@ class Rodada:
         prop = [f for f in self.fatias.values() if f.get("frente") == "proposta"]
         pub_pend = sum(1 for f in self.fatias.values() if f.get("frente") == "publicacao" and not f.get("uf") and not f.get("completa"))
         return {"inicio": self.id, "fim": pncp.utc_iso(fim), **self.orc.resumo(), "falhas_por_tipo": dict(sorted(self.api.falhas.items())),
+                "detalhes_falhas": {"429": self.api.detalhes["429"][-10:], "conexao": dict(self.api.detalhes["conexao"].most_common(10))},
                 "fatias_completas": dict(sorted(self.completas.items())), "fatias_proposta": len(prop), "fatias_proposta_sem_leitura": sum(1 for f in prop if not f.get("lida_em")),
                 "fatias_proposta_em_curso": sum(1 for f in prop if f.get("em_curso")), "dias_publicacao_completos": self.dias_completos, "dias_publicacao_pendentes": pub_pend,
                 "registros_lidos": len(self.lidos), "telecom_lidos": sum(1 for t in self.lidos.values() if contratos_classes.eh_telecom(t[3])), "telecom_novos": self.novos_telecom,
@@ -757,6 +811,7 @@ def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, c
     prazo = float(cfg.get("prazo_total_s") or 120)
     client = client or httpx.Client(timeout=httpx.Timeout(prazo, connect=30), headers=HEADERS)
     api = Api(client, rodizio.Limitador(float(cfg["intervalo_s"]), relogio=relogio, dormir=dormir), orc, cfg, relogio, dormir, orc_rapido=orc_rapido)
+    api.agora = agora
     antes = anterior(base, date_str)
     r = Rodada(antes, cfg, api, orc, agora, log, orc_rapido=orc_rapido)
     tetos = cfg.get("frentes") or {}
