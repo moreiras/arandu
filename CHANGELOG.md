@@ -1,5 +1,12 @@
 # Notas de versão
 
+## v2.2.117 (titular sem nome fantasia deixa de aparecer como "N/I", 2026-12-21)
+
+- **Pessoa natural:** o índice de titulares EI/MEI toma o nome fantasia da outorga da Anatel quando a Receita não tem um, e a Anatel
+  escreve "N/I" quando não há. Esse "N/I" virava o nome público do titular: depois da v2.2.116, a lista de `/operadoras` ordenada por nome
+  ainda abria com 100 linhas "N/I" (snapshot 2026-12-20). Agora vale o rótulo "Empresário individual", na montagem do índice e na leitura
+  dos índices já publicados.
+
 ## v2.2.116 (nome de operadora sem o "N/I" da Anatel, 2026-12-21)
 
 - **Outorgas:** o cadastro da Anatel marca campo não informado com "N/I", e o valor chegava cru ao publicado (snapshot 2026-12-20: nome
