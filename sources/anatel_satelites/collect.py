@@ -27,6 +27,7 @@ import httpx
 from core import satelites
 from core.common import configure_logging, data_dir, normalized_path, now_iso, raw_path, today_str, write_json_gz
 from core.site import USER_AGENT
+from core.zip_membros import localizar
 
 URL = "https://www.anatel.gov.br/dadosabertos/paineis_de_dados/espectro_e_orbita/satelites.zip"
 HEADERS = {"User-Agent": USER_AGENT}
@@ -54,10 +55,8 @@ def baixar(destino: Path, client: Optional[httpx.Client] = None) -> dict:
 
 def processar(zip_path: Path) -> tuple[dict, dict]:
     with zipfile.ZipFile(zip_path) as z:
-        faltam = [a for a in ARQUIVOS if a not in z.namelist()]
-        if faltam:
-            raise RuntimeError(f"anatel_satelites: {faltam} ausente(s) do zip ({z.namelist()})")
-        with z.open(ARQUIVOS[0]) as d, z.open(ARQUIVOS[1]) as n, z.open(ARQUIVOS[2]) as o:
+        m = localizar(z, ARQUIVOS, "anatel_satelites")
+        with z.open(m[ARQUIVOS[0]]) as d, z.open(m[ARQUIVOS[1]]) as n, z.open(m[ARQUIVOS[2]]) as o:
             return satelites.consolidar(d, n, o)
 
 
