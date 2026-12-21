@@ -41,6 +41,16 @@ class Servico:
 SEM_OUTORGA_PROPRIA = "sem outorga smp própria"
 
 
+# Marca de campo vazio no cadastro da Anatel ("não informado"): vale como ausência, nunca como nome. Na razão social é o caso do
+# empresário individual, cujo nome a Anatel não publica.
+NAO_INFORMADO = "N/I"
+
+
+def informado(valor):
+    """O valor do cadastro da Anatel, ou "" quando é a marca de não informado."""
+    return "" if isinstance(valor, str) and valor.strip().upper() == NAO_INFORMADO else valor
+
+
 def eh_outorga(rec: dict) -> bool:
     """O registro é outorga do serviço (e não o registro sintético de credenciamento de rede virtual)."""
     return SEM_OUTORGA_PROPRIA not in (rec.get("situacao") or "").lower()

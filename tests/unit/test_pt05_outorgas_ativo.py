@@ -24,3 +24,15 @@ def test_ativo_com_um_servico_olha_o_acesso_daquele_servico():
     assert cnpjs(servico="SMP", ativo=True) == ["b"]
     assert sorted(cnpjs(ativo=True)) == ["a", "b"]                                   # sem serviço: fixo ou móvel, como antes
     assert sorted(cnpjs(servico="SCM,SMP", ativo=True)) == ["a", "b"]
+
+
+# ── "N/I" do cadastro da Anatel não é nome ──
+
+def test_nao_informado_da_anatel_sai_vazio_na_leitura_e_nao_ganha_de_nome_real():
+    from api.outorgas_store import strip_contacts
+    from core.outorgas import informado
+
+    assert informado("N/I") == "" and informado(" n/i ") == "" and informado("Inet") == "Inet" and informado(None) is None and informado(3) == 3
+    rec = {"cnpj": "1", "razao_social": "Empresa", "nome_fantasia": "N/I", "telefone": "N/I", "complemento": "N/I", "uf": "SP"}
+    assert strip_contacts(rec) == {"cnpj": "1", "razao_social": "Empresa", "nome_fantasia": "", "uf": "SP"}
+    assert rec["nome_fantasia"] == "N/I"                                             # o cache do Store não muda

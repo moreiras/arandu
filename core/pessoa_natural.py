@@ -446,7 +446,9 @@ def _dict(d: dict, chave_pai: Any, ctx: _Contexto, herdado: Any = None) -> Any:
         if isinstance(v, str):
             e_nome = _CHAVE_NOME.match(ks) is not None or (entidade_e_nome and ks == _CHAVE_ENTIDADE)
             if ti is not None and e_nome:
-                n = _nome_de_titular(v, ti, ctx)
+                # razão social vazia do titular: a Anatel não publica o nome do empresário individual ("N/I", limpo na leitura); sem
+                # isto a linha ficava sem nome nenhum
+                n = ctx.idx.nome_publico(*ti) if ks == "razao_social" and not v.strip() else _nome_de_titular(v, ti, ctx)
             elif ti is None and ks.isdigit() and (tk := _titular_da_chave(ks, ctx)) is not None and _LETRA.search(v):
                 n = _nome_de_titular(v, tk, ctx)                  # mapa por ASN (`asns/names.json`): a chave é o titular
             elif ti is None and ctx.idx.nomes and (e_nome or e_campo_de_nome(ks) or ks.isdigit()):

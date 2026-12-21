@@ -69,6 +69,8 @@ export interface Servico {
 
 const Anatel = <span className="font-medium">Anatel</span>
 const traco = <span className="text-gray-300">—</span>
+// a Anatel marca o nome ausente com "N/I", que a API entrega vazio
+const SEM_NOME = 'Nome não informado na Anatel'
 
 const asnsCell = (r: { asns?: number[] }) =>
   r.asns && r.asns.length > 0 ? (
@@ -82,7 +84,7 @@ const colunasPrestadora = (sigla: ServicoOutorga): Coluna[] => [
     key: 'razao_social', label: 'Prestadora', w: '', ordenavel: true,
     render: (r) => (
       <>
-        <Link to={`/operadora/${r.cnpj}`} className="font-medium text-gray-900 truncate block hover:text-primario-600 hover:underline">{r.nome_fantasia || r.razao_social}</Link>
+        <Link to={`/operadora/${r.cnpj}`} className="font-medium text-gray-900 truncate block hover:text-primario-600 hover:underline">{r.nome_fantasia || r.razao_social || SEM_NOME}</Link>
         <div className="text-xs text-gray-400 font-mono truncate">{fmtCnpj(r.cnpj)}</div>
       </>
     ),
@@ -111,7 +113,7 @@ export const SERVICOS: Record<ServicoId, Servico> = {
       { key: 'razao_social', label: 'Razão Social / Nome Fantasia', w: '', ordenavel: true,
         render: (r) => (
           <>
-            <Link to={`/operadora/${r.cnpj}`} className="font-medium text-gray-900 truncate block hover:text-primario-600 hover:underline">{r.razao_social}</Link>
+            <Link to={`/operadora/${r.cnpj}`} className="font-medium text-gray-900 truncate block hover:text-primario-600 hover:underline">{r.razao_social || SEM_NOME}</Link>
             {r.nome_fantasia && <div className="text-xs text-gray-400 truncate">{r.nome_fantasia}</div>}
           </>
         ) },

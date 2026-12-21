@@ -19,7 +19,7 @@ from typing import Callable, Optional
 
 from api.privacidade import CAMPOS_DA_SEDE
 from api.repos.base import ArtifactRepo
-from core.outorgas import SERVICOS as _REGISTRO, eh_outorga
+from core.outorgas import SERVICOS as _REGISTRO, eh_outorga, informado
 
 _log = logging.getLogger("arandurape")
 
@@ -34,7 +34,12 @@ SERVICOS: dict[str, tuple[str, str]] = {sigla: (s.chave, s.mapa) for sigla, s in
 
 def strip_contacts(rec: dict) -> dict:
     """Cópia de um registro para a saída pública: sem contato, sem endereço e sem coordenada da sede (não muta o cache)."""
-    return {k: v for k, v in rec.items() if k not in _FORA}
+    return {k: informado(v) for k, v in rec.items() if k not in _FORA}
+
+
+def _com_contatos(rec: dict) -> dict:
+    """Cópia completa do registro, com o "N/I" da Anatel como vazio: snapshots publicados antes da limpeza na coleta ainda o trazem."""
+    return {k: informado(v) for k, v in rec.items()}
 
 
 class OutorgasPublicadas(ArtifactRepo):
@@ -85,7 +90,7 @@ class OutorgasPublicadas(ArtifactRepo):
         data = self.load(date_str)
         if not data:
             return []
-        return list(data.get("by_cnpj", {}).get(cnpj, []))
+        return [_com_contatos(r) for r in data.get("by_cnpj", {}).get(cnpj, [])]
 
     def for_asn(self, date_str: str, asn: int) -> list[dict]:
         """Outorgas associadas a um ASN via cruzamento de CNPJ (`cnpj_to_asns` do snapshot).
@@ -99,7 +104,7 @@ class OutorgasPublicadas(ArtifactRepo):
         results: list[dict] = []
         for cnpj, asns in data.get("cnpj_to_asns", {}).items():
             if asn in asns:
-                results.extend(by_cnpj.get(cnpj, []))
+                results.extend(_com_contatos(r) for r in by_cnpj.get(cnpj, []))
         return results
 
     def asn_set(self, date_str: str) -> frozenset[int]:
