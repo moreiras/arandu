@@ -1,5 +1,14 @@
 # Notas de versão
 
+## v2.2.115 (microdados do Cetic.br pelo ZIP da edição, sem baixar o que não mudou, 2026-12-21)
+
+- **`cetic_tic_domicilios_microdados`:** em 2026-12-08 o Cetic.br trocou o CSV solto da base de domicílios por um ZIP com a edição
+  inteira (131 MB), e a coleta passou a falhar. O coletor aceita o ZIP, lê só o índice dele com uma requisição `Range` pela cauda
+  (`core.zip_remoto`) e compara nome, tamanho e CRC-32 do CSV com o bruto mais recente em `raw/`. Sem mudança, recalcula as estimativas a
+  partir desse bruto, sem baixar nada e sem gravar bruto na data (cerca de 164 KB por execução, contra 36 MB antes); com mudança (edição
+  nova ou revisão) ou `--force`, baixa só o CSV de dentro do ZIP (cerca de 14 MB). O normalizado ganha `membro_zip`, `crc32` e
+  `bruto_reaproveitado_de`.
+
 ## v2.2.114 (coletas que falhavam em silêncio ou por mudança na origem, 2026-12-20)
 
 - **RPKI:** em 2026-12-20 o snapshot RRDP do RIPE NCC estourou o `rrdp-timeout` padrão do Routinator (600 s para a requisição inteira), o
