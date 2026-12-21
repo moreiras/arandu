@@ -23,11 +23,11 @@ Base de microdados de domicílios da pesquisa TIC Domicílios (edição vigente;
 ## Origem e licença
 
 - **URL:** https://cetic.br/pt/pesquisa/domicilios/microdados/
-- **Formato:** CSV (Latin-1, separador `;`, vírgula decimal), uma linha por domicílio, com PESO e REP1 a REP200
+- **Formato:** CSV (Latin-1, separador `;`, vírgula decimal) dentro do ZIP da edição, uma linha por domicílio, com PESO e REP1 a REP200
 - **Licença:** CC BY 4.0
 - **Uso comercial:** `permitido`
 - **Termos:** https://creativecommons.org/licenses/by/4.0/deed.pt_BR
-- **Evidência / ressalvas:** Citar "Cetic.br|NIC.br, TIC Domicílios AAAA (microdados)" (CC BY 4.0). Base desidentificada e de acesso público (sem Termo de Acesso); microdados restritos estão fora do escopo. A base de domicílios fica só no bruto e nunca é publicada. Sem API nem URL estável: o coletor descobre o link na página de microdados. Uma requisição para a página e uma para o CSV (36 MB), com pausa e User-Agent identificado.
+- **Evidência / ressalvas:** Citar "Cetic.br|NIC.br, TIC Domicílios AAAA (microdados)" (CC BY 4.0). Base desidentificada e de acesso público (sem Termo de Acesso); microdados restritos estão fora do escopo. A base de domicílios fica só no bruto e nunca é publicada. Sem API nem URL estável: o coletor descobre o link na página de microdados. Desde 2026-12-08 a página publica um ZIP com a edição inteira (131 MB): o coletor lê só o índice do ZIP (HTTP Range pela cauda, ~64 KB) e baixa só o CSV de domicílios (~14 MB comprimido) quando nome, tamanho ou CRC-32 diferem do bruto anterior. Sem mudança, recalcula a partir do bruto anterior e não grava bruto na data. Com pausa entre as requisições e User-Agent identificado.
 
 ## Saídas
 
