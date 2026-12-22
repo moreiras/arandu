@@ -67,8 +67,10 @@ def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None) -
     meta = baixar(tmp, client)
     tmp.replace(destino_zip)
     dados, resumo = processar(destino_zip)
+    if not resumo["linhas"]:                       # 2026-12-22: a Anatel publicou o CSV só com o cabeçalho
+        raise RuntimeError(f"anatel_multas: {ARQUIVO} veio sem nenhuma linha na origem (só o cabeçalho)")
     if resumo["empresas"] < MINIMO_EMPRESAS:
-        raise RuntimeError(f"anatel_multas: só {resumo['empresas']} empresas (esperado ≥ {MINIMO_EMPRESAS}); arquivo truncado?")
+        raise RuntimeError(f"anatel_multas: só {resumo['empresas']} empresas em {resumo['linhas']} linhas (esperado ≥ {MINIMO_EMPRESAS}); arquivo truncado?")
     destino = normalized_path(base, date_str, "summary")
     destino.mkdir(parents=True, exist_ok=True)
     write_json_gz(destino / "anatel_multas.json.gz", {
