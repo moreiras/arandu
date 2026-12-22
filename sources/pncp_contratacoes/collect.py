@@ -42,6 +42,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import email.utils
+import re
 import sys
 import time
 from collections import Counter
@@ -67,7 +68,18 @@ FIM_DA_REVISITA = ("itens_finais", "idade_maxima", "revogada", "anulada")
 
 
 class Bloqueio(RuntimeError):
-    """403, 429 que persiste depois das esperas, ou resposta que não é JSON: sinal de bloqueio ou de desafio. A rodada para; não se contorna."""
+    """403 ou resposta que não é JSON: sinal de bloqueio ou de desafio. A rodada para; não se contorna."""
+
+
+class LimiteDeRequisicoes(Bloqueio):
+    """429 que persiste depois das esperas e da redução do ritmo. A rodada para como num orçamento esgotado: o que leu vale e é registrado,
+    salvo se não completou nenhuma fatia (aí é bloqueio de fato, e a saída é 3)."""
+
+
+def _texto_html(corpo: bytes, limite: int = 600) -> str:
+    """Texto legível de uma página de erro (sem marcação nem espaços repetidos), para o resumo da rodada."""
+    t = re.sub(r"<[^>]+>", " ", corpo.decode("utf-8", "replace"))
+    return re.sub(r"\s+", " ", t).strip()[:limite]
 
 
 def _retry_after(valor: Optional[str], agora: Callable[[], _dt.datetime]) -> Optional[float]:
@@ -97,11 +109,12 @@ def carregar_config(caminho: Optional[Path] = None) -> dict:
 class Api:
     """GET com pausa mínima, prazo total, uma nova tentativa em erro transitório e contagem no orçamento e nas falhas por tipo.
 
-    429: desde 2026-12-10 o PNCP responde 429 na rodada das 18:00 UTC depois de 19 a 43 requisições (o mesmo ritmo, de madrugada e de
-    outro IP, não leva 429). A rodada parava no primeiro. Agora espera o que o Retry-After pede (número ou data) e repete a mesma
-    requisição; sem o cabeçalho, recua `espera_429_s` dobrando a cada vez. Espera maior que `espera_429_max_s`, ou mais de
-    `esperas_429_max` esperas na rodada, é bloqueio. Os cabeçalhos de cada 429 e a classe de cada erro de conexão ficam em `detalhes`,
-    que vai para o resumo da rodada: antes não havia como saber o que o servidor pedia."""
+    429: desde 2026-12-10 o PNCP limita as requisições por janela de tempo, sem documentar o limite e sem Retry-After (rodada de
+    2026-12-22: o primeiro 429 na 80ª requisição, a 2 s; depois de esperar 120, 240 e 480 s, mais 46, 58 e 85 requisições até o
+    seguinte; o corpo é uma página HTML "Limite de requisições excedido"). A espera sozinha só adia o próximo 429: além de esperar o
+    que o Retry-After pede (ou `espera_429_s`, dobrando), cada 429 dobra a pausa entre requisições, até `intervalo_429_max_s`, pelo
+    resto da rodada. Espera maior que `espera_429_max_s`, ou mais de `esperas_429_max` esperas, é `LimiteDeRequisicoes`. Cada 429 fica
+    em `detalhes` com o texto do corpo, a requisição da rodada em que veio, os segundos desde o início e a pausa em uso."""
 
     def __init__(self, client: httpx.Client, limitador: rodizio.Limitador, orc: rodizio.Orcamento, cfg: dict, relogio: Callable[[], float], dormir: Callable[[float], None],
                  orc_rapido: Optional[rodizio.Orcamento] = None):
@@ -115,6 +128,9 @@ class Api:
         self.espera_429_max = float(cfg.get("espera_429_max_s") or 900)
         self.esperas_429_max = int(cfg.get("esperas_429_max") or 4)
         self.esperas_429 = 0
+        self.intervalo_max = max(self.intervalo, float(cfg.get("intervalo_429_max_s") or 16))
+        self.intervalo_inicial = self.intervalo
+        self.t0 = relogio()
         self.agora: Callable[[], _dt.datetime] = lambda: _dt.datetime.now(_dt.timezone.utc)
         self.falhas: Counter = Counter()
         self.detalhes: dict = {"429": [], "conexao": Counter()}
@@ -139,12 +155,16 @@ class Api:
         pedido = _retry_after(h.get("retry-after"), self.agora)
         espera = pedido if pedido is not None else self.espera_429 * 2 ** self.esperas_429
         self.falhas["http_429"] += 1
+        gastas = self.orc.gastas + (self.orc_rapido.gastas if self.orc_rapido is not self.orc else 0)
         self.detalhes["429"].append({"caminho": caminho, "retry_after": h.get("retry-after"), "espera_s": round(espera, 1),
+                                     "requisicao": gastas, "segundos_desde_inicio": round(self.relogio() - self.t0, 1), "intervalo_s": self.intervalo,
                                      "cabecalhos": {k: v for k, v in h.items() if k.lower().startswith(("retry-", "x-ratelimit", "ratelimit", "server", "via", "x-cache"))},
-                                     "corpo": corpo[:200].decode("utf-8", "replace")})
+                                     "corpo": _texto_html(corpo)})
         if espera > self.espera_429_max or self.esperas_429 >= self.esperas_429_max:
-            raise Bloqueio(f"HTTP 429 em {caminho} (Retry-After {h.get('retry-after')!r}; {self.esperas_429} espera(s) na rodada)")
+            raise LimiteDeRequisicoes(f"HTTP 429 em {caminho} (Retry-After {h.get('retry-after')!r}; {self.esperas_429} espera(s) na rodada, pausa de {self.intervalo:g} s)")
         self.esperas_429 += 1
+        self.intervalo = min(self.intervalo * 2, self.intervalo_max)
+        self.intervalo_rapido = min(max(self.intervalo_rapido * 2, 1.0), self.intervalo_max)
         self.dormir(espera + 1)
 
     def get(self, caminho: str, params: dict, rapida: bool = False):
@@ -269,6 +289,7 @@ class Rodada:
         self.ausentes = 0
         self.parada: Optional[str] = None
         self.bloqueio = False
+        self.limite_429 = False
         self.historico: dict[str, str] = dict(antes.get("historico") or {})      # modalidade → dia mais antigo lido por completo indo para trás
         self.historico_completo = False
         self.dias_lidos: dict[str, list] = {k: [list(x) for x in v] for k, v in (antes.get("dias_lidos") or {}).items()}
@@ -316,6 +337,9 @@ class Rodada:
         r0, q0, t0 = self.orc.gastas, self.orc_rapido.gastas if self.orc_rapido is not self.orc else 0, self.orc.relogio()
         try:
             yield
+        except LimiteDeRequisicoes as exc:
+            self.limite_429, self.parada = True, str(exc)
+            raise
         except Bloqueio as exc:
             self.bloqueio, self.parada = True, str(exc)
             raise
@@ -764,6 +788,7 @@ class Rodada:
                 "registros_lidos": len(self.lidos), "telecom_lidos": sum(1 for t in self.lidos.values() if contratos_classes.eh_telecom(t[3])), "telecom_novos": self.novos_telecom,
                 "ausentes_marcados": self.ausentes, "retiradas_por_retencao": retiradas, "contratacoes_guardadas": len(self.contratacoes),
                 "contagens": licitacoes_abertas.contagem(self.lidos.values()), "parada": self.parada, "bloqueio": self.bloqueio,
+                "limite_429": self.limite_429, "ritmo": {"intervalo_inicial_s": self.api.intervalo_inicial, "intervalo_final_s": self.api.intervalo},
                 "abortada_por_falhas": bool(self.parada) and "falhas seguidas" in (self.parada or ""),
                 "requisicoes_rapidas_gastas": self.orc_rapido.gastas if self.orc_rapido is not self.orc else 0, "frentes": self.frentes,
                 "itens": {k: self.n.get(k, 0) for k in ("contratacoes_itens_lidas", "itens_lidos", "itens_falhas", "visitas", "resultados_lidos", "resultados_falhas", "resultados_pj",
@@ -813,6 +838,11 @@ def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, c
     api = Api(client, rodizio.Limitador(float(cfg["intervalo_s"]), relogio=relogio, dormir=dormir), orc, cfg, relogio, dormir, orc_rapido=orc_rapido)
     api.agora = agora
     antes = anterior(base, date_str)
+    # O ritmo aprendido passa à rodada seguinte pela metade: sem 429 ele volta ao `intervalo_s` em poucas rodadas; com 429, não recomeça rápido demais.
+    final = ((antes.get("ultima_execucao") or {}).get("ritmo") or {}).get("intervalo_final_s")
+    if isinstance(final, (int, float)) and final / 2 > api.intervalo:
+        api.intervalo = min(final / 2, api.intervalo_max)
+    api.intervalo_inicial = api.intervalo
     r = Rodada(antes, cfg, api, orc, agora, log, orc_rapido=orc_rapido)
     tetos = cfg.get("frentes") or {}
     try:
@@ -848,6 +878,9 @@ def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, c
             if r.historico_completo and not r.parada:      # o histórico chegou à data-limite: o que sobra volta para a reconciliação
                 with r.frente("proposta", None):
                     r.frente_proposta()
+    except LimiteDeRequisicoes as exc:
+        r.limite_429, r.parada = True, str(exc)
+        log.warning("pncp_contratacoes: limite de requisições do PNCP; rodada encerrada com o que leu", motivo=r.parada)
     except Bloqueio as exc:
         r.bloqueio, r.parada = True, str(exc)
         log.error("pncp_contratacoes: sinal de bloqueio; rodada encerrada", motivo=r.parada)
@@ -879,6 +912,16 @@ def run(date_str: str, base: Path, log, client: Optional[httpx.Client] = None, c
     return medicao
 
 
+def codigo_de_saida(m: dict) -> int:
+    """3 = bloqueio, falhas seguidas, ou limite de requisições sem nenhuma fatia completa; 0 nos demais. O limite com progresso sai 0 para o
+    executor registrar a versão: com 3 ele não registra, e de 2026-12-10 a 2026-12-22 os snapshots publicaram o PNCP de 2026-12-09."""
+    if m.get("bloqueio") or m.get("abortada_por_falhas"):
+        return 3
+    if m.get("limite_429") and not sum((m.get("fatias_completas") or {}).values()):
+        return 3
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="PNCP: contratações de telecom publicadas e com propostas em aberto, em rodadas com orçamento")
     p.add_argument("--date", default=today_str())
@@ -896,7 +939,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:
         log.exception("falha na coleta de pncp_contratacoes")
         return 1
-    return 3 if (m.get("bloqueio") or m.get("abortada_por_falhas")) else 0
+    return codigo_de_saida(m)
 
 
 if __name__ == "__main__":
