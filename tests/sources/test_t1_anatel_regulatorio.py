@@ -70,6 +70,21 @@ def test_multas_arquivo_pequeno_falha(fx, tmp_path):
         f_multas.run("2026-11-02", tmp_path, _Log())
 
 
+@respx.mock
+def test_multas_csv_so_com_cabecalho_falha_dizendo_que_veio_vazio(fx, tmp_path):
+    # 2026-12-22: o arquivo atual veio só com o cabeçalho; a cópia de 2024 numa subpasta continua de fora
+    orig = zipfile.ZipFile(fx("anatel_multas", "arrecadacao_sintetico.zip"))
+    nome = next(n for n in orig.namelist() if n.endswith("multas_constituidas.csv"))
+    cabecalho = orig.read(nome).splitlines(keepends=True)[0]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(zipfile.ZipInfo("arrecadacao/multas_constituidas.csv", (2026, 12, 22, 14, 15, 36)), cabecalho)
+        z.writestr(zipfile.ZipInfo("arrecadacao/multas_constituidas/multas_constituidas.csv", (2024, 5, 20, 14, 15, 38)), orig.read(nome))
+    respx.get(f_multas.URL).mock(return_value=httpx.Response(200, content=buf.getvalue()))
+    with pytest.raises(RuntimeError, match="sem nenhuma linha na origem"):
+        f_multas.run("2026-12-22", tmp_path, _Log())
+
+
 # ── PDFF ────────────────────────────────────────────────────────────────────
 
 def _faixas(fx):

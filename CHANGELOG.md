@@ -1,5 +1,17 @@
 # Notas de versão
 
+## v2.2.118 (PNCP com ritmo que se ajusta ao limite, 2026-12-22)
+
+- **`pncp_contratacoes`:** o PNCP limita as requisições por janela de tempo, sem `Retry-After` nem limite documentado (rodada de
+  2026-12-22: o primeiro 429 na 80ª requisição, a 2 s). Cada 429 passa a dobrar a pausa entre requisições até `intervalo_429_max_s`
+  (16 s) pelo resto da rodada, e a rodada seguinte parte da metade da pausa final. Esgotadas as esperas, a rodada para por limite e
+  não por bloqueio: se completou alguma fatia, sai com código 0 e a versão entra no armazém. Antes saía com 3, a versão não era
+  registrada, e os snapshots de 13/12 e 20/12 publicaram o PNCP de 09/12. Sem progresso, continua 3; 403 e resposta que não é JSON
+  seguem como bloqueio. O resumo de cada 429 traz o texto do corpo, a requisição da rodada, os segundos desde o início e a pausa em
+  uso.
+- **`anatel_multas`:** CSV só com cabeçalho (a Anatel publicou assim em 2026-12-22) falha dizendo que veio vazio na origem, em vez de
+  sugerir download truncado.
+
 ## v2.2.117 (titular sem nome fantasia deixa de aparecer como "N/I", 2026-12-21)
 
 - **Pessoa natural:** o índice de titulares EI/MEI toma o nome fantasia da outorga da Anatel quando a Receita não tem um, e a Anatel

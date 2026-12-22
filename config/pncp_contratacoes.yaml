@@ -10,7 +10,9 @@ requisicoes_max: 700           # orçamento de requisições da rodada (toda ten
 falhas_seguidas_max: 6         # fatias seguidas que falharam: a rodada para (fonte fora do ar), grava o que leu e sai com código 3
 espera_429_s: 120              # 429 sem Retry-After: espera isto e repete a mesma requisição, dobrando a cada novo 429 (120, 240, 480 s)
 espera_429_max_s: 900          # Retry-After (ou recuo) maior que isso: a rodada para como bloqueio
-esperas_429_max: 4             # esperas por 429 numa rodada; a seguinte é bloqueio (o relógio da rodada, `tempo_max_min`, também conta)
+esperas_429_max: 4             # esperas por 429 numa rodada; a seguinte encerra a rodada por limite (o relógio da rodada, `tempo_max_min`, também conta)
+intervalo_429_max_s: 16        # cada 429 dobra a pausa entre requisições até isto (2, 4, 8, 16 s) pelo resto da rodada; a rodada seguinte parte da metade da
+                               # pausa final (nunca abaixo de `intervalo_s`). O PNCP limita por janela sem dizer o limite (2026-12-22: 80 requisições a 2 s)
 
 publicacao:                    # frente 1: leitura incremental por data de publicação (`/contratacoes/publicacao`), nacional, um dia por vez
   # Ordem de prioridade dentro do orçamento, com o porquê:

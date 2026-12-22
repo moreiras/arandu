@@ -177,21 +177,37 @@ def test_retomada_do_rodizio_le_primeiro_o_que_nunca_foi_lido(api, base, log):
     assert m2["requisicoes_gastas"] == 10
 
 
-def test_parada_em_429_grava_o_que_leu_e_sai_com_codigo_3(api, base, log, monkeypatch):
+def test_limite_429_reduz_o_ritmo_grava_o_que_leu_e_so_sai_com_3_sem_progresso(api, base, log, monkeypatch):
     api.modo.add("429")
     esperas = []
     m = fonte.run(DATA, base, log, cfg=_cfg(), agora=lambda: AGORA, dormir=esperas.append)
-    assert m["bloqueio"] and "429" in m["parada"]
-    # sem Retry-After: recua 120, 240, 480, 960 s… até o teto de 900 s; a quarta espera passaria dele e vira bloqueio
+    assert m["limite_429"] and not m["bloqueio"] and "429" in m["parada"]
+    # sem Retry-After: recua 120, 240, 480, 960 s… até o teto de 900 s; a quarta espera passaria dele e encerra a rodada por limite
     assert sum(1 for c, _ in api if c == pncp.ENDPOINT_PROPOSTA) == 4
     assert [e for e in esperas if e > 60] == [121, 241, 481]
-    assert m["detalhes_falhas"]["429"][0]["corpo"] == "too many requests" and m["falhas_por_tipo"]["http_429"] == 4
+    # cada 429 dobra a pausa entre requisições (2, 4, 8, 16 s) e o resumo diz em que requisição e com que pausa ele veio
+    d = m["detalhes_falhas"]["429"]
+    assert [x["intervalo_s"] for x in d] == [2, 4, 8, 16] and m["ritmo"] == {"intervalo_inicial_s": 2, "intervalo_final_s": 16}
+    assert d[0]["corpo"] == "too many requests" and d[0]["requisicao"] >= 1 and "segundos_desde_inicio" in d[0] and m["falhas_por_tipo"]["http_429"] == 4
     norm = _ler_norm(base)
     assert {_seq(k) for k in norm["contratacoes"]} == {1, 3, 4}                                       # o que a frente de publicação leu ficou
     assert licitacoes_abertas.caminho_atual(base).is_file()
+    # a publicação completou fatias: a saída é 0 e o executor registra a versão; sem nenhuma fatia completa, é 3
+    assert sum(m["fatias_completas"].values()) and fonte.codigo_de_saida(m) == 0
+    assert fonte.codigo_de_saida({**m, "fatias_completas": {}}) == 3 and fonte.codigo_de_saida({"bloqueio": True}) == 3
+
+    # a rodada seguinte parte da metade da pausa final, não do intervalo configurado
+    api.modo.discard("429")
+    m2 = fonte.run(DATA, base, log, cfg=_cfg(), agora=lambda: AGORA + _dt.timedelta(hours=1), dormir=lambda s: None)
+    assert m2["ritmo"]["intervalo_inicial_s"] == 8 and not m2["limite_429"]
     monkeypatch.setattr(fonte, "run", lambda *a, **k: {"bloqueio": True})
     monkeypatch.setattr(fonte, "data_dir", lambda: base)
     assert fonte.main(["--date", DATA]) == 3
+
+
+def test_corpo_html_do_429_vira_texto():
+    corpo = "<html><head><title>Limite de Requisições Excedido</title></head><body><h2>Limite de requisições excedido</h2>\n<p>  Tente em 1 min</p></body></html>"
+    assert fonte._texto_html(corpo.encode()) == "Limite de Requisições Excedido Limite de requisições excedido Tente em 1 min"
 
 
 def test_429_com_retry_after_espera_e_repete_a_mesma_requisicao(api, base, log):
@@ -211,7 +227,7 @@ def test_retry_after_em_segundos_ou_data_e_teto_vira_bloqueio(log):
     cliente = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(429, headers={"Retry-After": "3600"})))
     cfg = fonte.carregar_config()
     api = fonte.Api(cliente, fonte.rodizio.Limitador(0, dormir=lambda s: None), fonte.rodizio.Orcamento(requisicoes=10), cfg, lambda: 0.0, lambda s: None)
-    with pytest.raises(fonte.Bloqueio, match="Retry-After '3600'"):
+    with pytest.raises(fonte.LimiteDeRequisicoes, match="Retry-After '3600'"):
         api.get(pncp.ENDPOINT_PROPOSTA, {"pagina": 1})
 
 

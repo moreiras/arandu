@@ -197,8 +197,8 @@ def test_429_na_rota_de_itens_encerra_a_rodada_e_grava_o_que_leu(api, base, log,
     _semear(base, [_reg(fx, 1, "2026-11-20T10:00:00")])
     api.modo.add("429_itens")
     m = _rodar(base, log)
-    # 429 sem Retry-After: três esperas (120, 240, 480 s) e a mesma requisição de novo; a quarta espera passaria do teto e vira bloqueio
-    assert m["bloqueio"] and "429" in m["parada"] and sum(1 for c, _ in api if _ITENS.match(c)) == 4
+    # 429 sem Retry-After: três esperas (120, 240, 480 s) e a mesma requisição de novo; a quarta espera passaria do teto e encerra a rodada por limite
+    assert m["limite_429"] and not m["bloqueio"] and "429" in m["parada"] and sum(1 for c, _ in api if _ITENS.match(c)) == 4
     assert "11222333000181-1-000001/2026" in _ler_norm(base)["contratacoes"] and m["frentes"]["itens"]["parada"].startswith("HTTP 429")
     monkeypatch.setattr(fonte, "run", lambda *a, **k: {"bloqueio": True})
     monkeypatch.setattr(fonte, "data_dir", lambda: base)
